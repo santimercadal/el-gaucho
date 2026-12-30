@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Lienzo } from '../../src/arte/lienzo.ts';
 import { TIPOS, type Tipo } from '../../src/sim/mapa.ts';
+import { ETAPA6 } from './etapa6.ts';
 import { EXTRAS } from './extras.ts';
 import { hacerFuente } from './fuente.ts';
 import { VARIANTES, dibujarObjeto } from './objetos.ts';
@@ -18,7 +19,7 @@ function escribir(nombre: string, datos: Buffer | string): void {
 // Atlas por estantes, de más alto a más bajo.
 const SEP = 2;
 const ANCHO = 512;
-const cuadros = [...EXTRAS.map((e) => ({ nombre: e.nombre, l: e.dibujar() })), ...(Object.keys(TIPOS) as Tipo[])
+const cuadros = [...[...EXTRAS, ...ETAPA6].map((e) => ({ nombre: e.nombre, l: e.dibujar() })), ...(Object.keys(TIPOS) as Tipo[])
   .flatMap((tipo) => Array.from({ length: VARIANTES(tipo) }, (_, v) => [
     { nombre: `${tipo}-${v}`, l: dibujarObjeto(tipo, v) },
     // La vaca además camina: tipo-variante-paso.

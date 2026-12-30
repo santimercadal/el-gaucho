@@ -3,10 +3,12 @@ import { elCaballo, nombreCaballo } from '../sim/caballos.ts';
 import { nombreOficio, saludoDe, temasDe, tratosDe, vistaCruce } from '../sim/charla-pais.ts';
 import { limpiarNombre } from '../sim/guardado.ts';
 import { dist } from '../sim/lugares.ts';
-import { CABALLO, PAISANOS } from '../sim/numeros.ts';
+import { CABALLO, PAISANOS, PRECIOS } from '../sim/numeros.ts';
 import { pesoDe } from '../sim/bolsa.ts';
-import { PELAJES, type Caballo, type Mundo } from '../sim/tipos.ts';
+import { credito } from '../sim/deudas.ts';
+import { PELAJES, type Articulo, type Caballo, type Mundo } from '../sim/tipos.ts';
 import { NOMBRE_ARTICULO, conCalidad, conCantidad, icono, kilos, mayuscula, mensaje, pesoBulto, reales } from './paneles-comun.ts';
+import { botonFiado, cuantoFia, mostrador } from './paneles-etapa6.ts';
 import { hayVacuna, opcionesFaena } from './paneles-etapa5.ts';
 import type { Estado, Opcion, Panel, Parrafo } from './paneles.ts';
 
@@ -138,6 +140,7 @@ export function gente(m: Mundo, e: De<'gente'>): Panel {
     if (hay.comprar) pie.push({ id: 'ver-comprar', rotulo: 'Comprar' });
     if (hay.caballos) pie.push({ id: 'ver-caballos', rotulo: 'Caballos' });
     if (hayVacuna(m, e.quien)) pie.push({ id: 'vacuna', rotulo: 'Vacunarme', destacado: true });
+    if (g.oficio === 'pulpero') pie.push(...mostrador(m, e.quien));
     pie.push({ id: 'chau', rotulo: 'Chau' });
     return {
       titulo,
@@ -147,7 +150,8 @@ export function gente(m: Mundo, e: De<'gente'>): Panel {
     };
   }
   const volver: Opcion = { id: 'volver', rotulo: 'Volver' };
-  const tenes: Parrafo = { texto: `Tenés ${reales(m.jugador.plata)}.`, tono: 'tenue' };
+  const fiado = e.vista === 'comprar' && g.oficio === 'pulpero' && !!e.fiado;
+  const tenes: Parrafo = fiado ? cuantoFia(m, e.quien) : { texto: `Tenés ${reales(m.jugador.plata)}.`, tono: 'tenue' };
   let lista: Opcion[] = [];
   let vacio = '';
   const avisos: Parrafo[] = [];
@@ -159,7 +163,13 @@ export function gente(m: Mundo, e: De<'gente'>): Panel {
     });
     vacio = 'No llevás nada que le interese.';
   } else if (e.vista === 'comprar') {
-    lista = t.venta.map((q) => ({ id: `c:${q.articulo}`, icono: `item-${q.articulo}`, rotulo: NOMBRE_ARTICULO[q.articulo], detalle: reales(q.precio), tenue: q.precio > m.jugador.plata }));
+    // A la libreta solo va lo que tiene precio de lista, y a ese precio.
+    const deLista: Partial<Record<Articulo, number>> = PRECIOS.venta;
+    const alcanza = fiado ? credito(m, e.quien) : m.jugador.plata;
+    lista = t.venta.flatMap((q) => {
+      const precio = fiado ? deLista[q.articulo] : q.precio;
+      return precio === undefined ? [] : [{ id: `c:${q.articulo}`, icono: `item-${q.articulo}`, rotulo: NOMBRE_ARTICULO[q.articulo], detalle: reales(precio), tenue: precio > alcanza }];
+    });
     vacio = 'No tiene nada para venderte.';
   } else {
     const venta = e.vendiendo === undefined ? undefined : t.compraCaballos.find((q) => q.caballo === e.vendiendo);
@@ -193,7 +203,7 @@ export function gente(m: Mundo, e: De<'gente'>): Panel {
   return {
     titulo,
     parrafos: [tenes, ...(lista.length ? avisos : [{ texto: vacio }]), ...mensaje(e.mensaje)],
-    lista, pie: [volver], cerrar: true,
+    lista, pie: [...(e.vista === 'comprar' && g.oficio === 'pulpero' ? botonFiado(m, e.quien, fiado) : []), volver], cerrar: true,
   };
 }
 

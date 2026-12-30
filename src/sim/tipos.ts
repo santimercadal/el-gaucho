@@ -2,6 +2,10 @@
 import type { Aspecto, Vista } from '../arte/personaje.ts';
 import type { IdCasa, Punto } from './mapa.ts';
 import type { OficioSitio } from './sitios.ts';
+import type { Conga } from './conga.ts';
+import type { Taba } from './taba.ts';
+import type { Truco } from './truco.ts';
+import type { JugadaConga, JugadaTaba, JugadaTruco } from './tipos-juegos.ts';
 
 /** Prendas que se sacan por separado. 'torso' es el poncho, la camisa o el chaleco del Aspecto. */
 export const PRENDAS_CUERPO = ['sombrero', 'torso', 'panuelo', 'chiripa', 'botas'] as const;
@@ -221,6 +225,25 @@ export type Hijo = {
 /** Quien ya no está o ya se jugó. Los hijos vivos y la pareja salen de sus listas. */
 export type Ancestro = { id: number; nombre: string; aspecto: Aspecto; nacio: number; murio: number; causa: string; padres: number[]; genero?: Genero; pareja: string; vida: string; tumba: Punto | null };
 
+/** --- Etapa 6: la pulpería --- */
+export const TRAGOS = ['cana', 'vino', 'ginebra', 'cerveza'] as const;
+export type Trago = (typeof TRAGOS)[number];
+/** con: 'pulpero', 'idDelSitio:n' o un parroquiano. plazo: hasta cuándo te esperan. faltas: veces que te hiciste el distraído. */
+export type Deuda = { con: string; cuanto: number; clase: 'fiado' | 'juego'; desde: number; plazo: number; faltas: number };
+/** Viene a pie a cobrar una deuda. cuantos: contando al que habla. */
+export type Cobrador = { con: string; pos: Punto; mirada: Mirada; estado: 'viene' | 'espera' | 'seVa'; cuantos: number; hasta: number };
+export const GOLPES = ['pegar', 'cubrirse', 'agarrar'] as const;
+export type Golpe = (typeof GOLPES)[number];
+/** A las piñas. Nadie se muere de esto. vos y otro: aguante, de 0 a 100. viene: lo que va a hacer; amaga: lo que parece. */
+export type Pinas = { contra: string; motivo: 'deuda' | 'cobro' | 'trampa'; vos: number; otro: number; ronda: number; cuantos: number; viene: Golpe; amaga: Golpe };
+export type Apuesta = { clase: 'plata' | 'palabra'; cuanto: number } | { clase: 'bulto'; articulo: Articulo; cantidad: number; cuanto: number } | { clase: 'caballo'; caballo: number; cuanto: number };
+/** Una partida en curso. sillas: quién está en cada una; la 0 es quien juega y va vacía. */
+export type Mesa = { lugar: string; sillas: string[]; apuesta: Apuesta; /** Lo que está en juego por cabeza, en reales. En la taba, por tiro. */ vale: number;
+  /** Conga: lo que se fue sumando por reenganches. */ pozo: number; /** Ya terminó y se pagó. */ fin: 'gano' | 'perdio' | null }
+  & ({ juego: 'truco'; partida: Truco } | { juego: 'conga'; partida: Conga } | { juego: 'taba'; partida: Taba });
+/** Lo que cada parroquiano se acuerda de vos. */
+export type Conocido = { jugadas: number; ganadas: number; /** Te pescó mintiendo. */ pesco: number; aprecio: number; /** Lo que le queda hoy en el tirador, y de qué día es la cuenta. */ plata: number; dia: number };
+
 export type Mundo = {
   semilla: number;
   /** Minutos de juego desde el 1 de marzo de 1797 a las 0. Un día de juego es un mes del almanaque. */
@@ -282,6 +305,14 @@ export type Mundo = {
   personas: Persona[]; pareja: Pareja | null; hijos: Hijo[]; arbol: Ancestro[];
   /** Última vez que pasó el cura por el pago, y si está hoy. */
   cura: { paso: number; esta: boolean };
+
+  mesa: Mesa | null; deudas: Deuda[];
+  /** Lo que te deben a vos. */
+  deben: { quien: string; cuanto: number; desde: number }[];
+  parroquia: Record<string, Conocido>;
+  cobrador: Cobrador | null; pinas: Pinas | null;
+  /** pico: lo más borracho de esta vuelta. resaca: hasta qué minuto. convido y rumor: último día. */
+  tragos: { pico: number; resaca: number; convido: number; rumor: number };
 };
 
 /** Lo que el jugador hace en este cuadro. accion se mantiene apretada en enlazar, carnear y sujetar. */
@@ -311,7 +342,8 @@ export type AccionPosible =
   /** El gesto lo lleva faenas.ts, que recibe la orden entera. rotulo: qué hacer. pulso y franja, si hay algo que medir. */
   | { tipo: 'faena'; rotulo: string; avance: number; pulso: number | null; franja: [number, number] }
   /** Los abre la escena. */
-  | { tipo: 'verPersona'; persona: number } | { tipo: 'verHijo'; hijo: number };
+  | { tipo: 'verPersona'; persona: number } | { tipo: 'verHijo'; hijo: number }
+  | { tipo: 'verMesa'; lugar: string } | { tipo: 'verCobrador' };
 export type Tarea = 'talar' | 'paja' | 'levantar' | 'reparar' | 'marcar' | 'cosechar' | 'cavarLuz';
 
 /** Pedidos desde los paneles. Devuelven false si no se puede. */
@@ -345,7 +377,14 @@ export type Pedido =
   /** quien: un vecino o 'idDelSitio:n'. */
   | { tipo: 'sumarseFaena'; clase: ClaseFaena; quien: string } | { tipo: 'dejarFaena' }
   /** que: el id de una opción de vistaPersona o vistaHijo. */
-  | { tipo: 'persona'; persona: number; que: string; bulto?: number } | { tipo: 'hijo'; hijo: number; que: string; nombre?: string };
+  | { tipo: 'persona'; persona: number; que: string; bulto?: number } | { tipo: 'hijo'; hijo: number; que: string; nombre?: string }
+  /** Etapa 6: la pulpería. con y quien: como en Deuda. */
+  | { tipo: 'trago'; que: Trago; fiado: boolean } | { tipo: 'convidar' } | { tipo: 'fiar'; articulo: Articulo }
+  | { tipo: 'pagarDeuda'; con: string; que: 'plata' | 'trabajo' | number }
+  | { tipo: 'cobrador'; que: 'plazo' | 'mentir' | 'pelear' } | { tipo: 'deudor'; quien: string; que: 'cobrar' | 'perdonar' | 'pelear' }
+  | { tipo: 'pina'; que: Golpe | 'correr' }
+  | { tipo: 'sentarse'; juego: Mesa['juego']; con: string[]; apuesta: Apuesta; hasta?: 30 | 40 }
+  | { tipo: 'jugada'; jugada: JugadaTruco | JugadaConga | JugadaTaba } | { tipo: 'turno' } | { tipo: 'levantarse' };
 /** Quién sigue: 'nadie' es alguien que no te conocía. */
 export type Sucesor = 'nadie' | 'pareja' | number;
 export type Receta = 'lazo' | 'botas' | 'charque' | 'panuelo' | 'poncho';

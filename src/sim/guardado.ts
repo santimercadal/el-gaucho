@@ -8,6 +8,7 @@ import { validarFaenas } from './faenas.ts';
 import { validarFamilia } from './familia.ts';
 import { validarOficio } from './oficio.ts';
 import { validarPago } from './pago.ts';
+import { validarPulperia } from './pulperia.ts';
 import { PAIS } from './pais.ts';
 import { DE_LEJOS } from './ganado.ts';
 import { validarSalud } from './salud.ts';
@@ -99,7 +100,7 @@ const VIBORA: Vibora['estado'][] = ['quieta', 'alerta', 'ataca', 'huye', 'muerta
 export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
   try {
     const version = propio(dato, 'version');
-    if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5) return null;
+    if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6) return null;
     const m = crearMundo(semilla, nombreDe(propio(dato, 'nombre')), aspectoDe(propio(dato, 'aspecto')));
     if (version === 1) return m;
 
@@ -208,6 +209,7 @@ export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
     validarSalud(dato, m);
     validarFaenas(dato, m);
     validarFamilia(dato, m);
+    validarPulperia(dato, m);
     if (m.muerte) j.cuerpo.salud = 0;
     else if (j.cuerpo.salud === 0) j.cuerpo.salud = 1;
     return m;
@@ -218,8 +220,8 @@ export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
 
 /** La partida como texto, para guardarla o llevársela. null si no se puede. */
 export function aTexto(m: Mundo): string | null {
-  const sano = validarMundo({ version: 5, ...m });
-  const texto = sano && JSON.stringify({ version: 5, ...sano });
+  const sano = validarMundo({ version: 6, ...m });
+  const texto = sano && JSON.stringify({ version: 6, ...sano });
   return texto && texto.length <= TOPE ? texto : null;
 }
 

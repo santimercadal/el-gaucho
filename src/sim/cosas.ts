@@ -27,6 +27,8 @@ export const TIPOS = {
   coronilla: { an: 48, al: 52, base: [6, 5] },
   parra: { an: 40, al: 32, base: [17, 4] },
   lagar: { an: 48, al: 36, base: [21, 14] },
+  // Afuera de la pulpería: la mesa con sus bancos.
+  mesita: { an: 56, al: 40, base: [26, 16] },
   // El país: monte, sierra, bañado y palmar.
   ceibo: { an: 56, al: 60, base: [6, 5] },
   palmera: { an: 56, al: 96, base: [5, 5] },

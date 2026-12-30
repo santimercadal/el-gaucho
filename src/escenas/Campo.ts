@@ -27,6 +27,7 @@ import { Hud } from './Hud.ts';
 import { adentro, envolver } from './logica.ts';
 import { ayudaDeSabina, figuraDe, herramienta, laObra, lugarColocar, obraCercana, personaAlAzar, rotuloAccion } from './mundo-vista.ts';
 import { Mapa } from './Mapa.ts';
+import { MesaJuego } from './MesaJuego.ts';
 import { Paisaje } from './Paisaje.ts';
 import { NOMBRE_ARTICULO, armar, type Estado } from './paneles.ts';
 import { Ventana } from './Ventana.ts';
@@ -51,6 +52,8 @@ export class Campo extends motor.Scene {
   private escrito: CampoTexto | null = null;
   /** El mapa de papel, mientras se mira: el mundo espera. */
   private mapa: Mapa | null = null;
+  /** La partida que se está jugando en la pulpería. */
+  private mesa: MesaJuego | null = null;
   /** La obra que se está ubicando, antes de plantarla. */
   private colocando: ClaseObra | null = null;
   /** Arrastrando sobre la marca: si pinta o borra. */
@@ -103,6 +106,7 @@ export class Campo extends motor.Scene {
     this.bautizo = false;
     this.escrito = null;
     this.mapa = null;
+    this.mesa = null;
     this.agachadoFijo = false;
     this.dedoAccion = null;
     this.pulso = false;
@@ -138,6 +142,7 @@ export class Campo extends motor.Scene {
       this.palanca.arrastrar(p.id, p.x, p.y);
       if (p.isDown) this.mapa?.arrastrar(p.x, p.y);
       if (p.isDown) this.repintar(p.x, p.y);
+      this.mesa?.pasar(p.x, p.y);
     });
     const soltar = (p: Phaser.Input.Pointer): void => {
       this.pintando = null;
@@ -184,10 +189,11 @@ export class Campo extends motor.Scene {
     this.ventana.redibujar();
     this.ubicarCampo();
     this.mapa?.dibujar();
+    this.mesa?.dibujar();
     if (this.enPausa) { this.enPausa = false; this.pausar(true); }
     this.enfocar();
     // Con un panel abierto el mundo no corre: la pantalla se rearma acá.
-    if (this.estado || this.mapa || this.enPausa) this.mostrarMundo(0, null, false);
+    if (this.estado || this.mapa || this.mesa || this.enPausa) this.mostrarMundo(0, null, false);
   }
 
   private pausar(si: boolean): void {
@@ -215,6 +221,7 @@ export class Campo extends motor.Scene {
   private tecla(a: Accion): void {
     if (this.enPausa) return this.pausar(false);
     if (this.mapa) { if (!this.mapa.tecla(a)) this.guardarMapa(); return; }
+    if (this.mesa) return this.mesa.tecla(a);
     if (this.estado) {
       if (a === 'bolsa' && (this.estado.tipo === 'bolsa' || this.estado.tipo === 'ropa')) return this.cerrar();
       if (a === 'construir' && this.estado.tipo === 'construir') return this.cerrar();
@@ -254,6 +261,32 @@ export class Campo extends motor.Scene {
     this.pulso = false;
     this.mapa = new Mapa(this, this.mundo);
   }
+  /** Se abre sola cuando hay partida: también al volver a una guardada. */
+  private abrirMesa(): void {
+    this.palanca.soltar();
+    this.dedoAccion = null;
+    this.pulso = false;
+    this.aro.setVisible(false);
+    this.perilla.setVisible(false);
+    this.mesa = new MesaJuego(this, this.mundo, {
+      pedir: (p) => this.pedido(p),
+      fila: () => (this.tactil ? Math.max(18, Math.ceil(40 / this.css())) : 18),
+      reducido: this.reducido,
+      salir: (s) => {
+        const lugar = this.mundo.mesa?.lugar ?? '';
+        this.pedido({ tipo: 'levantarse' });
+        this.guardarMesa();
+        if (s.a === 'otra') this.abrir({ tipo: 'mesa', lugar, paso: 'juego', juego: null, con: [], hasta: 30, pagina: 0, mensaje: '' });
+      },
+    });
+  }
+  private guardarMesa(): void {
+    this.mesa?.cerrar();
+    this.mesa = null;
+    this.teclado.soltar();
+    this.esperaSoltar = true;
+    guardarPartida(this.mundo);
+  }
   private guardarMapa(): void {
     this.mapa?.cerrar();
     this.mapa = null;
@@ -281,6 +314,7 @@ export class Campo extends motor.Scene {
       this.acomodar();
     }
     if (this.mapa) return this.mapa.apoyar(p.x, p.y);
+    if (this.mesa) return this.mesa.apoyar(p.x, p.y);
     if (this.estado) {
       // Un instante de gracia: el mismo toque que abrió el panel no elige nada.
       const id = this.desdePanel > 200 ? this.ventana.pulsar(p.x, p.y) : null;
@@ -462,6 +496,10 @@ export class Campo extends motor.Scene {
     if (this.desdeGuardado >= CADA_GUARDADO) { this.desdeGuardado = 0; guardarPartida(this.mundo); }
     if (faltaAvisarGuardado()) this.hud.cartel('El navegador no deja guardar: si cerrás, se pierde la partida.');
     if (this.mapa) return this.mapa.actualizar(ms);
+    if (this.mesa) {
+      if (!this.mundo.mesa || this.mundo.muerte) return this.guardarMesa();
+      return this.mesa.actualizar(ms);
+    }
     if (this.estado) {
       this.cargarSuelo();
       this.desdePanel += ms;
@@ -477,6 +515,8 @@ export class Campo extends motor.Scene {
     // Al llegar de golpe a otro lado se espera a que el suelo esté dibujado: es menos de un segundo.
     if (!this.cargarSuelo()) return;
     this.reloj += ms;
+    if (m.mesa && !m.muerte) return this.abrirMesa();
+    if (m.pinas && !m.muerte) return this.abrir({ tipo: 'pinas', mensaje: '' });
     if (m.muerte) {
       this.muerto += ms;
       if (this.muerto > 1600) return this.abrir({ tipo: 'muerte' });
@@ -509,6 +549,8 @@ export class Campo extends motor.Scene {
     if (nueva && posible?.tipo === 'verObra') return this.abrir({ tipo: 'obra', obra: posible.obra, vista: 'obra', mensaje: '' });
     if (nueva && posible?.tipo === 'verPerro') return this.abrir({ tipo: 'perro', mensaje: '' });
     if (nueva && posible?.tipo === 'verVisita') return this.abrir({ tipo: 'visita', mensaje: '' });
+    if (nueva && posible?.tipo === 'verMesa') return this.abrir({ tipo: 'mesa', lugar: posible.lugar, paso: 'juego', juego: null, con: [], hasta: 30, pagina: 0, mensaje: '' });
+    if (nueva && posible?.tipo === 'verCobrador') return this.abrir({ tipo: 'cobrador', vista: 'habla', mensaje: '' });
     if (nueva && posible?.tipo === 'hablarCon') return this.abrir({ tipo: 'gente', quien: posible.quien, vista: 'charla', paginas: null, pagina: 0, mensaje: '' });
     if (nueva && posible?.tipo === 'verCruce') return this.abrir({ tipo: 'cruce', mensaje: '' });
     if (nueva && posible?.tipo === 'verPersona') return this.abrir({ tipo: 'persona', persona: posible.persona, paginas: null, pagina: 0, mensaje: '' });

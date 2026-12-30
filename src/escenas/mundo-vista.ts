@@ -113,6 +113,8 @@ export function rotuloAccion(m: Mundo, a: AccionPosible, apuntando: boolean): st
     case 'convidarPerro': return 'Convidar carne al perro';
     case 'verVisita': return 'Atender al hombre del papel';
     case 'verPelea': return 'Meterte en la pelea';
+    case 'verMesa': return 'Arrimarte a la mesa';
+    case 'verCobrador': return 'Atender a quien viene a cobrar';
     case 'enlazarCaballo': return apuntando ? 'Soltá en la franja clara' : 'Mantené: enlazar al bagual';
     case 'sujetarCaballo': return 'Mantené: sujetar';
     case 'soltarCaballo': return 'Soltar al bagual';

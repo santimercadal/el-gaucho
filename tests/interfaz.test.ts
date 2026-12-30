@@ -129,6 +129,11 @@ function estadosNuevos(m: Mundo): Estado[] {
     { tipo: 'regalo', quien: 'chacarera', mensaje: aviso },
     { tipo: 'trato', modo: 'vender', elegido: 0, mensaje: aviso },
     { tipo: 'trato', modo: 'comprar', elegido: 0, mensaje: aviso },
+    { tipo: 'mesa', lugar: 'pago', paso: 'juego', juego: null, con: [], hasta: 30, pagina: 0, mensaje: aviso },
+    { tipo: 'tragos', con: 'pulpero', fiado: false, mensaje: aviso },
+    { tipo: 'libreta', mensaje: aviso },
+    { tipo: 'cobrador', vista: 'habla', mensaje: aviso },
+    { tipo: 'pinas', mensaje: aviso },
   ];
 }
 
@@ -294,6 +299,7 @@ test('cada acción posible tiene su rótulo', () => {
     ...m.montones.map((q): AccionPosible => ({ tipo: 'verMonton', monton: q.id })),
     ...m.obras.map((o): AccionPosible => ({ tipo: 'verObra', obra: o.id })),
     { tipo: 'verPerro' }, { tipo: 'convidarPerro' }, { tipo: 'verVisita' }, { tipo: 'verPelea' },
+    { tipo: 'verMesa', lugar: 'pago' }, { tipo: 'verCobrador' },
     ...QUIENES.map((quien): AccionPosible => ({ tipo: 'hablar', quien })),
   ];
   // En el renglón del cartel entran unas 45 letras; más largo se parte en dos.

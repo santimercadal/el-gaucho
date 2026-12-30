@@ -17,6 +17,7 @@ import { correrFamilia, familiaNueva, heredarFamilia, moverFamilia, quienSigue }
 import { correrOficio, heredarOficio, moverOficio, oficioNuevo } from './oficio.ts';
 import { correrPago, heredarPago, moverPago, pagoNuevo, torcer } from './pago.ts';
 import { moverPeones, peonesNuevos } from './peones.ts';
+import { correrPulperia, heredarPulperia, moverPulperia, pulperiaNueva, trasPulperia } from './pulperia.ts';
 import { mojarYSecar } from './ropa.ts';
 import { correrSalud, dejarPasar, heredarSalud, moverSalud, saludNueva } from './salud.ts';
 import { MINUTOS_DIA, MINUTOS_POR_SEGUNDO, fecha } from './tiempo.ts';
@@ -55,7 +56,7 @@ export function crearMundo(semilla: number, nombre: string, aspecto: Aspecto): M
     jugador: jugadorNuevo(aspecto), vacas: vacasNuevas(), peones: peonesNuevos(), viboras: [], vecinos: vecinosNuevos(), tumbas: [],
     buscado: 0, fama: 0, sabidos: [], carneada: { activa: false, avance: 0, ayudaste: false },
     vida: vidaNueva(7 * 60), muerte: null, ...oficioNuevo(), ...pagoNuevo(), ...viajeNuevo(),
-    ...saludNueva(), ...faenasNuevas(), ...familiaNueva(),
+    ...saludNueva(), ...faenasNuevas(), ...familiaNueva(), ...pulperiaNueva(),
   };
   anioDelMapa(fecha(m).anio);
   prepararCaminos();
@@ -110,6 +111,7 @@ export function heredar(m: Mundo, nombre: string, aspecto: Aspecto, quien: Suces
   heredarViaje(m);
   heredarSalud(m);
   heredarFaenas(m);
+  heredarPulperia(m, !!sigue);
   // Al final: devuelve a quien sigue lo que conserva de trato, renombre y mapa.
   heredarFamilia(m, sigue);
   anioDelMapa(fecha(m).anio);
@@ -135,6 +137,7 @@ export function pedir(m: Mundo, pedido: Pedido): boolean {
   if (hecho && (pedido.tipo === 'esconder' || pedido.tipo === 'cavar')) pasarMinutos(m, MONTON.cavarMinutos);
   if (hecho && pedido.tipo === 'llamarGente') pasarMinutos(m, MINGA.minutos);
   if (hecho && pedido.tipo === 'pasarEstacion') dejarPasar(m, pasarMinutos);
+  if (hecho) trasPulperia(m, pedido, pasarMinutos);
   return hecho;
 }
 
@@ -158,6 +161,7 @@ function pasarTiempo(m: Mundo, largo: number, andando: boolean): void {
   correrSalud(m, antes);
   correrFaenas(m, antes);
   correrFamilia(m, antes);
+  correrPulperia(m, antes);
 }
 
 const pasos = new WeakMap<Mundo, Cuadro>();
@@ -258,5 +262,6 @@ function simular(m: Mundo, orden: Orden, dt: number): void {
   moverSalud(m, dt);
   moverFaenas(m, dt);
   moverFamilia(m, dt);
+  moverPulperia(m, dt);
   atender(m);
 }

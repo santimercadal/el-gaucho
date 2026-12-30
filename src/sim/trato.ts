@@ -8,6 +8,7 @@ import { juntoAMesa } from './obras.ts';
 import { enterrar, llevar } from './muertos.ts';
 import { pedidoOficio } from './oficio.ts';
 import { pedidoPago } from './pago.ts';
+import { pedidoPulperia } from './pulperia.ts';
 import { atiende, recordarSaqueo } from './recuerdos.ts';
 import { BUSCADO, CARNE, COMIDA, CURA, DORMIR, MALES, PRECIOS, RADIO, TOPES } from './numeros.ts';
 import { azar } from './tiempo.ts';
@@ -171,6 +172,6 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
       return true;
     }
     default:
-      return pedidoOficio(m, p) ?? pedidoPago(m, p) ?? pedidoViaje(m, p) ?? pedidoSalud(m, p) ?? pedidoFaenas(m, p) ?? pedidoFamilia(m, p) ?? false;
+      return pedidoOficio(m, p) ?? pedidoPago(m, p) ?? pedidoViaje(m, p) ?? pedidoSalud(m, p) ?? pedidoFaenas(m, p) ?? pedidoFamilia(m, p) ?? pedidoPulperia(m, p) ?? false;
   }
 }

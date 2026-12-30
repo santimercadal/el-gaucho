@@ -13,6 +13,7 @@ import { COMIDA, DORMIR, ENTIERRO, FAENA, LAZO, RADIO, VINO } from './numeros.ts
 import { sepultar } from './muertos.ts';
 import { accionMonte, accionObra, trabajarOficio } from './oficio.ts';
 import { accionPago, tocarPago, trabajarPago } from './pago.ts';
+import { accionMesa, accionPulperia } from './pulperia.ts';
 import { accionYuyo, juntarYuyo } from './salud.ts';
 import { fecha } from './tiempo.ts';
 import type { AccionPosible, Mundo, Orden, Tarea, Tumba, Vaca } from './tipos.ts';
@@ -66,7 +67,7 @@ export function accionPosible(m: Mundo): AccionPosible | null {
 
   const vibora = masCerca(m.viboras.filter((v) => v.estado !== 'muerta'), m, RADIO.vibora);
   if (vibora && tiene(m, 'facon')) return { tipo: 'matarVibora', vibora: vibora.id };
-  const delPago = accionPago(m);
+  const delPago = accionPulperia(m) ?? accionPago(m);
   if (delPago?.tipo === 'trabajar' && delPago.tarea === 'marcar') return delPago;
   const res = tiene(m, 'facon') ? masCerca(m.vacas.filter(faenable), m, RADIO.carnear) : undefined;
   if (res) return { tipo: 'carnear', vaca: res.id, avance: res.faena };
@@ -86,6 +87,8 @@ export function accionPosible(m: Mundo): AccionPosible | null {
   if (delPago) return delPago;
   const vecino = masCerca(m.vecinos.filter((v) => v.presente), m, RADIO.hablar);
   if (vecino) return { tipo: 'hablar', quien: vecino.quien };
+  const mesa = accionMesa(m);
+  if (mesa) return mesa;
   const gente = accionCruce(m) ?? accionFamilia(m) ?? accionGente(m);
   if (gente) return gente;
   if (j.agachado) { const ajeno = accionMontar(m); if (ajeno) return ajeno; }

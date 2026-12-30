@@ -36,14 +36,31 @@ function enSeco(p: Punto, radio: number): Punto | null {
     }
   return null;
 }
+const enFirme = (tipo: Tipo, x: number, y: number): boolean => {
+  const [medio, alto] = TIPOS[tipo].base ?? [6, 6];
+  return [-medio, 0, medio].every((u) => [0, -alto / 2, -alto].every((v) => orillaAgua(x + u, y + v) >= 6 && (orillaCamino(x + u, y + v) >= 1 || tipo === 'muralla' || tipo === 'porton')));
+};
+/** Lo que ocupa cada cosa con su gente alrededor, desde el pie: medio ancho, para arriba y para abajo. */
+const HOLGURA = { mesita: [66, 44, 30], pulperia: [96, 100, 50] } as const;
+/** La pulpería y su mesa no pueden faltar: si su lugar está en el agua o el camino, van al más cercano donde entren. */
+function lugarPara(cual: keyof typeof HOLGURA, pos: Punto, { x: dx, y: dy }: Punto, estorban: readonly Pieza[], mudada = false): Punto {
+  const [medio, arriba, abajo] = HOLGURA[cual];
+  const entra = (x: number, y: number): boolean => [-medio, 0, medio].every((u) => [-24, 0, abajo].every((v) => enFirme(cual, pos.x + x + u, pos.y + y + v)))
+    && estorban.every(([tipo, ox, oy]) => Math.abs(ox - x) > TIPOS[tipo].an / 2 + medio || oy < y - arriba || oy - TIPOS[tipo].al > y + abajo);
+  if (mudada ? entra(dx, dy) : enFirme(cual, pos.x + dx, pos.y + dy)) return { x: dx, y: dy };
+  for (let r = 16; r <= 480; r += 16) for (let k = 0; k < 24; k++) {
+    const x = Math.round(dx + Math.cos((k * Math.PI) / 12) * r), y = Math.round(dy + Math.sin((k * Math.PI) / 12) * r);
+    if (entra(x, y)) return { x, y };
+  }
+  return { x: dx, y: dy };
+}
 /** Arma el lugar. Lo que cae sobre el agua o el camino no se pone. */
 function fundar(q: Omit<Sitio, 'objetos'>, piezas: Pieza[]): void {
   const n = sitios.length;
   const objetos = piezas.flatMap(([tipo, dx, dy, variante = 0, espejo = false], i): Objeto[] => {
     const x = q.pos.x + dx;
     const y = q.pos.y + dy;
-    const [medio, alto] = TIPOS[tipo].base ?? [6, 6];
-    for (const u of [-medio, 0, medio]) for (const v of [0, -alto / 2, -alto]) if (orillaAgua(x + u, y + v) < 6 || (orillaCamino(x + u, y + v) < 1 && tipo !== 'muralla' && tipo !== 'porton')) return [];
+    if (!enFirme(tipo, x, y)) return [];
     return [{ id: PRIMER_ID + n * 256 + i, tipo, x, y, variante, espejo }];
   });
   sitios.push({ ...q, objetos });
@@ -66,6 +83,7 @@ function pueblo(id: string, talle: 1 | 2 | 3): { piezas: Pieza[]; gente: Puesto[
   for (const y of filas) for (const x of cols) { if (al(k + 200) < (talle === 1 ? 0.62 : 0.85)) casa(x, y, k); k++; }
   for (const x of [-40, 90, 210]) { if (al(k + 200) < 0.8) casa(x, 200 + (k % 2) * 14, k); k++; }
   piezas.push(['ombu', 110, 70], ['horno', -236, 40], ['carreta', 300, 20, 0, al(3) < 0.5], ['fogon', 60, 270], ['estaqueado', -120, 300]);
+  piezas.push(['mesita', 112, -22]);
   const gente: Puesto[] = [{ oficio: 'pulpero', dx: 190, dy: -82 }, { oficio: 'cura', dx: -8, dy: -84 }, { oficio: 'vecina', dx: -96, dy: 18 }, { oficio: 'vecino', dx: 90, dy: 96 }, { oficio: 'herrero', dx: 276, dy: 34 }];
   if (talle > 1) gente.push({ oficio: 'soldado', dx: 60, dy: -84 });
   return { piezas, gente, radio: talle === 1 ? 430 : 560, caballos: [{ x: 174, y: -42 }, { x: 226, y: -40 }] };
@@ -75,7 +93,7 @@ function montevideo(): { piezas: Pieza[]; gente: Puesto[]; radio: number; caball
   const piezas: Pieza[] = [['porton', 0, -40]];
   for (let i = 1; i <= 9; i++) for (const lado of [-1, 1]) piezas.push(['muralla', lado * (16 + i * 64), -40, i % 2]);
   piezas.push(['garita', -86, -2], ['garita', 86, -2, 0, true], ['pulperia', 250, 190], ['palenque', 262, 222], ['pozo', -170, 150], ['ombu', -330, 260], ['carreta', -210, 250], ['carreta', -90, 300, 0, true],
-    ['rancho', -420, 140], ['rancho', -470, 330, 1], ['azotea', 420, 150], ['rancho', 420, 330, 1, true], ['azotea', 120, 380], ['rancho', -240, 430], ['horno', 340, 300], ['barril', 330, 194], ['barril', 344, 200], ['fogon', -120, 210]);
+    ['rancho', -420, 140], ['rancho', -470, 330, 1], ['azotea', 420, 150], ['rancho', 420, 330, 1, true], ['azotea', 120, 380], ['rancho', -240, 430], ['horno', 340, 300], ['barril', 330, 194], ['barril', 344, 200], ['fogon', -120, 210], ['mesita', 184, 262]);
   return { piezas, radio: 640, caballos: [{ x: 238, y: 238 }, { x: 290, y: 240 }], gente: [
     { oficio: 'soldado', dx: -34, dy: -14 }, { oficio: 'soldado', dx: 34, dy: -14 }, { oficio: 'pulpero', dx: 250, dy: 198 }, { oficio: 'vecina', dx: -190, dy: 168 }, { oficio: 'vecino', dx: -140, dy: 232 }, { oficio: 'herrero', dx: 366, dy: 312 }] };
 }
@@ -83,6 +101,19 @@ for (const p of PUEBLOS) {
   const { piezas, gente, radio, caballos } = p.id === 'montevideo' ? montevideo() : pueblo(p.id, p.talle);
   // La plaza va al costado del camino, no encima.
   const pos = enSeco(p.id === 'montevideo' ? p.pos : { x: p.pos.x, y: p.pos.y }, radio * 0.6) ?? p.pos;
+  const de = piezas.findIndex(([tipo]) => tipo === 'pulperia');
+  const [, px, py] = piezas[de]!;
+  // El palenque, los barriles, el pulpero, los caballos y la mesa se mudan con ella.
+  const suya = ([tipo, x, y]: Pieza): boolean => tipo === 'mesita' || ((tipo === 'palenque' || tipo === 'barril' || tipo === 'pulperia') && Math.hypot(x - px, y - py) < 110);
+  const va = lugarPara('pulperia', pos, { x: px, y: py }, piezas.filter((q) => !suya(q)));
+  const mx = va.x - px, my = va.y - py;
+  for (const q of piezas) if (suya(q)) { q[1] += mx; q[2] += my; }
+  for (const c of caballos) { c.x += mx; c.y += my; }
+  for (const g of gente) if (g.oficio === 'pulpero') { g.dx += mx; g.dy += my; }
+  const mesa = piezas.find(([tipo]) => tipo === 'mesita')!;
+  const lugar = lugarPara('mesita', pos, { x: mesa[1], y: mesa[2] }, piezas.filter((q) => q !== mesa), !!(mx || my));
+  mesa[1] = lugar.x;
+  mesa[2] = lugar.y;
   fundar({ id: p.id, clase: 'pueblo', nombre: p.nombre, pos, desde: p.desde, ...(p.hasta ? { hasta: p.hasta } : {}), radio, gente, caballos }, piezas);
 }
 

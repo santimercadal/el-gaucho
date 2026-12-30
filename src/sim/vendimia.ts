@@ -134,8 +134,10 @@ export function despejarse(m: Mundo, antes: number): void {
 
 /** Con vino encima el rumbo se va para los costados, despacio. */
 export function torcer(m: Mundo, dir: Punto): Punto {
-  if (m.jugador.males.borracho === undefined) return dir;
-  const a = VINO.tuerce * Math.sin(m.minuto * 1.1);
+  const b = m.jugador.males.borracho;
+  if (b === undefined) return dir;
+  // Un vaso apenas se nota; una damajuana, del todo.
+  const a = VINO.tuerce * Math.min(1, b / VINO.borracho) * Math.sin(m.minuto * 1.1);
   return { x: dir.x * Math.cos(a) - dir.y * Math.sin(a), y: dir.x * Math.sin(a) + dir.y * Math.cos(a) };
 }
 

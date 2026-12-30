@@ -4,7 +4,9 @@ import { APOYO, ASIENTO, CABALLO_AL, CABALLO_AN, CUADROS, MARCHAS, cuadroCaballo
 import { P } from '../arte/paleta.ts';
 import { CUADRO_AL, CUADRO_AN, LIMITES, MONTADO, PIES, VISTAS, type Aspecto, type Figura } from '../arte/personaje.ts';
 import { aireDe } from '../sim/caballos.ts';
+import { aspectoCobrador } from '../sim/deudas.ts';
 import type { Punto } from '../sim/mapa.ts';
+import { MESAS, aspectoParroquiano, elParroquiano, presentes } from '../sim/parroquia.ts';
 import type { Caballo, Cruce, Mirada, Mundo } from '../sim/tipos.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
 import { dibujosDe } from './Dibujos.ts';
@@ -79,15 +81,30 @@ export class Tropilla {
     }
     for (const [id, img] of this.bichos) if (!vivos.has(id)) { img.destroy(); this.bichos.delete(id); }
 
-    const presentes = new Set<string>();
+    const hay = new Set<string>();
     const sueltas = new Set<string>();
     for (const g of m.gente) {
       if (!ve(g.pos)) continue;
-      presentes.add(g.quien);
+      hay.add(g.quien);
       this.paisano(g.quien, g.aspecto, PIE, g.pos, g.mirada);
     }
-    if (m.cruce && ve(m.cruce.pos)) this.cruzar(m.cruce, ms, fletes, presentes, sueltas);
-    for (const [k, p] of this.gente) if (!presentes.has(k)) {
+    for (const mesa of MESAS) if (ve(mesa.pos)) for (const { quien, pos } of presentes(m, mesa.id)) {
+      const k = `mesa-${quien.id}`;
+      hay.add(k);
+      // Los de los costados miran a la mesa; los de atrás, para acá.
+      const lado = Math.abs(pos.x - mesa.pos.x) > 24;
+      this.paisano(k, aspectoParroquiano(quien), PIE, pos, { vista: lado ? 'costado' : 'frente', espejo: lado && pos.x > mesa.pos.x, paso: 0 });
+    }
+    const c = m.cobrador;
+    if (c && ve(c.pos)) for (let i = 0; i < c.cuantos; i++) {
+      const p = elParroquiano(c.con);
+      const aspecto = p ? aspectoParroquiano(p) : aspectoCobrador();
+      const k = `cobra-${c.con}-${i}`;
+      hay.add(k);
+      this.paisano(k, i ? acompanante(aspecto, i, 17, 'tropero') : aspecto, PIE, { x: c.pos.x + (i === 1 ? -17 : i === 2 ? 17 : 0), y: c.pos.y - (i ? 6 : 0) }, c.mirada);
+    }
+    if (m.cruce && ve(m.cruce.pos)) this.cruzar(m.cruce, ms, fletes, hay, sueltas);
+    for (const [k, p] of this.gente) if (!hay.has(k)) {
       p.img.destroy();
       p.sombra.destroy();
       this.escena.textures.remove(p.clave);

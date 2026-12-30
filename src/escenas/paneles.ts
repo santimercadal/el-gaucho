@@ -1,17 +1,19 @@
 /** Qué dice y qué ofrece cada panel, a partir del Mundo. Sin Phaser. */
 import { PRENDAS } from '../arte/personaje.ts';
 import { fraseMuerte, nombreDe, saludo, temas } from '../sim/charla.ts';
-import { PASOS, ROPA, TOPES } from '../sim/numeros.ts';
+import { PASOS, PRECIOS, ROPA, TOPES } from '../sim/numeros.ts';
 import { sucesores } from '../sim/familia.ts';
 import { heredar, pasada, peso, precios } from '../sim/mundo.ts';
 import { MESES, MINUTOS_DIA, fecha, fechaDe } from '../sim/tiempo.ts';
-import { PRENDAS_CUERPO, type Articulo, type Bulto, type ClaseObra, type Mundo, type PrendaCuerpo, type QuienVecino, type Sucesor } from '../sim/tipos.ts';
+import { PRENDAS_CUERPO, type Articulo, type Bulto, type ClaseObra, type Mesa, type Mundo, type PrendaCuerpo, type QuienVecino, type Sucesor } from '../sim/tipos.ts';
 import type { Aspecto } from '../arte/personaje.ts';
+import { credito } from '../sim/deudas.ts';
 import { temporada } from '../sim/vendimia.ts';
 import { laObra, obraCercana } from './mundo-vista.ts';
 import { NOMBRE_ARTICULO, conCalidad, conCantidad, esComida, esCuero, icono, kilos, mensaje, pesoBulto, reales } from './paneles-comun.ts';
 import { bautizarCaballo, caballo, cruce, gente } from './paneles-etapa4.ts';
 import { almanaque, faena, familia, haySalud, hijo, opcionesFaena, persona, salud, sigue } from './paneles-etapa5.ts';
+import { botonFiado, cobrador, cuantoFia, libreta, mesa, mostrador, pinas, tragos } from './paneles-etapa6.ts';
 import { bautizar, construir, fabricar, marca, monton, obra, pelea, perro, regalo, tieneFacon, visita } from './paneles-etapa3.ts';
 
 export { NOMBRE_ARTICULO, esComida, esCuero };
@@ -27,7 +29,8 @@ export type Estado =
   | { tipo: 'bolsa'; elegido: number; tirando: boolean; mensaje: string }
   | { tipo: 'ropa'; elegida: PrendaCuerpo; mensaje: string }
   | { tipo: 'charla'; quien: QuienVecino; paginas: string[] | null; pagina: number; mensaje: string }
-  | { tipo: 'trato'; modo: 'comprar' | 'vender'; elegido: number; mensaje: string }
+  /** fiado: lo que se compre va a la libreta. */
+  | { tipo: 'trato'; modo: 'comprar' | 'vender'; elegido: number; mensaje: string; fiado?: boolean }
   | { tipo: 'muerte' }
   | { tipo: 'anios'; paso: number }
   | { tipo: 'saqueo'; tumba: number; mensaje: string }
@@ -45,7 +48,7 @@ export type Estado =
   | { tipo: 'caballo'; caballo: number; vista: 'caballo' | 'carga'; lado: 'cargar' | 'descargar'; mensaje: string; soltando?: boolean }
   | { tipo: 'bautizarCaballo'; caballo: number; nombre: string; mensaje: string }
   /** vendiendo: el caballo tuyo que está por venderse, a confirmar. */
-  | { tipo: 'gente'; quien: string; vista: 'charla' | 'vender' | 'comprar' | 'caballos'; paginas: string[] | null; pagina: number; mensaje: string; vendiendo?: number }
+  | { tipo: 'gente'; quien: string; vista: 'charla' | 'vender' | 'comprar' | 'caballos'; paginas: string[] | null; pagina: number; mensaje: string; vendiendo?: number; fiado?: boolean }
   | { tipo: 'cruce'; mensaje: string }
   | { tipo: 'salud'; mensaje: string }
   /** confirma: está preguntando si se deja pasar la estación. */
@@ -58,7 +61,14 @@ export type Estado =
   /** nombrando: la opción que espera un nombre. */
   | { tipo: 'hijo'; hijo: number; paginas: string[] | null; pagina: number; mensaje: string; nombrando?: string; nombre: string }
   /** Después de morir: con quién se sigue. */
-  | { tipo: 'sigue'; mensaje: string; quien?: Sucesor };
+  | { tipo: 'sigue'; mensaje: string; quien?: Sucesor }
+  /** La mesa de la pulpería. con: los marcados, en orden. confirma: está preguntando si les pega. */
+  | { tipo: 'mesa'; lugar: string; paso: 'juego' | 'con' | 'apuesta' | 'reglas' | 'quien'; juego: Mesa['juego'] | null; con: string[]; hasta: 30 | 40; quien?: string; pagina: number; mensaje: string; confirma?: boolean }
+  | { tipo: 'tragos'; con: string; fiado: boolean; mensaje: string }
+  /** con: la deuda que se está mirando. pagando: eligiendo con qué cosa. */
+  | { tipo: 'libreta'; con?: string; pagando?: boolean; mensaje: string }
+  | { tipo: 'cobrador'; vista: 'habla' | 'cosas'; mensaje: string }
+  | { tipo: 'pinas'; mensaje: string };
 
 export function nombrePrenda(m: Mundo, p: PrendaCuerpo): string {
   const a = m.aspecto;
@@ -116,6 +126,7 @@ function bolsa(m: Mundo, e: Estado & { tipo: 'bolsa' }): Panel {
     parrafos: [
       { texto: `Peso: ${kilos(carga)}${carga > PASOS.pesoLibre ? ' (te frena)' : ''} · Plata: ${reales(j.plata)}`, tono: carga > PASOS.pesoLibre ? 'alerta' : 'tenue' },
       ...detalle,
+      ...(m.deudas.length ? [{ texto: `Debés ${reales(m.deudas.reduce((s, d) => s + d.cuanto, 0))}.`, tono: 'tenue' as const }] : []),
       ...mensaje(e.mensaje),
     ],
     lista, pie, cerrar: true, elegida: b ? `b:${e.elegido}` : enPlata ? 'b:-1' : undefined,
@@ -167,6 +178,7 @@ function charla(m: Mundo, e: Estado & { tipo: 'charla' }): Panel {
   if (e.quien === 'curandera') pie.push({ id: 'curarse', rotulo: 'Curarme', destacado: Object.keys(m.jugador.males).length > 0 });
   if (e.quien === 'chacarera' && m.vendimia.paso === 'nada' && temporada(m) && m.vendimia.anio !== fecha(m).anio) pie.push({ id: 'sumarse', rotulo: 'Ir a la vendimia', destacado: true });
   if (e.quien === 'chacarera' && m.vendimia.paso === 'listo') pie.push({ id: 'cobrar', rotulo: 'Cobrar el vino', destacado: true });
+  if (e.quien === 'pulpero') pie.push(...mostrador(m, 'pulpero'));
   pie.push({ id: 'regalar', rotulo: 'Regalar' }, { id: 'chau', rotulo: 'Chau' });
   return {
     titulo: nombre,
@@ -186,9 +198,13 @@ export const vendibles = (m: Mundo): { indice: number; bulto: Bulto }[] => {
 function trato(m: Mundo, e: Estado & { tipo: 'trato' }): Panel {
   const p = precios(m);
   const comprar = e.modo === 'comprar';
+  const fiado = comprar && !!e.fiado;
+  // A la libreta se anota el precio de lista, que es lo que cobra la simulación.
+  const venta: Partial<Record<Articulo, number>> = fiado ? PRECIOS.venta : p.venta;
+  const alcanza = fiado ? credito(m, 'pulpero') : m.jugador.plata;
   const lista: Opcion[] = comprar
-    ? EN_VENTA.filter((a) => p.venta[a] !== undefined).map((a) => ({
-      id: `c:${a}`, icono: `item-${a}`, rotulo: NOMBRE_ARTICULO[a], detalle: reales(p.venta[a]!), tenue: p.venta[a]! > m.jugador.plata,
+    ? EN_VENTA.filter((a) => p.venta[a] !== undefined && venta[a] !== undefined).map((a) => ({
+      id: `c:${a}`, icono: `item-${a}`, rotulo: NOMBRE_ARTICULO[a], detalle: reales(venta[a]!), tenue: venta[a]! > alcanza,
     }))
     : vendibles(m).map(({ indice, bulto }) => ({
       // El precio final lo decide la pulpería según la calidad: acá se muestra lo que ella informa.
@@ -198,13 +214,13 @@ function trato(m: Mundo, e: Estado & { tipo: 'trato' }): Panel {
   return {
     titulo: comprar ? 'Pulpería: comprar' : 'Pulpería: vender',
     parrafos: [
-      { texto: `Tenés ${reales(m.jugador.plata)}.`, tono: 'tenue' },
+      fiado ? cuantoFia(m, 'pulpero') : { texto: `Tenés ${reales(m.jugador.plata)}.`, tono: 'tenue' },
       ...(comprar ? [] : [{ texto: lista.length ? 'Paga por pieza según la calidad. Tocá una para venderla.'
         : 'Compra cueros, suela, vino, lana, queso, charque y alhajas. No llevás nada de eso.' }]),
       ...mensaje(e.mensaje),
     ],
     lista,
-    pie: [{ id: 'modo', rotulo: comprar ? 'Vender' : 'Comprar' }, { id: 'volver', rotulo: 'Volver' }],
+    pie: [{ id: 'modo', rotulo: comprar ? 'Vender' : 'Comprar' }, ...(comprar ? botonFiado(m, 'pulpero', fiado) : []), { id: 'volver', rotulo: 'Volver' }],
     cerrar: true,
   };
 }
@@ -330,5 +346,10 @@ export function armar(m: Mundo, e: Estado): Panel {
     case 'persona': return persona(m, e);
     case 'hijo': return hijo(m, e);
     case 'sigue': return sigue(m, e);
+    case 'mesa': return mesa(m, e);
+    case 'tragos': return tragos(m, e);
+    case 'libreta': return libreta(m, e);
+    case 'cobrador': return cobrador(m, e);
+    case 'pinas': return pinas(m, e);
   }
 }

@@ -3,26 +3,17 @@ import { respuesta } from '../sim/charla.ts';
 import { limpiarNombre } from '../sim/guardado.ts';
 import { respuestaDe } from '../sim/charla-pais.ts';
 import { respuestaHijo, respuestaPersona, vistaHijo, vistaPersona } from '../sim/familia.ts';
-import type { Articulo, ClaseFaena, ClaseObra, Mundo, Pedido, PrendaCuerpo, Receta, Sucesor } from '../sim/tipos.ts';
+import type { Articulo, ClaseFaena, ClaseObra, Mundo, Pedido, PrendaCuerpo, Receta } from '../sim/tipos.ts';
 import { obraCercana } from './mundo-vista.ts';
 import { reales } from './paneles-comun.ts';
 import { LADO_MARCA } from './paneles-etapa3.ts';
 import { elCruce, forastero, miCaballo } from './paneles-etapa4.ts';
 import { ayudaPara } from './paneles-etapa5.ts';
+import { CERRAR, NO, panel, pedir, queDecir, type Respuesta } from './elegir-comun.ts';
+import { alMostrador, deCobrador, deLibreta, deMesa, dePinas, deTragos } from './elegir-etapa6.ts';
 import type { Estado } from './paneles.ts';
 
-export type Respuesta =
-  | { a: 'cerrar' } | { a: 'menu' } | { a: 'heredar'; quien: Sucesor } | { a: 'colocar'; obra: ClaseObra }
-  /** nuevo: es otro panel, el foco arranca de cero. */
-  | { a: 'panel'; estado: Estado; nuevo?: boolean }
-  /** dicho: los carteles que contestó la simulación. */
-  | { a: 'pedir'; pedido: Pedido; luego: (ok: boolean, dicho: string) => Respuesta };
-
-const CERRAR: Respuesta = { a: 'cerrar' };
-const panel = (estado: Estado, nuevo = false): Respuesta => ({ a: 'panel', estado, nuevo });
-const NO = 'Ahora no se puede.';
-const pedir = (pedido: Pedido, luego: (ok: boolean, dicho: string) => Respuesta): Respuesta => ({ a: 'pedir', pedido, luego });
-const queDecir = (ok: boolean, dicho: string, si = ''): string => dicho || (ok ? si : NO);
+export type { Respuesta };
 
 export const bitMarca = (dibujo: readonly number[], x: number, y: number): boolean => ((dibujo[y] ?? 0) >> (LADO_MARCA - 1 - x) & 1) === 1;
 export function pintar(dibujo: readonly number[], x: number, y: number, si: boolean): number[] {
@@ -77,6 +68,7 @@ export function responder(m: Mundo, e: Estado, id: string): Respuesta | null {
         return pedir({ tipo: 'preguntar', tema: dato }, () => panel({ ...e, paginas, pagina: 0, mensaje: '' }));
       }
       if (id === 'chau') return CERRAR;
+      if (id === 'tragos' || id === 'libreta') return alMostrador(id, e.quien);
       if (clase === 'f') return alTrabajo(e, e.quien, dato);
       if (id === 'tratar') return panel({ tipo: 'trato', modo: 'comprar', elegido: 0, mensaje: '' }, true);
       if (id === 'regalar') return panel({ tipo: 'regalo', quien: e.quien, mensaje: '' }, true);
@@ -93,6 +85,8 @@ export function responder(m: Mundo, e: Estado, id: string): Respuesta | null {
     case 'trato': {
       if (id === 'volver') return panel({ tipo: 'charla', quien: 'pulpero', paginas: null, pagina: 0, mensaje: '' }, true);
       if (id === 'modo') return panel({ ...e, modo: e.modo === 'comprar' ? 'vender' : 'comprar', mensaje: '' }, true);
+      if (id === 'fiado') return panel({ ...e, fiado: !e.fiado, mensaje: '' });
+      if (clase === 'c' && e.fiado) return pedir({ tipo: 'fiar', articulo: dato as Articulo }, (ok, dicho) => panel({ ...e, mensaje: queDecir(ok, dicho, 'Anotado.') }));
       if (clase !== 'c' && clase !== 'v') return null;
       const plata = m.jugador.plata;
       return pedir(clase === 'c' ? { tipo: 'comprar', articulo: dato as 'galleta' } : { tipo: 'vender', bulto: Number(dato) }, (ok, dicho) => {
@@ -235,6 +229,11 @@ export function responder(m: Mundo, e: Estado, id: string): Respuesta | null {
         return m.cruce?.estado === 'espera' || texto ? panel({ ...e, mensaje: texto }) : CERRAR;
       });
     }
+    case 'mesa': return deMesa(m, e, id);
+    case 'tragos': return deTragos(m, e, id);
+    case 'libreta': return deLibreta(m, e, id);
+    case 'cobrador': return deCobrador(m, e, id);
+    case 'pinas': return dePinas(e, id);
   }
 }
 
@@ -266,6 +265,9 @@ function deLaGente(m: Mundo, e: Estado & { tipo: 'gente' }, id: string): Respues
   const quien = e.quien;
   const a = (vista: (Estado & { tipo: 'gente' })['vista']): Respuesta => panel({ tipo: 'gente', quien, vista, paginas: null, pagina: 0, mensaje: '' }, true);
   if (id === 'chau') return CERRAR;
+  if (id === 'tragos' || id === 'libreta') return alMostrador(id, quien);
+  if (id === 'fiado') return panel({ ...e, fiado: !e.fiado, mensaje: '' });
+  if (clase === 'c' && e.fiado) return pedir({ tipo: 'fiar', articulo: dato as Articulo }, (ok, dicho) => panel({ ...e, mensaje: queDecir(ok, dicho, 'Anotado.') }));
   if (clase === 'f') return alTrabajo(e, quien, dato);
   if (id === 'vacuna') return pedir({ tipo: 'vacunarse' }, (ok, dicho) => panel({ ...e, mensaje: queDecir(ok, dicho) }));
   if (id === 'ver-vender') return a('vender');

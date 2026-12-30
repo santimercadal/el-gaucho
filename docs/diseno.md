@@ -114,7 +114,7 @@ El truco es el uruguayo, con muestra, piezas y flor. Se juega en pulperías y fo
 3. **Tu rancho y tu oficio (pedido):** monte cerrado y tala, rancho por partes, cueros estaqueados, apilados, curtidos y vendidos, y la primera vendimia pagada en damajuanas. Los vecinos te recuerdan. Muertos en el campo para saquear o enterrar. Casas ajenas para robar, y que te roben la tuya. Tu marca, el perro cimarrón, el baile en tu rancho, enterrar cosas y la luz mala.
 4. **Caballo y país** ([detalle](etapa-4.md)): el territorio entero por zonas, con ríos, pasos, pueblos, postas, estancias y toldos. Domar, comprar, cambiar y robar caballos. Gente con la que tratar, cruces en el camino y la carta que se va completando.
 5. **El año y la familia** ([detalle](etapa-5.md)): almanaque, enfermedades y curas, yerra, trigo, esquila y tambo. Pareja, casamiento, hijos, y seguir con uno de ellos al morir.
-6. La pulpería: truco, taba, conga, caña y borrachera. Fiado y deudas.
+6. **La pulpería** ([detalle](etapa-6.md)): truco uruguayo con mentira y señas, taba y conga, con apuestas. Caña, borrachera y resaca. Fiado, deudas, quien viene a cobrar y las piñas.
 7. Habilidades y primeros seguidores.
 8. Montevideo, el Cabildo y los bandos.
 9. Las campañas, de 1807 a 1828, para quien quiera meterse.

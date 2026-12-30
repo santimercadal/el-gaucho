@@ -32,6 +32,9 @@ export const CASAS = [
 ] as const;
 export type IdCasa = (typeof CASAS)[number]['id'];
 
+/** La mesa de juego, afuera de lo de Mosquera. */
+export const MESA_PAGO: Punto = { x: 376, y: 672 };
+
 type Suelto = Omit<Objeto, 'id'>;
 const o = (tipo: Tipo, x: number, y: number, variante = 0, espejo = false): Suelto => ({ tipo, x, y, variante, espejo });
 const fijos: Suelto[] = [
@@ -129,6 +132,8 @@ export const espesura = (x: number, y: number): number =>
 /** Los del pago. El id de cada uno es su índice. Los que dicen fuera no están más. */
 export const OBJETOS: readonly Objeto[] = [...fijos, ...sembrar()].sort((a, b) => a.y - b.y)
   // Los caballos del palenque ahora son de verdad (fauna.ts): el dibujo queda solo por su índice.
+  // Lo que se suma después va al final: los índices guardados no cambian.
+  .concat(o('mesita', MESA_PAGO.x, MESA_PAGO.y))
   .map((q, id) => ({ ...q, id, ...(q.tipo === 'caballo' ? { fuera: true as const } : {}) }));
 /** Dónde están atados los caballos ajenos del pago. */
 export const PALENQUES: readonly Punto[] = OBJETOS.filter((q) => q.tipo === 'caballo').map((q) => ({ x: q.x, y: q.y }));
