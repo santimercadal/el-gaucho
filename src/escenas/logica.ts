@@ -66,7 +66,12 @@ export const colaNueva = (): Cola => ({ visibles: [], espera: [] });
 export const VISIBLES = 2;
 const duracion = (texto: string): number => Math.min(7000, 2200 + texto.length * 50);
 
-export function encolar(c: Cola, texto: string): void {
+/** solo: lo último tapa a lo anterior. Es para cuando hay algo que mirar en el medio de la pantalla. */
+export function encolar(c: Cola, texto: string, solo = false): void {
+  if (solo) {
+    c.espera = [];
+    for (const q of c.visibles) if (q.texto !== texto) q.resto = 0;
+  }
   // Lo que ya está a la vista se renueva; lo que ya espera no se repite.
   const v = c.visibles.find((q) => q.texto === texto);
   if (v) { v.resto = duracion(texto); return; }

@@ -15,7 +15,7 @@ import { nuevo } from './util.ts';
 
 const medir = (s: string): number => s.length * 6 - 1;
 /** Los tres tamaños que se prueban, con y sin dedo. */
-const PANTALLAS = [[1280, 720, 1, false], [375, 812, 3, true], [360, 640, 3, true], [812, 375, 3, true], [375, 812, 1, true], [812, 375, 1, true]] as const;
+const PANTALLAS = [[1280, 720, 1, false], [1280, 800, 1, false], [1366, 768, 1, false], [375, 812, 3, true], [360, 640, 3, true], [812, 375, 3, true], [375, 812, 1, true], [812, 375, 1, true]] as const;
 
 test('envolver no pasa del ancho ni pierde palabras', () => {
   const texto = 'Te encontré en el camino, de cara al pasto. Pensé que venías sin remedio.';

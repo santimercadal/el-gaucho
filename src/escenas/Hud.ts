@@ -13,7 +13,8 @@ const PROFUNDIDAD = 1e6;
 const BARRAS = [['salud', 'icono-salud', P.rojo], ['comida', 'icono-comida', P.paja], ['agua', 'icono-agua', P.aguaLuz], ['sueno', 'icono-sueno', P.florVioleta], ['calor', 'icono-calor', P.fuego]] as const;
 /** Las del caballo que se monta, debajo de las propias. */
 const FLETE = [['aire', 'icono-aire', P.pastoLuz, CABALLO.minimoAire], ['fondo', 'icono-fondo', P.paja, CABALLO.cansado]] as const;
-const MALES: Record<Mal, string> = { veneno: 'Veneno', sangrado: 'Sangrás', empacho: 'Empacho', enfriado: 'Fiebre', borracho: 'Mareado' };
+const MALES: Record<Mal, string> = { veneno: 'Veneno', sangrado: 'Sangrás', empacho: 'Empacho', enfriado: 'Fiebre', borracho: 'Mareado',
+  infeccion: 'Infección', descompostura: 'Descompostura', pulmonia: 'Pulmonía', viruela: 'Viruela', coral: 'Ves doble' };
 
 /** obra: lo que abre la tecla F, o nada. */
 export type Pie = { rotulo: string; obra: string; activa: boolean; agachado: boolean };
@@ -71,8 +72,8 @@ export class Hud {
     this.sucio = true;
   }
 
-  cartel(s: string): void {
-    encolar(this.cola, s);
+  cartel(s: string, solo = false): void {
+    encolar(this.cola, s, solo);
   }
 
   /** Lo que alguien dice en el mundo, abajo, mientras el juego sigue. */

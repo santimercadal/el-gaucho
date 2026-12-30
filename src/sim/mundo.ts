@@ -12,13 +12,16 @@ import { DE_LEJOS, moverGanado, vacasNuevas } from './ganado.ts';
 import { bajoTecho, dist, miradaDe } from './lugares.ts';
 import { CASAS, INICIO, adentroDe, type Punto } from './mapa.ts';
 import { BUSCADO, CARNEADAS, CLIMA, COMIDA, DORMIR, ENTIERRO, HERENCIA, MINGA, MONTON, NECESIDAD, PASOS, PEON, TOPES } from './numeros.ts';
+import { correrFaenas, faenasNuevas, heredarFaenas, moverFaenas } from './faenas.ts';
+import { correrFamilia, familiaNueva, heredarFamilia, moverFamilia, quienSigue } from './familia.ts';
 import { correrOficio, heredarOficio, moverOficio, oficioNuevo } from './oficio.ts';
 import { correrPago, heredarPago, moverPago, pagoNuevo, torcer } from './pago.ts';
 import { moverPeones, peonesNuevos } from './peones.ts';
 import { mojarYSecar } from './ropa.ts';
+import { correrSalud, dejarPasar, heredarSalud, moverSalud, saludNueva } from './salud.ts';
 import { MINUTOS_DIA, MINUTOS_POR_SEGUNDO, fecha } from './tiempo.ts';
 import { hacerPedido, precios } from './trato.ts';
-import { PRENDAS_CUERPO, type Articulo, type Aviso, type EstadoPrenda, type Jugador, type Mundo, type Orden, type Pedido, type PrendaCuerpo, type Vida } from './tipos.ts';
+import { PRENDAS_CUERPO, type Articulo, type Aviso, type EstadoPrenda, type Jugador, type Mundo, type Orden, type Pedido, type PrendaCuerpo, type Sucesor, type Vida } from './tipos.ts';
 import { atender, empezarCarneada, terminarCarneada, vecinosNuevos } from './vecinos.ts';
 import { moverViboras, sembrarViboras } from './viboras.ts';
 import { cabalgar, correrViaje, heredarViaje, montado, moverViaje, prepararMapa, viajeNuevo } from './viaje.ts';
@@ -52,6 +55,7 @@ export function crearMundo(semilla: number, nombre: string, aspecto: Aspecto): M
     jugador: jugadorNuevo(aspecto), vacas: vacasNuevas(), peones: peonesNuevos(), viboras: [], vecinos: vecinosNuevos(), tumbas: [],
     buscado: 0, fama: 0, sabidos: [], carneada: { activa: false, avance: 0, ayudaste: false },
     vida: vidaNueva(7 * 60), muerte: null, ...oficioNuevo(), ...pagoNuevo(), ...viajeNuevo(),
+    ...saludNueva(), ...faenasNuevas(), ...familiaNueva(),
   };
   anioDelMapa(fecha(m).anio);
   prepararCaminos();
@@ -68,8 +72,10 @@ const PERDURA: readonly Articulo[] = ['facon', 'lazo', 'chifle'];
  * Pasan dos años y sigue otra persona en el mismo pago. De quien murió queda la cruz, si había gente
  * que lo enterrara, o el cuerpo donde cayó; las dos cosas guardan lo que no se echó a perder.
  */
-export function heredar(m: Mundo, nombre: string, aspecto: Aspecto): void {
+export function heredar(m: Mundo, nombre: string, aspecto: Aspecto, quien: Sucesor = 'nadie'): void {
   if (!m.muerte) return;
+  // Antes de tocar nada: quién era, para el árbol, y si quien se eligió puede seguir.
+  const sigue = quienSigue(m, quien);
   const j = m.jugador;
   // Se decide con el mundo tal como quedó al morir. La curandera siempre está en su rancho.
   const enterrada = [...m.peones, ...m.vecinos.filter((v) => v.presente)].some((q) => dist(q.pos, j.pos) < ENTIERRO.cerca) || bajoTecho(m, j.pos);
@@ -81,9 +87,9 @@ export function heredar(m: Mundo, nombre: string, aspecto: Aspecto): void {
     bolsa: j.bolsa.filter((b) => PERDURA.includes(b.articulo)).map((b) => ({ ...b })), plata: j.plata,
   });
   while (m.tumbas.length > TOPES.tumbas) m.tumbas.shift();
-  m.nombre = nombre;
-  m.aspecto = { ...aspecto };
-  m.jugador = jugadorNuevo(aspecto);
+  m.nombre = sigue?.nombre ?? nombre;
+  m.aspecto = { ...(sigue?.aspecto ?? aspecto) };
+  m.jugador = jugadorNuevo(m.aspecto);
   equipar(m);
   m.muerte = null;
   m.buscado = 0;
@@ -102,11 +108,18 @@ export function heredar(m: Mundo, nombre: string, aspecto: Aspecto): void {
   heredarOficio(m);
   heredarPago(m);
   heredarViaje(m);
+  heredarSalud(m);
+  heredarFaenas(m);
+  // Al final: devuelve a quien sigue lo que conserva de trato, renombre y mapa.
+  heredarFamilia(m, sigue);
   anioDelMapa(fecha(m).anio);
   cambioTodo(m);
   soltarGestos(m);
   pasos.delete(m);
   avisosDe(m).length = 0;
+  // Quien es de la familia amanece en la puerta de su rancho.
+  const rancho = sigue && m.obras.find((o) => o.clase === 'rancho' && o.avance >= 1);
+  if (rancho) m.jugador.pos = lugarLibre({ x: rancho.pos.x, y: rancho.pos.y + 18 }, choque(m));
   cartel(m, 'Pasaron dos años.');
   atender(m);
 }
@@ -121,6 +134,7 @@ export function pedir(m: Mundo, pedido: Pedido): boolean {
   // Cavar, sea para esconder o para buscar, también lleva su rato.
   if (hecho && (pedido.tipo === 'esconder' || pedido.tipo === 'cavar')) pasarMinutos(m, MONTON.cavarMinutos);
   if (hecho && pedido.tipo === 'llamarGente') pasarMinutos(m, MINGA.minutos);
+  if (hecho && pedido.tipo === 'pasarEstacion') dejarPasar(m, pasarMinutos);
   return hecho;
 }
 
@@ -141,6 +155,9 @@ function pasarTiempo(m: Mundo, largo: number, andando: boolean): void {
   correrOficio(m, antes);
   correrPago(m, antes);
   correrViaje(m, antes);
+  correrSalud(m, antes);
+  correrFaenas(m, antes);
+  correrFamilia(m, antes);
 }
 
 const pasos = new WeakMap<Mundo, Cuadro>();
@@ -238,5 +255,8 @@ function simular(m: Mundo, orden: Orden, dt: number): void {
   moverViboras(m, dt);
   moverOficio(m, dt);
   moverPago(m, dt, andando);
+  moverSalud(m, dt);
+  moverFaenas(m, dt);
+  moverFamilia(m, dt);
   atender(m);
 }

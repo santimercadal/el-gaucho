@@ -59,6 +59,14 @@ export class Tropilla {
       this.flete(`${c.id}`, this.montaDe(c, ms), ms);
     }
 
+    // Las yeguas de la trilla: en pelo, de costado.
+    m.faena?.bestias.forEach((b, i) => {
+      if (b.clase !== 'yegua' || !ve(b.pos)) return;
+      fletes.add(`faena-${i}`);
+      const mirada: Mirada = { vista: 'costado', espejo: b.espejo, paso: b.paso };
+      this.flete(`faena-${i}`, { pelaje: (i * 3 + 1) % 10, montura: 'pelo', pos: b.pos, mirada, marcha: marchaDe('paso', b.paso, ms), nada: false, jinete: false }, ms);
+    });
+
     const vivos = new Set<number>();
     for (const b of m.bichos) {
       const cuadro = `${b.clase}-${b.corre && !b.paso ? 1 : b.paso}`;

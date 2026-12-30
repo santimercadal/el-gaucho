@@ -1,4 +1,5 @@
 /** El caballo: enlazarlo, domarlo, montarlo, cansarlo, cargarlo y que te siga. Contrato en docs/etapa-4.md. */
+import { embarazoAvanzado } from './hijos.ts';
 import { azar as deCelda } from '../arte/lienzo.ts';
 import { CUADRO_INICIAL, elegirCuadro, mover, type Cuadro } from './andar.ts';
 import { avisar, cartel } from './avisos.ts';
@@ -142,6 +143,7 @@ function subirA(m: Mundo, c: Caballo): boolean {
   if (c.dueno === 'ajeno') return robar(m, c);
   if (c.estado === 'enlazado') {
     // El bagual enlazado: arriba y a aguantar.
+    if (embarazoAvanzado(m)) { cartel(m, 'Con la panza así, a domar no.'); return false; }
     if (!hayLugarParaOtro(m)) { cartel(m, 'No podés tener más caballos.'); return false; }
     subir(m, c);
     domas.set(m, { t: 0, aciertos: 0, pide: CABALLO.aciertos, fallas: 0, sin: 0 });
@@ -151,7 +153,7 @@ function subirA(m: Mundo, c: Caballo): boolean {
   }
   if (c.dueno !== 'mio') return false;
   subir(m, c);
-  if (c.mansedumbre < 100 && azar(m) < CABALLO.corcovea * (1 - c.mansedumbre / 100)) {
+  if (c.mansedumbre < 100 && !embarazoAvanzado(m) && azar(m) < CABALLO.corcovea * (1 - c.mansedumbre / 100)) {
     domas.set(m, { t: 0, aciertos: 0, pide: CABALLO.aciertosRedomon, fallas: 0, sin: 0 });
     avisar(m, { tipo: 'corcovo', donde: { ...c.pos } });
     cartel(m, `${conMayuscula(nombreCaballo(c))} corcovea. ¡Aguantá!`);
@@ -268,6 +270,7 @@ export function cabalgar(m: Mundo, c: Caballo, dir: Punto, galope: boolean, dt: 
   if (d) return corcovear(m, c, a, d, dt);
   const quiere = dir.x !== 0 || dir.y !== 0;
   const nada = nadando(j.pos);
+  if (galope && embarazoAvanzado(m)) galope = false;
   if (quiere && galope && !nada && a.aire !== 'galope' && c.aire < CABALLO.minimoAire) galope = false;
   const corre = quiere && galope && !nada && c.aire > 0 && c.fondo > CABALLO.cansado;
   let veces = nada ? CABALLO.trote * CABALLO.nado : corre ? CABALLO.galope : c.fondo > 0 ? CABALLO.trote : CABALLO.paso;

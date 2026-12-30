@@ -1039,6 +1039,8 @@ const RUMORES: Record<Mundo['hechos'][number]['que'], string> = {
   minga: 'Que te levantaron una obra entre varios. Vos cebabas, dicen.',
   pelea: 'Que en tu baile volaron los sombreros. Cada cual cuenta que ganó.',
   vendimia: 'Que anduviste pisando uva en lo de Candelaria. Con las patas limpias, espero.',
+  faena: 'Que arrimaste el hombro en una faena. Y que después del asado seguías ahí.',
+  casorio: 'Que te casaste. Unos dicen que ya era hora; otros, que pobre gente.',
 };
 
 /** Lo último que se anda contando de vos. */
@@ -1196,6 +1198,12 @@ const MUERTES: Record<Causa, string> = {
   arbol: 'Le cayó encima el árbol que estaba talando.',
   caida: 'Murió de una caída del caballo.',
   ahogado: 'Lo llevó el agua.',
+  infeccion: 'Se le pudrió una herida mal curada.',
+  descompostura: 'Murió de un mal de vientre, por tomar agua mala.',
+  pulmonia: 'La fiebre le ganó los pulmones.',
+  viruela: 'Se lo llevó la viruela.',
+  coral: 'Murió por una víbora de coral que ni le dolió.',
+  parto: 'Murió de parto.',
 };
 
 export const fraseMuerte = (causa: Causa): string => MUERTES[causa];

@@ -10,15 +10,20 @@ export type PrendaCuerpo = (typeof PRENDAS_CUERPO)[number];
 export type EstadoPrenda = { donde: 'puesta' | 'colgada' | 'guardada' | 'perdida'; agua: number; lugar: Punto | null };
 
 export const ARTICULOS = ['facon', 'lazo', 'chifle', 'carneCruda', 'carneAsada', 'galleta', 'cuero', 'cueroMarcado', 'yuyos',
-  'hacha', 'palo', 'vara', 'lena', 'paja', 'corteza', 'cueroSeco', 'cueroSecoMarcado', 'suela', 'sarmiento', 'damajuana', 'alhaja', 'recado'] as const;
+  'hacha', 'palo', 'vara', 'lena', 'paja', 'corteza', 'cueroSeco', 'cueroSecoMarcado', 'suela', 'sarmiento', 'damajuana', 'alhaja', 'recado',
+  'charque', 'pan', 'leche', 'queso', 'lana', 'marcela', 'guaco'] as const;
 export type Articulo = (typeof ARTICULOS)[number];
 /** nacio: minuto de juego en que se obtuvo; decide si la carne se pasó. calidad 0 a 1, para cueros. */
 export type Bulto = { articulo: Articulo; cantidad: number; nacio: number; calidad: number };
 
 /** Todo de 0 a 100, y 100 es estar bien. */
 export type Cuerpo = { salud: number; comida: number; agua: number; sueno: number; calor: number };
-export type Mal = 'veneno' | 'sangrado' | 'empacho' | 'enfriado' | 'borracho';
-export type Causa = 'hambre' | 'sed' | 'frio' | 'veneno' | 'bala' | 'sangrado' | 'empacho' | 'enfriado' | 'arbol' | 'caida' | 'ahogado';
+/** Los de la segunda línea los lleva salud.ts: valor de 0 a 100, lo grave que está. */
+export type Mal = 'veneno' | 'sangrado' | 'empacho' | 'enfriado' | 'borracho'
+  | MalHondo;
+export const MALES_HONDOS = ['infeccion', 'descompostura', 'pulmonia', 'viruela', 'coral'] as const;
+export type MalHondo = (typeof MALES_HONDOS)[number];
+export type Causa = 'hambre' | 'sed' | 'frio' | 'veneno' | 'bala' | 'sangrado' | 'empacho' | 'enfriado' | 'arbol' | 'caida' | 'ahogado' | MalHondo | 'parto';
 
 export type Mirada = { vista: Vista; espejo: boolean; paso: 0 | 1 | 2 };
 
@@ -82,7 +87,8 @@ export type EstadoPeon = 'ronda' | 'sospecha' | 'persigue' | 'apunta' | 'recarga
 /** apunta: 0 a 1 mientras encara el arma; al llegar a 1 dispara. */
 export type Peon = { id: number; pos: Punto; mirada: Mirada; estado: EstadoPeon; apunta: number };
 
-export type Vibora = { id: number; pos: Punto; espejo: boolean; estado: 'quieta' | 'alerta' | 'ataca' | 'huye' | 'muerta' };
+/** coral: roja, negra y blanca; no avisa ni duele. Sin clase: yarará. */
+export type Vibora = { id: number; clase?: 'coral'; pos: Punto; espejo: boolean; estado: 'quieta' | 'alerta' | 'ataca' | 'huye' | 'muerta' };
 
 export type QuienVecino = 'curandera' | 'pulpero' | 'paisano' | 'carneador' | 'carneadora' | 'puestero' | 'chacarera' | 'chacarero';
 export type Vecino = { quien: QuienVecino; pos: Punto; mirada: Mirada; presente: boolean };
@@ -147,12 +153,73 @@ export type Vendimia = {
 };
 
 /** Lo que un vecino recuerda que le hiciste. */
-export const HECHOS = ['ayuda', 'regalo', 'robo', 'saqueo', 'baile', 'minga', 'pelea', 'vendimia'] as const;
+export const HECHOS = ['ayuda', 'regalo', 'robo', 'saqueo', 'baile', 'minga', 'pelea', 'vendimia', 'faena', 'casorio'] as const;
 export type Hecho = { quien: QuienVecino; que: (typeof HECHOS)[number]; minuto: number };
 
 export type Luz = { pos: Punto; origen: Punto; estado: 'ronda' | 'apagada'; hasta: number };
 export type Visita = { tipo: 'dueno'; pos: Punto; estado: 'viene' | 'espera' | 'seVa'; pide: number };
 export type Baile = { obra: number; hasta: number; invitados: QuienVecino[]; pelea: 'no' | 'ahora' | 'paso' };
+
+/** --- Etapa 5: salud --- */
+export type Salud = {
+  /** La última herida abierta. Lavada y tapada a tiempo no se infecta. */
+  herida: { desde: number; lavada: boolean; tapada: boolean } | null;
+  /** Lo que ya entró al cuerpo y todavía no se nota: minuto en que aparece. */
+  incuba: { mal: MalHondo; desde: number }[];
+  /** La viruela da una sola vez; la vacuna vale igual. */
+  inmune: boolean;
+  /** Pueblos con viruela, por id de sitio, y hasta qué minuto. */
+  brotes: { sitio: string; hasta: number }[];
+  /** Último remedio de cada mal, en minutos: no se toman de a diez. */
+  remedios: Partial<Record<Mal, number>>;
+};
+/** Lo que pasó, para el almanaque. El más nuevo va al final. */
+export type Apunte = { minuto: number; texto: string };
+
+/** --- Etapa 5: faenas --- */
+export const FAENAS = ['yerra', 'trigo', 'esquila', 'tambo'] as const;
+export type ClaseFaena = (typeof FAENAS)[number];
+export type Bestia = { clase: 'ternero' | 'yegua' | 'oveja' | 'lechera'; pos: Punto; espejo: boolean; paso: 0 | 1 | 2; estado: 'suelta' | 'sujeta' | 'lista' };
+/** Una sola en curso. Los animales son de la faena: aparecen y se van con ella. */
+export type Faena = {
+  clase: ClaseFaena; /** 'chacra', 'puesto' o id de sitio. */ lugar: string; pos: Punto; paso: string;
+  avance: number; hechos: number; total: number; /** Parte bien hecha, de 0 a 1, sobre las veces que se probó. */ aciertos: number; golpes: number;
+  /** Tirón, calor del hierro, viento: lo que cada una mida, de 0 a 1. */ fuerza: number; desde: number; bestias: Bestia[];
+};
+
+/** --- Etapa 5: la familia --- */
+export type Genero = 'ella' | 'el';
+/** Lo que se sabe hacer, de 0 a 100. Los hijos lo aprenden mirando. */
+export const SABERES = ['campo', 'lazo', 'caballo', 'manos', 'palabra', 'mañas'] as const;
+export type Saber = (typeof SABERES)[number];
+export const CARACTERES = ['calma', 'camino', 'orgullo', 'fiesta', 'recelo', 'trabajo'] as const;
+export const PLANES = ['tierra', 'pueblo', 'familia', 'suelta', 'taller'] as const;
+export const VIVIDOS = ['charla', 'regalo', 'baile', 'faena', 'ayuda', 'promesa', 'cumplio', 'fallo', 'robo', 'ausencia', 'pelea', 'no', 'perdon', 'nacimiento', 'duelo'] as const;
+export type Vivido = { que: (typeof VIVIDOS)[number]; minuto: number };
+/** Gente con vida propia, que se puede conocer. Siempre adulta. aprecio no se muestra nunca. */
+export type Persona = {
+  id: number; nombre: string; genero: Genero; aspecto: Aspecto; /** Minuto en que nació; negativo si fue antes de 1797. */ nacio: number;
+  caracter: (typeof CARACTERES)[number]; plan: (typeof PLANES)[number];
+  /** 'pulperia', 'chacra', 'puesto' o id de sitio: donde vive y se la encuentra. */ casa: string;
+  /** Quiénes la tuvieron, si se sabe. */ padres?: number[];
+  aprecio: number; recuerdos: Vivido[]; /** Minuto en que se conocieron, o -1. */ conocio: number;
+  estado: 'libre' | 'comprometida' | 'conmigo' | 'seFue' | 'murio'; murio: number;
+  /** null: no está a la vista. */ pos: Punto | null; mirada: Mirada;
+};
+export type Pareja = {
+  persona: number; desde: number; casados: boolean; /** Última vez que estuvieron juntos. */ visto: number;
+  embarazo: { desde: number; lleva: 'vos' | 'pareja'; partera: boolean } | null;
+  /** Lo que hace ahora en la casa. */ hace: 'fuego' | 'agua' | 'cocina' | 'huerta' | 'duerme' | 'salio' | 'descansa';
+};
+export type Hijo = {
+  id: number; nombre: string; genero: Genero; aspecto: Aspecto; nacio: number; origen: 'sangre' | 'crianza';
+  /** Ids de m.arbol, o de personas. */ padres: number[];
+  sabe: Record<Saber, number>; carino: number;
+  estado: 'casa' | 'sigue' | 'seFue' | 'murio'; /** Con qué se fue: 'ciudad', 'campo', 'armas'. */ rumbo: string; murio: number;
+  pos: Punto | null; mirada: Mirada;
+};
+/** Quien ya no está o ya se jugó. Los hijos vivos y la pareja salen de sus listas. */
+export type Ancestro = { id: number; nombre: string; aspecto: Aspecto; nacio: number; murio: number; causa: string; padres: number[]; genero?: Genero; pareja: string; vida: string; tumba: Punto | null };
 
 export type Mundo = {
   semilla: number;
@@ -205,6 +272,16 @@ export type Mundo = {
   sabe: string[];
   /** Cómo te tienen en cada sitio, de -100 a 100. Solo los que cambiaron. */
   renombre: Record<string, number>;
+
+  salud: Salud; apuntes: Apunte[];
+  faena: Faena | null;
+  /** 'lugar/clase': minuto en que se hizo por última vez. */
+  faenas: Record<string, number>;
+  /** Quién se juega: su id en el árbol, cuándo nació y lo que sabe. */
+  yo: { id: number; nacio: number; sabe: Record<Saber, number>; padres: number[]; genero?: Genero };
+  personas: Persona[]; pareja: Pareja | null; hijos: Hijo[]; arbol: Ancestro[];
+  /** Última vez que pasó el cura por el pago, y si está hoy. */
+  cura: { paso: number; esta: boolean };
 };
 
 /** Lo que el jugador hace en este cuadro. accion se mantiene apretada en enlazar, carnear y sujetar. */
@@ -229,7 +306,12 @@ export type AccionPosible =
   /** Corcovea: se aprieta a compás, como en la vendimia. fallas: cuántas van; con la última, al suelo. */
   | { tipo: 'jineteada'; caballo: number; pulso: number; avance: number; fallas: number }
   /** Los abre la escena. */
-  | { tipo: 'hablarCon'; quien: string } | { tipo: 'verCruce' };
+  | { tipo: 'hablarCon'; quien: string } | { tipo: 'verCruce' }
+  | { tipo: 'juntar'; que: 'marcela' | 'guaco'; objeto: number }
+  /** El gesto lo lleva faenas.ts, que recibe la orden entera. rotulo: qué hacer. pulso y franja, si hay algo que medir. */
+  | { tipo: 'faena'; rotulo: string; avance: number; pulso: number | null; franja: [number, number] }
+  /** Los abre la escena. */
+  | { tipo: 'verPersona'; persona: number } | { tipo: 'verHijo'; hijo: number };
 export type Tarea = 'talar' | 'paja' | 'levantar' | 'reparar' | 'marcar' | 'cosechar' | 'cavarLuz';
 
 /** Pedidos desde los paneles. Devuelven false si no se puede. */
@@ -257,8 +339,16 @@ export type Pedido =
   /** País: gente de los sitios y del camino. */
   | { tipo: 'preguntarA'; quien: string; tema: string } | { tipo: 'venderA'; quien: string; bulto: number } | { tipo: 'comprarA'; quien: string; articulo: Articulo }
   | { tipo: 'cambiarCaballo'; quien: string } | { tipo: 'comprarCaballo'; quien: string } | { tipo: 'venderCaballo'; quien: string; caballo: number }
-  | { tipo: 'cruce'; que: 'hablar' | 'pagar' | 'negarse' | 'comprar' | 'seguir'; articulo?: Articulo };
-export type Receta = 'lazo' | 'botas';
+  | { tipo: 'cruce'; que: 'hablar' | 'pagar' | 'negarse' | 'comprar' | 'seguir'; articulo?: Articulo }
+  /** Etapa 5: salud y almanaque. usarYuyos sigue valiendo para los yuyos de Sabina. */
+  | { tipo: 'lavarse'; con: 'agua' | 'vino' } | { tipo: 'remedio'; que: 'marcela' | 'guaco' } | { tipo: 'vacunarse' } | { tipo: 'pasarEstacion' }
+  /** quien: un vecino o 'idDelSitio:n'. */
+  | { tipo: 'sumarseFaena'; clase: ClaseFaena; quien: string } | { tipo: 'dejarFaena' }
+  /** que: el id de una opción de vistaPersona o vistaHijo. */
+  | { tipo: 'persona'; persona: number; que: string; bulto?: number } | { tipo: 'hijo'; hijo: number; que: string; nombre?: string };
+/** Quién sigue: 'nadie' es alguien que no te conocía. */
+export type Sucesor = 'nadie' | 'pareja' | number;
+export type Receta = 'lazo' | 'botas' | 'charque' | 'panuelo' | 'poncho';
 
 /** Cosas que pasaron en este cuadro: la escena las muestra y después las olvida. */
 export type Aviso =

@@ -3,6 +3,8 @@ import { cartel } from './avisos.ts';
 import { agregar, pasada, tiene } from './bolsa.ts';
 import { accionBagual, accionDoma, accionEnlazado, accionMontar, accionSoltar, alcanceLazo, montado, tirarLazo, tocarCaballo } from './caballos.ts';
 import { accionCruce } from './cruces.ts';
+import { accionFaena, faenar } from './faenas.ts';
+import { accionFamilia } from './familia.ts';
 import { accionGente } from './gente.ts';
 import { asustar, carnear, enlazar, tirando } from './ganado.ts';
 import { CARNEADA } from './mapa.ts';
@@ -11,6 +13,7 @@ import { COMIDA, DORMIR, ENTIERRO, FAENA, LAZO, RADIO, VINO } from './numeros.ts
 import { sepultar } from './muertos.ts';
 import { accionMonte, accionObra, trabajarOficio } from './oficio.ts';
 import { accionPago, tocarPago, trabajarPago } from './pago.ts';
+import { accionYuyo, juntarYuyo } from './salud.ts';
 import { fecha } from './tiempo.ts';
 import type { AccionPosible, Mundo, Orden, Tarea, Tumba, Vaca } from './tipos.ts';
 import { ayudar } from './vecinos.ts';
@@ -56,6 +59,9 @@ export function accionPosible(m: Mundo): AccionPosible | null {
   const doma = accionDoma(m);
   if (doma) return doma;
   if (g.apunta) return g.apunta.caballo ? { tipo: 'enlazarCaballo', caballo: g.apunta.caballo, punteria: punteria(g.apunta.t) } : { tipo: 'enlazar', vaca: g.apunta.vaca, punteria: punteria(g.apunta.t) };
+  // La trilla se hace a caballo: la faena mira antes que el estribo.
+  const enFaena = accionFaena(m);
+  if (enFaena) return enFaena;
   if (montado(m)) return accionMontado(m);
 
   const vibora = masCerca(m.viboras.filter((v) => v.estado !== 'muerta'), m, RADIO.vibora);
@@ -80,7 +86,7 @@ export function accionPosible(m: Mundo): AccionPosible | null {
   if (delPago) return delPago;
   const vecino = masCerca(m.vecinos.filter((v) => v.presente), m, RADIO.hablar);
   if (vecino) return { tipo: 'hablar', quien: vecino.quien };
-  const gente = accionCruce(m) ?? accionGente(m);
+  const gente = accionCruce(m) ?? accionFamilia(m) ?? accionGente(m);
   if (gente) return gente;
   if (j.agachado) { const ajeno = accionMontar(m); if (ajeno) return ajeno; }
   if (cercaDeFogon(m, j.pos) && asable(m)) return { tipo: 'asar' };
@@ -94,6 +100,8 @@ export function accionPosible(m: Mundo): AccionPosible | null {
   // Con sueño y bajo techo se duerme, aunque haya un árbol o paja a mano.
   const conSueno = j.cuerpo.sueno < DORMIR.ofrecer || fecha(m).luz < 0.5;
   if (conSueno && bajoTecho(m, j.pos)) return { tipo: 'dormir' };
+  const yuyo = accionYuyo(m);
+  if (yuyo) return yuyo;
   const monte = accionMonte(m);
   if (monte) return monte;
   if (conSueno && cercaDeFogon(m, j.pos)) return { tipo: 'dormir' };
@@ -141,6 +149,8 @@ export function actuar(m: Mundo, orden: Orden, dt: number): boolean {
       g.sosten = null;
     }
   }
+  // La faena recibe todo, también el botón suelto y el rumbo.
+  if (posible?.tipo === 'faena') return faenar(m, orden, nueva, dt);
   if (!apretando || !posible) return false;
 
   if (posible.tipo === 'sujetar' || posible.tipo === 'sujetarCaballo') { g.sujeta = true; return true; }
@@ -162,6 +172,7 @@ export function actuar(m: Mundo, orden: Orden, dt: number): boolean {
         break;
       case 'dormir': m.jugador.durmiendo = true; cartel(m, 'A dormir.'); break;
       case 'trabajar': g.sosten = { tipo: 'trabajar', tarea: posible.tarea, id: posible.id }; break;
+      case 'juntar': juntarYuyo(m, posible); break;
       case 'compas': case 'canasto': case 'convidarPerro': tocarPago(m, posible); break;
       // Los paneles los abre la escena.
       default: break;

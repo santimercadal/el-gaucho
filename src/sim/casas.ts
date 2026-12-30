@@ -1,4 +1,5 @@
 /** Las casas: la gente y el perro de las ajenas, lo que les saques, y lo que te saquen de la tuya. */
+import { cuidaLaCasa } from './familia.ts';
 import { avisar, cartel } from './avisos.ts';
 import { entero, num, propio } from './guardado.ts';
 import { dist } from './lugares.ts';
@@ -115,7 +116,7 @@ export function ladrones(m: Mundo, antes: number): void {
   const plata = montones.reduce((s, q) => s + q.plata, 0);
   if (!unidades && !plata) return;
   m.ronda = m.minuto;
-  const cuida = tuyo(m.perro) && dist(m.perro.pos, casa.pos) < 160 ? PERRO.cuida : 1;
+  const cuida = (tuyo(m.perro) && dist(m.perro.pos, casa.pos) < 160 ? PERRO.cuida : 1) * cuidaLaCasa(m);
   if (azar(m) >= LADRONES.probabilidad * cuida) return;
   // Hasta un tercio de las cosas y de la plata.
   for (let n = Math.floor(unidades * LADRONES.parte); n > 0; n--, unidades--) {

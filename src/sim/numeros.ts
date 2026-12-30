@@ -15,12 +15,13 @@ export const NECESIDAD = {
 
 export const PASOS = { flojo: 0.8, agachado: 0.55, pesoLibre: 30, porKilo: 0.02, minimo: 0.4 };
 
-export const COMIDA = { carneAsada: 45, carneCruda: 20, galleta: 15, trago: 30, beber: 35, sorbos: 4, /** Lo que suma comer al lado de la mesa. */ mesa: 5 };
+export const COMIDA = { carneAsada: 45, carneCruda: 20, galleta: 15, charque: 35, pan: 20, leche: 12, queso: 25, trago: 30, beber: 35, sorbos: 4, /** Lo que suma comer al lado de la mesa. */ mesa: 5 };
 /** Kilos. */
 export const PESO = { facon: 0.5, lazo: 1.5, chifle: 1, carneCruda: 3, carneAsada: 2.5, galleta: 0.2, cuero: 12, cueroMarcado: 12, yuyos: 0.1,
-  hacha: 2, palo: 8, vara: 3, lena: 4, paja: 2, corteza: 1, cueroSeco: 7, cueroSecoMarcado: 7, suela: 5, sarmiento: 0.2, damajuana: 20, alhaja: 0.5, recado: 14 };
+  hacha: 2, palo: 8, vara: 3, lena: 4, paja: 2, corteza: 1, cueroSeco: 7, cueroSecoMarcado: 7, suela: 5, sarmiento: 0.2, damajuana: 20, alhaja: 0.5, recado: 14,
+  charque: 1, pan: 0.4, leche: 1, queso: 1, lana: 2, marcela: 0.1, guaco: 0.1 };
 /** Minutos de juego hasta que se pasa la carne, desde que se obtuvo. */
-export const CARNE = { cruda: 1440, crudaVerano: 720, asada: 2880, enferma: 0.5 };
+export const CARNE = { cruda: 1440, crudaVerano: 720, asada: 2880, /** La leche no espera. */ leche: 1440, enferma: 0.5 };
 export const TOPES = { bultos: 24, cantidad: 99, sabidos: 120, largoTema: 40, tumbas: 6, plata: 99999, viboras: 8,
   caballos: 24, tomados: 120, sitios: 200, vacas: 40, arboles: 200, obras: 40, montones: 60, cortados: 80, hechos: 60,
   /** Kilos que se pueden juntar de un muerto. */
@@ -41,13 +42,18 @@ export const CURA = 0.75;
 export const CLIMA = {
   /** Minutos de juego de cada tramo. */
   tramo: 180,
-  /** Probabilidad de pasar a cada clima, en orden: despejado, nublado, lluvia, tormenta. La lluvia sale solo del nublado. */
+  /**
+   * Por estación, probabilidad de pasar a cada clima, en orden: despejado, nublado, lluvia, tormenta. La lluvia sale solo del nublado.
+   * Invierno: lluvia mansa y larga. Verano: seco, con tormentas cortas.
+   */
   cambio: {
-    despejado: [0.75, 0.25, 0, 0],
-    nublado: [0.45, 0.3, 0.25, 0],
-    lluvia: [0, 0.6, 0.25, 0.15],
-    tormenta: [0, 0.5, 0.5, 0],
+    verano: { despejado: [0.8, 0.2, 0, 0], nublado: [0.55, 0.25, 0.2, 0], lluvia: [0, 0.45, 0.1, 0.45], tormenta: [0, 0.8, 0.2, 0] },
+    'otoño': { despejado: [0.75, 0.25, 0, 0], nublado: [0.45, 0.3, 0.25, 0], lluvia: [0, 0.6, 0.25, 0.15], tormenta: [0, 0.5, 0.5, 0] },
+    invierno: { despejado: [0.72, 0.28, 0, 0], nublado: [0.38, 0.34, 0.28, 0], lluvia: [0, 0.54, 0.41, 0.05], tormenta: [0, 0.4, 0.6, 0] },
+    primavera: { despejado: [0.75, 0.25, 0, 0], nublado: [0.45, 0.3, 0.25, 0], lluvia: [0, 0.6, 0.25, 0.15], tormenta: [0, 0.5, 0.5, 0] },
   },
+  /** La helada del invierno: a qué hora cae, con cielo despejado, cada cuánto y lo que saca al que duerme al raso. */
+  helada: { hora: 6, probabilidad: 0.6, calor: 20 },
 };
 
 export const ROPA = {
@@ -122,7 +128,7 @@ export const CARNEADAS = { probabilidad: 0.85, desde: 480, hasta: 720, segundos:
 
 /** En reales. compra: lo que paga el pulpero; venta: lo que cobra. */
 export const PRECIOS = {
-  compra: { cuero: 8, cueroMarcado: 4, cueroSeco: 14, cueroSecoMarcado: 7, suela: 24, damajuana: 18, alhaja: 15 },
+  compra: { cuero: 8, cueroMarcado: 4, cueroSeco: 14, cueroSecoMarcado: 7, suela: 24, damajuana: 18, alhaja: 15, lana: 5, queso: 4, charque: 3 },
   venta: { galleta: 1, yuyos: 3, lazo: 8, facon: 10, hacha: 12, recado: 14 },
 };
 
@@ -168,7 +174,7 @@ export const CUERO = {
 /** Una carga de leña, en minutos de fuego. */
 export const FUEGO = { carga: 300, tope: 1440 };
 export const CAMA = { catre: 1.6, cueros: 1.2 };
-export const RECETAS = { lazo: { suela: 1 }, botas: { suela: 1 } } as const;
+export const RECETAS = { lazo: { suela: 1 }, botas: { suela: 1 }, charque: { carneCruda: 1 }, panuelo: { lana: 1 }, poncho: { lana: 4 } } as const;
 /** arcon y estante: kilos que entran. suelo: a qué distancia se junta con lo que ya está tirado. */
 export const MONTON = { radio: 22, arcon: 200, estante: 100, suelo: 14, pila: 400, /** Del escondite: a cuánto hay que cavar. */ cavar: 14, cavarMinutos: 20 };
 

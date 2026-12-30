@@ -215,13 +215,16 @@ export function marca(_m: Mundo, e: De<'marca'>): Panel {
   };
 }
 
-export const NOMBRE_RECETA: Record<Receta, string> = { lazo: 'Lazo', botas: 'Botas' };
+export const NOMBRE_RECETA: Record<Receta, string> = { lazo: 'Lazo', botas: 'Botas', charque: 'Charque', panuelo: 'Pañuelo', poncho: 'Poncho' };
+const DE_QUE: Record<Receta, readonly [Articulo, string, number]> = {
+  lazo: ['suela', 'suela', 1], botas: ['suela', 'suela', 1], charque: ['carneCruda', 'carne cruda', 1], panuelo: ['lana', 'lana', 1], poncho: ['lana', 'lanas', 4],
+};
+const ICONO_RECETA: Record<Receta, string> = { lazo: 'item-lazo', botas: 'item-suela', charque: 'item-charque', panuelo: 'item-lana', poncho: 'item-lana' };
 export function fabricar(m: Mundo, e: De<'fabricar'>): Panel {
-  const suelas = llevas(m, 'suela');
   return {
     titulo: 'Fabricar',
-    parrafos: [{ texto: `Con suela se hace un lazo o unas botas. Tenés ${suelas}.` }, ...mensaje(e.mensaje)],
-    lista: (Object.keys(RECETAS) as Receta[]).map((r) => ({ id: `f:${r}`, icono: r === 'lazo' ? 'item-lazo' : 'item-suela', rotulo: NOMBRE_RECETA[r], detalle: `${RECETAS[r].suela} suela`, tenue: suelas < RECETAS[r].suela })),
+    parrafos: [{ texto: 'Lazo y botas salen de la suela. El charque se seca en el estaqueadero, con sol. Lo tejido pide lana.' }, ...mensaje(e.mensaje)],
+    lista: (Object.keys(RECETAS) as Receta[]).map((r) => ({ id: `f:${r}`, icono: ICONO_RECETA[r], rotulo: NOMBRE_RECETA[r], detalle: `${DE_QUE[r][2]} ${DE_QUE[r][1]}`, tenue: llevas(m, DE_QUE[r][0]) < DE_QUE[r][2] })),
     pie: [{ id: 'ver-bolsa', rotulo: 'Ver la bolsa' }], cerrar: true,
   };
 }

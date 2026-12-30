@@ -87,6 +87,22 @@ function brote(cx: number, cy: number): Brote | null {
   return suerte > 0.9992 ? da('ombu') : suerte > 0.994 ? da('piedra') : suerte > 0.988 ? da('espinillo') : suerte > 0.972 ? da('mata') : null;
 }
 
+const tapa = (a: Punto, b: Punto): boolean => Math.abs(a.x - b.x) < 24 && Math.abs(a.y - b.y) < 14;
+/** Marcela en las cuchillas y campos altos; guaco en el monte, cerca de los arroyos. */
+function yuyo(cx: number, cy: number): { tipo: 'marcela' | 'guaco'; x: number; y: number } | null {
+  const suerte = azar(cx, cy, 820);
+  if (suerte > 0.09) return null;
+  const x = cx * CX + 3 + Math.floor(azar(cx, cy, 821) * (CX - 6));
+  const y = cy * CY + 2 + Math.floor(azar(cx, cy, 822) * (CY - 4));
+  const agua = orillaAgua(x, y);
+  if (agua < 10 || orillaCamino(x, y) < 14 || orillaCosta(x, y) < 90 || pasoEn(x, y)) return null;
+  for (const s of sitiosCerca(x, y)) if (abierto(s, anio) && Math.hypot(s.pos.x - x, s.pos.y - y) < s.radio * 1.2) return null;
+  if (agua < 160 && ruido(x, y, 260, 808) > 0.28) return suerte < 0.06 ? { tipo: 'guaco', x, y } : null;
+  const t = tierraAhi(x, y);
+  if (t.banado > 0.15 || agua < 120) return null;
+  return t.sierra > 0.12 || ruido(x, y, 300, 823) > 0.7 ? { tipo: 'marcela', x, y } : null;
+}
+
 function sembrar(zx: number, zy: number): Objeto[] {
   const x0 = (zx * TROZO) / CX;
   const y0 = (zy * TROZO) / CY;
@@ -109,6 +125,14 @@ function sembrar(zx: number, zy: number): Objeto[] {
       if (Math.abs(q.x - b.x) < d && Math.abs(q.y - b.y) < d * 0.7) { entra = false; break; }
     }
     if (entra) r.push({ id: PRIMER_ID + deZona(zx, zy) * POR_ZONA + j * nx + i, tipo: b.tipo, x: b.x, y: b.y, variante: Math.floor(azar(x0 + i, y0 + j, 813) * 2), espejo: azar(x0 + i, y0 + j, 814) < 0.5 });
+  }
+  // Los yuyos van después y solo en celdas vacías, lejos de lo demás: no mueven nada de lo ya sembrado.
+  const usadas = new Set(r.map((o) => o.id));
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const id = PRIMER_ID + deZona(zx, zy) * POR_ZONA + j * nx + i;
+    const q = usadas.has(id) ? null : yuyo(x0 + i, y0 + j);
+    if (!q || l.some((o) => o && tapa(o, q)) || pago.some((o) => !o.fuera && tapa(o, q))) continue;
+    r.push({ id, ...q, variante: Math.floor(azar(x0 + i, y0 + j, 813) * 2), espejo: azar(x0 + i, y0 + j, 814) < 0.5 });
   }
   return r;
 }

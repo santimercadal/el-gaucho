@@ -1,6 +1,7 @@
 /** Ayudas de dibujo comunes a las escenas. */
 import { Lienzo, SOMBRA } from '../arte/lienzo.ts';
-import { VISTAS, hojaPersonaje, type Aspecto, type Figura } from '../arte/personaje.ts';
+import { CUADRO_AL, CUADRO_AN, VISTAS, hojaPersonaje, type Aspecto, type Figura } from '../arte/personaje.ts';
+import { dibujarGuri } from '../arte/guri.ts';
 import type { Medir } from './logica.ts';
 
 export const FUENTE = 'fuente';
@@ -30,6 +31,13 @@ export function texturaFigura(escena: Phaser.Scene, clave: string, aspecto: Aspe
     for (let paso = 0; paso < 3; paso++)
       if (!t.has(`${vista}-${paso}`)) t.add(`${vista}-${paso}`, 0, paso * an, j * al, an, al);
   });
+}
+/** La hoja de un chico, con los mismos cuadros que la de un grande. */
+export function texturaChico(escena: Phaser.Scene, clave: string, aspecto: Aspecto, talle: 'guri' | 'grande'): void {
+  const hoja = new Lienzo(CUADRO_AN * 3, CUADRO_AL * 3);
+  VISTAS.forEach((vista, j) => { for (const paso of [0, 1, 2] as const) hoja.pegar(dibujarGuri(aspecto, vista, paso, talle), paso * CUADRO_AN, j * CUADRO_AL); });
+  const t = textura(escena, clave, hoja);
+  VISTAS.forEach((vista, j) => { for (let paso = 0; paso < 3; paso++) if (!t.has(`${vista}-${paso}`)) t.add(`${vista}-${paso}`, 0, paso * CUADRO_AN, j * CUADRO_AL, CUADRO_AN, CUADRO_AL); });
 }
 export const texturaPersonaje = (escena: Phaser.Scene, aspecto: Aspecto): void => texturaFigura(escena, PERSONAJE, aspecto);
 

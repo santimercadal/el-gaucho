@@ -2,21 +2,26 @@
 import { PRENDAS } from '../arte/personaje.ts';
 import { fraseMuerte, nombreDe, saludo, temas } from '../sim/charla.ts';
 import { PASOS, ROPA, TOPES } from '../sim/numeros.ts';
+import { sucesores } from '../sim/familia.ts';
 import { heredar, pasada, peso, precios } from '../sim/mundo.ts';
 import { MESES, MINUTOS_DIA, fecha, fechaDe } from '../sim/tiempo.ts';
-import { PRENDAS_CUERPO, type Articulo, type Bulto, type ClaseObra, type Mundo, type PrendaCuerpo, type QuienVecino } from '../sim/tipos.ts';
+import { PRENDAS_CUERPO, type Articulo, type Bulto, type ClaseObra, type Mundo, type PrendaCuerpo, type QuienVecino, type Sucesor } from '../sim/tipos.ts';
+import type { Aspecto } from '../arte/personaje.ts';
 import { temporada } from '../sim/vendimia.ts';
 import { laObra, obraCercana } from './mundo-vista.ts';
 import { NOMBRE_ARTICULO, conCalidad, conCantidad, esComida, esCuero, icono, kilos, mensaje, pesoBulto, reales } from './paneles-comun.ts';
 import { bautizarCaballo, caballo, cruce, gente } from './paneles-etapa4.ts';
+import { almanaque, faena, familia, haySalud, hijo, opcionesFaena, persona, salud, sigue } from './paneles-etapa5.ts';
 import { bautizar, construir, fabricar, marca, monton, obra, pelea, perro, regalo, tieneFacon, visita } from './paneles-etapa3.ts';
 
 export { NOMBRE_ARTICULO, esComida, esCuero };
 
 export type Opcion = { id: string; rotulo: string; detalle?: string; icono?: string; tenue?: boolean; activo?: boolean; destacado?: boolean };
 export type Parrafo = { texto: string; tono?: 'tenue' | 'alerta' | 'titulo' };
+/** De quién es el retrato, si no es de quien juega. chico: todavía no es grande. */
+export type Cara = { aspecto: Aspecto; chico?: 'guri' | 'grande' };
 /** grilla: las filas de la marca, para pintar. campo: lo que va escrito en el renglón para escribir. */
-export type Panel = { titulo: string; parrafos: Parrafo[]; lista: Opcion[]; pie: Opcion[]; cerrar: boolean; retrato?: boolean; elegida?: string; grilla?: number[]; campo?: string };
+export type Panel = { titulo: string; parrafos: Parrafo[]; lista: Opcion[]; pie: Opcion[]; cerrar: boolean; retrato?: boolean; cara?: Cara; elegida?: string; grilla?: number[]; campo?: string };
 
 export type Estado =
   | { tipo: 'bolsa'; elegido: number; tirando: boolean; mensaje: string }
@@ -41,7 +46,19 @@ export type Estado =
   | { tipo: 'bautizarCaballo'; caballo: number; nombre: string; mensaje: string }
   /** vendiendo: el caballo tuyo que está por venderse, a confirmar. */
   | { tipo: 'gente'; quien: string; vista: 'charla' | 'vender' | 'comprar' | 'caballos'; paginas: string[] | null; pagina: number; mensaje: string; vendiendo?: number }
-  | { tipo: 'cruce'; mensaje: string };
+  | { tipo: 'cruce'; mensaje: string }
+  | { tipo: 'salud'; mensaje: string }
+  /** confirma: está preguntando si se deja pasar la estación. */
+  | { tipo: 'almanaque'; mensaje: string; confirma?: boolean }
+  /** quien: de quién se está mirando la vida. */
+  | { tipo: 'familia'; mensaje: string; quien?: number }
+  | { tipo: 'faena'; mensaje: string }
+  /** eligiendo: la opción que espera que se elija algo de la bolsa. */
+  | { tipo: 'persona'; persona: number; paginas: string[] | null; pagina: number; mensaje: string; eligiendo?: string }
+  /** nombrando: la opción que espera un nombre. */
+  | { tipo: 'hijo'; hijo: number; paginas: string[] | null; pagina: number; mensaje: string; nombrando?: string; nombre: string }
+  /** Después de morir: con quién se sigue. */
+  | { tipo: 'sigue'; mensaje: string; quien?: Sucesor };
 
 export function nombrePrenda(m: Mundo, p: PrendaCuerpo): string {
   const a = m.aspecto;
@@ -87,9 +104,10 @@ function bolsa(m: Mundo, e: Estado & { tipo: 'bolsa' }): Panel {
   }
   if (b || enPlata) pie.push({ id: 'esconder', rotulo: 'Esconder', activo: tieneFacon(m) });
   if (j.males.sangrado !== undefined) pie.push({ id: 'vendarse', rotulo: 'Vendarse', destacado: true });
+  if (haySalud(m)) pie.push({ id: 'salud', rotulo: 'Cómo estás', destacado: true });
   const cerca = obraCercana(m);
   if (cerca) pie.push({ id: 'ver-obra', rotulo: `Ver ${laObra(cerca.clase)}` });
-  pie.push({ id: 'construir', rotulo: 'Construir (C)' }, { id: 'cavar', rotulo: 'Cavar acá' }, { id: 'ver-ropa', rotulo: 'Ropa' }, { id: 'menu', rotulo: 'Menú' });
+  pie.push({ id: 'construir', rotulo: 'Construir (C)' }, { id: 'cavar', rotulo: 'Cavar acá' }, { id: 'ver-ropa', rotulo: 'Ropa' }, { id: 'almanaque', rotulo: 'Almanaque (L)' }, { id: 'menu', rotulo: 'Menú' });
   const detalle: Parrafo[] = enPlata ? [{ texto: `Plata: ${reales(j.plata)}.` }]
     : b ? [{ texto: `${NOMBRE_ARTICULO[b.articulo]}: ${pesoBulto(b)}${pasada(b, m.minuto) ? '. Está pasada: comerla puede enfermar.' : ''}`, tono: pasada(b, m.minuto) ? 'alerta' : undefined }]
       : [{ texto: j.bolsa.length ? 'Elegí algo.' : 'No llevás nada.' }];
@@ -153,7 +171,7 @@ function charla(m: Mundo, e: Estado & { tipo: 'charla' }): Panel {
   return {
     titulo: nombre,
     parrafos: e.mensaje ? [{ texto: e.mensaje }] : [{ texto: saludo(m, e.quien) }],
-    lista: temas(m, e.quien).map((t) => ({ id: `t:${t.id}`, rotulo: t.pregunta, tenue: m.sabidos.includes(t.id) })),
+    lista: [...opcionesFaena(m, e.quien), ...temas(m, e.quien).map((t) => ({ id: `t:${t.id}`, rotulo: t.pregunta, tenue: m.sabidos.includes(t.id) }))],
     pie, cerrar: true,
   };
 }
@@ -182,7 +200,7 @@ function trato(m: Mundo, e: Estado & { tipo: 'trato' }): Panel {
     parrafos: [
       { texto: `Tenés ${reales(m.jugador.plata)}.`, tono: 'tenue' },
       ...(comprar ? [] : [{ texto: lista.length ? 'Paga por pieza según la calidad. Tocá una para venderla.'
-        : 'Compra cueros, suela, vino y alhajas. No llevás nada de eso.' }]),
+        : 'Compra cueros, suela, vino, lana, queso, charque y alhajas. No llevás nada de eso.' }]),
       ...mensaje(e.mensaje),
     ],
     lista,
@@ -218,7 +236,8 @@ function saqueo(m: Mundo, e: Estado & { tipo: 'saqueo' }): Panel {
 }
 
 /** Quién fue al velorio, según la fama. */
-export function velorio(fama: number): string {
+export function velorio(fama: number, familia = false): string {
+  if (familia) return fama >= 30 ? 'Los tuyos lo velaron, y cayó medio pago: hubo guitarra y caña hasta el amanecer.' : 'Los tuyos lo velaron toda la noche, con una vela y el mate.';
   if (fama >= 30) return 'Al velorio cayó medio pago: hubo guitarra, caña y cuentos hasta el amanecer.';
   if (fama <= -30) return 'Casi nadie se arrimó al velorio. Alguien prendió una vela y se fue a dormir.';
   return 'En el velorio hubo pocos vecinos, una vela y el mate.';
@@ -259,13 +278,14 @@ function muerte(m: Mundo): Panel {
       { texto: enLetras(minuto), tono: 'tenue' },
       { texto: m.muerte ? fraseMuerte(m.muerte.causa) : '', tono: 'titulo' },
       { texto: hechos(m, minuto) },
-      { texto: enterrada ? `Había gente cerca: le cavaron una fosa y clavaron una cruz. ${velorio(m.fama)}` : 'Nadie andaba cerca. El cuerpo quedó solo en el campo, donde cayó.' },
+      { texto: enterrada ? `Había gente cerca: le cavaron una fosa y clavaron una cruz. ${velorio(m.fama, !!m.pareja || m.hijos.some((h) => h.estado !== 'seFue'))}` : 'Nadie andaba cerca. El cuerpo quedó solo en el campo, donde cayó.' },
       { texto: enterrada ? 'Lo que llevaba quedó en su tumba.' : 'Lo que llevaba quedó con el cuerpo.', tono: 'tenue' },
     ],
     lista: [], pie: [{ id: 'anios', rotulo: 'Seguir' }], cerrar: false,
   };
 }
 
+const hayFamilia = (m: Mundo): boolean => sucesores(m).length > 0;
 /** El salto de tiempo, contado con calma: primero la fecha que quedó, después la nueva. */
 function anios(m: Mundo, e: Estado & { tipo: 'anios' }): Panel {
   const d = despuesDeMorir(m);
@@ -274,9 +294,9 @@ function anios(m: Mundo, e: Estado & { tipo: 'anios' }): Panel {
     parrafos: [
       { texto: d.antes, tono: 'tenue' },
       ...(e.paso > 0 ? [{ texto: 'Dos inviernos, dos veranos.' }] : []),
-      ...(e.paso > 1 ? [{ texto: d.despues, tono: 'titulo' as const }, { texto: 'En el pago aparece otra persona.' }] : []),
+      ...(e.paso > 1 ? [{ texto: d.despues, tono: 'titulo' as const }, { texto: hayFamilia(m) ? 'Alguien de los tuyos levanta la vista.' : 'En el pago aparece otra persona.' }] : []),
     ],
-    lista: [], pie: [{ id: 'heredar', rotulo: 'Ver quién llega', activo: e.paso > 1 }], cerrar: false,
+    lista: [], pie: [hayFamilia(m) ? { id: 'quien', rotulo: 'Ver quién sigue', activo: e.paso > 1 } : { id: 'heredar', rotulo: 'Ver quién llega', activo: e.paso > 1 }], cerrar: false,
   };
 }
 
@@ -303,5 +323,12 @@ export function armar(m: Mundo, e: Estado): Panel {
     case 'bautizarCaballo': return bautizarCaballo(m, e);
     case 'gente': return gente(m, e);
     case 'cruce': return cruce(m, e);
+    case 'salud': return salud(m, e);
+    case 'almanaque': return almanaque(m, e);
+    case 'familia': return familia(m, e);
+    case 'faena': return faena(m, e);
+    case 'persona': return persona(m, e);
+    case 'hijo': return hijo(m, e);
+    case 'sigue': return sigue(m, e);
   }
 }

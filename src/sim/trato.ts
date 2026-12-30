@@ -11,6 +11,9 @@ import { pedidoPago } from './pago.ts';
 import { atiende, recordarSaqueo } from './recuerdos.ts';
 import { BUSCADO, CARNE, COMIDA, CURA, DORMIR, MALES, PRECIOS, RADIO, TOPES } from './numeros.ts';
 import { azar } from './tiempo.ts';
+import { pedidoFaenas } from './faenas.ts';
+import { pedidoFamilia } from './familia.ts';
+import { atenderSabina, hayQueTapar, paraSabina, pedidoSalud, tapar, yuyosEquivocados } from './salud.ts';
 import { pedidoViaje } from './viaje.ts';
 import { PRENDAS_CUERPO, type Articulo, type Mundo, type Pedido, type QuienVecino } from './tipos.ts';
 
@@ -44,11 +47,12 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
       const b = j.bolsa[p.bulto];
       if (!b) return false;
       const a = b.articulo;
-      if (a !== 'carneAsada' && a !== 'carneCruda' && a !== 'galleta') return false;
+      if (a !== 'carneAsada' && a !== 'carneCruda' && a !== 'galleta' && a !== 'charque' && a !== 'pan' && a !== 'leche' && a !== 'queso') return false;
       c.comida = Math.min(100, c.comida + COMIDA[a] + (juntoAMesa(m) ? COMIDA.mesa : 0));
-      if (esCarne(a) && pasada(b, m.minuto) && azar(m) < CARNE.enferma) {
+      if (a === 'leche') c.agua = Math.min(100, c.agua + COMIDA.leche);
+      if (pasada(b, m.minuto) && azar(m) < CARNE.enferma) {
         ponerMal(m, 'empacho', MALES.empacho);
-        cartel(m, 'La carne estaba pasada: te empachaste.');
+        cartel(m, `${esCarne(a) ? 'La carne' : 'La leche'} estaba pasada: te empachaste.`);
       }
       gastar(m, p.bulto);
       return true;
@@ -69,7 +73,13 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
     case 'usarYuyos': {
       const i = j.bolsa.findIndex((b) => b.articulo === 'yuyos');
       const { veneno, empacho, enfriado } = j.males;
-      if (i < 0 || (veneno === undefined && empacho === undefined && enfriado === undefined)) return false;
+      if (i < 0) return false;
+      // Son para el veneno: a los otros males les caen mal.
+      if (veneno === undefined && empacho === undefined && enfriado === undefined) {
+        if (!yuyosEquivocados(m)) return false;
+        gastar(m, i);
+        return true;
+      }
       if (veneno !== undefined && veneno > MALES.pisoYuyos) j.males.veneno = Math.max(MALES.pisoYuyos, veneno - MALES.yuyos);
       if (empacho !== undefined) j.males.empacho = empacho / 2;
       if (enfriado !== undefined) j.males.enfriado = enfriado / 2;
@@ -79,11 +89,12 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
     }
     case 'vendarse': {
       const e = j.ropa.panuelo;
-      if (j.males.sangrado === undefined) return false;
+      if (j.males.sangrado === undefined && !hayQueTapar(m)) return false;
       if (e.donde !== 'puesta' && e.donde !== 'guardada') return no('No tenés el pañuelo a mano.');
       j.ropa.panuelo = { donde: 'perdida', agua: 0, lugar: null };
       delete j.males.sangrado;
       cartel(m, 'Te vendaste con el pañuelo.');
+      tapar(m);
       return true;
     }
     case 'sacarse':
@@ -140,11 +151,13 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
       const { veneno, sangrado, empacho, enfriado } = j.males;
       // El veneno que ya frenó no tiene segunda vuelta: hay que aguantarlo.
       const hayVeneno = veneno !== undefined && veneno > MALES.frenado;
-      if (!hayVeneno && sangrado === undefined && empacho === undefined && enfriado === undefined) return false;
+      const simple = hayVeneno || sangrado !== undefined || empacho !== undefined || enfriado !== undefined;
+      if (!simple && !paraSabina(m)) return false;
       delete j.males.sangrado;
       delete j.males.empacho;
       delete j.males.enfriado;
-      if (!hayVeneno) cartel(m, '«Listo. Cuidate un poco.»');
+      const hondo = atenderSabina(m);
+      if (!hayVeneno) { if (!hondo) cartel(m, '«Listo. Cuidate un poco.»'); }
       else if (azar(m) < CURA) { delete j.males.veneno; cartel(m, '«El veneno salió. Tuviste suerte.»'); }
       else { j.males.veneno = MALES.frenado; cartel(m, '«No salió todo, pero lo frené. Quedate quieto.»'); }
       return true;
@@ -158,6 +171,6 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
       return true;
     }
     default:
-      return pedidoOficio(m, p) ?? pedidoPago(m, p) ?? pedidoViaje(m, p) ?? false;
+      return pedidoOficio(m, p) ?? pedidoPago(m, p) ?? pedidoViaje(m, p) ?? pedidoSalud(m, p) ?? pedidoFaenas(m, p) ?? pedidoFamilia(m, p) ?? false;
   }
 }

@@ -7,7 +7,7 @@ import type { Punto } from '../sim/mapa.ts';
 import { mojado } from '../sim/mundo.ts';
 import { CUERO, PESO, VENDIMIA } from '../sim/numeros.ts';
 import { MINUTOS_DIA, fechaDe } from '../sim/tiempo.ts';
-import { PRENDAS_CUERPO, type AccionPosible, type ClaseObra, type Monton, type Mundo, type Obra, type Perro, type Peon, type QuienVecino, type Tumba, type Vaca, type Vibora } from '../sim/tipos.ts';
+import { PRENDAS_CUERPO, type AccionPosible, type Bestia, type ClaseObra, type Monton, type Mundo, type Obra, type Perro, type Peon, type QuienVecino, type Tumba, type Vaca, type Vibora } from '../sim/tipos.ts';
 import { PLANTA } from '../sim/vivo.ts';
 import { faltaFuego } from '../sim/marca.ts';
 
@@ -36,8 +36,9 @@ export const cuadroVaca = (v: Vaca): string =>
   v.estado === 'muerta' ? `vaca-caida-${v.variante}` : v.estado === 'osamenta' ? `osamenta-${v.id % 2}` : `vaca-${v.variante}${v.paso ? `-${v.paso}` : ''}`;
 
 export function cuadroVibora(v: Vibora, ms: number): string {
-  if (v.estado === 'huye') return `vibora-anda-${1 + (Math.floor(ms / 180) % 2)}`;
-  return `vibora-${v.estado}`;
+  const quien = v.clase === 'coral' ? 'coral' : 'vibora';
+  if (v.estado === 'huye') return `${quien}-anda-${1 + (Math.floor(ms / 180) % 2)}`;
+  return `${quien}-${v.estado}`;
 }
 
 /** El signo sobre la cabeza del peón: lo que anda pensando, sin palabras. */
@@ -126,6 +127,10 @@ export function rotuloAccion(m: Mundo, a: AccionPosible, apuntando: boolean): st
       return g ? `Hablar con ${g.nombre}` : 'Hablar';
     }
     case 'verCruce': return m.cruce ? `Hablar con ${m.cruce.nombre.replace(/^El /, 'el ')}` : 'Hablar';
+    case 'juntar': return `Juntar ${a.que}`;
+    case 'faena': return a.rotulo;
+    case 'verPersona': { const p = m.personas.find((q) => q.id === a.persona); return p && (p.conocio >= 0 || p.estado === 'conmigo') ? `Hablar con ${p.nombre}` : 'Hablar'; }
+    case 'verHijo': { const h = m.hijos.find((q) => q.id === a.hijo); return h ? `Hablar con ${h.nombre}` : 'Hablar'; }
   }
 }
 
@@ -252,4 +257,12 @@ export function personaAlAzar(anterior: string, azar: () => number): { nombre: s
   const nombres = NOMBRES.filter((n) => n !== anterior);
   const aspecto = Object.fromEntries((Object.keys(LIMITES) as (keyof Aspecto)[]).map((k) => [k, Math.floor(azar() * LIMITES[k])])) as Aspecto;
   return { nombre: nombres[Math.floor(azar() * nombres.length)]!, aspecto };
+}
+
+/** Qué cuadro del atlas lleva cada animal de la faena. null: lo dibuja otro (las yeguas van con los caballos). */
+export function cuadroBestia(b: Bestia, i = 0): string | null {
+  if (b.clase === 'yegua') return null;
+  if (b.clase === 'lechera') return `vaca-${i % 3}${b.paso ? `-${b.paso}` : ''}`;
+  if (b.clase === 'ternero') return `ternero-${b.paso}`;
+  return b.estado === 'sujeta' ? 'oveja-maneada' : `oveja${b.estado === 'lista' ? '-esquilada' : ''}-${b.paso}`;
 }

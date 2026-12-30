@@ -1,4 +1,4 @@
-/** La yarará: vive en los pajonales y avisa moviendo el pasto antes de morder. */
+/** La yarará: vive en los pajonales y avisa moviendo el pasto antes de morder. La de coral es muy rara y no avisa ni duele. */
 import { avisar, cartel } from './avisos.ts';
 import { ponerMal } from './cuerpo.ts';
 import { montado } from './caballos.ts';
@@ -6,6 +6,8 @@ import { cercanos } from './zonas.ts';
 import { INICIO, MUNDO_AL, MUNDO_AN, PUESTOS, libre, type Punto } from './mapa.ts';
 import { PAJONALES, dist } from './lugares.ts';
 import { TOPES, VIBORA } from './numeros.ts';
+import { CORAL } from './numeros-salud.ts';
+import { picaCoral } from './salud.ts';
 import { azar, fecha } from './tiempo.ts';
 import type { Mundo, Vibora } from './tipos.ts';
 import { choque } from './vivo.ts';
@@ -37,7 +39,8 @@ export function sembrarViboras(m: Mundo): void {
   for (let intento = 0; intento < 30 && nidos.length && m.viboras.length < cuantas; intento++) {
     const nido = nidos[Math.floor(azar(m) * nidos.length)]!;
     if (dist(nido, pos) < 150 || !choque(m)(nido.x, nido.y)) continue;
-    m.viboras.push({ id: id++, pos: { x: nido.x, y: nido.y }, espejo: azar(m) < 0.5, estado: 'quieta' });
+    const espejo = azar(m) < 0.5;
+    m.viboras.push({ id: id++, ...(azar(m) < CORAL.rara ? { clase: 'coral' as const } : {}), pos: { x: nido.x, y: nido.y }, espejo, estado: 'quieta' });
   }
 }
 
@@ -45,8 +48,14 @@ function morder(m: Mundo, v: Vibora): void {
   const { jugador: j } = m;
   v.estado = 'ataca';
   humor(v).t = 0.4;
+  const bota = j.ropa.botas.donde === 'puesta' && azar(m) < VIBORA.bota;
+  // La de coral no despierta a nadie: ni se siente.
+  if (v.clase === 'coral') {
+    if (!bota) picaCoral(m);
+    return;
+  }
   j.durmiendo = false;
-  if (j.ropa.botas.donde === 'puesta' && azar(m) < VIBORA.bota) {
+  if (bota) {
     cartel(m, 'Tiró a morder, pero la bota aguantó.');
     return;
   }
@@ -72,7 +81,9 @@ export function moverViboras(m: Mundo, dt: number): void {
     const d = dist(v.pos, pos);
     h.descanso = Math.max(0, h.descanso - dt);
     if (v.estado === 'quieta') {
-      if (d < VIBORA.alerta && h.descanso === 0 && !arriba) {
+      // La de coral no se anuncia: muerde si se la pisa.
+      if (v.clase === 'coral' && d < VIBORA.muerde && h.descanso === 0 && !arriba) morder(m, v);
+      else if (v.clase !== 'coral' && d < VIBORA.alerta && h.descanso === 0 && !arriba) {
         v.estado = 'alerta';
         h.t = VIBORA.aviso;
         v.espejo = pos.x < v.pos.x;

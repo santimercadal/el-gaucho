@@ -4,6 +4,9 @@ import { MOJADO, P, TELAS } from '../arte/paleta.ts';
 import { ACOSTADO_AL, ACOSTADO_APOYO, CUADRO_AL, CUADRO_AN, PIES, type Aspecto, type Figura } from '../arte/personaje.ts';
 import { montado } from '../sim/caballos.ts';
 import { CARNEADA, type Punto } from '../sim/mapa.ts';
+import { juntado } from '../sim/salud.ts';
+import { aspectoDeHoy } from '../sim/familia.ts';
+import { cortado } from '../sim/faenas.ts';
 import { PRENDAS_CUERPO, type Mundo, type PrendaCuerpo } from '../sim/tipos.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
 import { SOMBRITA, rgb, texto, texturaFigura } from './dibujo.ts';
@@ -36,6 +39,8 @@ export class Actores {
   private claveTumbas = '';
   private claveRopa = '';
   private aspecto: Aspecto;
+  /** Dónde va sentado quien juega, o null si está a pie. */
+  asiento: Montado | null = null;
   private vestido = new Map<string, string>();
 
   constructor(escena: Phaser.Scene, m: Mundo) {
@@ -75,7 +80,7 @@ export class Actores {
   /** La textura de quien juega se redibuja solo si cambió la figura. */
   private vestir(figura: Figura): string {
     const clave = `yo-${figura.postura}-${figura.arma}`;
-    const sello = claveFigura(figura);
+    const sello = `${claveFigura(figura)}-${this.aspecto.pelo}`;
     if (this.vestido.get(clave) !== sello) {
       texturaFigura(this.escena, clave, this.aspecto, figura);
       this.vestido.set(clave, sello);
@@ -92,9 +97,13 @@ export class Actores {
     const ve = (x: number, y: number, medio: number, al: number): boolean =>
       x + medio > vista.x && x - medio < vista.x + vista.an && y + 6 > vista.y && y - al < vista.y + vista.al;
     const { pos: yo } = m.jugador;
+    // Con los años salen canas.
+    this.aspecto = aspectoDeHoy(m.aspecto, m.yo.nacio, m.minuto);
     this.fijas.actualizar(vista);
     for (const p of this.fijas.piezas.values()) {
-      const visible = !p.sin && ve(p.x, p.y, p.medio, p.al);
+      let visible = !p.sin && ve(p.x, p.y, p.medio, p.al);
+      if (visible && (p.objeto.tipo === 'marcela' || p.objeto.tipo === 'guaco')) visible = !juntado(m, p.id);
+      if (visible && m.faena && cortado(m, p.objeto)) visible = false;
       p.img.setVisible(visible);
       if (!visible || p.al < 40) continue;
       // Un árbol por delante deja ver a quien juega.
@@ -115,7 +124,7 @@ export class Actores {
     let espejo = !acostado && j.mirada.espejo;
     if (hacia && !acostado) { cuadro = 'costado-0'; espejo = hacia.x < j.pos.x; }
     const c = figura.postura === 'montado' ? montado(m) : null;
-    const asiento: Montado | null = c && this.tropilla.asiento(c, ms);
+    const asiento = this.asiento = c && this.tropilla.asiento(c, ms);
     if (asiento) {
       this.yo.img.setTexture(clave, `${asiento.vista}-0`).setOrigin(0).setFlipX(asiento.espejo).setCrop();
       this.yo.img.setPosition(asiento.x, asiento.y).setDepth(y + 0.2);

@@ -9,8 +9,9 @@ export const NOMBRE_ARTICULO: Record<Articulo, string> = {
   galleta: 'Galleta', cuero: 'Cuero', cueroMarcado: 'Cuero marcado', yuyos: 'Yuyos',
   hacha: 'Hacha', palo: 'Palo', vara: 'Vara', lena: 'Leña', paja: 'Paja', corteza: 'Corteza', cueroSeco: 'Cuero seco',
   cueroSecoMarcado: 'Seco marcado', suela: 'Suela', sarmiento: 'Sarmiento', damajuana: 'Damajuana', alhaja: 'Alhaja', recado: 'Recado',
+  charque: 'Charque', pan: 'Pan', leche: 'Leche', queso: 'Queso', lana: 'Lana', marcela: 'Marcela', guaco: 'Guaco',
 };
-export const esComida = (a: Articulo): boolean => a === 'carneCruda' || a === 'carneAsada' || a === 'galleta';
+export const esComida = (a: Articulo): boolean => a === 'carneCruda' || a === 'carneAsada' || a === 'galleta' || a === 'charque' || a === 'pan' || a === 'leche' || a === 'queso';
 export const esCueroFresco = (a: Articulo): boolean => a === 'cuero' || a === 'cueroMarcado';
 export const esCuero = (a: Articulo): boolean => esCueroFresco(a) || a === 'cueroSeco' || a === 'cueroSecoMarcado';
 /** Lo que vale según cómo salió. */

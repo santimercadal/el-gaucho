@@ -7,6 +7,7 @@ import { CABALLO, PAISANOS } from '../sim/numeros.ts';
 import { pesoDe } from '../sim/bolsa.ts';
 import { PELAJES, type Caballo, type Mundo } from '../sim/tipos.ts';
 import { NOMBRE_ARTICULO, conCalidad, conCantidad, icono, kilos, mayuscula, mensaje, pesoBulto, reales } from './paneles-comun.ts';
+import { hayVacuna, opcionesFaena } from './paneles-etapa5.ts';
 import type { Estado, Opcion, Panel, Parrafo } from './paneles.ts';
 
 type De<T extends Estado['tipo']> = Extract<Estado, { tipo: T }>;
@@ -136,11 +137,12 @@ export function gente(m: Mundo, e: De<'gente'>): Panel {
     if (hay.vender) pie.push({ id: 'ver-vender', rotulo: 'Vender' });
     if (hay.comprar) pie.push({ id: 'ver-comprar', rotulo: 'Comprar' });
     if (hay.caballos) pie.push({ id: 'ver-caballos', rotulo: 'Caballos' });
+    if (hayVacuna(m, e.quien)) pie.push({ id: 'vacuna', rotulo: 'Vacunarme', destacado: true });
     pie.push({ id: 'chau', rotulo: 'Chau' });
     return {
       titulo,
       parrafos: [{ texto: e.mensaje || saludoDe(m, e.quien) }],
-      lista: temasDe(m, e.quien).map((q) => ({ id: `t:${q.id}`, rotulo: q.pregunta, tenue: m.sabidos.includes(`${e.quien}/${q.id}`) })),
+      lista: [...opcionesFaena(m, e.quien), ...temasDe(m, e.quien).map((q) => ({ id: `t:${q.id}`, rotulo: q.pregunta, tenue: m.sabidos.includes(`${e.quien}/${q.id}`) }))],
       pie, cerrar: true,
     };
   }

@@ -2,9 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { responder, type Respuesta } from '../src/escenas/elegir.ts';
 import { armar, type Estado, type Panel } from '../src/escenas/paneles.ts';
-import { seTocan } from '../src/escenas/logica.ts';
-import { enfocables, medirPanel } from '../src/escenas/ventana-medidas.ts';
-import { calcularPantalla } from '../src/plataforma/pantalla.ts';
 import { avisosDe } from '../src/sim/avisos.ts';
 import { pedidoCaballo, sumarCaballo } from '../src/sim/caballos.ts';
 import { nombreOficio, saludoDe, temasDe, tratosDe, vistaCruce } from '../src/sim/charla-pais.ts';
@@ -13,54 +10,11 @@ import { pedidoGente } from '../src/sim/gente.ts';
 import { SITIOS, type OficioSitio } from '../src/sim/sitios.ts';
 import { CABALLO, CRUCE, RENOMBRE } from '../src/sim/numeros.ts';
 import { ARTICULOS, type Articulo, type Bulto, type Caballo, type Mundo, type Pedido } from '../src/sim/tipos.ts';
+import { contesta, entra } from './paneles-util.ts';
 import { nuevo } from './util.ts';
 
-const medir = (s: string): number => s.length * 6 - 1;
-const PANTALLAS = [[1280, 720, 1, false], [375, 812, 3, true], [360, 640, 3, true], [812, 375, 3, true], [375, 812, 1, true], [812, 375, 1, true]] as const;
 const bulto = (articulo: Articulo, cantidad = 1): Bulto => ({ articulo, cantidad, nacio: 0, calidad: 0.75 });
 const AVISO = 'No tenés quién te dé una mano, y además falta carne asada para convidar.';
-
-/** Ningún botón encimado ni fuera de la ventana, el texto adentro y toda la lista alcanzable. */
-function entra(panel: Panel): void {
-  for (const [an, al, dpr, tactil] of PANTALLAS) {
-    const p = calcularPantalla(an, al, dpr);
-    const fila = tactil ? Math.max(20, Math.ceil(40 / (p.zoom / dpr))) : 20;
-    let paginas = 1;
-    const vistas = new Set<string>();
-    for (let hoja = 0; hoja < paginas; hoja++) {
-      const q = medirPanel(panel, p.an, p.al, fila, medir, hoja);
-      paginas = q.paginas;
-      const donde = `${panel.titulo} en ${an}×${al}@${dpr}, hoja ${hoja}`;
-      const cosas = [...q.lista, ...(q.paginador ? [q.paginador.antes, q.paginador.despues] : []), ...q.pie, ...(q.cerrar ? [q.cerrar] : [])];
-      for (const c of cosas) {
-        vistas.add(c.id);
-        assert.ok(c.x >= 0 && c.y >= q.caja.y && c.x + c.an <= p.an && c.y + c.al <= q.caja.y + q.caja.al, `${donde}: ${c.id} se sale`);
-      }
-      for (let i = 0; i < cosas.length; i++) for (let j = i + 1; j < cosas.length; j++) assert.ok(!seTocan(cosas[i]!, cosas[j]!), `${donde}: ${cosas[i]!.id} pisa ${cosas[j]!.id}`);
-      for (const r of q.renglones) {
-        assert.ok(r.y + 10 <= q.caja.y + q.caja.al, `${donde}: texto afuera`);
-        for (const c of cosas) assert.ok(!seTocan({ x: r.x, y: r.y, an: medir(r.texto), al: 9 }, c), `${donde}: "${r.texto}" pisa ${c.id}`);
-      }
-      if (q.campo) for (const c of cosas) assert.ok(!seTocan(q.campo, c), `${donde}: el renglón para escribir pisa ${c.id}`);
-      assert.ok(q.caja.y >= 0 && q.caja.y + q.caja.al <= p.al, donde);
-      assert.ok(enfocables(q).length > 0, donde);
-    }
-    for (const o of panel.lista) assert.ok(vistas.has(o.id), `${panel.titulo}: falta ${o.id}`);
-  }
-}
-
-/** Todo botón prendido contesta, y si la simulación niega sin motivo, algo se ve. */
-function contesta(m: Mundo, e: Estado): void {
-  const p = armar(m, e);
-  const ids = [...p.lista, ...p.pie].filter((o) => o.activo !== false).map((o) => o.id).concat('cerrar');
-  for (const id of ids) {
-    const r = responder(m, e, id);
-    assert.ok(r, `${p.titulo}: ${id} no hace nada`);
-    if (r.a !== 'pedir') continue;
-    const despues: Respuesta = r.luego(false, '');
-    if (despues.a === 'panel' && 'mensaje' in despues.estado) assert.ok(despues.estado.mensaje, `${p.titulo}: ${id} falla en silencio`);
-  }
-}
 
 const rotulos = (p: Panel): string => [...p.parrafos.map((q) => q.texto), ...p.pie.map((o) => o.rotulo)].join(' | ');
 const boton = (p: Panel, id: string) => [...p.lista, ...p.pie].find((o) => o.id === id);

@@ -5,6 +5,7 @@ import { cercaDeFogon, resguardo } from './lugares.ts';
 import { cama } from './obras.ts';
 import { CALOR, DORMIR, MALES, NECESIDAD, ROPA } from './numeros.ts';
 import { mojado } from './ropa.ts';
+import { alDanar, correrMales } from './salud.ts';
 import { fecha } from './tiempo.ts';
 import { PRENDAS_CUERPO, type Causa, type Mal, type Mundo } from './tipos.ts';
 
@@ -21,6 +22,7 @@ export function danar(m: Mundo, cuanto: number, causa: Causa): void {
   const c = m.jugador.cuerpo;
   const antes = c.salud;
   c.salud = entre(c.salud - cuanto);
+  alDanar(m, cuanto, causa);
   if (antes >= 30 && c.salud < 30 && c.salud > 0) cartel(m, 'Estás muy mal. Hacé algo pronto.');
   if (c.salud > 0) return;
   m.muerte = { causa, minuto: m.minuto };
@@ -85,6 +87,8 @@ export function envejecerCuerpo(m: Mundo, dt: number, andando: boolean): void {
     danar(m, (100 / MALES.enfriadoDano) * dt, 'enfriado');
     if (c.calor > NECESIDAD.holgura) ponerMal(m, 'enfriado', enfriado - dt, 'Entraste en calor y se te pasó.');
   }
+
+  correrMales(m, dt, andando);
 
   const sano = Object.keys(j.males).length === 0;
   if (!m.muerte && sano && [c.comida, c.agua, c.sueno, c.calor].every((v) => v > NECESIDAD.holgura))

@@ -2,6 +2,7 @@
 import { Lienzo, SOMBRA, azar } from '../../src/arte/lienzo.ts';
 import { P } from '../../src/arte/paleta.ts';
 import { TIPOS, type Tipo } from '../../src/sim/mapa.ts';
+import { guaco, marcela } from './etapa5.ts';
 import { azotea, capilla, cardo, ceibo, garita, horno, iglesia, junco, muralla, palmera, porton, roca as afloramiento, toldo } from './pais.ts';
 
 export type Pt = [number, number];
@@ -932,6 +933,7 @@ function lagar(l: Lienzo): void {
 const DIBUJOS: Record<Tipo, (l: Lienzo, variante: number, paso?: number) => void> = {
   pulperia, rancho, ombu, tala, espinillo, mata, pajonal, piedra, fogon, palenque, carreta, corral, pozo, estaqueado, barril, vaca, caballo, sauce, coronilla, parra, lagar,
   ceibo, palmera, roca: afloramiento, junco, cardo, capilla, iglesia, azotea, toldo, horno, muralla, porton, garita,
+  marcela, guaco,
 };
 /** Cuántas variantes tiene cada tipo. */
 export const VARIANTES = (tipo: Tipo): number => (tipo === 'lagar' ? 1 : tipo === 'parra' ? 4 : tipo === 'vaca' || tipo === 'corral' || tipo === 'fogon' ? 3 : 2);

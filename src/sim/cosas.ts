@@ -42,6 +42,9 @@ export const TIPOS = {
   muralla: { an: 64, al: 52, base: [32, 14] },
   porton: { an: 96, al: 84, base: [48, 16] },
   garita: { an: 32, al: 60, base: [13, 12] },
+  // Yuyos: se juntan y no frenan.
+  marcela: { an: 16, al: 16, base: null },
+  guaco: { an: 24, al: 24, base: null },
 } as const;
 export type Tipo = keyof typeof TIPOS;
 /** id: el del pago es su índice en OBJETOS; el de afuera lo da su zona. fuera: ya no está, pero su índice se respeta. */

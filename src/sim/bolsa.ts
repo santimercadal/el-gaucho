@@ -4,9 +4,12 @@ import { fechaDe } from './tiempo.ts';
 import type { Articulo, Bulto, Mundo } from './tipos.ts';
 
 export const esCarne = (a: Articulo): boolean => a === 'carneCruda' || a === 'carneAsada';
+/** Lo que se echa a perder, además de la carne. */
+const vence = (a: Articulo): boolean => esCarne(a) || a === 'leche';
 
 /** La carne pasada se ve en la bolsa: la escena pregunta acá. */
 export function pasada(b: Bulto, minuto: number): boolean {
+  if (b.articulo === 'leche') return minuto - b.nacio >= CARNE.leche;
   if (!esCarne(b.articulo)) return false;
   const limite = b.articulo === 'carneAsada' ? CARNE.asada : fechaDe(b.nacio).estacion === 'verano' ? CARNE.crudaVerano : CARNE.cruda;
   return minuto - b.nacio >= limite;
@@ -19,7 +22,7 @@ export const peso = (m: Mundo): number => pesoDe(m.jugador.bolsa);
 /** Junta con un bulto igual o abre otro. false si no entra. */
 export function agregar(bolsa: Bulto[], nuevo: Bulto): boolean {
   const igual = bolsa.find((b) => b.articulo === nuevo.articulo && b.calidad === nuevo.calidad
-    && (!esCarne(b.articulo) || b.nacio === nuevo.nacio) && b.cantidad + nuevo.cantidad <= TOPES.cantidad);
+    && (!vence(b.articulo) || b.nacio === nuevo.nacio) && b.cantidad + nuevo.cantidad <= TOPES.cantidad);
   if (igual) igual.cantidad += nuevo.cantidad;
   else if (bolsa.length < TOPES.bultos) bolsa.push({ ...nuevo });
   else return false;

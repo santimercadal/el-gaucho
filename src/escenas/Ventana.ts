@@ -95,7 +95,7 @@ export class Ventana {
   private hojear(paso: number): void {
     const m = this.medidas!;
     this.pagina = (m.pagina + paso + m.paginas) % m.paginas;
-    this.foco = this.panel!.lista[this.pagina * m.porPagina]?.id ?? '';
+    this.foco = this.panel!.lista[(this.pagina - m.aparte) * m.porPagina]?.id ?? 'pag+';
   }
 
   private borrar(): void {

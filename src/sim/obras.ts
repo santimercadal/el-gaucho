@@ -11,8 +11,9 @@ import { cercanos } from './zonas.ts';
 import { dejarEn, hacerLugar, montonDe, soltarContenido } from './montones.ts';
 import { CAMA, CUERO, DESGASTE, DORMIR, FUEGO, MONTON, OBRAS, RADIO, TOPES, VENDIMIA } from './numeros.ts';
 import { avanceDe, sumarTrabajo } from './tala.ts';
+import { fabricarEnCasa } from './salud.ts';
 import { MINUTOS_DIA, fecha, fechaDe } from './tiempo.ts';
-import { CLASES_OBRA, type AccionPosible, type Articulo, type Bulto, type ClaseObra, type Monton, type Mundo, type Obra } from './tipos.ts';
+import { CLASES_OBRA, type AccionPosible, type Articulo, type Bulto, type ClaseObra, type Monton, type Mundo, type Obra, type Receta } from './tipos.ts';
 import { PLANTA, cambioEn, choque, choqueVaca, hecha, lugarLibre, sacarDeEncima } from './vivo.ts';
 
 /** Espacio libre que se pide alrededor de lo de afuera: con un paso por todos lados, una obra no encierra a nadie. */
@@ -25,7 +26,8 @@ export const DESGASTA: readonly ClaseObra[] = ['enramada', 'rancho', 'pozo', 'co
 const REPARAR_DESDE = 80;
 const COSECHA = { segundos: 10, madura: 36 * MINUTOS_DIA, espera: 2 * MINUTOS_DIA, damajuanas: 2 };
 
-const TODOS = Object.keys(TIPOS) as Tipo[];
+// Los yuyos no estorban: lo que ya estaba levantado no se cae por una mata que nació después.
+const TODOS = (Object.keys(TIPOS) as Tipo[]).filter((t) => t !== 'marcela' && t !== 'guaco');
 
 const costo = (c: ClaseObra): [Articulo, number][] => Object.entries(OBRAS[c].cuesta) as [Articulo, number][];
 /** Lo que todavía no se puso. Vacío: ya se puede trabajar. */
@@ -211,7 +213,8 @@ export function echarLena(m: Mundo, id: number): boolean {
   return true;
 }
 
-export function fabricar(m: Mundo, que: 'lazo' | 'botas'): boolean {
+export function fabricar(m: Mundo, que: Receta): boolean {
+  if (que === 'charque' || que === 'panuelo' || que === 'poncho') return fabricarEnCasa(m, que);
   if (que !== 'lazo' && que !== 'botas') return false;
   const i = m.jugador.bolsa.findIndex((b) => b.articulo === 'suela');
   if (i < 0) { cartel(m, 'Hace falta una suela.'); return false; }

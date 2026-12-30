@@ -4,6 +4,9 @@ import { ASPECTO_INICIAL } from '../src/arte/personaje.ts';
 import { fraseGrito, fraseMuerte, frasePelea, fraseVisita, nombreDe, respuesta, saludo, saludoTrato, temas } from '../src/sim/charla.ts';
 import { pagoNuevo } from '../src/sim/pago.ts';
 import { viajeNuevo } from '../src/sim/viaje.ts';
+import { saludNueva } from '../src/sim/salud.ts';
+import { faenasNuevas } from '../src/sim/faenas.ts';
+import { familiaNueva } from '../src/sim/familia.ts';
 import { fechaDe, MINUTOS_DIA } from '../src/sim/tiempo.ts';
 import { PRENDAS_CUERPO, type Causa, type Clima, type EstadoPrenda, type Mal, type Mundo, type PrendaCuerpo, type QuienVecino } from '../src/sim/tipos.ts';
 
@@ -26,7 +29,7 @@ function mundo(o: Opciones = {}): Mundo {
     donde: o.desvestido && p === 'torso' ? 'guardada' : 'puesta', agua: o.agua ?? 0, lugar: null,
   }])) as Record<PrendaCuerpo, EstadoPrenda>;
   return {
-    ...pagoNuevo(), ...viajeNuevo(), arboles: [], obras: [], montones: [], cortados: [], serie: 1,
+    ...pagoNuevo(), ...viajeNuevo(), ...saludNueva(), ...faenasNuevas(), ...familiaNueva(), arboles: [], obras: [], montones: [], cortados: [], serie: 1,
     semilla: 1, minuto: minutoDe(o.anio ?? 1797, o.mes ?? 5, o.hora ?? 12), clima: o.clima ?? 'despejado',
     nombre: o.nombre ?? 'Prueba', aspecto: { ...ASPECTO_INICIAL },
     jugador: {

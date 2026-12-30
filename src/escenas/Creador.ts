@@ -151,7 +151,7 @@ export class Creador extends motor.Scene {
       if (this.registry.get('modo') !== 'heredar') this.scene.start('inicio');
       return;
     }
-    if (accion === 'bolsa' || accion === 'agacharse' || accion === 'construir' || accion === 'obra') return;
+    if (accion !== 'arriba' && accion !== 'abajo' && accion !== 'izquierda' && accion !== 'derecha' && accion !== 'confirmar' && accion !== 'siguiente') return;
     if (accion === 'siguiente') {
       this.foco = this.orden[(this.orden.indexOf(this.foco) + 1) % this.orden.length]!;
       this.dibujar();
