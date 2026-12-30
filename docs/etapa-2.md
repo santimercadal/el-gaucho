@@ -95,7 +95,7 @@ Versión 2, con todo el Mundo. Se guarda cada 10 s, al cambiar de escena y al ce
 La partida vive en ese navegador y ese aparato, así que para no perder progreso:
 
 - Al empezar una partida se pide al navegador que no borre lo guardado (`navigator.storage.persist()`); si dice que no, el juego sigue igual.
-- **Llevarse la partida:** desde la bolsa se baja un archivo con la partida, y desde el creador se abre uno. Sirve de copia y para pasar de la compu al celular. Lo que se abre pasa por el mismo tope de tamaño y por `validarMundo`; si hay una partida en curso, se avisa antes de pisarla.
+- **Llevarse la partida:** desde la pantalla de inicio se guarda una copia de la partida en un archivo y se abre una guardada. A esa pantalla se vuelve con Esc o con "Menú" en la bolsa. Sirve de copia y para pasar de la compu al celular. Lo que se abre pasa por el mismo tope de tamaño y por `validarMundo`; si hay una partida en curso, se avisa antes de pisarla.
 - Guardar en la nube pide cuentas y base de datos: queda para más adelante y solo si Santiago lo decide.
 
 ## Pantalla
