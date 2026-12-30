@@ -15,12 +15,14 @@ export const NECESIDAD = {
 
 export const PASOS = { flojo: 0.8, agachado: 0.55, pesoLibre: 30, porKilo: 0.02, minimo: 0.4 };
 
-export const COMIDA = { carneAsada: 45, carneCruda: 20, galleta: 15, trago: 30, beber: 35, sorbos: 4 };
+export const COMIDA = { carneAsada: 45, carneCruda: 20, galleta: 15, trago: 30, beber: 35, sorbos: 4, /** Lo que suma comer al lado de la mesa. */ mesa: 5 };
 /** Kilos. */
-export const PESO = { facon: 0.5, lazo: 1.5, chifle: 1, carneCruda: 3, carneAsada: 2.5, galleta: 0.2, cuero: 12, cueroMarcado: 12, yuyos: 0.1 };
+export const PESO = { facon: 0.5, lazo: 1.5, chifle: 1, carneCruda: 3, carneAsada: 2.5, galleta: 0.2, cuero: 12, cueroMarcado: 12, yuyos: 0.1,
+  hacha: 2, palo: 8, vara: 3, lena: 4, paja: 2, corteza: 1, cueroSeco: 7, cueroSecoMarcado: 7, suela: 5, sarmiento: 0.2, damajuana: 20, alhaja: 0.5 };
 /** Minutos de juego hasta que se pasa la carne, desde que se obtuvo. */
 export const CARNE = { cruda: 1440, crudaVerano: 720, asada: 2880, enferma: 0.5 };
 export const TOPES = { bultos: 24, cantidad: 99, sabidos: 120, largoTema: 40, tumbas: 6, plata: 99999, viboras: 8,
+  arboles: 200, obras: 40, montones: 60, cortados: 80, hechos: 60,
   /** Kilos que se pueden juntar de un muerto. */
   peso: 50 };
 
@@ -102,7 +104,7 @@ export const PEON = {
 export const BUSCADO = { porDia: 8, grito: 20, venta: 8 };
 
 export const VIBORA = {
-  cuantas: { verano: 6, 'otoño': 4, invierno: 1, primavera: 4 },
+  cuantas: { verano: 8, 'otoño': 6, invierno: 2, primavera: 6 },
   alerta: 30, muerde: 14, aviso: 0.9, bota: 0.7, huye: 2, velocidad: 24, descanso: 5,
 };
 
@@ -118,6 +120,67 @@ export const CARNEADAS = { probabilidad: 0.85, desde: 480, hasta: 720, segundos:
 
 /** En reales. compra: lo que paga el pulpero; venta: lo que cobra. */
 export const PRECIOS = {
-  compra: { cuero: 12, cueroMarcado: 6 },
-  venta: { galleta: 1, yuyos: 3, lazo: 8, facon: 10 },
+  compra: { cuero: 8, cueroMarcado: 4, cueroSeco: 14, cueroSecoMarcado: 7, suela: 24, damajuana: 18, alhaja: 15 },
+  venta: { galleta: 1, yuyos: 3, lazo: 8, facon: 10, hacha: 12 },
 };
+
+/** --- Etapa 3: el rancho y el oficio --- */
+export const TALA = {
+  radio: 22, /** Segundos entre hachazos. */ golpe: 0.8,
+  golpes: { sauce: 5, espinillo: 5, tala: 8, coronilla: 14 },
+  da: { sauce: { vara: 5, lena: 1 }, espinillo: { lena: 3, vara: 1 }, tala: { lena: 3, vara: 2, corteza: 1 }, coronilla: { palo: 4, lena: 2, corteza: 2 } },
+  /** Del crujido al golpe, en segundos; largo y medio ancho de lo que aplasta; salud que saca. */
+  cruje: 1.6, largo: 44, ancho: 9, dano: 35, /** Probabilidad de que caiga para tu lado. */ encima: 0.3,
+  /** Minutos hasta que el monte vuelve: dos años. */
+  vuelve: 34560,
+};
+export const PAJA = { radio: 18, segundos: 3, da: 4, vuelve: 2880 };
+
+/** cuesta: materiales. segundos: trabajo una vez puestos. agua: tragos del chifle para el barro. techo: resguarda en este rectángulo. */
+export const OBRAS = {
+  enramada: { cuesta: { palo: 4, vara: 5, paja: 4 }, segundos: 20, agua: 0, adentro: false },
+  rancho: { cuesta: { palo: 8, vara: 10, paja: 16 }, segundos: 60, agua: 4, adentro: false },
+  fogon: { cuesta: { lena: 3 }, segundos: 5, agua: 0, adentro: false },
+  pozo: { cuesta: { palo: 3, vara: 2 }, segundos: 45, agua: 0, adentro: false },
+  corral: { cuesta: { palo: 12, vara: 4 }, segundos: 40, agua: 0, adentro: false },
+  estaqueadero: { cuesta: { vara: 4 }, segundos: 6, agua: 0, adentro: false },
+  noque: { cuesta: { palo: 2, cueroSeco: 1 }, segundos: 15, agua: 4, adentro: false },
+  parral: { cuesta: { vara: 6, sarmiento: 3 }, segundos: 15, agua: 2, adentro: false },
+  catre: { cuesta: { palo: 1, vara: 2, cueroSeco: 1 }, segundos: 8, agua: 0, adentro: true },
+  arcon: { cuesta: { palo: 3 }, segundos: 10, agua: 0, adentro: true },
+  estante: { cuesta: { palo: 1, vara: 2 }, segundos: 6, agua: 0, adentro: true },
+  mesa: { cuesta: { palo: 2, vara: 1 }, segundos: 8, agua: 0, adentro: true },
+  percha: { cuesta: { vara: 2 }, segundos: 3, agua: 0, adentro: true },
+} as const;
+export const DESGASTE = { porDia: 1.2, tormenta: 5, /** Debajo de esto gotea. */ gotea: 45, minimo: 5, /** Lo que devuelve cada arreglo, que gasta una paja (o una vara si no lleva techo). */ arreglo: 25, segundos: 4 };
+export const CUERO = {
+  /** Fresco: minutos hasta que empieza a perder, y calidad que pierde por día. */
+  aguanta: 1440, pierde: 0.3,
+  /** Estaqueado: minutos de sol que necesita y calidad que pierde por hora de lluvia. */
+  sol: 420, lluvia: 0.1,
+  /** Curtir: cueros por noque, corteza por cuero, minutos, y desde cuándo se pasa. */
+  noque: 4, corteza: 1, curte: 4320, pasa: 12960, pasado: 0.5,
+  /** Apilado: desde cuándo entra la polilla y calidad por día. */
+  polilla: 17280, come: 0.02,
+};
+/** Una carga de leña, en minutos de fuego. */
+export const FUEGO = { carga: 300, tope: 1440 };
+export const CAMA = { catre: 1.6, cueros: 1.2 };
+export const RECETAS = { lazo: { suela: 1 }, botas: { suela: 1 } } as const;
+/** arcon y estante: kilos que entran. suelo: a qué distancia se junta con lo que ya está tirado. */
+export const MONTON = { radio: 22, arcon: 200, estante: 100, suelo: 14, pila: 400, /** Del escondite: a cuánto hay que cavar. */ cavar: 14, cavarMinutos: 20 };
+
+/** --- Etapa 3: el pago --- */
+export const PERRO = { radio: 30, /** A cuánto se abre su panel, cada cuánto ladra y hasta dónde busca un montón. */ cerca: 20, cadaLadrido: 8, come: 100, /** Veces que hay que darle de comer, una por día. */ confianza: 3, huye: 60, andar: 40, seguir: 62, oye: 170, hambre: 2880, seVa: 7200, cuida: 0.2 };
+export const VENDIMIA = { desdeMes: 1, hastaMes: 3, desde: 8, hasta: 18, golpes: 8, canastos: 3, pisadas: 12, periodo: 1.1, franja: [0.32, 0.68], espera: 4320, damajuanas: [2, 5], sarmientos: 3, radio: 26 };
+export const VINO = { calor: 25, sueno: -12, borracho: 150, tope: 600, /** Las que se rompen si te hieren. */ rotas: 1,
+  /** Salud perdida de golpe que las rompe; radianes que se tuerce el rumbo; lo que se achica la franja del lazo por lado. */ golpe: 5, tuerce: 0.5, franja: 0.08 };
+export const MARCA = { segundos: 5, /** El hierro se calienta en un fogón prendido, a esta distancia del corral. */ fuego: 130, reconoce: 60, chance: 0.5, espera: 1440, buscado: 25 };
+export const PELEA = { separar: 6, dejar: -8, fama: 3, /** Minutos antes del final en que ya no se puede separar. */ margen: 60 };
+export const TRATO = { ayuda: 12, vendimia: 25, regalo: 8, minga: 6, baile: 12, robo: -45, saqueo: -10, /** Lo que se cuentan entre ellos. */ contagio: 0.3, amigo: 25, regala: 40, putea: -25, niega: -60, cadaRegalo: 8640 };
+export const CASA = { ladra: 70, cadaLadrido: 6, /** Probabilidad de alhaja en el arcón. */ alhaja: 0.3, /** Minutos de alerta: por un robo, y por un ladrido. */ alerta: 2880, aviso: 480, repone: 8640, buscado: 25, fama: 12, salen: [8, 18] };
+export const LADRONES = { hora: 120, lejos: 420, probabilidad: 0.14, parte: 0.34 };
+export const LUZ = { /** Cuánto se corre si vas agachado, y fama por enterrar un hueso. */ agachado: 0.4, fama: 3, probabilidad: 0.25, ve: 260, huye: 90, velocidad: 34, apaga: 26, cavar: 6, plata: [15, 60], hallazgo: [0.35, 0.35] };
+export const DUENO = { aparece: 8640, vuelve: 17280, pide: 30, rompe: 45 };
+export const BAILE = { fuego: 120, desde: 19, minutos: 360, damajuanas: 1, carne: 4, trato: 10, fama: 10, pelea: 0.35 };
+export const MINGA = { amigos: 2, carne: 4, minutos: 480 };

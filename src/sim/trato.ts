@@ -2,8 +2,13 @@
 import { avisar, cartel } from './avisos.ts';
 import { dar, esCarne, gastar, pasada, tiene } from './bolsa.ts';
 import { ponerMal } from './cuerpo.ts';
-import { cercaDeFogon, dist } from './lugares.ts';
+import { cercaDeFogon, dist, perchaEn } from './lugares.ts';
+import { dejarEn } from './montones.ts';
+import { juntoAMesa } from './obras.ts';
 import { enterrar, llevar } from './muertos.ts';
+import { pedidoOficio } from './oficio.ts';
+import { pedidoPago } from './pago.ts';
+import { atiende, recordarSaqueo } from './recuerdos.ts';
 import { BUSCADO, CARNE, COMIDA, CURA, DORMIR, MALES, PRECIOS, RADIO, TOPES } from './numeros.ts';
 import { azar } from './tiempo.ts';
 import { PRENDAS_CUERPO, type Articulo, type Mundo, type Pedido, type QuienVecino } from './tipos.ts';
@@ -21,8 +26,13 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
   const c = j.cuerpo;
   const no = (texto: string): boolean => { cartel(m, texto); return false; };
   switch (p.tipo) {
-    case 'llevar':
-      return llevar(m, p.tumba, p.que);
+    case 'llevar': {
+      const t = m.tumbas[p.tumba];
+      const visto = t?.saqueoVisto;
+      const hecho = llevar(m, p.tumba, p.que);
+      if (!visto && t?.saqueoVisto) recordarSaqueo(m);
+      return hecho;
+    }
     case 'enterrar':
       return enterrar(m, p.tumba);
     case 'despertar':
@@ -34,7 +44,7 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
       if (!b) return false;
       const a = b.articulo;
       if (a !== 'carneAsada' && a !== 'carneCruda' && a !== 'galleta') return false;
-      c.comida = Math.min(100, c.comida + COMIDA[a]);
+      c.comida = Math.min(100, c.comida + COMIDA[a] + (juntoAMesa(m) ? COMIDA.mesa : 0));
       if (esCarne(a) && pasada(b, m.minuto) && azar(m) < CARNE.enferma) {
         ponerMal(m, 'empacho', MALES.empacho);
         cartel(m, 'La carne estaba pasada: te empachaste.');
@@ -42,10 +52,13 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
       gastar(m, p.bulto);
       return true;
     }
-    case 'tirar':
-      if (!j.bolsa[p.bulto]) return false;
+    case 'tirar': {
+      const b = j.bolsa[p.bulto];
+      if (!b) return false;
+      if (!dejarEn(m, j.pos, [b], 0)) return no('No hay dónde dejarlo.');
       j.bolsa.splice(p.bulto, 1);
       return true;
+    }
     case 'tomarChifle':
       if (!tiene(m, 'chifle')) return false;
       if (j.chifle < 1) return no('El chifle está vacío.');
@@ -81,9 +94,11 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
       if (e.donde === 'colgada' && e.lugar && dist(e.lugar, j.pos) > RADIO.colgado) return no('Quedó colgada en otro lado.');
       if (p.tipo === 'colgar') {
         if (e.donde === 'colgada') return false;
-        if (!cercaDeFogon(j.pos)) return no('Para colgar la ropa hace falta un fogón cerca.');
+        const percha = perchaEn(m, j.pos);
+        if (!percha && !cercaDeFogon(m, j.pos)) return no('Para colgar la ropa hace falta un fogón cerca o una percha.');
         // Cada prenda en su lugar, en fila.
-        const lugar = { x: j.pos.x + (PRENDAS_CUERPO.indexOf(p.prenda) - 2) * 8, y: j.pos.y };
+        const base = percha ? percha.pos : j.pos;
+        const lugar = { x: base.x + (PRENDAS_CUERPO.indexOf(p.prenda) - 2) * (percha ? 3 : 8), y: base.y };
         j.ropa[p.prenda] = { donde: 'colgada', agua: e.agua, lugar };
         return true;
       }
@@ -95,9 +110,11 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
     case 'vender': {
       const b = j.bolsa[p.bulto];
       if (!junto(m, 'pulpero', RADIO.trato)) return no('El pulpero no está.');
-      if (!b || (b.articulo !== 'cuero' && b.articulo !== 'cueroMarcado')) return false;
-      const paga = Math.max(1, Math.round(PRECIOS.compra[b.articulo] * b.calidad));
-      if (b.articulo === 'cueroMarcado') {
+      if (!atiende(m, 'pulpero')) return no('«Con usted no hay trato.»');
+      const base = b && (PRECIOS.compra as Partial<Record<Articulo, number>>)[b.articulo];
+      if (!b || !base) return false;
+      const paga = Math.max(1, Math.round(base * b.calidad));
+      if (b.articulo === 'cueroMarcado' || b.articulo === 'cueroSecoMarcado') {
         m.buscado = Math.min(100, m.buscado + BUSCADO.venta);
         cartel(m, '«Con esa marca, te doy la mitad. Y yo no vi nada.»');
       }
@@ -108,7 +125,8 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
     case 'comprar': {
       const a = p.articulo;
       if (!junto(m, 'pulpero', RADIO.trato)) return no('El pulpero no está.');
-      if (a !== 'galleta' && a !== 'yuyos' && a !== 'lazo' && a !== 'facon') return false;
+      if (!atiende(m, 'pulpero')) return no('«Con usted no hay trato.»');
+      if (a !== 'galleta' && a !== 'yuyos' && a !== 'lazo' && a !== 'facon' && a !== 'hacha') return false;
       const precio = PRECIOS.venta[a];
       if (j.plata < precio) return no('No te alcanza la plata.');
       if (!dar(m, a, 1)) return no('No entra más en la bolsa.');
@@ -139,6 +157,6 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
       return true;
     }
     default:
-      return false;
+      return pedidoOficio(m, p) ?? pedidoPago(m, p) ?? false;
   }
 }

@@ -1,7 +1,8 @@
 /** Hambre, sed, sueño, calor, salud y males. */
 import { avisar, cartel } from './avisos.ts';
 import { llueve } from './clima.ts';
-import { bajoTecho, cercaDeFogon } from './lugares.ts';
+import { cercaDeFogon, resguardo } from './lugares.ts';
+import { cama } from './obras.ts';
 import { CALOR, DORMIR, MALES, NECESIDAD, ROPA } from './numeros.ts';
 import { mojado } from './ropa.ts';
 import { fecha } from './tiempo.ts';
@@ -31,14 +32,14 @@ export function danar(m: Mundo, cuanto: number, causa: Causa): void {
 export function cambioDeCalor(m: Mundo): number {
   const { jugador: j } = m;
   const f = fecha(m);
-  const techo = bajoTecho(j.pos);
+  const techo = resguardo(m, j.pos);
   let frio = CALOR.estacion[f.estacion] + (1 - f.luz) * CALOR.noche;
-  if (llueve(m.clima) && !techo) frio += m.clima === 'tormenta' ? CALOR.tormenta : CALOR.lluvia;
+  if (llueve(m.clima)) frio += (1 - techo) * (m.clima === 'tormenta' ? CALOR.tormenta : CALOR.lluvia);
   const agua = mojado(m);
   frio += agua === 2 ? CALOR.empapado : agua === 1 ? CALOR.humedo : 0;
   for (const p of PRENDAS_CUERPO) if (j.ropa[p].donde === 'puesta') frio -= ROPA.abrigo[p] * (1 - j.ropa[p].agua / 100);
-  if (cercaDeFogon(j.pos)) frio -= CALOR.fogon;
-  if (techo) frio -= CALOR.techo;
+  if (cercaDeFogon(m, j.pos)) frio -= CALOR.fogon;
+  frio -= techo * CALOR.techo;
   const sobra = frio - CALOR.umbral;
   return sobra > 0 ? -sobra * CALOR.cae : CALOR.sube;
 }
@@ -50,7 +51,7 @@ export function envejecerCuerpo(m: Mundo, dt: number, andando: boolean): void {
   const antes = { ...c };
   c.comida = entre(c.comida - (100 / NECESIDAD.comida) * dt);
   c.agua = entre(c.agua - (100 / NECESIDAD.agua) * (verano ? NECESIDAD.aguaVerano : 1) * dt);
-  c.sueno = entre(c.sueno + (j.durmiendo ? 100 / DORMIR.reponer : -100 / NECESIDAD.sueno) * dt);
+  c.sueno = entre(c.sueno + (j.durmiendo ? (100 / DORMIR.reponer) * cama(m) : -100 / NECESIDAD.sueno) * dt);
   c.calor = entre(c.calor + cambioDeCalor(m) * dt);
   for (const k of ['comida', 'agua', 'sueno', 'calor'] as const)
     if (antes[k] >= NECESIDAD.aviso && c[k] < NECESIDAD.aviso) cartel(m, AVISOS[k]);

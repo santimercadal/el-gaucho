@@ -6,6 +6,7 @@ import { PAJONALES, dist } from './lugares.ts';
 import { TOPES, VIBORA } from './numeros.ts';
 import { azar, fecha } from './tiempo.ts';
 import type { Mundo, Vibora } from './tipos.ts';
+import { choque } from './vivo.ts';
 
 /** Ninguna nace al lado de donde se arranca ni del rancho. */
 const NIDOS: Punto[] = PAJONALES.filter((p) => libre(p.x, p.y) && dist(p, INICIO) > 150 && dist(p, PUESTOS.curandera) > 150);
@@ -67,7 +68,7 @@ export function moverViboras(m: Mundo, dt: number): void {
           const a = azar(m) * Math.PI * 2;
           h.rumbo = azar(m) < 0.5 ? { x: 0, y: 0 } : { x: Math.cos(a), y: Math.sin(a) };
         }
-        arrastrar(v, h.rumbo, 6, dt, h.casa, 16);
+        arrastrar(m, v, h.rumbo, 6, dt, h.casa, 16);
       }
     } else if (v.estado === 'alerta') {
       h.t -= dt;
@@ -80,16 +81,16 @@ export function moverViboras(m: Mundo, dt: number): void {
       if (h.t <= 0) { v.estado = 'huye'; h.t = VIBORA.huye; }
     } else {
       h.t -= dt;
-      arrastrar(v, { x: (v.pos.x - pos.x) / (d || 1), y: (v.pos.y - pos.y) / (d || 1) }, VIBORA.velocidad, dt, h.casa, 60);
+      arrastrar(m, v, { x: (v.pos.x - pos.x) / (d || 1), y: (v.pos.y - pos.y) / (d || 1) }, VIBORA.velocidad, dt, h.casa, 60);
       if (h.t <= 0) { v.estado = 'quieta'; h.descanso = VIBORA.descanso; }
     }
   }
 }
 
-function arrastrar(v: Vibora, rumbo: Punto, velocidad: number, dt: number, casa: Punto, radio: number): void {
+function arrastrar(m: Mundo, v: Vibora, rumbo: Punto, velocidad: number, dt: number, casa: Punto, radio: number): void {
   const x = v.pos.x + rumbo.x * velocidad * dt;
   const y = v.pos.y + rumbo.y * velocidad * dt;
-  if ((!rumbo.x && !rumbo.y) || !libre(x, y) || Math.hypot(x - casa.x, y - casa.y) > radio) return;
+  if ((!rumbo.x && !rumbo.y) || !choque(m)(x, y) || Math.hypot(x - casa.x, y - casa.y) > radio) return;
   if (rumbo.x) v.espejo = rumbo.x < 0;
   v.pos.x = x;
   v.pos.y = y;

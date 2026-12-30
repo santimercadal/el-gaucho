@@ -1,15 +1,23 @@
-/** Compone un pedazo del mundo para revisar: node tools/arte/muestra.ts salida.png [x y an al zoom] */
+/** Compone un pedazo del mundo para revisar: node tools/arte/muestra.ts salida.png [x y an al zoom] [sin-techo] */
 import { writeFileSync } from 'node:fs';
 import { ASPECTO_INICIAL as A, PIES, dibujarPersonaje, type Aspecto, type Vista } from '../../src/arte/personaje.ts';
-import { MUNDO_AL, MUNDO_AN, OBJETOS, TIPOS } from '../../src/sim/mapa.ts';
+import { CASAS, MUNDO_AL, MUNDO_AN, OBJETOS, TIPOS } from '../../src/sim/mapa.ts';
+import { EXTRAS } from './extras.ts';
 import { dibujarObjeto } from './objetos.ts';
 import { aPNG } from './png.ts';
 import { dibujarSuelo } from './suelo.ts';
 
-const [salida, ...num] = process.argv.slice(2);
+const [salida, ...resto] = process.argv.slice(2);
+const sinTecho = resto.includes('sin-techo');
+const num = resto.filter((r) => r !== 'sin-techo');
 if (!salida) throw new Error('Uso: node tools/arte/muestra.ts salida.png [x y an al zoom]');
 const [x = 0, y = 0, an = MUNDO_AN, al = MUNDO_AL, zoom = 1] = num.map(Number);
 const l = dibujarSuelo(x, y, an, al);
+
+// Las casas van en capas: el piso debajo de todo; frente y techo se ordenan por el punto de la casa.
+const cuadro = (nombre: string) => EXTRAS.find((e) => e.nombre === nombre)!.dibujar();
+const capa = (nombre: string, c: { x: number; y: number }) => l.pegar(cuadro(nombre), c.x - 66 - x, c.y - 98 - y);
+for (const c of CASAS) capa('casa-fondo', c);
 
 const gente: [number, number, Vista, Aspecto][] = [
   [0.3, 0.8, 'frente', A],
@@ -19,6 +27,10 @@ const gente: [number, number, Vista, Aspecto][] = [
 ];
 const cosas = [
   ...OBJETOS.map((o) => ({ y: o.y, dibujar: () => l.pegar(dibujarObjeto(o.tipo, o.variante), Math.round(o.x - TIPOS[o.tipo].an / 2) - x, o.y - (TIPOS[o.tipo].al - 2) - y, o.espejo) })),
+  ...CASAS.flatMap((c) => [
+    { y: c.arcon.y, dibujar: () => l.pegar(cuadro('arcon-0'), c.arcon.x - 11 - x, c.arcon.y - 18 - y) },
+    { y: c.y, dibujar: () => { capa('casa-frente', c); if (!sinTecho) capa('casa-techo', c); } },
+  ]),
   ...gente.map(([fx, fy, vista, asp]) => {
     const px = x + Math.round(an * fx);
     const py = y + Math.round(al * fy);

@@ -6,6 +6,8 @@ export const RENGLON = 11;
 export type Boton = Rect & { id: string; opcion: Opcion | null };
 export type Medidas = {
   caja: Rect; titulo: Rect; renglones: { x: number; y: number; texto: string; tono?: string }[]; retrato: (Rect & { escala: number }) | null;
+  /** Las casillas de la marca, por filas, y el renglón para escribir. */
+  grilla: Boton[]; campo: Rect | null;
   lista: Boton[]; pie: Boton[]; paginador: { antes: Boton; despues: Boton; y: number; texto: string } | null; cerrar: Boton | null;
   pagina: number; paginas: number; porPagina: number;
 };
@@ -13,7 +15,8 @@ export type Medidas = {
 /** `fila` es el alto de un botón: crece en pantallas táctiles. */
 export function medirPanel(p: Panel, an: number, al: number, fila: number, medir: Medir, pagina: number): Medidas {
   const retratoAlLado = !!p.retrato && an >= 330;
-  const w = Math.min(an - 8, retratoAlLado ? 360 : 304);
+  // En pantallas bajas el panel se ensancha: así los botones no se comen la lista.
+  const w = Math.min(an - 8, al < 300 ? 460 : retratoAlLado ? 360 : 304);
   const hMax = al - 8;
   const x = Math.floor((an - w) / 2);
   const pad = 6;
@@ -49,6 +52,9 @@ export function medirPanel(p: Panel, an: number, al: number, fila: number, medir
   const altoPie = filasPie.length * (fila + 3);
 
   const libre = hMax - cabeza - altoRetrato - altoTexto - altoPie - pad;
+  const lado = p.grilla ? Math.max(5, Math.min(16, Math.floor(Math.min(libre - 4, w - pad * 2) / 11))) : 0;
+  const altoGrilla = p.grilla ? lado * 11 + 4 : 0;
+  const altoCampo = p.campo === undefined ? 0 : fila + 4;
   let porPagina = Math.max(1, Math.floor(libre / (fila + 2)));
   if (p.lista.length > porPagina) porPagina = Math.max(1, Math.floor((libre - fila - 3) / (fila + 2)));
   const paginas = Math.max(1, Math.ceil(p.lista.length / porPagina));
@@ -57,7 +63,7 @@ export function medirPanel(p: Panel, an: number, al: number, fila: number, medir
   const filasVisibles = paginas > 1 ? porPagina : visibles.length;
   const altoLista = filasVisibles * (fila + 2) + (paginas > 1 ? fila + 3 : 0);
 
-  const altoCuerpo = retratoAlLado ? Math.max(altoTexto + altoLista, 32 * escala + 4) : altoRetrato + altoTexto + altoLista;
+  const altoCuerpo = retratoAlLado ? Math.max(altoTexto + altoLista, 32 * escala + 4) : altoRetrato + altoTexto + altoLista + altoGrilla + altoCampo;
   const h = Math.min(hMax, cabeza + altoCuerpo + altoPie + pad);
   const y = Math.floor((al - h) / 2);
 
@@ -71,6 +77,14 @@ export function medirPanel(p: Panel, an: number, al: number, fila: number, medir
   }
   for (const r of renglones) r.y += cy;
   cy += altoTexto;
+
+  const campo = p.campo === undefined ? null : { x: x + pad, y: cy, an: w - pad * 2, al: fila };
+  cy += altoCampo;
+  const gx = x + Math.floor((w - lado * 11) / 2);
+  const grilla: Boton[] = p.grilla ? Array.from({ length: 121 }, (_, i) => ({
+    id: `g:${i % 11}:${Math.floor(i / 11)}`, opcion: null, x: gx + (i % 11) * lado, y: cy + Math.floor(i / 11) * lado, an: lado, al: lado,
+  })) : [];
+  cy += altoGrilla;
 
   const lista: Boton[] = visibles.map((o, i) => ({ id: o.id, opcion: o, x: x + pad, y: cy + i * (fila + 2), an: anTexto, al: fila }));
   cy += filasVisibles * (fila + 2);
@@ -98,11 +112,11 @@ export function medirPanel(p: Panel, an: number, al: number, fila: number, medir
   }
 
   const cerrar: Boton | null = p.cerrar ? { id: 'cerrar', opcion: null, x: x + w - altoTitulo - 1, y: y + 1, an: altoTitulo, al: altoTitulo - 2 } : null;
-  return { caja: { x, y, an: w, al: h }, titulo: { x: x + pad, y: y + 1, an: w - pad * 2, al: altoTitulo - 2 }, renglones, retrato, lista, pie, paginador, cerrar, pagina: hoja, paginas, porPagina };
+  return { caja: { x, y, an: w, al: h }, titulo: { x: x + pad, y: y + 1, an: w - pad * 2, al: altoTitulo - 2 }, renglones, retrato, grilla, campo, lista, pie, paginador, cerrar, pagina: hoja, paginas, porPagina };
 }
 
 /** Lo que se puede enfocar, en orden de lectura. */
 export function enfocables(m: Medidas): Boton[] {
-  return [...m.lista, ...(m.paginador ? [m.paginador.antes, m.paginador.despues] : []), ...m.pie, ...(m.cerrar ? [m.cerrar] : [])]
+  return [...m.grilla, ...m.lista, ...(m.paginador ? [m.paginador.antes, m.paginador.despues] : []), ...m.pie, ...(m.cerrar ? [m.cerrar] : [])]
     .filter((b) => b.opcion?.activo !== false);
 }

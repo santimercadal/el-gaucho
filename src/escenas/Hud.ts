@@ -10,9 +10,10 @@ import { colaNueva, correrCola, disponer, encolar, envolver, type Disposicion, t
 
 const PROFUNDIDAD = 1e6;
 const BARRAS = [['salud', 'icono-salud', P.rojo], ['comida', 'icono-comida', P.paja], ['agua', 'icono-agua', P.aguaLuz], ['sueno', 'icono-sueno', P.florVioleta], ['calor', 'icono-calor', P.fuego]] as const;
-const MALES: Record<Mal, string> = { veneno: 'Veneno', sangrado: 'Sangrás', empacho: 'Empacho', enfriado: 'Fiebre' };
+const MALES: Record<Mal, string> = { veneno: 'Veneno', sangrado: 'Sangrás', empacho: 'Empacho', enfriado: 'Fiebre', borracho: 'Mareado' };
 
-export type Pie = { rotulo: string; activa: boolean; agachado: boolean };
+/** obra: lo que abre la tecla F, o nada. */
+export type Pie = { rotulo: string; obra: string; activa: boolean; agachado: boolean };
 type Cosa = Phaser.GameObjects.Graphics | Phaser.GameObjects.BitmapText | Phaser.GameObjects.Image;
 
 export class Hud {
@@ -20,6 +21,8 @@ export class Hud {
   /** El cartel de acción que está a la vista, para poder pulsarlo con el mouse. */
   cartelAccion: Rect | null = null;
   private escena: Phaser.Scene;
+  /** Lo que se dice en el mundo va por encima de los carteles de abajo. */
+  private pisoHabla = 0;
   private medir: Medir;
   private tactil = false;
   private cola = colaNueva();
@@ -110,8 +113,10 @@ export class Hud {
     for (const mal of Object.keys(m.jugador.males) as Mal[]) {
       const g = this.fijo(this.escena.add.graphics());
       caja(g, 3, y, Math.ceil(this.medir(MALES[mal])) + 18, 13, P.rojoSombra, P.linea);
-      this.males.push(g,
-        this.fijo(this.escena.add.image(5, y + 2, OBJETOS_ATLAS, `icono-${mal}`).setOrigin(0), 1),
+      const icono = `icono-${mal}`;
+      this.males.push(g);
+      if (this.escena.textures.get(OBJETOS_ATLAS).has(icono)) this.males.push(this.fijo(this.escena.add.image(5, y + 2, OBJETOS_ATLAS, icono).setOrigin(0), 1));
+      this.males.push(
         this.fijo(texto(this.escena, 17, centradoY(y, 13), MALES[mal], P.hueso), 1));
       y += 14;
     }
@@ -150,14 +155,16 @@ export class Hud {
   }
 
   private pintarAccion(pie: Pie): void {
-    if (pie.rotulo === this.claves.accion) return;
-    this.claves.accion = pie.rotulo;
+    const clave = `${pie.rotulo}|${pie.obra}`;
+    if (clave === this.claves.accion) return;
+    this.claves.accion = clave;
     for (const o of this.accion) o.destroy();
     this.accion = [];
     this.cartelAccion = null;
     this.sucio = true;
-    if (!pie.rotulo) return;
     const zona = this.disposicion.accion;
+    this.pisoHabla = zona.y + zona.al;
+    if (!pie.rotulo) { this.pintarObra(pie.obra); return; }
     const prefijo = 22;
     const renglones = envolver(pie.rotulo, zona.an - prefijo - 10, this.medir);
     const an = Math.min(zona.an, Math.ceil(Math.max(...renglones.map(this.medir))) + prefijo + 10);
@@ -165,6 +172,7 @@ export class Hud {
     const x = zona.x + Math.floor((zona.an - an) / 2);
     const y = zona.y + zona.al - al;
     this.cartelAccion = { x, y, an, al };
+    this.pisoHabla = y;
     const g = this.fijo(this.escena.add.graphics());
     caja(g, x, y, an, al, P.maderaHonda, P.paja);
     this.accion.push(g);
@@ -175,6 +183,21 @@ export class Hud {
       this.accion.push(this.fijo(texto(this.escena, x + 10, centradoY(medio - 7, 14), 'E', P.linea), 1));
     }
     renglones.forEach((r, i) => this.accion.push(this.fijo(texto(this.escena, x + prefijo + 4, centradoY(y, al) - (renglones.length - 1) * 5 + i * 11, r, P.hueso), 1)));
+    this.pintarObra(pie.obra);
+  }
+
+  /** La segunda tecla, arriba de la acción: abre el panel de la obra que se tiene al lado. */
+  private pintarObra(rotulo: string): void {
+    if (!rotulo || this.tactil) return;
+    const zona = this.disposicion.accion;
+    const an = Math.ceil(this.medir(rotulo)) + 28;
+    const x = zona.x + Math.floor((zona.an - an) / 2);
+    const y = this.pisoHabla - 19;
+    const g = this.fijo(this.escena.add.graphics());
+    caja(g, x, y, an, 17, P.maderaHonda, P.linea);
+    caja(g, x + 4, y + 2, 13, 13, P.cal, P.linea);
+    this.accion.push(g, this.fijo(texto(this.escena, x + 8, centradoY(y + 2, 13), 'F', P.linea), 1), this.fijo(texto(this.escena, x + 22, centradoY(y, 17), rotulo, P.hueso), 1));
+    this.pisoHabla = y;
   }
 
   private pintarBotones(pie: Pie): void {
@@ -219,7 +242,7 @@ export class Hud {
     let y = d.carteles.y;
     for (const q of this.cola.visibles) y += globo(q.texto, d.carteles.x, d.carteles.an, () => y, P.paja, P.hueso) + 3;
     if (this.habla) {
-      const piso = this.cartelAccion?.y ?? d.accion.y + d.accion.al;
+      const piso = this.pisoHabla;
       const an = Math.min(d.accion.an, 280);
       globo(this.habla, d.accion.x + Math.floor((d.accion.an - an) / 2), an, (al) => piso - al - 4, P.hojaLuz, P.pajaLuz);
     }

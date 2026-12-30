@@ -2,6 +2,8 @@
 import { Lienzo, azar } from '../../src/arte/lienzo.ts';
 import { P } from '../../src/arte/paleta.ts';
 import { ARTICULOS, type Articulo } from '../../src/sim/tipos.ts';
+import { CASAS_Y_OBRAS } from './casas.ts';
+import { COSAS } from './cosas.ts';
 import { PELAJES, palo, parte, pol, tenir, volumen, type Pt } from './objetos.ts';
 
 export type Extra = { nombre: string; dibujar: () => Lienzo };
@@ -437,6 +439,18 @@ const CUERO = [
   '................', '..MM.......MM...', '..lMM.lMM.MMm...', '...llllMMMMMm...', '...llMMMMMMMm...', '..llMMMMMMMMMm..', '..lMMMMMMMMMMm..', '..lMMMMMMMMMMm..',
   '...lMMMMMMMMm...', '...lMMMMMMMMm...', '..lMMMMMMMMMMm..', '.lMMMMMMMMMMMMm.', '.lMMm.MMMm.mMMm.', '.MM....Mm....mm.', '.......m........', '................',
 ];
+/** La marca de la estancia, quemada en el anca. */
+function marcar(cuero: string[]): string[] {
+  return cuero.map((f, y) => {
+    const marca = ['.WWW.', 'W.W.W', '.WWW.', '..W..', '..WW.'][y - 5];
+    return marca ? f.split('').map((k, x) => (marca[x - 6] === 'W' ? 'W' : k)).join('') : f;
+  });
+}
+/** Estaqueado y seco: tieso, claro y con los agujeros de las estacas. */
+const CUERO_SECO = [
+  '................', '.TT.........TT..', '.TmT.TTT...TmT..', '..TUUUUUTTTTT...', '...UUUUTTTTTt...', '...UUTTTTTTTt...', '..UUTTTTTTTTTt..', '..UTTTTTTTTTtt..',
+  '...UTTTTTTTTt...', '...UTTTTTTTTt...', '..UTTTTTTTTTTt..', '.UTTtttTtttTTtt.', '.TmT...tt...TmT.', '.tt..........tt.', '................', '................',
+];
 const ITEMS: Record<Articulo | 'carnePasada', () => Lienzo> = {
   // Cuchillo grande: hoja ancha, gavilán corto y cabo de plata.
   facon: patron([
@@ -471,14 +485,56 @@ const ITEMS: Record<Articulo | 'carnePasada', () => Lienzo> = {
     '.KJJJJJJJJJJJjj.', '.JJJhJJJJJhJJjj.', '..JJJJJJJJJJjj..', '..jJJJJJJJjjjj..', '...jjjjjjjjjj...', '.....jjjjjj.....', '................', '................',
   ], COL),
   cuero: patron(CUERO, COL),
-  cueroMarcado: patron(CUERO.map((f, y) => {
-    // La marca de la estancia, quemada en el anca.
-    const marca = ['.WWW.', 'W.W.W', '.WWW.', '..W..', '..WW.'][y - 5];
-    return marca ? f.split('').map((k, x) => (marca[x - 6] === 'W' ? 'W' : k)).join('') : f;
-  }), { ...COL, W: P.hueso }),
+  cueroMarcado: patron(marcar(CUERO), { ...COL, W: P.hueso }),
   yuyos: patron([
     '................', '...H....Y...H...', '..HG..YHY..HG...', '..GH...G..HGg...', '...GH..G..GG....', '.H..G..G.HG..H..', '.GH.gG.G.Gg.HG..', '..GG.GgGgG.GG...',
     '....GggGggGg....', '......gGgg......', '.....TUUUTt.....', '......gGg.......', '.....GgGgg......', '....Gg.g.gG.....', '....g..g..g.....', '................',
+  ], COL),
+  hacha: patron([
+    '................', '................', '.........PP.....', '........PPPp....', '.......MPPPPp...', '......lMmPPPq...', '.....lMm.pPqq...', '....lMm...qq....',
+    '...lMm..........', '..lMm...........', '.lMm............', '.lm.............', '.m..............', '................', '................', '................',
+  ], COL),
+  // Palo grueso, con un nudo.
+  palo: patron([
+    '................', '................', '...........llm..', '..........lMMTm.', '.........lMMmm..', '........lMMm....', '.......lMMm.....', '....mmlMMm......',
+    '.....mMMm.......', '....lMMm........', '...lMMm.........', '..lMMm..........', '.TUMm...........', '.tTm............', '................', '................',
+  ], COL),
+  // Varas finas y largas, atadas.
+  vara: patron([
+    '................', '.............lm.', '..........l.lm..', '.........lmlm...', '........lmlm..l.', '.......lmlm..lm.', '......lmlm..lm..', '.....UUUm..lm...',
+    '.....tUUUtlm....', '....lm.tlm......', '...lm..lm.......', '..lm..lm........', '.lm..lm.........', '....lm..........', '................', '................',
+  ], COL),
+  lena: patron([
+    '................', '................', '......lllllll...', '.....UUMMMMMMm..', '.....UtUmmmmmm..', '.....tUUnnnnnn..', '..lllhhllll.....', '.UUMMjjMMMMm....',
+    '.UtUmjjmmmmm....', '.tUUlhhlllllll..', '....UUMMMMMMMMm.', '....UtUmmmmmmmm.', '....tUUnnnnnnnn.', '................', '................', '................',
+  ], COL),
+  paja: patron([
+    '................', '..K..K.K..K..K..', '...K.J.K.KJ.K...', '...JKJKJKJKJj...', '....JKJKJKJj....', '.....JKJKJj.....', '.....uUUUtu.....', '.....utttuu.....',
+    '.....JKJKJj.....', '....JKJKJKJj....', '...JKJjKJjKJj...', '...JjKjJjKjJj...', '..Jj.Jj.Jj.Jj...', '................', '................', '................',
+  ], COL),
+  corteza: patron([
+    '................', '................', '....mMMMm.......', '...mMllMMm......', '..mMlTTMMm......', '..mMTTmMm.mMm...', '..mMTm.mm.mllMm.', '..mMTm...mMTTMm.',
+    '..mMTm...mMTmMm.', '..mMTTm..mMTm...', '...mMTTm.mMTm...', '....mMMm.mMTTm..', '.....mm...mMMm..', '................', '................', '................',
+  ], COL),
+  cueroSeco: patron(CUERO_SECO, COL),
+  cueroSecoMarcado: patron(marcar(CUERO_SECO), { ...COL, W: P.maderaHonda }),
+  // Suela doblada: gruesa, con el canto a la vista.
+  suela: patron([
+    '................', '................', '................', '...llllllllll...', '..llMMMMMMMMMl..', '..lMMMMMMMMMMm..', '..lMMTMMMMMTMm..', '..lMMMMMMMMMMm..',
+    '..mUUUUUUUUUUm..', '..mtttttttttttm.', '...lMMMMMMMMMMm.', '...lMMMMMMMMMMm.', '...mUUUUUUUUUm..', '....mmmmmmmmm...', '................', '................',
+  ], COL),
+  sarmiento: patron([
+    '................', '.....H..........', '....HG.....M....', '.....M....Mm....', '.....mM..Mm..H..', '..M...mM.Mm.HG..', '..mM...mMm.Mm...', '...mM..uUu.m....',
+    '....mM.uUMm.....', '.....mMMm.mM....', '.....Mm.mM.mM...', '....Mm...mM.m...', '...Mm.....mM....', '..Mm.......m....', '................', '................',
+  ], COL),
+  damajuana: patron([
+    '................', '.......ll.......', '.......Gg.......', '.......Gg.......', '......HGGg......', '....GHHGGGGg....', '...GHHGGGGGGg...', '...GHGGGGGGGg...',
+    '...hhhhhhhhhh...', '...KJjJJjJJjj...', '...JjJJjJJjJj...', '...KJjJJjJJjh...', '....JjJJjJjh....', '.....hhhhhh.....', '................', '................',
+  ], COL),
+  // Collar de oro con una piedra colorada.
+  alhaja: patron([
+    '................', '................', '....YY....YY....', '...Y..Y..Y..f...', '...f...YY...f...', '...Y........f...', '....f......f....', '.....Y....f.....',
+    '......fYYf......', '......YRRf......', '.....YRsRRf.....', '......RRRr......', '.......Rr.......', '................', '................', '................',
   ], COL),
 };
 
@@ -494,6 +550,7 @@ const CHICOS: Record<string, () => Lienzo> = {
   sangrado: patron(['.........', '..R......', '.RR......', '.RsR..R..', '.RRR..R..', '..r..RsR.', '.....RRR.', '......r..', '.........'], COL),
   empacho: patron(['.........', '..HHHHH..', '.HHHHHHH.', '.HOHHHOH.', '.HHHHHHH.', '.HHOHOHH.', '.HOHOHOH.', '..HHHHH..', '.........'], COL),
   enfriado: patron(['.........', '.E..E..E.', '..E.E.E..', '...CCC...', '.EECECEE.', '...CCC...', '..E.E.E..', '.E..E..E.', '.........'], COL),
+  borracho: patron(['.........', '..Y...Y..', '.........', '....gG...', '...VVVV..', '..VsVVVV.', '..VVVVVa.', '...aaaa..', '.........'], COL),
   bolsa: patron([
     '................', '......uuuu......', '.....u....u.....', '.....u....u.....', '....tTTTTTTt....', '...UTTTTTTTTt...', '..UUTTTTTTTTTt..', '..UttttttttttT..',
     '..UTTTTYYTTTTt..', '.UUTTTTYYTTTTTt.', '.UTTTTTTTTTTTTt.', '.UTTTTTTTTTTTtt.', '.TTTTTTTTTTTttt.', '..tTTTTTTTTttt..', '...tttttttttt...', '................',
@@ -516,6 +573,7 @@ const EFECTOS: Record<string, () => Lienzo> = {
   'signo-duda': patron(['...........', '...iiiii...', '..iiffffi..', '..ff...ff..', '.......ff..', '......ff...', '.....ff....', '....ff.....', '....ff.....', '...........', '....ff.....', '....ff.....', '...........'], COL),
   'signo-alerta': patron(['...........', '....sRR....', '...sRRRr...', '...sRRRr...', '...sRRRr...', '....RRr....', '....RRr....', '....RRr....', '...........', '....sR.....', '...sRRr....', '....Rr.....', '...........'].map((f, y) => (y > 8 ? '.' + f.slice(0, -1) : f)), COL),
   'signo-mira': patron(['.............', '......R......', '......R......', '...RRRRRRR...', '...R.....R...', '...R.....R...', '.RRR..R..RRR.', '...R.....R...', '...R.....R...', '...RRRRRRR...', '......R......', '......R......', '.............'], COL),
+  'signo-nota': patron(['.........', '....ii...', '....iffi.', '....i..f.', '....i....', '..iii....', '.ifff....', '..ff.....', '.........'], COL),
   gota: patron(['...', '.E.', '.E.', '.C.', '.C.', '.A.', '.A.', '...'], COL, null),
   salpica: patron(['.........', '.E.....E.', '...E.E...', '.C.....C.', '..CCCCC..', '.........'], COL, null),
   humo: patron(['............', '.....PPP....', '....PPPPp...', '.PP.PPPpp...', '.PPPpPPp.PP.', '.PPppppPPPPp', '..ppPPPPppp.', '..PPPPPpppq.', '.PPPPppqpq..', '.pPppq..qq..', '..qqq.......', '............'].map((f) => f.slice(0, 11) + '.'), COL, P.piedraSombra),
@@ -526,6 +584,8 @@ const EFECTOS: Record<string, () => Lienzo> = {
 };
 
 export const EXTRAS: Extra[] = [
+  ...CASAS_Y_OBRAS,
+  ...COSAS,
   ...VIBORAS,
   ...[0, 1].map((v) => ({ nombre: `osamenta-${v}`, dibujar: osamenta(v) })),
   ...[0, 1, 2].map((v) => ({ nombre: `vaca-caida-${v}`, dibujar: caida(v) })),

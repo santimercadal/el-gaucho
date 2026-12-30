@@ -4,11 +4,12 @@ import { cartel, avisar } from './avisos.ts';
 import { dar } from './bolsa.ts';
 import { PUESTOS } from './mapa.ts';
 import { dist, miradaDe } from './lugares.ts';
-import { CARNEADAS, RADIO } from './numeros.ts';
+import { CARNEADAS, RADIO, TRATO } from './numeros.ts';
+import { recordar, vecinoDelPago } from './pago.ts';
 import { azar, fecha } from './tiempo.ts';
 import type { Mundo, QuienVecino, Vecino } from './tipos.ts';
 
-export const QUIENES: QuienVecino[] = ['curandera', 'pulpero', 'paisano', 'carneador', 'carneadora'];
+export const QUIENES: QuienVecino[] = ['curandera', 'pulpero', 'paisano', 'carneador', 'carneadora', 'puestero', 'chacarera', 'chacarero'];
 
 export const vecinosNuevos = (): Vecino[] => QUIENES.map((quien) => ({ quien, pos: { x: PUESTOS[quien].x, y: PUESTOS[quien].y }, mirada: miradaDe(), presente: false }));
 
@@ -17,12 +18,17 @@ function esta(m: Mundo, quien: QuienVecino): boolean {
   if (quien === 'curandera') return true;
   if (quien === 'pulpero') return h >= 7 && h < 21;
   if (quien === 'paisano') return h >= 7 && h < 22;
+  if (quien === 'puestero' || quien === 'chacarera' || quien === 'chacarero') return true;
   return m.carneada.activa;
 }
 
 export function atender(m: Mundo): void {
   for (const v of m.vecinos) {
-    v.presente = esta(m, v.quien);
+    const pago = vecinoDelPago(m, v.quien);
+    v.presente = pago ? pago.presente : esta(m, v.quien);
+    const { x, y } = pago ?? PUESTOS[v.quien];
+    v.pos.x = x;
+    v.pos.y = y;
     const d = dist(v.pos, m.jugador.pos);
     if (v.presente && d < RADIO.hablar * 1.5) {
       v.mirada = miradaDe(elegirCuadro(CUADRO_INICIAL, { x: m.jugador.pos.x - v.pos.x, y: m.jugador.pos.y - v.pos.y }, 0));
@@ -50,6 +56,8 @@ export function ayudar(m: Mundo, dt: number): void {
   if (ahora < 3) { cartel(m, ahora === 1 ? 'La res está colgada. Ahora, el cuero.' : 'Cuero estaqueado. Ahora, repartir la carne.'); return; }
   c.ayudaste = true;
   m.vida.ayudas++;
+  recordar(m, 'carneador', 'ayuda', TRATO.ayuda);
+  recordar(m, 'carneadora', 'ayuda', TRATO.ayuda);
   m.fama = Math.min(100, m.fama + CARNEADAS.fama);
   if (dar(m, 'carneCruda', CARNEADAS.carne)) avisar(m, { tipo: 'consiguio', articulo: 'carneCruda', cantidad: CARNEADAS.carne });
   cartel(m, '«Llevate carne, que te la ganaste.»');

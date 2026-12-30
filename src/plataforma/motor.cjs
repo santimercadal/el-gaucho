@@ -28,5 +28,6 @@ module.exports = {
   Game: require('../../node_modules/phaser/src/core/Game'),
   Scene: require('../../node_modules/phaser/src/scene/Scene'),
   WEBGL: require('../../node_modules/phaser/src/const').WEBGL,
+  TintModes: require('../../node_modules/phaser/src/renderer/TintModes'),
   Scale: require('../../node_modules/phaser/src/scale/const'),
 };

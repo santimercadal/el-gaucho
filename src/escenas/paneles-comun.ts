@@ -1,0 +1,25 @@
+/** Lo que comparten los paneles: cómo se nombran las cosas y cómo se escriben. */
+import { PESO } from '../sim/numeros.ts';
+import { pasada } from '../sim/mundo.ts';
+import type { Articulo, Bulto } from '../sim/tipos.ts';
+import type { Parrafo } from './paneles.ts';
+
+export const NOMBRE_ARTICULO: Record<Articulo, string> = {
+  facon: 'Facón', lazo: 'Lazo', chifle: 'Chifle', carneCruda: 'Carne cruda', carneAsada: 'Carne asada',
+  galleta: 'Galleta', cuero: 'Cuero', cueroMarcado: 'Cuero marcado', yuyos: 'Yuyos',
+  hacha: 'Hacha', palo: 'Palo', vara: 'Vara', lena: 'Leña', paja: 'Paja', corteza: 'Corteza', cueroSeco: 'Cuero seco',
+  cueroSecoMarcado: 'Seco marcado', suela: 'Suela', sarmiento: 'Sarmiento', damajuana: 'Damajuana', alhaja: 'Alhaja',
+};
+export const esComida = (a: Articulo): boolean => a === 'carneCruda' || a === 'carneAsada' || a === 'galleta';
+export const esCueroFresco = (a: Articulo): boolean => a === 'cuero' || a === 'cueroMarcado';
+export const esCuero = (a: Articulo): boolean => esCueroFresco(a) || a === 'cueroSeco' || a === 'cueroSecoMarcado';
+/** Lo que vale según cómo salió. */
+export const conCalidad = (a: Articulo): boolean => esCuero(a) || a === 'suela' || a === 'damajuana';
+
+export const kilos = (k: number): string => `${(Math.round(k * 10) / 10).toString().replace('.', ',')} kg`;
+export const reales = (n: number): string => `${n} ${n === 1 ? 'real' : 'reales'}`;
+export const icono = (b: Bulto, minuto: number): string => `item-${pasada(b, minuto) ? 'carnePasada' : b.articulo}`;
+export const mensaje = (texto: string): Parrafo[] => (texto ? [{ texto, tono: 'alerta' }] : []);
+export const mayuscula = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+export const conCantidad = (b: Bulto): string => NOMBRE_ARTICULO[b.articulo] + (b.cantidad > 1 ? ` ×${b.cantidad}` : '');
+export const pesoBulto = (b: Bulto): string => kilos(PESO[b.articulo] * b.cantidad);

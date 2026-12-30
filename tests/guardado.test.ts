@@ -25,13 +25,14 @@ function sano(m: Mundo): void {
   for (const v of Object.values(j.cuerpo)) assert.ok(v >= 0 && v <= 100);
   assert.ok(Number.isFinite(m.minuto) && Number.isInteger(m.semilla) && Number.isFinite(m.buscado) && Number.isFinite(m.fama));
   assert.ok(j.bolsa.length <= 24 && m.sabidos.length <= 120 && m.tumbas.length <= 6 && m.viboras.length <= 8);
+  assert.ok(m.obras.length <= 40 && m.montones.length <= 60 && m.arboles.length <= 200 && m.cortados.length <= 80);
   assert.ok(m.nombre.length <= 14 && m.nombre.length > 0);
   assert.ok(JSON.stringify(m).length <= TOPE);
   for (let i = 0; i < 100; i++) avanzar(m, QUIETO, 0.05);
 }
 
 test('sin partida o con basura que no es una partida, no hay partida', () => {
-  for (const d of [null, undefined, 0, 'x', [], {}, { version: 3 }, { version: '2' }, NaN, () => 0]) assert.equal(validarMundo(d), null);
+  for (const d of [null, undefined, 0, 'x', [], {}, { version: 4 }, { version: '3' }, NaN, () => 0]) assert.equal(validarMundo(d), null);
   for (const texto of [null, '', '{', 'null', '[1,2]', '"hola"', `{"version":2,"x":"${'a'.repeat(TOPE)}"}`]) assert.equal(cargar(memoria(texto)), null);
   assert.equal(cargar(), null); // en Node no hay localStorage utilizable
 });

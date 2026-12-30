@@ -1,15 +1,16 @@
 /** Las vacas: pastan, disparan, siguen enlazadas y terminan en osamenta. */
 import { cartel, avisar } from './avisos.ts';
 import { dar } from './bolsa.ts';
-import { andarHacia, libreVaca, rutaVacia, type Ruta } from './camino.ts';
+import { andarHacia, rutaVacia, type Choque, type Ruta } from './camino.ts';
 import { VACAS_INICIALES, type Punto } from './mapa.ts';
 import { dist } from './lugares.ts';
 import { FAENA, LAZO, VACA } from './numeros.ts';
 import { azar } from './tiempo.ts';
 import type { Mundo, Vaca } from './tipos.ts';
+import { choqueVaca } from './vivo.ts';
 
 export const vacasNuevas = (): Vaca[] => VACAS_INICIALES.map((v, id) => ({
-  id, variante: v.variante, pos: { x: v.x, y: v.y }, espejo: v.espejo, paso: 0, estado: 'suelta', conDueno: v.conDueno, faena: 0, cortes: 0, desde: 0,
+  id, variante: v.variante, pos: { x: v.x, y: v.y }, espejo: v.espejo, paso: 0, estado: 'suelta', conDueno: v.conDueno, faena: 0, cortes: 0, desde: 0, mia: false, casa: null,
 }));
 
 type Animo = { rumbo: Punto; resto: number; espera: number; susto: number; tiron: number; proxTiron: number; andado: number; ruta: Ruta };
@@ -37,7 +38,7 @@ export function enlazar(m: Mundo, v: Vaca): void {
 }
 
 /** Paso derecho sin camino: solo si entra. */
-function empujar(v: Vaca, dir: Punto, velocidad: number, dt: number, jugador: Punto | null): boolean {
+function empujar(v: Vaca, dir: Punto, velocidad: number, dt: number, jugador: Punto | null, libreVaca: Choque): boolean {
   const x = v.pos.x + dir.x * velocidad * dt;
   const y = v.pos.y + dir.y * velocidad * dt;
   if (!libreVaca(x, y) || (jugador && Math.hypot(x - jugador.x, y - jugador.y) < 16)) return false;
@@ -48,15 +49,17 @@ function empujar(v: Vaca, dir: Punto, velocidad: number, dt: number, jugador: Pu
 
 export function moverGanado(m: Mundo, dt: number, sujetada: boolean): void {
   const { pos } = m.jugador;
+  const libreVaca = choqueVaca(m);
   for (const v of m.vacas) {
     const a = animo(v);
-    const casa = VACAS_INICIALES[v.id % VACAS_INICIALES.length]!;
+    const nacio = VACAS_INICIALES[v.id % VACAS_INICIALES.length]!;
+    const casa = v.casa ?? nacio;
     const antes = { x: v.pos.x, y: v.pos.y };
     if (v.estado === 'muerta') {
       if (m.minuto - v.desde >= FAENA.pudre) { v.estado = 'osamenta'; v.desde = m.minuto; }
     } else if (v.estado === 'osamenta') {
-      if (m.minuto - v.desde >= FAENA.osamenta && dist(pos, casa) > 300) {
-        Object.assign(v, { pos: { x: casa.x, y: casa.y }, estado: 'suelta', faena: 0, cortes: 0, desde: 0 });
+      if (m.minuto - v.desde >= FAENA.osamenta && dist(pos, nacio) > 300) {
+        Object.assign(v, { pos: { x: nacio.x, y: nacio.y }, estado: 'suelta', faena: 0, cortes: 0, desde: 0, mia: false, casa: null, conDueno: nacio.conDueno });
         continue;
       }
     } else if (v.estado === 'enlazada') {
@@ -74,14 +77,14 @@ export function moverGanado(m: Mundo, dt: number, sujetada: boolean): void {
       }
       if (a.tiron > 0) {
         a.tiron -= dt;
-        if (!sujetada) empujar(v, { x: (v.pos.x - pos.x) / (d || 1), y: (v.pos.y - pos.y) / (d || 1) }, VACA.tirar, dt, pos);
+        if (!sujetada) empujar(v, { x: (v.pos.x - pos.x) / (d || 1), y: (v.pos.y - pos.y) / (d || 1) }, VACA.tirar, dt, pos, libreVaca);
       } else if (d > LAZO.sigue) andarHacia(v.pos, pos, VACA.seguir, dt, a.ruta, libreVaca);
     } else if (v.estado === 'asustada') {
       a.susto -= dt;
       const d = dist(v.pos, pos) || 1;
       const huida = { x: (v.pos.x - pos.x) / d, y: (v.pos.y - pos.y) / d };
       // Contra una pared, sale de costado.
-      if (!empujar(v, huida, VACA.huir, dt, pos) && !empujar(v, { x: -huida.y, y: huida.x }, VACA.huir, dt, pos)) empujar(v, { x: huida.y, y: -huida.x }, VACA.huir, dt, pos);
+      if (!empujar(v, huida, VACA.huir, dt, pos, libreVaca) && !empujar(v, { x: -huida.y, y: huida.x }, VACA.huir, dt, pos, libreVaca)) empujar(v, { x: huida.y, y: -huida.x }, VACA.huir, dt, pos, libreVaca);
       if (a.susto <= 0) v.estado = 'suelta';
     } else if (dist(v.pos, casa) > VACA.querencia * 1.5) {
       andarHacia(v.pos, casa, VACA.andar * 1.5, dt, a.ruta, libreVaca);
@@ -97,7 +100,7 @@ export function moverGanado(m: Mundo, dt: number, sujetada: boolean): void {
       } else {
         a.resto -= dt;
         const siguiente = { x: v.pos.x + a.rumbo.x * VACA.andar * dt, y: v.pos.y + a.rumbo.y * VACA.andar * dt };
-        if (dist(siguiente, casa) > VACA.querencia || !empujar(v, a.rumbo, VACA.andar, dt, pos)) a.resto = 0;
+        if (dist(siguiente, casa) > VACA.querencia || !empujar(v, a.rumbo, VACA.andar, dt, pos, libreVaca)) a.resto = 0;
       }
     }
     const dx = v.pos.x - antes.x;
@@ -111,7 +114,8 @@ export function moverGanado(m: Mundo, dt: number, sujetada: boolean): void {
 /** Termina la faena: carne, cuero y queda la osamenta. */
 export function carnear(m: Mundo, v: Vaca): void {
   const calidad = Math.max(FAENA.calidadMinima, 1 - FAENA.porCorte * Math.max(0, v.cortes - 1));
-  const cuero = v.conDueno ? 'cueroMarcado' : 'cuero';
+  // La marca propia tapa la ajena: el cuero sale limpio.
+  const cuero = v.conDueno && !v.mia ? 'cueroMarcado' : 'cuero';
   for (const [articulo, cantidad, c] of [[cuero, 1, calidad], ['carneCruda', FAENA.carne, 1]] as const) {
     if (dar(m, articulo, cantidad, c)) avisar(m, { tipo: 'consiguio', articulo, cantidad });
     else cartel(m, 'No entra más en la bolsa.');

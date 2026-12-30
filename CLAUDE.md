@@ -23,6 +23,7 @@ Node ejecuta los `.ts` directo: imports con extensión `.ts`, sin enums ni param
 
 - **Píxeles:** ampliación entera en píxeles físicos, posiciones de dibujo enteras, sin rotar ni escalar a medias. Lo simétrico se escribe por la mitad y se espeja. Colores solo de `paleta.ts`. Todo dibujo nuevo se mira ampliado antes de darlo por bueno.
 - **Seguridad:** sin `eval`, `innerHTML` ni recursos de terceros; lo que viene de `localStorage` se valida entero.
+- **Pantalla:** se desarrolla y se prueba para la compu. El celular queda para más adelante: no sumarle trabajo ahora, y no romper lo que ya anda.
 - **Peso:** no sumar dependencias si alcanza con unas líneas.
 - **Costo:** solo herramientas gratuitas. Avisar antes si algo necesita pago, cuentas o base de datos.
 - **Historia:** charrúas, minuanes, guaraníes, africanos y mujeres son personajes con intereses propios.

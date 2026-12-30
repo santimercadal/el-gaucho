@@ -2,6 +2,7 @@
 import { P } from '../arte/paleta.ts';
 import type { Accion } from '../plataforma/entrada.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
+import { bitMarca } from './elegir.ts';
 import { caja, centradoY, medidor, rgb, texto } from './dibujo.ts';
 import { adentro, envolver, moverFoco, type Medir, type Rumbo } from './logica.ts';
 import type { Panel } from './paneles.ts';
@@ -26,6 +27,11 @@ export class Ventana {
     this.escena = escena;
     this.fila = fila;
     this.medir = medidor(escena);
+  }
+
+  /** Dónde quedó el renglón para escribir, si el panel tiene uno. */
+  get campo(): { x: number; y: number; an: number; al: number } | null {
+    return this.medidas?.campo ?? null;
   }
 
   get abierta(): boolean {
@@ -142,6 +148,16 @@ export class Ventana {
       this.poner(this.escena.add.image(m.retrato.x, m.retrato.y, this.retrato.clave, this.retrato.cuadro).setOrigin(0).setScale(m.retrato.escala));
     }
 
+    if (m.grilla.length) this.cuadricula(m.grilla, panel.grilla!);
+    if (m.campo) {
+      const c = m.campo;
+      const g = this.poner(this.escena.add.graphics());
+      caja(g, c.x, c.y, c.an, c.al, P.cal, P.fuego);
+      const t = this.escribir(c.x + 5, centradoY(c.y, c.al), panel.campo!, P.linea);
+      // La rayita de donde se escribe.
+      const cursor = this.poner(this.escena.add.graphics());
+      cursor.fillStyle(rgb(P.linea)).fillRect(t.x + (panel.campo ? Math.ceil(t.width) + 1 : 0), c.y + 5, 1, c.al - 9);
+    }
     for (const b of m.lista) this.opcion(b, panel.elegida === b.id);
     if (m.paginador) {
       const p = m.paginador;
@@ -152,6 +168,33 @@ export class Ventana {
     }
     for (const b of m.pie) this.boton(b, b.opcion!.rotulo);
     if (m.cerrar) this.boton(m.cerrar, '×');
+  }
+
+  /** Qué casilla de la marca hay ahí, para pintar arrastrando. */
+  casilla(x: number, y: number): string | null {
+    return this.medidas?.grilla.find((q) => adentro(q, x, y))?.id ?? null;
+  }
+
+  /** La marca sobre cuero, y al costado como se ve a tamaño real. */
+  private cuadricula(casillas: Boton[], dibujo: number[]): void {
+    const g = this.poner(this.escena.add.graphics());
+    const lado = casillas[0]!.an;
+    const { x, y } = casillas[0]!;
+    caja(g, x - 2, y - 2, lado * 11 + 4, lado * 11 + 4, P.maderaLuz, P.linea);
+    const muestra = x + lado * 11 + 8;
+    caja(g, muestra - 3, y - 2, 17, 17, P.maderaLuz, P.linea);
+    casillas.forEach((c, i) => {
+      const cx = i % 11;
+      const cy = Math.floor(i / 11);
+      const marcada = bitMarca(dibujo, cx, cy);
+      g.fillStyle(rgb(marcada ? P.linea : P.maderaLuz)).fillRect(c.x, c.y, lado, lado);
+      g.fillStyle(rgb(P.madera)).fillRect(c.x + lado - 1, c.y, 1, lado).fillRect(c.x, c.y + lado - 1, lado, 1);
+      if (marcada) g.fillStyle(rgb(P.linea)).fillRect(muestra + cx, y + 1 + cy, 1, 1);
+    });
+    const enfocada = casillas.find((c) => c.id === this.foco);
+    if (!enfocada) return;
+    const { x: fx, y: fy } = enfocada;
+    g.fillStyle(rgb(P.fuegoBlanco)).fillRect(fx, fy, lado, 1).fillRect(fx, fy + lado - 1, lado, 1).fillRect(fx, fy, 1, lado).fillRect(fx + lado - 1, fy, 1, lado);
   }
 
   private boton(b: Boton, rotulo: string): void {
@@ -169,7 +212,8 @@ export class Ventana {
     const g = this.poner(this.escena.add.graphics());
     this.marco(g, b, elegida ? P.madera : P.maderaSombra);
     let x = b.x + 5;
-    if (o.icono) {
+    // Un ícono que el atlas no trae dibujaría el primer cuadro: mejor nada.
+    if (o.icono && this.escena.textures.get(OBJETOS_ATLAS).has(o.icono)) {
       this.poner(this.escena.add.image(b.x + 3, b.y + Math.floor((b.al - 16) / 2), OBJETOS_ATLAS, o.icono).setOrigin(0));
       x = b.x + 23;
     }

@@ -1,8 +1,8 @@
 /** Cada prenda guarda su agua: se moja con la lluvia y el paso, y se seca al sol o al fogón. */
 import { llueve } from './clima.ts';
 import { cartel } from './avisos.ts';
-import { terreno } from './mapa.ts';
-import { bajoTecho, cercaDeFogon } from './lugares.ts';
+import { PASO, RADIO_PASO, terreno } from './mapa.ts';
+import { cercaDeFogon, perchaEn, resguardo } from './lugares.ts';
 import { ROPA } from './numeros.ts';
 import { fecha } from './tiempo.ts';
 import { PRENDAS_CUERPO, type Mundo } from './tipos.ts';
@@ -19,18 +19,21 @@ export function mojarYSecar(m: Mundo, dt: number): void {
   const { jugador: j } = m;
   const lluvia = llueve(m.clima) ? (m.clima === 'tormenta' ? ROPA.tormenta : ROPA.lluvia) : 0;
   const sol = m.clima === 'despejado' && fecha(m).luz > 0.5 ? ROPA.sol : ROPA.sombra;
-  const vadeando = terreno(j.pos.x, j.pos.y) === 'paso';
+  // El paso es un redondel chico: el terreno se calcula solo cerca.
+  const vadeando = Math.hypot(j.pos.x - PASO.x, j.pos.y - PASO.y) <= RADIO_PASO && terreno(j.pos.x, j.pos.y) === 'paso';
   const conPoncho = m.aspecto.prenda === 0 && j.ropa.torso.donde === 'puesta' && j.ropa.torso.agua < ROPA.poncho;
   for (const p of PRENDAS_CUERPO) {
     const e = j.ropa[p];
     if (e.donde !== 'puesta' && e.donde !== 'colgada') continue;
     const donde = e.donde === 'puesta' ? j.pos : e.lugar ?? j.pos;
     let agua = 0;
-    if (lluvia && !bajoTecho(donde) && !(conPoncho && e.donde === 'puesta' && (p === 'panuelo' || p === 'chiripa'))) agua += lluvia * dt;
+    if (lluvia && !(conPoncho && e.donde === 'puesta' && (p === 'panuelo' || p === 'chiripa'))) agua += lluvia * (1 - resguardo(m, donde)) * dt;
     if (e.donde === 'puesta' && vadeando && (p === 'botas' || p === 'chiripa')) agua += ROPA.paso * dt;
     if (!agua) {
-      const fuego = cercaDeFogon(donde);
-      agua = -(fuego ? ROPA.fogon : sol) * (e.donde === 'colgada' && fuego ? ROPA.colgada : 1) * dt;
+      const fuego = cercaDeFogon(m, donde);
+      // En la percha del rancho seca el doble que al aire con sol, haya el tiempo que haya.
+      const percha = e.donde === 'colgada' && perchaEn(m, donde) !== null;
+      agua = -(fuego ? ROPA.fogon : percha ? ROPA.sol : sol) * (e.donde === 'colgada' && (fuego || percha) ? ROPA.colgada : 1) * dt;
     }
     e.agua = Math.max(0, Math.min(100, e.agua + agua));
   }

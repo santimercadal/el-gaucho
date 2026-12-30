@@ -1,0 +1,112 @@
+/** El dueño de la tierra: cae con un papel cuando ya hay rancho. */
+import { cartel } from './avisos.ts';
+import { andarHacia, rutaVacia, type Ruta } from './camino.ts';
+import { rancho } from './casas.ts';
+import { bool, entero, num, propio, punto, uno } from './guardado.ts';
+import { dist } from './lugares.ts';
+import type { Punto } from './mapa.ts';
+import { DESGASTE, DUENO, RADIO, TOPES } from './numeros.ts';
+import { MINUTOS_DIA, azar } from './tiempo.ts';
+import type { AccionPosible, Mundo, Obra } from './tipos.ts';
+import { choque, hecha } from './vivo.ts';
+import { QUIENES } from './vecinos.ts';
+
+const puerta = (o: Obra): Punto => ({ x: o.pos.x, y: o.pos.y + 18 });
+/** Por dónde llega y se va. */
+function lejos(m: Mundo, casa: Obra): Punto {
+  const esLibre = choque(m);
+  for (const [dx, dy] of [[0, 190], [190, 20], [-190, 20], [0, -190], [130, 130], [-130, 130], [0, 90]] as const) {
+    const p = { x: casa.pos.x + dx, y: casa.pos.y + dy };
+    if (esLibre(p.x, p.y)) return p;
+  }
+  return puerta(casa);
+}
+
+function negar(m: Mundo, texto: string): void {
+  m.tierra.negada = true;
+  m.tierra.visto = m.minuto;
+  if (m.visita) m.visita.estado = 'seVa';
+  cartel(m, texto);
+}
+
+export function correrVisita(m: Mundo): void {
+  const casa = rancho(m);
+  if (!casa) { m.visita = null; return; }
+  const t = m.tierra;
+  if (m.visita) {
+    if (m.visita.estado === 'seVa') { if (m.minuto - t.visto >= 240) m.visita = null; }
+    else if (m.minuto - t.visto >= MINUTOS_DIA) negar(m, 'El del papel se cansó de esperar. Se fue enojado.');
+    return;
+  }
+  if (t.arreglada) return;
+  if (!t.visto) { t.visto = m.minuto; return; }
+  if (t.negada) {
+    if (m.minuto - t.visto < DUENO.vuelve) return;
+    for (const o of m.obras) if (hecha(o) && (o.clase === 'rancho' || o.clase === 'enramada')) o.estado = Math.max(DESGASTE.minimo, o.estado - DUENO.rompe);
+    m.visita = { tipo: 'dueno', pos: puerta(casa), estado: 'espera', pide: DUENO.pide };
+    t.negada = false;
+    t.visto = m.minuto;
+    cartel(m, 'Volvió el del papel, con gente, y te rompieron el techo.');
+  } else if (m.minuto - t.visto >= DUENO.aparece) {
+    m.visita = { tipo: 'dueno', pos: lejos(m, casa), estado: 'viene', pide: DUENO.pide };
+    t.visto = m.minuto;
+    cartel(m, 'Viene llegando un hombre con un papel en la mano.');
+  }
+}
+
+const rutas = new WeakMap<Mundo, Ruta>();
+export function moverVisita(m: Mundo, dt: number): void {
+  const v = m.visita;
+  const casa = v && rancho(m);
+  if (!v || !casa || v.estado === 'espera') return;
+  let ruta = rutas.get(m);
+  if (!ruta) rutas.set(m, (ruta = rutaVacia()));
+  const meta = v.estado === 'viene' ? puerta(casa) : lejos(m, casa);
+  andarHacia(v.pos, meta, 34, dt, ruta, choque(m));
+  if (dist(v.pos, meta) > 10) return;
+  if (v.estado === 'viene') v.estado = 'espera';
+  else m.visita = null;
+  rutas.delete(m);
+}
+
+export function accionVisita(m: Mundo): AccionPosible | null {
+  const v = m.visita;
+  return v && v.estado !== 'seVa' && dist(v.pos, m.jugador.pos) <= RADIO.hablar ? { tipo: 'verVisita' } : null;
+}
+
+export function responder(m: Mundo, que: 'pagar' | 'hablar' | 'negarse'): boolean {
+  const v = m.visita;
+  if (!v || v.estado === 'seVa' || dist(v.pos, m.jugador.pos) > RADIO.trato) return false;
+  const arreglar = (texto: string): boolean => {
+    m.tierra.arreglada = true;
+    m.tierra.negada = false;
+    m.tierra.visto = m.minuto;
+    v.estado = 'seVa';
+    cartel(m, texto);
+    return true;
+  };
+  if (que === 'pagar') {
+    if (m.jugador.plata < v.pide) { cartel(m, 'No te alcanza la plata.'); return false; }
+    m.jugador.plata -= v.pide;
+    return arreglar('«Con esto, yo acá no vi ningún rancho.»');
+  }
+  if (que === 'hablar') {
+    const trato = QUIENES.reduce((s, q) => s + m.trato[q], 0) / QUIENES.length;
+    if (azar(m) < Math.max(0.1, Math.min(0.9, 0.45 + m.fama / 200 + trato / 100))) return arreglar('«Me hablaron bien de usted. Quédese, nomás.»');
+    negar(m, '«Las palabras no pagan la tierra. Ya volveré.»');
+    return true;
+  }
+  if (que !== 'negarse') return false;
+  negar(m, '«Como quiera. Vuelvo, y no vuelvo solo.»');
+  return true;
+}
+
+export function validarVisita(dato: unknown, m: Mundo): void {
+  const t = propio(dato, 'tierra');
+  m.tierra = { visto: num(propio(t, 'visto'), 0, m.minuto, 0), arreglada: bool(propio(t, 'arreglada')), negada: bool(propio(t, 'negada')) };
+  const v = propio(dato, 'visita');
+  const pos = punto(propio(v, 'pos'), { x: -1, y: -1 }, choque(m));
+  m.visita = propio(v, 'tipo') === 'dueno' && pos.x >= 0
+    ? { tipo: 'dueno', pos, estado: uno(propio(v, 'estado'), ['viene', 'espera', 'seVa'] as const, 'espera'), pide: entero(propio(v, 'pide'), 0, TOPES.plata, DUENO.pide) }
+    : null;
+}

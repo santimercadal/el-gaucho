@@ -5,6 +5,7 @@ declare module 'motor-phaser' {
     Game: typeof Phaser.Game;
     Scene: typeof Phaser.Scene;
     WEBGL: number;
+    TintModes: { MULTIPLY: number; FILL: number };
     Scale: { NONE: number };
   };
   export default motor;

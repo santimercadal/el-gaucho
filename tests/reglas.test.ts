@@ -22,9 +22,9 @@ test('partida nueva: 1/3/1797 a las 7 con lo puesto', () => {
   assert.deepEqual(m.jugador.bolsa.map((b) => b.articulo), ['facon', 'lazo', 'chifle', 'galleta']);
   assert.equal(m.jugador.chifle, 4);
   assert.deepEqual(m.jugador.pos, INICIO);
-  assert.equal(m.vacas.length, 5);
+  assert.equal(m.vacas.length, 8);
   assert.equal(OBJETOS.filter((o) => o.tipo === 'vaca').length, 0);
-  assert.equal(m.vacas.filter((v) => !v.conDueno).length, 2);
+  assert.equal(m.vacas.filter((v) => !v.conDueno).length, 5);
   assert.equal(crearMundo(1, 'X', { ...ASPECTO_INICIAL, sombrero: 0 }).jugador.ropa.sombrero.donde, 'perdida');
 });
 
@@ -301,9 +301,9 @@ function frenteAlPeon(d: number, h = 12): Mundo {
   m.viboras = [];
   m.peones = [m.peones[0]!];
   hora(m, 0, h);
-  m.peones[0]!.pos = { x: 1000, y: 500 };
+  m.peones[0]!.pos = { x: 1000, y: 492 };
   m.peones[0]!.mirada = { vista: 'costado', espejo: false, paso: 0 };
-  poner(m, { x: 1000 + d, y: 500 });
+  poner(m, { x: 1000 + d, y: 492 });
   return m;
 }
 
@@ -517,12 +517,12 @@ test('pulpería: horario, precios, marcado a la mitad y compras', () => {
   m.jugador.bolsa.push({ articulo: 'cueroMarcado', cantidad: 1, nacio: 0, calidad: 1 }, { articulo: 'cuero', cantidad: 1, nacio: 0, calidad: 0.5 });
   assert.equal(pedir(m, { tipo: 'comprar', articulo: 'facon' }), false);
   pedir(m, { tipo: 'vender', bulto: bulto(m, 'cueroMarcado') });
-  assert.equal(m.jugador.plata, 6);
+  assert.equal(m.jugador.plata, 4);
   assert.ok(Math.abs(m.buscado - 8) < 0.1);
   pedir(m, { tipo: 'vender', bulto: bulto(m, 'cuero') });
-  assert.equal(m.jugador.plata, 12);
+  assert.equal(m.jugador.plata, 8);
   assert.ok(pedir(m, { tipo: 'comprar', articulo: 'yuyos' }));
-  assert.equal(m.jugador.plata, 9);
+  assert.equal(m.jugador.plata, 5);
   assert.equal(pedir(m, { tipo: 'comprar', articulo: 'cuero' }), false);
   assert.equal(pedir(m, { tipo: 'vender', bulto: bulto(m, 'facon') }), false);
   hora(m, 0, 22);
@@ -583,7 +583,7 @@ test('morir y heredar: dos años después, otra persona, y lo que quedó se recu
   const m = vacio();
   poner(m, LEJOS);
   m.jugador.plata = 17;
-  m.vida = { cueros: 2, vacas: 2, ayudas: 3, viboras: 1, nacio: 420 };
+  m.vida = { cueros: 2, vacas: 2, ayudas: 3, viboras: 1, nacio: 420, arboles: 4, obras: 2, vendimias: 1, robos: 1, bailes: 1 };
   m.sabidos = ['paisano-vacas'];
   morir(m);
   assert.equal(pedir(m, { tipo: 'tomarChifle' }), false);
@@ -596,7 +596,7 @@ test('morir y heredar: dos años después, otra persona, y lo que quedó se recu
   assert.deepEqual([fecha(m).dia, fecha(m).hora, fecha(m).minuto, fecha(m).anio], [dia + 24, 7, 0, 1799]);
   assert.equal(m.jugador.plata, 0);
   assert.deepEqual(m.sabidos, []);
-  assert.deepEqual(m.vida, { cueros: 0, vacas: 0, ayudas: 0, viboras: 0, nacio: m.minuto });
+  assert.deepEqual(m.vida, { cueros: 0, vacas: 0, ayudas: 0, viboras: 0, nacio: m.minuto, arboles: 0, obras: 0, vendimias: 0, robos: 0, bailes: 0 });
   assert.deepEqual([m.tumbas.length, m.tumbas[0]!.nombre, m.tumbas[0]!.plata, m.tumbas[0]!.minuto], [1, 'Cruz', 17, muerte]);
   poner(m, m.tumbas[0]!.pos);
   assert.equal(accionPosible(m)?.tipo, 'recoger');
@@ -663,8 +663,8 @@ test('hay más yararás con calor que en invierno', () => {
     avanzar(m, QUIETO, 0.05);
     return m.viboras.length;
   };
-  assert.equal(cuantas(11), 6); // febrero
-  assert.equal(cuantas(4), 1); // julio
+  assert.equal(cuantas(11), 8); // febrero
+  assert.equal(cuantas(4), 2); // julio
 });
 
 test('el alero de la curandera: ahí se duerme y no se moja', () => {

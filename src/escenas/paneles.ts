@@ -1,14 +1,21 @@
 /** Qué dice y qué ofrece cada panel, a partir del Mundo. Sin Phaser. */
 import { PRENDAS } from '../arte/personaje.ts';
 import { fraseMuerte, nombreDe, saludo, temas } from '../sim/charla.ts';
-import { PASOS, PESO, ROPA, TOPES } from '../sim/numeros.ts';
+import { PASOS, ROPA, TOPES } from '../sim/numeros.ts';
 import { heredar, pasada, peso, precios } from '../sim/mundo.ts';
-import { MESES, MINUTOS_DIA, fechaDe } from '../sim/tiempo.ts';
-import { PRENDAS_CUERPO, type Articulo, type Bulto, type Mundo, type PrendaCuerpo, type QuienVecino } from '../sim/tipos.ts';
+import { MESES, MINUTOS_DIA, fecha, fechaDe } from '../sim/tiempo.ts';
+import { PRENDAS_CUERPO, type Articulo, type Bulto, type ClaseObra, type Mundo, type PrendaCuerpo, type QuienVecino } from '../sim/tipos.ts';
+import { temporada } from '../sim/vendimia.ts';
+import { laObra, obraCercana } from './mundo-vista.ts';
+import { NOMBRE_ARTICULO, conCalidad, conCantidad, esComida, esCuero, icono, kilos, mensaje, pesoBulto, reales } from './paneles-comun.ts';
+import { bautizar, construir, fabricar, marca, monton, obra, pelea, perro, regalo, tieneFacon, visita } from './paneles-etapa3.ts';
+
+export { NOMBRE_ARTICULO, esComida, esCuero };
 
 export type Opcion = { id: string; rotulo: string; detalle?: string; icono?: string; tenue?: boolean; activo?: boolean; destacado?: boolean };
 export type Parrafo = { texto: string; tono?: 'tenue' | 'alerta' | 'titulo' };
-export type Panel = { titulo: string; parrafos: Parrafo[]; lista: Opcion[]; pie: Opcion[]; cerrar: boolean; retrato?: boolean; elegida?: string };
+/** grilla: las filas de la marca, para pintar. campo: lo que va escrito en el renglón para escribir. */
+export type Panel = { titulo: string; parrafos: Parrafo[]; lista: Opcion[]; pie: Opcion[]; cerrar: boolean; retrato?: boolean; elegida?: string; grilla?: number[]; campo?: string };
 
 export type Estado =
   | { tipo: 'bolsa'; elegido: number; tirando: boolean; mensaje: string }
@@ -17,19 +24,17 @@ export type Estado =
   | { tipo: 'trato'; modo: 'comprar' | 'vender'; elegido: number; mensaje: string }
   | { tipo: 'muerte' }
   | { tipo: 'anios'; paso: number }
-  | { tipo: 'saqueo'; tumba: number; mensaje: string };
-
-export const NOMBRE_ARTICULO: Record<Articulo, string> = {
-  facon: 'Facón', lazo: 'Lazo', chifle: 'Chifle', carneCruda: 'Carne cruda', carneAsada: 'Carne asada',
-  galleta: 'Galleta', cuero: 'Cuero', cueroMarcado: 'Cuero marcado', yuyos: 'Yuyos',
-};
-export const esComida = (a: Articulo): boolean => a === 'carneCruda' || a === 'carneAsada' || a === 'galleta';
-export const esCuero = (a: Articulo): boolean => a === 'cuero' || a === 'cueroMarcado';
-
-const kilos = (k: number): string => `${(Math.round(k * 10) / 10).toString().replace('.', ',')} kg`;
-const reales = (n: number): string => `${n} ${n === 1 ? 'real' : 'reales'}`;
-const icono = (b: Bulto, minuto: number): string => `item-${pasada(b, minuto) ? 'carnePasada' : b.articulo}`;
-const mensaje = (texto: string): Parrafo[] => (texto ? [{ texto, tono: 'alerta' }] : []);
+  | { tipo: 'saqueo'; tumba: number; mensaje: string }
+  | { tipo: 'construir'; elegida: ClaseObra }
+  | { tipo: 'monton'; monton: number; lado: 'sacar' | 'dejar'; mensaje: string }
+  | { tipo: 'obra'; obra: number; vista: 'obra' | 'desarmar'; mensaje: string }
+  | { tipo: 'perro'; mensaje: string }
+  | { tipo: 'bautizar'; nombre: string; mensaje: string }
+  | { tipo: 'visita'; mensaje: string }
+  | { tipo: 'pelea'; mensaje: string }
+  | { tipo: 'marca'; dibujo: number[]; mensaje: string }
+  | { tipo: 'fabricar'; mensaje: string }
+  | { tipo: 'regalo'; quien: QuienVecino; mensaje: string };
 
 export function nombrePrenda(m: Mundo, p: PrendaCuerpo): string {
   const a = m.aspecto;
@@ -50,34 +55,45 @@ export function estadoAgua(agua: number, nombre: string): string {
 }
 const DONDE = { puesta: 'puest', guardada: 'guardad', colgada: 'colgad' } as const;
 
+/** En la bolsa, la plata es una fila más: elegido -1. */
 function bolsa(m: Mundo, e: Estado & { tipo: 'bolsa' }): Panel {
   const j = m.jugador;
   const b = j.bolsa[e.elegido];
+  const enPlata = e.elegido < 0 && j.plata > 0;
   const carga = peso(m);
   const lista: Opcion[] = j.bolsa.map((q, i) => ({
     id: `b:${i}`,
     icono: icono(q, m.minuto),
     rotulo: NOMBRE_ARTICULO[q.articulo] + (pasada(q, m.minuto) ? ' (pasada)' : ''),
-    detalle: q.articulo === 'chifle' ? `${j.chifle} tragos` : q.cantidad > 1 ? `×${q.cantidad}` : esCuero(q.articulo) ? `${Math.round(q.calidad * 100)}%` : undefined,
+    detalle: q.articulo === 'chifle' ? `${j.chifle} tragos` : q.cantidad > 1 ? `×${q.cantidad}` : conCalidad(q.articulo) ? `${Math.round(q.calidad * 100)}%` : undefined,
     destacado: pasada(q, m.minuto),
   }));
+  if (j.plata) lista.push({ id: 'b:-1', rotulo: 'Plata', detalle: reales(j.plata) });
   const pie: Opcion[] = [];
   if (b) {
     if (esComida(b.articulo)) pie.push({ id: 'comer', rotulo: 'Comer' });
     if (b.articulo === 'chifle') pie.push({ id: 'trago', rotulo: 'Tomar un trago', activo: j.chifle > 0 });
     if (b.articulo === 'yuyos') pie.push({ id: 'yuyos', rotulo: 'Usar yuyos' });
+    if (b.articulo === 'damajuana') pie.push({ id: 'vino', rotulo: 'Tomar vino' });
+    if (b.articulo === 'suela') pie.push({ id: 'fabricar', rotulo: 'Fabricar' });
     pie.push({ id: 'tirar', rotulo: e.tirando ? '¿Seguro? Tirar' : b.cantidad > 1 ? 'Tirar todo' : 'Tirar' });
   }
+  if (b || enPlata) pie.push({ id: 'esconder', rotulo: 'Esconder', activo: tieneFacon(m) });
   if (j.males.sangrado !== undefined) pie.push({ id: 'vendarse', rotulo: 'Vendarse', destacado: true });
-  pie.push({ id: 'ver-ropa', rotulo: 'Ver la ropa' }, { id: 'menu', rotulo: 'Menú' });
+  const cerca = obraCercana(m);
+  if (cerca) pie.push({ id: 'ver-obra', rotulo: `Ver ${laObra(cerca.clase)}` });
+  pie.push({ id: 'construir', rotulo: 'Construir (C)' }, { id: 'cavar', rotulo: 'Cavar acá' }, { id: 'ver-ropa', rotulo: 'Ropa' }, { id: 'menu', rotulo: 'Menú' });
+  const detalle: Parrafo[] = enPlata ? [{ texto: `Plata: ${reales(j.plata)}.` }]
+    : b ? [{ texto: `${NOMBRE_ARTICULO[b.articulo]}: ${pesoBulto(b)}${pasada(b, m.minuto) ? '. Está pasada: comerla puede enfermar.' : ''}`, tono: pasada(b, m.minuto) ? 'alerta' : undefined }]
+      : [{ texto: j.bolsa.length ? 'Elegí algo.' : 'No llevás nada.' }];
   return {
     titulo: 'Bolsa',
     parrafos: [
       { texto: `Peso: ${kilos(carga)}${carga > PASOS.pesoLibre ? ' (te frena)' : ''} · Plata: ${reales(j.plata)}`, tono: carga > PASOS.pesoLibre ? 'alerta' : 'tenue' },
-      ...(b ? [{ texto: `${NOMBRE_ARTICULO[b.articulo]}: ${kilos(PESO[b.articulo] * b.cantidad)}${pasada(b, m.minuto) ? '. Está pasada: comerla puede enfermar.' : ''}`, tono: pasada(b, m.minuto) ? 'alerta' as const : undefined }] : [{ texto: 'No llevás nada.' }]),
+      ...detalle,
       ...mensaje(e.mensaje),
     ],
-    lista, pie, cerrar: true, elegida: b ? `b:${e.elegido}` : undefined,
+    lista, pie, cerrar: true, elegida: b ? `b:${e.elegido}` : enPlata ? 'b:-1' : undefined,
   };
 }
 
@@ -124,7 +140,9 @@ function charla(m: Mundo, e: Estado & { tipo: 'charla' }): Panel {
   const pie: Opcion[] = [];
   if (e.quien === 'pulpero') pie.push({ id: 'tratar', rotulo: 'Tratar', destacado: true });
   if (e.quien === 'curandera') pie.push({ id: 'curarse', rotulo: 'Curarme', destacado: Object.keys(m.jugador.males).length > 0 });
-  pie.push({ id: 'chau', rotulo: 'Chau' });
+  if (e.quien === 'chacarera' && m.vendimia.paso === 'nada' && temporada(m) && m.vendimia.anio !== fecha(m).anio) pie.push({ id: 'sumarse', rotulo: 'Ir a la vendimia', destacado: true });
+  if (e.quien === 'chacarera' && m.vendimia.paso === 'listo') pie.push({ id: 'cobrar', rotulo: 'Cobrar el vino', destacado: true });
+  pie.push({ id: 'regalar', rotulo: 'Regalar' }, { id: 'chau', rotulo: 'Chau' });
   return {
     titulo: nombre,
     parrafos: e.mensaje ? [{ texto: e.mensaje }] : [{ texto: saludo(m, e.quien) }],
@@ -133,9 +151,12 @@ function charla(m: Mundo, e: Estado & { tipo: 'charla' }): Panel {
   };
 }
 
-const EN_VENTA: Articulo[] = ['galleta', 'yuyos', 'lazo', 'facon'];
-export const cuerosEnBolsa = (m: Mundo): { indice: number; bulto: Bulto }[] =>
-  m.jugador.bolsa.map((bulto, indice) => ({ indice, bulto })).filter((q) => esCuero(q.bulto.articulo));
+const EN_VENTA: Articulo[] = ['galleta', 'yuyos', 'lazo', 'facon', 'hacha'];
+/** Lo que el pulpero compra de lo que llevás. */
+export const vendibles = (m: Mundo): { indice: number; bulto: Bulto }[] => {
+  const compra = precios(m).compra;
+  return m.jugador.bolsa.map((bulto, indice) => ({ indice, bulto })).filter((q) => compra[q.bulto.articulo] !== undefined);
+};
 
 function trato(m: Mundo, e: Estado & { tipo: 'trato' }): Panel {
   const p = precios(m);
@@ -144,21 +165,21 @@ function trato(m: Mundo, e: Estado & { tipo: 'trato' }): Panel {
     ? EN_VENTA.filter((a) => p.venta[a] !== undefined).map((a) => ({
       id: `c:${a}`, icono: `item-${a}`, rotulo: NOMBRE_ARTICULO[a], detalle: reales(p.venta[a]!), tenue: p.venta[a]! > m.jugador.plata,
     }))
-    : cuerosEnBolsa(m).map(({ indice, bulto }) => ({
+    : vendibles(m).map(({ indice, bulto }) => ({
       // El precio final lo decide la pulpería según la calidad: acá se muestra lo que ella informa.
-      id: `v:${indice}`, icono: `item-${bulto.articulo}`, rotulo: `${NOMBRE_ARTICULO[bulto.articulo]}${bulto.cantidad > 1 ? ` ×${bulto.cantidad}` : ''}`,
-      detalle: `calidad ${Math.round(bulto.calidad * 100)}%`,
+      id: `v:${indice}`, icono: `item-${bulto.articulo}`, rotulo: conCantidad(bulto),
+      detalle: `hasta ${reales(p.compra[bulto.articulo]!)}${conCalidad(bulto.articulo) ? ` · ${Math.round(bulto.calidad * 100)}%` : ''}`,
     }));
-  const pagos = (['cuero', 'cueroMarcado'] as const).map((a) => `${a === 'cuero' ? 'cuero sano' : 'marcado'} ${p.compra[a]}`).join(', ');
   return {
     titulo: comprar ? 'Pulpería: comprar' : 'Pulpería: vender',
     parrafos: [
       { texto: `Tenés ${reales(m.jugador.plata)}.`, tono: 'tenue' },
-      ...(comprar ? [] : [{ texto: lista.length ? `Por un cuero entero paga, en reales: ${pagos}. Tocá uno para venderlo.` : 'No tenés cueros para vender.' }]),
+      ...(comprar ? [] : [{ texto: lista.length ? 'Paga por pieza según la calidad. Tocá una para venderla.'
+        : 'Compra cueros, suela, vino y alhajas. No llevás nada de eso.' }]),
       ...mensaje(e.mensaje),
     ],
     lista,
-    pie: [{ id: 'modo', rotulo: comprar ? 'Vender cueros' : 'Comprar' }, { id: 'volver', rotulo: 'Volver' }],
+    pie: [{ id: 'modo', rotulo: comprar ? 'Vender' : 'Comprar' }, { id: 'volver', rotulo: 'Volver' }],
     cerrar: true,
   };
 }
@@ -169,8 +190,8 @@ function saqueo(m: Mundo, e: Estado & { tipo: 'saqueo' }): Panel {
   const lista: Opcion[] = (t?.bolsa ?? []).map((q, i) => ({
     id: `l:${i}`,
     icono: icono(q, m.minuto),
-    rotulo: NOMBRE_ARTICULO[q.articulo] + (q.cantidad > 1 ? ` ×${q.cantidad}` : ''),
-    detalle: kilos(PESO[q.articulo] * q.cantidad),
+    rotulo: conCantidad(q),
+    detalle: pesoBulto(q),
   }));
   if (t?.plata) lista.push({ id: 'l:plata', rotulo: 'Plata', detalle: reales(t.plata) });
   const pie: Opcion[] = [];
@@ -204,6 +225,11 @@ export function hechos(m: Mundo, minuto: number): string {
     v.vacas ? plural(v.vacas, 'vaca carneada', 'vacas carneadas') : '',
     v.ayudas ? plural(v.ayudas, 'carneada compartida', 'carneadas compartidas') : '',
     v.viboras ? plural(v.viboras, 'yarará muerta', 'yararás muertas') : '',
+    v.obras ? plural(v.obras, 'obra levantada', 'obras levantadas') : '',
+    v.arboles ? plural(v.arboles, 'árbol volteado', 'árboles volteados') : '',
+    v.vendimias ? plural(v.vendimias, 'vendimia', 'vendimias') : '',
+    v.robos ? plural(v.robos, 'robo', 'robos') : '',
+    v.bailes ? plural(v.bailes, 'baile en su casa', 'bailes en su casa') : '',
   ].filter(Boolean);
   return `Anduvo ${meses < 1 ? 'menos de un mes' : plural(meses, 'mes', 'meses')} por el pago. ${partes.length ? `Dejó ${partes.join(', ')}.` : 'No llegó a hacer gran cosa.'}`;
 }
@@ -256,5 +282,15 @@ export function armar(m: Mundo, e: Estado): Panel {
     case 'muerte': return muerte(m);
     case 'anios': return anios(m, e);
     case 'saqueo': return saqueo(m, e);
+    case 'construir': return construir(m, e);
+    case 'monton': return monton(m, e);
+    case 'obra': return obra(m, e);
+    case 'perro': return perro(m, e);
+    case 'bautizar': return bautizar(m, e);
+    case 'visita': return visita(m, e);
+    case 'pelea': return pelea(m, e);
+    case 'marca': return marca(m, e);
+    case 'fabricar': return fabricar(m, e);
+    case 'regalo': return regalo(m, e);
   }
 }

@@ -4,14 +4,16 @@ import { agregar, pasada, tiene } from './bolsa.ts';
 import { asustar, carnear, enlazar, tirando } from './ganado.ts';
 import { CARNEADA } from './mapa.ts';
 import { cercaDeFogon, bajoTecho, dist, hayAgua } from './lugares.ts';
-import { COMIDA, DORMIR, ENTIERRO, FAENA, LAZO, RADIO } from './numeros.ts';
+import { COMIDA, DORMIR, ENTIERRO, FAENA, LAZO, RADIO, VINO } from './numeros.ts';
 import { sepultar } from './muertos.ts';
+import { accionMonte, accionObra, trabajarOficio } from './oficio.ts';
+import { accionPago, tocarPago, trabajarPago } from './pago.ts';
 import { fecha } from './tiempo.ts';
-import type { AccionPosible, Mundo, Orden, Tumba, Vaca } from './tipos.ts';
+import type { AccionPosible, Mundo, Orden, Tarea, Tumba, Vaca } from './tipos.ts';
 import { ayudar } from './vecinos.ts';
 import { matar } from './viboras.ts';
 
-type Gesto = { apretaba: boolean; apunta: { vaca: number; t: number } | null; sosten: { tipo: 'carnear'; vaca: number } | { tipo: 'ayudar' } | { tipo: 'enterrar'; tumba: number; t: number } | null; sujeta: boolean };
+type Gesto = { apretaba: boolean; apunta: { vaca: number; t: number } | null; sosten: { tipo: 'carnear'; vaca: number } | { tipo: 'ayudar' } | { tipo: 'enterrar'; tumba: number; t: number } | { tipo: 'trabajar'; tarea: Tarea; id: number } | null; sujeta: boolean };
 const gestos = new WeakMap<Mundo, Gesto>();
 export function gesto(m: Mundo): Gesto {
   let g = gestos.get(m);
@@ -42,6 +44,8 @@ export function accionPosible(m: Mundo): AccionPosible | null {
 
   const vibora = masCerca(m.viboras.filter((v) => v.estado !== 'muerta'), m, RADIO.vibora);
   if (vibora && tiene(m, 'facon')) return { tipo: 'matarVibora', vibora: vibora.id };
+  const delPago = accionPago(m);
+  if (delPago?.tipo === 'trabajar' && delPago.tarea === 'marcar') return delPago;
   const res = tiene(m, 'facon') ? masCerca(m.vacas.filter(faenable), m, RADIO.carnear) : undefined;
   if (res) return { tipo: 'carnear', vaca: res.id, avance: res.faena };
   const enlazada = m.vacas.find((v) => v.estado === 'enlazada');
@@ -55,15 +59,23 @@ export function accionPosible(m: Mundo): AccionPosible | null {
   const cuerpo = m.tumbas.findIndex((t) => junto(t) && !t.enterrada);
   if (cuerpo >= 0) return { tipo: 'enterrar', tumba: cuerpo, avance: g.sosten?.tipo === 'enterrar' && g.sosten.tumba === cuerpo ? g.sosten.t / ENTIERRO.segundos : 0 };
   if (m.carneada.activa && !m.carneada.ayudaste && dist(CARNEADA, j.pos) <= RADIO.ayudar) return { tipo: 'ayudar', avance: m.carneada.avance };
+  if (delPago) return delPago;
   const vecino = masCerca(m.vecinos.filter((v) => v.presente), m, RADIO.hablar);
   if (vecino) return { tipo: 'hablar', quien: vecino.quien };
-  if (cercaDeFogon(j.pos) && asable(m)) return { tipo: 'asar' };
+  if (cercaDeFogon(m, j.pos) && asable(m)) return { tipo: 'asar' };
+  const obra = accionObra(m);
+  if (obra) return obra;
   if (!enlazada && tiene(m, 'lazo')) {
     const vaca = masCerca(m.vacas.filter((v) => v.estado === 'suelta'), m, RADIO.enlazar);
     if (vaca) return { tipo: 'enlazar', vaca: vaca.id, punteria: 0 };
   }
-  if (hayAgua(j.pos)) return { tipo: 'tomarAgua' };
-  if ((bajoTecho(j.pos) || cercaDeFogon(j.pos)) && (j.cuerpo.sueno < DORMIR.ofrecer || fecha(m).luz < 0.5)) return { tipo: 'dormir' };
+  if (hayAgua(m, j.pos)) return { tipo: 'tomarAgua' };
+  // Con sueño y bajo techo se duerme, aunque haya un árbol o paja a mano.
+  const conSueno = j.cuerpo.sueno < DORMIR.ofrecer || fecha(m).luz < 0.5;
+  if (conSueno && bajoTecho(m, j.pos)) return { tipo: 'dormir' };
+  const monte = accionMonte(m);
+  if (monte) return monte;
+  if (conSueno && cercaDeFogon(m, j.pos)) return { tipo: 'dormir' };
   // Una tumba ya cerrada no le saca el lugar a nada de lo de arriba.
   const cerrada = m.tumbas.findIndex((t) => junto(t) && t.enterrada && conAlgo(t));
   if (cerrada >= 0) return { tipo: 'recoger', tumba: cerrada };
@@ -85,7 +97,8 @@ export function actuar(m: Mundo, orden: Orden, dt: number): boolean {
     const p = punteria(g.apunta.t);
     g.apunta = null;
     if (vaca?.estado !== 'suelta') return false;
-    if (p >= LAZO.desde && p <= LAZO.hasta && dist(vaca.pos, m.jugador.pos) <= LAZO.largo * 0.7) enlazar(m, vaca);
+    const mareo = m.jugador.males.borracho === undefined ? 0 : VINO.franja;
+    if (p >= LAZO.desde + mareo && p <= LAZO.hasta - mareo && dist(vaca.pos, m.jugador.pos) <= LAZO.largo * 0.7) enlazar(m, vaca);
     else { asustar(vaca); cartel(m, 'Erraste el tiro y la vaca disparó.'); }
     return false;
   }
@@ -95,7 +108,8 @@ export function actuar(m: Mundo, orden: Orden, dt: number): boolean {
     const s = g.sosten;
     const sigue = apretando && posible?.tipo === s.tipo
       && (s.tipo !== 'carnear' || (posible as { vaca: number }).vaca === s.vaca)
-      && (s.tipo !== 'enterrar' || (posible as { tumba: number }).tumba === s.tumba);
+      && (s.tipo !== 'enterrar' || (posible as { tumba: number }).tumba === s.tumba)
+      && (s.tipo !== 'trabajar' || (posible.tipo === 'trabajar' && posible.tarea === s.tarea && posible.id === s.id));
     if (!sigue) {
       if (s.tipo === 'carnear') {
         const v = m.vacas.find((q) => q.id === s.vaca);
@@ -122,9 +136,10 @@ export function actuar(m: Mundo, orden: Orden, dt: number): boolean {
         cartel(m, tiene(m, 'chifle') ? 'Tomaste y llenaste el chifle.' : 'Tomaste agua.');
         break;
       case 'dormir': m.jugador.durmiendo = true; cartel(m, 'A dormir.'); break;
-      // La charla y lo del muerto los abre la escena.
-      case 'hablar':
-      case 'recoger': break;
+      case 'trabajar': g.sosten = { tipo: 'trabajar', tarea: posible.tarea, id: posible.id }; break;
+      case 'compas': case 'canasto': case 'convidarPerro': tocarPago(m, posible); break;
+      // Los paneles los abre la escena.
+      default: break;
     }
   }
 
@@ -141,6 +156,15 @@ export function actuar(m: Mundo, orden: Orden, dt: number): boolean {
     if (g.sosten.t >= ENTIERRO.segundos - 1e-6) {
       sepultar(m, m.tumbas[g.sosten.tumba]!);
       g.sosten = null;
+    }
+    return true;
+  }
+  if (g.sosten?.tipo === 'trabajar') {
+    if (posible.tipo === 'trabajar') {
+      // Mientras se marca, la vaca está bien sujeta.
+      g.sujeta = posible.tarea === 'marcar';
+      const hacer = posible.tarea === 'marcar' || posible.tarea === 'cavarLuz' ? trabajarPago : trabajarOficio;
+      if (hacer(m, posible, dt)) g.sosten = null;
     }
     return true;
   }
@@ -166,5 +190,5 @@ function asar(m: Mundo): void {
 /** Con una vaca ajena encima: lazo o cuchillo. */
 export function robando(m: Mundo): boolean {
   const s = gesto(m).sosten;
-  return m.vacas.some((v) => v.conDueno && (v.estado === 'enlazada' || (s?.tipo === 'carnear' && s.vaca === v.id)));
+  return m.vacas.some((v) => v.conDueno && !v.mia && (v.estado === 'enlazada' || (s?.tipo === 'carnear' && s.vaca === v.id)));
 }

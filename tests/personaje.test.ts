@@ -69,7 +69,7 @@ test('personaje: toda figura entra en su cuadro, apoya en la misma fila y usa so
   const figuras: Figura[] = [];
   for (const puesta of [PUESTA, DESVESTIDO, ...PRENDAS_SUELTAS.map((k) => ({ ...PUESTA, [k]: false }))])
     for (const postura of ['parado', 'agachado', 'acostado'] as const)
-      for (const arma of ['nada', 'facon', 'trabuco'] as const) figuras.push(figura({ puesta, postura, arma, mojado: arma === 'nada' ? 0 : arma === 'facon' ? 1 : 2 }));
+      for (const arma of ['nada', 'facon', 'trabuco', 'hachaAlta', 'hachaBaja'] as const) figuras.push(figura({ puesta, postura, arma, mojado: arma === 'nada' ? 0 : arma === 'facon' ? 1 : 2 }));
   for (const a of MUESTRA)
     for (const f of figuras)
       for (const vista of VISTAS)
@@ -95,7 +95,7 @@ test('personaje: cada cambio de figura se ve', () => {
     for (const k of PRENDAS_SUELTAS) assert.ok(!iguales(dibujarPersonaje(a, vista, 0, figura({ puesta: { ...PUESTA, [k]: false } })), normal), `${k} ${vista}`);
     const [humedo, empapado] = [1, 2].map((m) => dibujarPersonaje(a, vista, 0, figura({ mojado: m as 1 | 2 })));
     assert.ok(!iguales(humedo!, normal) && !iguales(empapado!, humedo!));
-    for (const arma of ['facon', 'trabuco'] as const) assert.ok(!iguales(dibujarPersonaje(a, vista, 0, figura({ arma })), normal), `${arma} ${vista}`);
+    for (const arma of ['facon', 'trabuco', 'hachaAlta', 'hachaBaja'] as const) assert.ok(!iguales(dibujarPersonaje(a, vista, 0, figura({ arma })), normal), `${arma} ${vista}`);
     const agachado = dibujarPersonaje(a, vista, 0, figura({ postura: 'agachado' }));
     assert.ok(filasLlenas(agachado)[0]! >= filasLlenas(normal)[0]! + 4, 'agachado es más bajo');
   }

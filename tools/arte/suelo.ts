@@ -1,7 +1,7 @@
 /** El suelo, píxel por píxel en coordenadas del mundo: los trozos vecinos calzan sin costura. */
 import { Lienzo, azar, ruido } from '../../src/arte/lienzo.ts';
 import { P } from '../../src/arte/paleta.ts';
-import { PASO, RADIO_PASO, orillaAgua, orillaCamino } from '../../src/sim/mapa.ts';
+import { CASAS, OBJETOS, PASO, RADIO_PASO, espesura, orillaAgua, orillaCamino } from '../../src/sim/mapa.ts';
 
 const M = 8; // margen para mirar vecinos
 const enPaso = (x: number, y: number): boolean => Math.hypot(x - PASO.x, (y - PASO.y) * 1.3) < RADIO_PASO;
@@ -14,6 +14,47 @@ const mancha = (x: number, y: number, escala: number, semilla: number): number =
 const esSeco = (x: number, y: number): boolean => mancha(x, y, 120, 13) > 0.69;
 const esClaro = (x: number, y: number): boolean => mancha(x, y, 56, 11) > 0.69;
 const esOscuro = (x: number, y: number): boolean => mancha(x, y, 72, 15) < 0.25;
+
+/** Cuánto monte hay, con el borde deshilachado: de ahí para arriba el piso se oscurece. */
+const bajoMonte = (x: number, y: number): number => espesura(x, y) + (ruido(x, y, 13, 71) - 0.5) * 0.22 + (azar(x >> 1, y >> 1, 72) - 0.5) * 0.06;
+
+/** Las hileras de la viña y dónde hay tierra pisada: delante de cada casa. */
+const HILERAS = [...new Set(OBJETOS.filter((o) => o.tipo === 'parra').map((o) => o.y))].map((y) => {
+  const xs = OBJETOS.filter((o) => o.tipo === 'parra' && o.y === y).map((o) => o.x);
+  return { y, x0: Math.min(...xs) - 26, x1: Math.max(...xs) + 26 };
+});
+const labrado = (x: number, y: number): number => {
+  for (const h of HILERAS) {
+    const corre = Math.floor(ruido(x, y, 8, 73) * 5) - 2;
+    const d = y - h.y + corre;
+    if (x < h.x0 + corre * 3 || x > h.x1 + corre * 3 || d < -9 || d > 7) continue;
+    // Tierra carpida: terrones sueltos y un surco cortado al pie de las cepas
+    const n = azar(x >> 1, y, 82);
+    if ((d < -6 || d > 4) && n < 0.4) return 0;
+    if (d >= -2 && d <= 0 && n < 0.7) return P.tierraHonda;
+    return n < 0.22 ? P.tierraHonda : n > 0.88 ? P.tierraLuz : n > 0.6 ? P.tierra : P.tierraSombra;
+  }
+  return 0;
+};
+const pisado = (x: number, y: number): boolean =>
+  CASAS.some((c) => Math.hypot((x - c.x) / 52, (y - c.y - 10) / 22) + (ruido(x, y, 11, 74) - 0.5) * 0.7 < 1);
+
+/** Piso del monte: hoja caída, palitos y manchas de sombra. */
+function pisoDeMonte(x: number, y: number, cuanto: number): number {
+  const sombra = mancha(x, y, 34, 75);
+  let q: number = cuanto > 0.3 ? (sombra < 0.42 ? P.hojaHonda : P.pastoHondo) : sombra < 0.45 ? P.pastoHondo : P.pastoSombra;
+  // Hojas: rombitos de 2 o 3 px en una grilla corrida
+  const cx = Math.floor((x + Math.floor(y / 4) * 3) / 5);
+  const cy = Math.floor(y / 4);
+  if (azar(cx, cy, 76) < 0.2 + cuanto * 0.35) {
+    const dx = x + Math.floor(y / 4) * 3 - cx * 5 - 1;
+    const dy = y - cy * 4 - 1;
+    const hoja = [P.secoSombra, P.tierraSombra, P.hojaSombra, P.tierraHonda, P.maderaSombra, P.hojaSombra][Math.floor(azar(cx, cy, 77) * 6)]!;
+    if ((dy === 0 && dx >= 0 && dx <= 2) || (dy === 1 && dx >= 1 && dx <= (azar(cx, cy, 78) < 0.5 ? 3 : 2))) q = hoja;
+  }
+  if (azar(x, y, 79) < 0.008) q = P.seco;
+  return q;
+}
 
 // Matitas de 3 a 5 px: 'o' sombra, 'l' luz.
 const MATITAS = [
@@ -61,7 +102,13 @@ export function dibujarSuelo(x0: number, y0: number, an: number, al: number): Li
             else if (esOscuro(x, y)) q = P.pastoSombra;
           }
           pasto[(y - y0) * an + (x - x0)] = seco ? 2 : 1;
-          if (dc < 1.6) q = seco ? P.secoSombra : P.pastoSombra;
+          const monte = bajoMonte(x, y);
+          const surco = labrado(x, y);
+          if (surco || pisado(x, y) || monte > 0.1) {
+            q = surco || (monte > 0.1 ? pisoDeMonte(x, y, monte) : azar(x >> 1, y, 80) < 0.03 ? P.tierraSombra : ruido(x, y, 14, 81) > 0.6 ? P.tierraLuz : P.tierra);
+            pasto[(y - y0) * an + (x - x0)] = 0;
+          }
+          if (dc < 1.6) q = monte > 0.1 ? P.pastoHondo : seco ? P.secoSombra : P.pastoSombra;
           // Ribera: barro y pasto hondo junto al agua.
           if (da < 5) {
             q = da < 2.2 ? P.tierraSombra : P.pastoHondo;

@@ -9,15 +9,18 @@ import { cambiarClima } from './clima.ts';
 import { envejecerCuerpo } from './cuerpo.ts';
 import { moverGanado, vacasNuevas } from './ganado.ts';
 import { bajoTecho, dist, miradaDe } from './lugares.ts';
-import { INICIO, libre, type Punto } from './mapa.ts';
-import { BUSCADO, CARNEADAS, CLIMA, COMIDA, DORMIR, ENTIERRO, HERENCIA, NECESIDAD, PASOS, PEON, TOPES } from './numeros.ts';
+import { CASAS, INICIO, adentroDe, type Punto } from './mapa.ts';
+import { BUSCADO, CARNEADAS, CLIMA, COMIDA, DORMIR, ENTIERRO, HERENCIA, MINGA, MONTON, NECESIDAD, PASOS, PEON, TOPES } from './numeros.ts';
+import { correrOficio, heredarOficio, moverOficio, oficioNuevo } from './oficio.ts';
+import { correrPago, heredarPago, moverPago, pagoNuevo, torcer } from './pago.ts';
 import { moverPeones, peonesNuevos } from './peones.ts';
 import { mojarYSecar } from './ropa.ts';
 import { MINUTOS_DIA, MINUTOS_POR_SEGUNDO, fecha } from './tiempo.ts';
 import { hacerPedido, precios } from './trato.ts';
-import { PRENDAS_CUERPO, type Articulo, type Aviso, type EstadoPrenda, type Jugador, type Mundo, type Orden, type Pedido, type PrendaCuerpo } from './tipos.ts';
+import { PRENDAS_CUERPO, type Articulo, type Aviso, type EstadoPrenda, type Jugador, type Mundo, type Orden, type Pedido, type PrendaCuerpo, type Vida } from './tipos.ts';
 import { atender, empezarCarneada, terminarCarneada, vecinosNuevos } from './vecinos.ts';
 import { moverViboras, sembrarViboras } from './viboras.ts';
+import { cambioTodo, choque, lugarLibre } from './vivo.ts';
 
 export { accionPosible, avisosDe, fecha, precios };
 export { mojado } from './ropa.ts';
@@ -34,6 +37,8 @@ function jugadorNuevo(aspecto: Aspecto): Jugador {
   };
 }
 
+const vidaNueva = (nacio: number): Vida => ({ cueros: 0, vacas: 0, ayudas: 0, viboras: 0, nacio, arboles: 0, obras: 0, vendimias: 0, robos: 0, bailes: 0 });
+
 function equipar(m: Mundo): void {
   for (const a of ['facon', 'lazo', 'chifle', 'galleta'] as const) dar(m, a, 1);
 }
@@ -43,7 +48,7 @@ export function crearMundo(semilla: number, nombre: string, aspecto: Aspecto): M
     semilla: semilla >>> 0, minuto: 7 * 60, clima: 'despejado', nombre, aspecto: { ...aspecto },
     jugador: jugadorNuevo(aspecto), vacas: vacasNuevas(), peones: peonesNuevos(), viboras: [], vecinos: vecinosNuevos(), tumbas: [],
     buscado: 0, fama: 0, sabidos: [], carneada: { activa: false, avance: 0, ayudaste: false },
-    vida: { cueros: 0, vacas: 0, ayudas: 0, viboras: 0, nacio: 7 * 60 }, muerte: null,
+    vida: vidaNueva(7 * 60), muerte: null, ...oficioNuevo(), ...pagoNuevo(),
   };
   prepararCaminos();
   equipar(m);
@@ -63,9 +68,12 @@ export function heredar(m: Mundo, nombre: string, aspecto: Aspecto): void {
   if (!m.muerte) return;
   const j = m.jugador;
   // Se decide con el mundo tal como quedó al morir. La curandera siempre está en su rancho.
-  const enterrada = [...m.peones, ...m.vecinos.filter((v) => v.presente)].some((q) => dist(q.pos, j.pos) < ENTIERRO.cerca) || bajoTecho(j.pos);
+  const enterrada = [...m.peones, ...m.vecinos.filter((v) => v.presente)].some((q) => dist(q.pos, j.pos) < ENTIERRO.cerca) || bajoTecho(m, j.pos);
+  // A nadie se lo entierra en el piso de una casa: la fosa va afuera, al costado.
+  const casa = [...CASAS, ...m.obras.filter((o) => o.clase === 'rancho').map((o) => o.pos)].find((c) => adentroDe(c, j.pos));
+  const pos = enterrada && casa ? lugarLibre({ x: casa.x + 76, y: casa.y - 6 }, choque(m)) : { x: j.pos.x, y: j.pos.y };
   m.tumbas.push({
-    pos: { x: j.pos.x, y: j.pos.y }, nombre: m.nombre, minuto: m.muerte.minuto, enterrada, tela: m.aspecto.tela,
+    pos, nombre: m.nombre, minuto: m.muerte.minuto, enterrada, tela: m.aspecto.tela,
     bolsa: j.bolsa.filter((b) => PERDURA.includes(b.articulo)).map((b) => ({ ...b })), plata: j.plata,
   });
   while (m.tumbas.length > TOPES.tumbas) m.tumbas.shift();
@@ -80,11 +88,15 @@ export function heredar(m: Mundo, nombre: string, aspecto: Aspecto): void {
   m.minuto = (Math.floor(m.minuto / MINUTOS_DIA) + HERENCIA.dias) * MINUTOS_DIA + HERENCIA.hora * 60;
   m.clima = 'despejado';
   m.carneada = { activa: false, avance: 0, ayudaste: false };
-  m.vacas = vacasNuevas();
+  // Las tuyas siguen en el pago; las demás se repusieron.
+  m.vacas = vacasNuevas().map((v) => { const antes = m.vacas.find((q) => q.id === v.id); return antes?.mia && antes.estado !== 'osamenta' && antes.estado !== 'muerta' ? { ...antes, estado: 'suelta' as const, paso: 0 as const } : v; });
   m.peones = peonesNuevos();
   m.viboras = [];
   sembrarViboras(m);
-  m.vida = { cueros: 0, vacas: 0, ayudas: 0, viboras: 0, nacio: Math.floor(m.minuto) };
+  m.vida = vidaNueva(Math.floor(m.minuto));
+  heredarOficio(m);
+  heredarPago(m);
+  cambioTodo(m);
   soltarGestos(m);
   pasos.delete(m);
   avisosDe(m).length = 0;
@@ -97,10 +109,18 @@ export function pedir(m: Mundo, pedido: Pedido): boolean {
   const hecho = hacerPedido(m, pedido);
   // Enterrar desde el panel lleva media hora, y en esa media hora pasa todo lo demás.
   if (hecho && pedido.tipo === 'enterrar') {
-    pasarTiempo(m, ENTIERRO.minutos / MINUTOS_POR_SEGUNDO, false);
-    atender(m);
+    pasarMinutos(m, ENTIERRO.minutos);
   }
+  // Cavar, sea para esconder o para buscar, también lleva su rato.
+  if (hecho && (pedido.tipo === 'esconder' || pedido.tipo === 'cavar')) pasarMinutos(m, MONTON.cavarMinutos);
+  if (hecho && pedido.tipo === 'llamarGente') pasarMinutos(m, MINGA.minutos);
   return hecho;
+}
+
+/** Corre un rato entero de una vez (un entierro, una minga). */
+export function pasarMinutos(m: Mundo, minutos: number): void {
+  pasarTiempo(m, minutos / MINUTOS_POR_SEGUNDO, false);
+  atender(m);
 }
 
 /** Corre el reloj y lo que le pasa a quien juega durante "largo" segundos. */
@@ -111,6 +131,8 @@ function pasarTiempo(m: Mundo, largo: number, andando: boolean): void {
   m.buscado = Math.max(0, m.buscado - (BUSCADO.porDia * largo * MINUTOS_POR_SEGUNDO) / MINUTOS_DIA);
   mojarYSecar(m, largo);
   envejecerCuerpo(m, largo, andando);
+  correrOficio(m, antes);
+  correrPago(m, antes);
 }
 
 const pasos = new WeakMap<Mundo, Cuadro>();
@@ -119,7 +141,8 @@ const pasos = new WeakMap<Mundo, Cuadro>();
 function chocaCon(m: Mundo, desde: Punto): (x: number, y: number) => boolean {
   const pisa = (p: Punto, x: number, y: number): boolean => x + 5 > p.x - 12 && x - 5 < p.x + 12 && y > p.y - 6 && y - 5 < p.y;
   const vacas = m.vacas.filter((v) => v.estado !== 'enlazada' && v.estado !== 'osamenta' && !pisa(v.pos, desde.x, desde.y));
-  return (x, y) => libre(x, y) && !vacas.some((v) => pisa(v.pos, x, y));
+  const esLibre = choque(m);
+  return (x, y) => esLibre(x, y) && !vacas.some((v) => pisa(v.pos, x, y));
 }
 
 function velocidad(m: Mundo): number {
@@ -169,7 +192,7 @@ function simular(m: Mundo, orden: Orden, dt: number): void {
   const ocupado = !dormia && actuar(m, orden, dt);
 
   j.agachado = orden.agachado === true && !j.durmiendo;
-  const dir = quiere && !ocupado && !j.durmiendo ? orden.dir : { x: 0, y: 0 };
+  const dir = quiere && !ocupado && !j.durmiendo ? torcer(m, orden.dir) : { x: 0, y: 0 };
   const antes = j.pos;
   if (dir.x || dir.y) j.pos = mover(j.pos, dir, dt * velocidad(m), chocaCon(m, j.pos));
   const andando = j.pos.x !== antes.x || j.pos.y !== antes.y;
@@ -195,5 +218,7 @@ function simular(m: Mundo, orden: Orden, dt: number): void {
   moverGanado(m, dt, gesto(m).sujeta);
   moverPeones(m, dt, robando(m) || m.buscado > PEON.buscadoBasta, andando);
   moverViboras(m, dt);
+  moverOficio(m, dt);
+  moverPago(m, dt, andando);
   atender(m);
 }

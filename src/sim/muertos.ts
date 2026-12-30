@@ -1,8 +1,8 @@
 /** Los que quedaron en el campo: se les puede sacar lo que tienen y darles sepultura. */
 import { avisar, cartel } from './avisos.ts';
-import { agregar, peso } from './bolsa.ts';
+import { traspasar } from './bolsa.ts';
 import { dist } from './lugares.ts';
-import { ENTIERRO, PESO, RADIO, SAQUEO, TOPES } from './numeros.ts';
+import { ENTIERRO, RADIO, SAQUEO, TOPES } from './numeros.ts';
 import { loVen } from './peones.ts';
 import type { Bulto, Mundo, Tumba } from './tipos.ts';
 
@@ -12,22 +12,10 @@ function alLado(m: Mundo, indice: number): Tumba | undefined {
   return t && dist(t.pos, m.jugador.pos) <= RADIO.tumba ? t : undefined;
 }
 
-/** Pasa a la bolsa lo que dé el peso y el lugar. Devuelve cuántas unidades pasaron; el resto queda donde estaba. */
+/** Pasa a la bolsa lo que dé el peso y el lugar. Devuelve cuántas unidades pasaron. */
 function pasarBulto(m: Mundo, t: Tumba, b: Bulto): number {
-  const porPeso = Math.floor((TOPES.peso - peso(m)) / PESO[b.articulo] + 1e-9);
-  let van = Math.max(0, Math.min(b.cantidad, porPeso));
-  if (!van) return 0;
-  const bolsa = m.jugador.bolsa;
-  if (!agregar(bolsa, { ...b, cantidad: van })) {
-    // Sin lugar para otro bulto: se completa uno igual, si lo hay.
-    const igual = bolsa.find((q) => q.articulo === b.articulo && q.calidad === b.calidad && q.nacio === b.nacio && q.cantidad < TOPES.cantidad);
-    if (!igual) return 0;
-    van = Math.min(van, TOPES.cantidad - igual.cantidad);
-    igual.cantidad += van;
-  }
-  b.cantidad -= van;
-  if (!b.cantidad) t.bolsa.splice(t.bolsa.indexOf(b), 1);
-  avisar(m, { tipo: 'consiguio', articulo: b.articulo, cantidad: van });
+  const van = traspasar(t.bolsa, b, m.jugador.bolsa, TOPES.peso);
+  if (van) avisar(m, { tipo: 'consiguio', articulo: b.articulo, cantidad: van });
   return van;
 }
 

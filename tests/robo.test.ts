@@ -109,7 +109,7 @@ test('robo completo: enlazar, llevar, carnear y vender', () => {
   poner(m, PUESTOS.pulpero);
   avanzar(m, QUIETO, 0.05);
   assert.ok(pedir(m, { tipo: 'vender', bulto: m.jugador.bolsa.indexOf(cuero) }));
-  assert.equal(m.jugador.plata, 5);
+  assert.equal(m.jugador.plata, 3);
   assert.ok(m.buscado > 0);
 });
 

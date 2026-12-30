@@ -20,7 +20,19 @@ export function derecho(a: Punto, b: Punto, esLibre: Choque = libre): boolean {
 }
 
 type Rejilla = { salidas: Int16Array };
-const rejillas = new Map<Choque, Rejilla>();
+const rejillas = new WeakMap<Choque, Rejilla>();
+
+/** Rejilla para un choque que parte de otro fijo: copia lo ya calculado y después se le olvidan las celdas que cambian. */
+export function rejillaPropia(nuevo: Choque, base: typeof libre | Choque): void {
+  rejillas.set(nuevo, { salidas: rejillaDe(base as Choque).salidas.slice() });
+}
+/** Borra lo calculado cerca de un punto. */
+export function olvidarCeldas(esLibre: Choque, p: Punto, radio: number): void {
+  const r = rejillaDe(esLibre);
+  const lejos = radio + LADO * 1.5;
+  for (let y = Math.max(0, Math.floor((p.y - lejos) / LADO)); y <= Math.min(AL - 1, Math.floor((p.y + lejos) / LADO)); y++)
+    for (let x = Math.max(0, Math.floor((p.x - lejos) / LADO)); x <= Math.min(AN - 1, Math.floor((p.x + lejos) / LADO)); x++) r.salidas[y * AN + x] = -1;
+}
 
 /** Bits de salida de cada celda, calculados la primera vez que se miran. -1: todavía no. */
 function salidas(r: Rejilla, c: number, esLibre: Choque): number {

@@ -13,7 +13,8 @@ export function pasada(b: Bulto, minuto: number): boolean {
 }
 
 export const tiene = (m: Mundo, articulo: Articulo): boolean => m.jugador.bolsa.some((b) => b.articulo === articulo);
-export const peso = (m: Mundo): number => m.jugador.bolsa.reduce((s, b) => s + PESO[b.articulo] * b.cantidad, 0);
+export const pesoDe = (bolsa: Bulto[]): number => bolsa.reduce((s, b) => s + PESO[b.articulo] * b.cantidad, 0);
+export const peso = (m: Mundo): number => pesoDe(m.jugador.bolsa);
 
 /** Junta con un bulto igual o abre otro. false si no entra. */
 export function agregar(bolsa: Bulto[], nuevo: Bulto): boolean {
@@ -33,4 +34,24 @@ export function dar(m: Mundo, articulo: Articulo, cantidad: number, calidad = 1)
 export function gastar(m: Mundo, indice: number): void {
   const b = m.jugador.bolsa[indice]!;
   if (--b.cantidad <= 0) m.jugador.bolsa.splice(indice, 1);
+}
+
+/**
+ * Pasa de un bulto de origen a destino lo que dé el peso (kilos: el máximo del destino) y el lugar.
+ * Devuelve cuántas unidades pasaron; el resto queda donde estaba.
+ */
+export function traspasar(origen: Bulto[], b: Bulto, destino: Bulto[], kilos: number): number {
+  const porPeso = Math.floor((kilos - pesoDe(destino)) / PESO[b.articulo] + 1e-9);
+  let van = Math.max(0, Math.min(b.cantidad, porPeso));
+  if (!van) return 0;
+  if (!agregar(destino, { ...b, cantidad: van })) {
+    // Sin lugar para otro bulto: se completa uno igual, si lo hay.
+    const igual = destino.find((q) => q.articulo === b.articulo && q.calidad === b.calidad && q.nacio === b.nacio && q.cantidad < TOPES.cantidad);
+    if (!igual) return 0;
+    van = Math.min(van, TOPES.cantidad - igual.cantidad);
+    igual.cantidad += van;
+  }
+  b.cantidad -= van;
+  if (!b.cantidad) origen.splice(origen.indexOf(b), 1);
+  return van;
 }

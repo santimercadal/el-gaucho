@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ASPECTO_INICIAL } from '../src/arte/personaje.ts';
-import { fraseGrito, fraseMuerte, nombreDe, respuesta, saludo, temas } from '../src/sim/charla.ts';
+import { fraseGrito, fraseMuerte, frasePelea, fraseVisita, nombreDe, respuesta, saludo, saludoTrato, temas } from '../src/sim/charla.ts';
+import { pagoNuevo } from '../src/sim/pago.ts';
 import { fechaDe, MINUTOS_DIA } from '../src/sim/tiempo.ts';
 import { PRENDAS_CUERPO, type Causa, type Clima, type EstadoPrenda, type Mal, type Mundo, type PrendaCuerpo, type QuienVecino } from '../src/sim/tipos.ts';
 
-const QUIENES: QuienVecino[] = ['curandera', 'pulpero', 'paisano', 'carneador', 'carneadora'];
+const QUIENES: QuienVecino[] = ['curandera', 'pulpero', 'paisano', 'carneador', 'carneadora', 'puestero', 'chacarera', 'chacarero'];
 const PERMITIDOS = /^[a-zA-ZáéíóúüñÁÉÍÓÚÜÑ0-9 ¿¡!?,.;:()\-—"']+$/;
-const CAUSAS: Causa[] = ['hambre', 'sed', 'frio', 'veneno', 'bala', 'sangrado', 'empacho', 'enfriado'];
+const CAUSAS: Causa[] = ['hambre', 'sed', 'frio', 'veneno', 'bala', 'sangrado', 'empacho', 'enfriado', 'arbol'];
 
 type Opciones = {
   anio?: number; mes?: number; hora?: number; clima?: Clima; fama?: number; buscado?: number; agua?: number;
@@ -24,6 +25,7 @@ function mundo(o: Opciones = {}): Mundo {
     donde: o.desvestido && p === 'torso' ? 'guardada' : 'puesta', agua: o.agua ?? 0, lugar: null,
   }])) as Record<PrendaCuerpo, EstadoPrenda>;
   return {
+    ...pagoNuevo(), arboles: [], obras: [], montones: [], cortados: [], serie: 1,
     semilla: 1, minuto: minutoDe(o.anio ?? 1797, o.mes ?? 5, o.hora ?? 12), clima: o.clima ?? 'despejado',
     nombre: o.nombre ?? 'Prueba', aspecto: { ...ASPECTO_INICIAL },
     jugador: {
@@ -38,7 +40,7 @@ function mundo(o: Opciones = {}): Mundo {
     })),
     buscado: o.buscado ?? 0, fama: o.fama ?? 0, sabidos: o.sabidos ?? [],
     carneada: { activa: false, avance: 0, ayudaste: false },
-    vida: { cueros: 0, vacas: 0, ayudas: o.ayudas ?? 0, viboras: 0, nacio: o.nacio ?? 420 }, muerte: null,
+    vida: { cueros: 0, vacas: 0, ayudas: o.ayudas ?? 0, viboras: 0, nacio: o.nacio ?? 420, arboles: 0, obras: 0, vendimias: 0, robos: 0, bailes: 0 }, muerte: null,
   };
 }
 
@@ -146,6 +148,7 @@ const DIFUNTO = 'Encarnaciooooo';
 const ID: Record<QuienVecino, string> = {
   curandera: 'sabina-agua', pulpero: 'pulpero-cueros', paisano: 'paisano-vacas',
   carneador: 'carneador-faena', carneadora: 'carneadora-asado',
+  puestero: 'puestero-solo', chacarera: 'chacarera-vina', chacarero: 'chacarero-lagar',
 };
 /** El saludo en muchas horas y meses, para recorrer todas las variantes. */
 const saludos = (quien: QuienVecino, o: Opciones): string[] => {
@@ -262,4 +265,48 @@ test('todas las frases con nombre entran en la página', () => {
       for (const enterrada of [true, false]) revisar(saludo(mundo({ ...tumba, ...e, enterrada }), q), q);
     }
   }
+});
+
+test('el saludo sigue al trato', () => {
+  for (const q of QUIENES) {
+    const con = (trato: number): Mundo => { const m = mundo({ nombre: NOMBRE }); m.trato[q] = trato; return m; };
+    assert.equal(saludoTrato(con(0), q), null);
+    const frases = [30, -30, -80].map((t) => saludoTrato(con(t), q)!);
+    const regalo = con(50);
+    regalo.regalos[q] = regalo.minuto;
+    frases.push(saludoTrato(regalo, q)!);
+    const robo = con(-20);
+    robo.hechos.push({ quien: q, que: 'robo', minuto: robo.minuto });
+    frases.push(saludoTrato(robo, q)!);
+    assert.equal(new Set(frases).size, 5, q);
+    for (const f of frases) revisar(f, q);
+    assert.equal(saludo(con(-80), q), frases[2]);
+    assert.deepEqual(temas(con(-80), q), []);
+    assert.deepEqual(respuesta(con(-80), q, ID[q]), [frases[2]]);
+    // En el baile saludan de otra manera.
+    const m = con(30);
+    m.baile = { obra: 1, hasta: m.minuto + 10, invitados: [q], pelea: 'no' };
+    assert.ok(!frases.includes(saludo(m, q)));
+    revisar(saludo(m, q), `baile ${q}`);
+  }
+});
+
+test('se cuenta lo que hiciste, el del papel y la pelea', () => {
+  const rumores = (m: Mundo): string[] => respuesta(m, 'paisano', 'paisano-rumores');
+  const antes = rumores(mundo());
+  for (const que of ['ayuda', 'regalo', 'robo', 'saqueo', 'baile', 'minga', 'pelea', 'vendimia'] as const) {
+    const m = mundo();
+    m.hechos.push({ quien: 'paisano', que, minuto: m.minuto });
+    const ahora = rumores(m);
+    assert.equal(ahora.length, antes.length + 1, que);
+    for (const p of ahora) revisar(p, que);
+  }
+  for (const fama of [-80, 0, 80]) revisar(fraseVisita(mundo({ fama })), 'visita');
+  const m = mundo();
+  m.tierra.negada = true;
+  revisar(fraseVisita(m), 'vuelve');
+  m.baile = { obra: 1, hasta: m.minuto, invitados: ['puestero', 'chacarero'], pelea: 'ahora' };
+  const pelea = frasePelea(m);
+  assert.match(pelea[0]!, /Anselmo y Domingo/);
+  for (const p of pelea) revisar(p, 'pelea');
 });

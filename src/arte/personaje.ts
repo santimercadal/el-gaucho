@@ -32,7 +32,8 @@ export type Figura = {
   puesta: Record<PrendaCuerpo, boolean>;
   mojado: 0 | 1 | 2;
   postura: 'parado' | 'agachado' | 'acostado';
-  arma: 'nada' | 'facon' | 'trabuco';
+  /** El hacha, levantada o en el golpe. */
+  arma: 'nada' | 'facon' | 'trabuco' | 'hachaAlta' | 'hachaBaja';
 };
 const COMO_SIEMPRE: Figura = { puesta: { sombrero: true, torso: true, panuelo: true, chiripa: true, botas: true }, mojado: 0, postura: 'parado', arma: 'nada' };
 /** Acostado (dormido o muerto) usa un cuadro apaisado: de perfil, boca arriba, cabeza a la izquierda. */
@@ -113,7 +114,7 @@ const tono = (lista: Tono[], i: number): Tono => lista[i] ?? lista[0]!;
 const cambiar = (filas: string[], desde: number, nuevas: string[]): string[] => filas.map((f, j) => nuevas[j - desde] ?? f);
 
 /** La mano con el arma, en capa aparte para que tenga su propio contorno. h es la fila de la mano. */
-function armar(l: Lienzo, arma: 'facon' | 'trabuco', vista: Vista, h: number, piel: Tono): void {
+function armar(l: Lienzo, arma: Exclude<Figura['arma'], 'nada'>, vista: Vista, h: number, piel: Tono): void {
   const t = new Lienzo(CUADRO_AN, CUADRO_AL);
   const mano = (x: number, y: number) => { t.rect(x, y, 2, 2, piel.base); t.punto(x + 1, y + 1, piel.sombra); };
   if (arma === 'facon') {
@@ -130,6 +131,28 @@ function armar(l: Lienzo, arma: 'facon' | 'trabuco', vista: Vista, h: number, pi
       t.rect(x + 1, h + 3, 1, 3, P.piedra);
       t.rect(x - (vista === 'frente' ? 0 : 1), h + 2, 3, 1, P.flor);
       t.rect(x, h - 1, 2, 1, P.maderaSombra);
+      mano(x, h);
+    }
+  } else if (arma === 'hachaAlta') {
+    // Por encima del hombro, lista para bajar. De frente y de espalda, del lado de la mano hábil.
+    const x = vista === 'frente' ? 5 : 16;
+    const d = vista === 'frente' ? -1 : 1;
+    for (let i = 0; i < 9; i++) t.rect(x + d * (i >> 2), h - 1 - i, 2, 1, i % 4 === 3 ? P.maderaSombra : P.maderaLuz);
+    t.rect(x + d * 2 - (d < 0 ? 1 : 0), h - 12, 3, 4, P.piedra);
+    t.rect(x + d * 2 + (d < 0 ? -1 : 2), h - 12, 1, 4, P.piedraLuz);
+    mano(x, h - 2);
+  } else if (arma === 'hachaBaja') {
+    if (vista === 'costado') {
+      t.rect(13, h, 7, 2, P.maderaLuz);
+      t.rect(13, h + 1, 7, 1, P.maderaSombra);
+      t.rect(18, h - 1, 3, 5, P.piedra);
+      t.rect(18, h + 3, 4, 1, P.piedraLuz);
+      mano(13, h);
+    } else {
+      const x = vista === 'frente' ? 5 : 17;
+      t.rect(x, h, 2, 6, P.maderaLuz);
+      t.rect(x - 1, h + 4, 4, 2, P.piedra);
+      t.rect(x - 1, h + 6, 4, 1, P.piedraLuz);
       mano(x, h);
     }
   } else if (vista === 'frente') {

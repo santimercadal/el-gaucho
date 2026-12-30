@@ -2,12 +2,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ASPECTO_INICIAL } from '../src/arte/personaje.ts';
-import { libreVaca } from '../src/sim/camino.ts';
 import { TOPE, cargar, guardar, type Almacen } from '../src/sim/guardado.ts';
-import { libre, MUNDO_AL, MUNDO_AN } from '../src/sim/mapa.ts';
+import { MUNDO_AL, MUNDO_AN, OBJETOS } from '../src/sim/mapa.ts';
+import { puedePlantar, terminar } from '../src/sim/obras.ts';
 import { accionPosible, avanzar, heredar, pedir } from '../src/sim/mundo.ts';
 import { MINUTOS_DIA, azar } from '../src/sim/tiempo.ts';
-import { ARTICULOS, PRENDAS_CUERPO, type Mundo, type Orden, type Pedido } from '../src/sim/tipos.ts';
+import { ARTICULOS, CLASES_OBRA, PRENDAS_CUERPO, type Mundo, type Orden, type Pedido } from '../src/sim/tipos.ts';
+import { choque, choqueVaca } from '../src/sim/vivo.ts';
 import { ir, prudente } from './bot.ts';
 import { nuevo } from './util.ts';
 
@@ -15,6 +16,8 @@ const rango = (v: number, min: number, max: number, que: string): void => { if (
 
 function revisar(m: Mundo): void {
   const j = m.jugador;
+  const libre = choque(m);
+  const libreVaca = choqueVaca(m);
   for (const [k, v] of Object.entries(j.cuerpo)) rango(v, 0, 100, k);
   for (const [k, v] of Object.entries(j.males)) rango(v, 0, 1000, k);
   assert.ok(libre(j.pos.x, j.pos.y), `jugador en ${j.pos.x},${j.pos.y}`);
@@ -36,6 +39,20 @@ function revisar(m: Mundo): void {
   for (const t of m.tumbas) { rango(t.minuto, 0, m.minuto, 'muerte'); rango(t.tela, 0, 30, 'tela'); assert.equal(typeof t.enterrada, 'boolean'); }
   rango(m.viboras.length, 0, 8, 'víboras');
   rango(m.carneada.avance, 0, 1, 'avance');
+  rango(m.obras.length, 0, 40, 'obras');
+  rango(m.montones.length, 0, 60, 'montones');
+  rango(m.arboles.length, 0, 200, 'árboles');
+  rango(m.cortados.length, 0, 80, 'pajonales cortados');
+  assert.equal(new Set(m.obras.map((o) => o.id)).size, m.obras.length);
+  assert.equal(new Set(m.montones.map((q) => q.id)).size, m.montones.length);
+  for (const o of m.obras) { rango(o.avance, 0, 1, o.clase); rango(o.estado, 5, 100, o.clase); rango(o.cueros.length, 0, 4, 'cueros'); rango(o.id, 1, m.serie - 1, 'id'); }
+  for (const q of m.montones) {
+    rango(q.id, 1, m.serie - 1, 'id');
+    rango(q.plata, 0, 99999, 'plata');
+    rango(q.bolsa.length, 0, 24, 'bultos');
+    for (const b of q.bolsa) { rango(b.cantidad, 1, 99, b.articulo); rango(b.calidad, 0, 1, 'calidad'); }
+    if (q.obra === null && q.casa === null && q.clase !== 'escondite') assert.ok(libre(q.pos.x, q.pos.y), `montón en ${q.pos.x},${q.pos.y}`);
+  }
 }
 
 const memoria = (): Almacen & { valor: string | null } => ({ valor: null, getItem() { return this.valor; }, setItem(_: string, v: string) { this.valor = v; } });
@@ -82,6 +99,39 @@ export function alAzar(semilla: number, dias: number, control: boolean): { m: Mu
       const pedido: Pedido = azar(dado) < 0.8 ? { tipo: 'llevar', tumba: a.tumba, que: al([0, 1, 'plata', 'todo'] as const) } : { tipo: 'enterrar', tumba: a.tumba };
       if (pedir(m, pedido)) vistos.add(pedido.tipo);
     }
+    // El oficio: con qué trabajar, y órdenes de tala, obras y montones con índices cualesquiera.
+    if (azar(dado) < 0.004) {
+      for (const articulo of ['hacha', al(ARTICULOS), al(ARTICULOS)] as const)
+        if (m.jugador.bolsa.length < 20 && !m.jugador.bolsa.some((b) => b.articulo === articulo)) m.jugador.bolsa.push({ articulo, cantidad: articulo === 'hacha' ? 1 : 1 + Math.floor(azar(dado) * 6), nacio: Math.floor(m.minuto), calidad: 1 });
+    }
+    if (azar(dado) < 0.012) {
+      const obra = m.obras.length && azar(dado) < 0.95 ? al(m.obras).id : Math.floor(azar(dado) * 30) - 2;
+      const monton = m.montones.length && azar(dado) < 0.95 ? al(m.montones).id : Math.floor(azar(dado) * 30) - 2;
+      const bulto = Math.floor(azar(dado) * 8) - 1;
+      const cerca = { x: m.jugador.pos.x + al([-60, 0, 60]), y: m.jugador.pos.y + al([-40, 30, 70]) };
+      const clase = al(['rancho', 'rancho', ...CLASES_OBRA] as const);
+      const pedido = al<Pedido>([
+        { tipo: 'plantar', obra: clase, pos: cerca }, { tipo: 'plantar', obra: clase, pos: cerca }, { tipo: 'poner', obra }, { tipo: 'desarmar', obra },
+        { tipo: 'meter', monton, bulto }, { tipo: 'meter', monton, bulto: 'plata' }, { tipo: 'sacar', monton, que: al([0, 1, bulto, 'plata', 'todo'] as const) },
+        { tipo: 'esconder', que: al([bulto, 'plata'] as const) }, { tipo: 'cavar' }, { tipo: 'cargarCuero', obra, bulto }, { tipo: 'sacarCueros', obra }, { tipo: 'echarLena', obra },
+        { tipo: 'fabricar', que: al(['lazo', 'botas'] as const) }, { tipo: 'airear', monton },
+      ]);
+      if (pedido.tipo !== 'desarmar' || azar(dado) < 0.3) if (pedir(m, pedido)) vistos.add(pedido.tipo);
+      // De vez en cuando una obra empezada queda hecha, como en una minga.
+      const o = m.obras.find((q) => q.avance < 1);
+      if (o && azar(dado) < 0.05) { terminar(m, o); vistos.add(`hecha:${o.clase}`); }
+    }
+    // Y a veces se va a buscar un árbol y se lo hacha.
+    if (cuadros % 9000 === 1500 && m.jugador.bolsa.some((b) => b.articulo === 'hacha')) {
+      const arboles = OBJETOS.map((q, i) => ({ q, i })).filter(({ q }) => q.tipo === 'tala' || q.tipo === 'sauce');
+      const { q } = al(arboles);
+      if (choque(m)(q.x - 16, q.y)) {
+        m.jugador.pos = { x: q.x - 16, y: q.y };
+        for (let i = 0; i < 200 && !m.muerte; i++) for (const a of avanzar(m, { dir: { x: 0, y: 0 }, accion: i > 0, agachado: false }, 0.05)) vistos.add(a.tipo);
+      }
+    }
+    // La posición propuesta tiene que ser la misma que valida el guardado.
+    if (cuadros % 500 === 0) puedePlantar(m, al(CLASES_OBRA), m.jugador.pos);
     const reloj = m.minuto;
     if (cuadros % 30000 === 29999) { m.jugador.cuerpo.salud = 0.001; m.jugador.cuerpo.agua = 0; }
     const antes = performance.now();
@@ -107,7 +157,7 @@ export function alAzar(semilla: number, dias: number, control: boolean): { m: Mu
       vidas++;
       revisar(m);
       assert.equal(m.buscado, 0);
-      for (const t of m.tumbas) { assert.ok(libre(t.pos.x, t.pos.y)); vistos.add(t.enterrada ? 'tumba:cruz' : 'tumba:cuerpo'); }
+      for (const t of m.tumbas) { assert.ok(choque(m)(t.pos.x, t.pos.y)); vistos.add(t.enterrada ? 'tumba:cruz' : 'tumba:cuerpo'); }
     }
   }
   revisar(m);

@@ -1,17 +1,30 @@
 /** Cómo se traduce el estado del Mundo a cuadros, figuras y rótulos. Sin Phaser. */
 import { LIMITES, type Aspecto, type Figura } from '../arte/personaje.ts';
 import { nombreDe } from '../sim/charla.ts';
+import { haciaDonde } from '../sim/lugares.ts';
+import type { Punto } from '../sim/mapa.ts';
 import { mojado } from '../sim/mundo.ts';
-import { MINUTOS_DIA } from '../sim/tiempo.ts';
-import { PRENDAS_CUERPO, type AccionPosible, type Mundo, type Peon, type QuienVecino, type Tumba, type Vaca, type Vibora } from '../sim/tipos.ts';
+import { CUERO, PESO, VENDIMIA } from '../sim/numeros.ts';
+import { MINUTOS_DIA, fechaDe } from '../sim/tiempo.ts';
+import { PRENDAS_CUERPO, type AccionPosible, type ClaseObra, type Monton, type Mundo, type Obra, type Perro, type Peon, type QuienVecino, type Tumba, type Vaca, type Vibora } from '../sim/tipos.ts';
+import { PLANTA } from '../sim/vivo.ts';
+import { faltaFuego } from '../sim/marca.ts';
 
-export function figuraDe(m: Mundo, carneando: boolean): Figura {
+/** Lo que se tiene en la mano mientras se mantiene la acción. golpeando: el hacha acaba de pegar. */
+export function herramienta(a: AccionPosible | null, golpeando: boolean): Figura['arma'] {
+  if (a?.tipo === 'carnear') return 'facon';
+  if (a?.tipo !== 'trabajar') return 'nada';
+  if (a.tarea === 'talar' || a.tarea === 'levantar' || a.tarea === 'reparar') return golpeando ? 'hachaBaja' : 'hachaAlta';
+  return a.tarea === 'marcar' ? 'nada' : 'facon';
+}
+
+export function figuraDe(m: Mundo, arma: Figura['arma'] = 'nada'): Figura {
   const j = m.jugador;
   return {
     puesta: Object.fromEntries(PRENDAS_CUERPO.map((p) => [p, j.ropa[p].donde === 'puesta'])) as Figura['puesta'],
     mojado: mojado(m),
     postura: m.muerte || j.durmiendo ? 'acostado' : j.agachado ? 'agachado' : 'parado',
-    arma: carneando && !m.muerte ? 'facon' : 'nada',
+    arma: m.muerte ? 'nada' : arma,
   };
 }
 
@@ -37,8 +50,21 @@ export const peonArmado = (p: Peon): boolean => p.estado === 'persigue' || p.est
 
 const TRATAMIENTO: Record<QuienVecino, string> = {
   curandera: 'Sabina', pulpero: 'el pulpero', paisano: 'el paisano', carneador: 'el carneador', carneadora: 'la carneadora',
+  puestero: 'el puestero', chacarera: 'la chacarera', chacarero: 'el chacarero',
 };
 export const quienEs = (q: QuienVecino): string => TRATAMIENTO[q] ?? nombreDe(q);
+
+/** Cómo se llama cada obra, con su artículo para las frases. */
+export const NOMBRE_OBRA: Record<ClaseObra, readonly [articulo: 'el' | 'la', nombre: string]> = {
+  enramada: ['la', 'enramada'], rancho: ['el', 'rancho'], fogon: ['el', 'fogón'], pozo: ['el', 'pozo'], corral: ['el', 'corral'],
+  estaqueadero: ['el', 'estaqueadero'], noque: ['el', 'noque'], parral: ['el', 'parral'], catre: ['el', 'catre'], arcon: ['el', 'arcón'],
+  estante: ['el', 'estante'], mesa: ['la', 'mesa'], percha: ['la', 'percha'],
+};
+export const laObra = (c: ClaseObra): string => NOMBRE_OBRA[c].join(' ');
+
+const MONTONES: Record<Monton['clase'], string> = {
+  suelo: 'Ver lo que hay', pila: 'Ver la pila de cueros', escondite: 'Ver el escondite', arcon: 'Abrir el arcón', estante: 'Ver el estante',
+};
 
 /** Lo que haría el botón de acción, en palabras. */
 export function rotuloAccion(m: Mundo, a: AccionPosible, apuntando: boolean): string {
@@ -47,7 +73,7 @@ export function rotuloAccion(m: Mundo, a: AccionPosible, apuntando: boolean): st
     case 'enlazar': return apuntando ? 'Soltá en la franja clara' : 'Mantené: enlazar';
     case 'soltar': return 'Soltar la vaca';
     case 'sujetar': return 'Mantené: sujetar';
-    case 'carnear': return 'Mantené: carnear';
+    case 'carnear': return faltaFuego(m) ? 'Sin fogón no hay marca. Mantené: carnear' : 'Mantené: carnear';
     case 'ayudar': return 'Mantené: ayudar';
     case 'tomarAgua': return 'Tomar agua';
     case 'asar': return 'Asar la carne';
@@ -58,7 +84,135 @@ export function rotuloAccion(m: Mundo, a: AccionPosible, apuntando: boolean): st
       return t?.enterrada ? `Ver lo de ${t.nombre}` : 'Revisar el cuerpo';
     }
     case 'enterrar': return 'Mantené: enterrar';
+    case 'trabajar': {
+      const obra = m.obras.find((o) => o.id === a.id);
+      switch (a.tarea) {
+        case 'talar': return 'Mantené: hachar';
+        case 'paja': return 'Mantené: cortar paja';
+        case 'levantar': return `Mantené: levantar ${obra ? laObra(obra.clase) : 'la obra'}`;
+        case 'reparar': return `Mantené: arreglar ${obra ? laObra(obra.clase) : ''}`.trim();
+        case 'marcar': return 'Mantené: marcar la vaca';
+        case 'cosechar': return 'Mantené: cosechar la uva';
+        case 'cavarLuz': return 'Mantené: cavar donde estaba la luz';
+      }
+    }
+    // falls through: el switch de arriba cubre todas las tareas.
+    case 'compas': return a.tipo === 'compas' && a.tarea === 'pisar' ? 'Pisá a compás: apretá en la franja clara' : 'Cortá a compás: apretá en la franja clara';
+    case 'canasto': return a.que === 'levantar' ? 'Levantar el canasto' : 'Volcar en el lagar';
+    case 'verMonton': {
+      const q = m.montones.find((o) => o.id === a.monton);
+      return q?.casa ? 'Abrir el arcón ajeno' : MONTONES[q?.clase ?? 'suelo'];
+    }
+    case 'verObra': {
+      const o = m.obras.find((q) => q.id === a.obra);
+      return o ? `Ver ${laObra(o.clase)}` : 'Ver la obra';
+    }
+    case 'verPerro': return `Ver a ${m.perro.nombre || 'tu perro'}`;
+    case 'convidarPerro': return 'Convidar carne al perro';
+    case 'verVisita': return 'Atender al hombre del papel';
+    case 'verPelea': return 'Meterte en la pelea';
   }
+}
+
+// ───────── Obras, montones y perro ─────────
+
+/** Un cuadro de una obra, desde su punto de apoyo. prof: corrimiento de profundidad respecto de su y. */
+export type PiezaObra = { cuadro: string; dx: number; dy: number; prof: number; techo?: boolean };
+const pieza = (cuadro: string, prof = 0, dx = 0, dy = 0): PiezaObra => ({ cuadro, dx, dy, prof });
+
+export const piezasCasa = (): PiezaObra[] => [pieza('casa-fondo', -64), pieza('casa-frente'), { ...pieza('casa-techo', 0.1), techo: true }];
+
+/** Cómo se ve una obra terminada. abierta: el arcón, mientras se mira. adentro: quien juega está bajo la enramada. */
+export function piezasHecha(clase: ClaseObra, o: Obra | null, minuto: number, abierta = false, adentro = false): PiezaObra[] {
+  switch (clase) {
+    case 'rancho': return piezasCasa();
+    case 'corral': return [pieza('corral-obra-fondo', -63), pieza('corral-obra-frente')];
+    // Con alguien debajo se dibuja por detrás, así no lo tapa.
+    case 'enramada': return [pieza('enramada-0', adentro ? -41 : 0)];
+    case 'fogon': return [pieza(o && o.hasta <= minuto ? 'fogon-apagado' : 'fogon-0')];
+    case 'pozo': return [pieza('pozo-0')];
+    case 'estaqueadero': {
+      const c = o?.cueros[0];
+      return [pieza(`estaqueadero-${!c ? 0 : c.articulo === 'cueroSeco' || c.articulo === 'cueroSecoMarcado' || (o?.sol ?? 0) >= CUERO.sol ? 2 : 1}`)];
+    }
+    case 'noque': return [pieza(`noque-${o?.cueros.length ? 1 : 0}`)];
+    case 'parral': return [pieza(`parral-${etapaParral(o, minuto)}`)];
+    case 'arcon': return [pieza(`arcon-${abierta ? 1 : 0}`)];
+    default: return [pieza(`${clase}-0`)];
+  }
+}
+
+/** Una obra sin terminar: estacas en las esquinas, los materiales que ya se pusieron y, en el rancho, cómo va. */
+export function piezasObra(m: Mundo, o: Obra, abierta: boolean, adentro: boolean): PiezaObra[] {
+  if (o.avance >= 1) return piezasHecha(o.clase, o, m.minuto, abierta, adentro);
+  const c = PLANTA[o.clase];
+  const chica = c.x1 - c.x0 < 30;
+  const estacas = chica ? [pieza('planta-obra')] : [c.x0 + 8, c.x1 - 8].flatMap((dx) => [c.y0 + 14, c.y1].map((dy) => pieza('planta-obra', dy, dx, dy)));
+  if (o.clase === 'rancho' && o.avance > 0) return [pieza(`rancho-obra-${Math.min(3, 1 + Math.floor(o.avance * 3))}`)];
+  const puestos = Object.entries(o.puesto).filter(([, n]) => n! > 0);
+  return [...estacas, ...puestos.map(([a], i) => pieza(`item-${a}`, -1, (i - (puestos.length - 1) / 2) * 14, -1))];
+}
+
+export function cuadroMonton(q: Monton): string {
+  if (q.clase === 'pila') {
+    const n = q.bolsa.reduce((s, b) => s + b.cantidad, 0);
+    return `pila-${n <= 2 ? 1 : n <= 4 ? 2 : n <= 8 ? 3 : 4}`;
+  }
+  if (q.bolsa.length && q.bolsa.every((b) => b.articulo === 'damajuana')) return 'damajuana-suelo';
+  let total = 0;
+  let madera = 0;
+  for (const b of q.bolsa) {
+    const k = PESO[b.articulo] * b.cantidad;
+    total += k;
+    if (b.articulo === 'palo' || b.articulo === 'vara' || b.articulo === 'lena') madera += k;
+  }
+  if (total && madera > total * 0.7) return 'lenos';
+  return `monton-${total <= 8 ? 0 : total <= 25 ? 1 : 2}`;
+}
+
+export function cuadroPerro(p: Perro, andando: boolean): string {
+  if (p.estado === 'ladra') return 'perro-ladra';
+  if (andando) return `perro-${p.mirada.paso || 1}`;
+  return p.estado === 'queda' ? 'perro-echado' : 'perro-quieto';
+}
+
+/**
+ * La obra que se tiene cerca, para abrir su panel desde la bolsa. El botón de acción no siempre lo ofrece:
+ * con los materiales puestos levanta, y de noche junto al fuego manda a dormir.
+ */
+export function obraCercana(m: Mundo): Obra | undefined {
+  const { pos } = m.jugador;
+  const lejos = (o: Obra): number => {
+    const c = PLANTA[o.clase];
+    return Math.hypot(Math.max(o.pos.x + c.x0 - pos.x, 0, pos.x - o.pos.x - c.x1), Math.max(o.pos.y + c.y0 - pos.y, 0, pos.y - o.pos.y - c.y1));
+  };
+  // Primero lo que está sin terminar; después, lo que más cerca queda.
+  const peso = (o: Obra): number => (o.avance < 1 ? 0 : 1000) + Math.hypot(o.pos.x - pos.x, o.pos.y - pos.y);
+  return m.obras.filter((o) => lejos(o) <= 40).sort((a, b) => peso(a) - peso(b))[0];
+}
+
+/** El canasto con uva, camino al lagar. */
+export const llevaCanasto = (m: Mundo): boolean => m.vendimia.paso === 'cargar' && m.vendimia.avance > 0;
+
+/** Qué tan crecida está la parra: recién puesta, crecida o con uva. */
+export function etapaParral(o: Obra | null, minuto: number): 0 | 1 | 2 {
+  if (!o) return 1;
+  const edad = minuto - o.desde;
+  if (edad < MINUTOS_DIA * 12) return 0;
+  const { mes, anio } = fechaDe(minuto);
+  // Con "hasta" puesto, la uva ya se cortó y el vino está en camino.
+  return !o.hasta && edad >= MINUTOS_DIA * 36 && mes >= VENDIMIA.desdeMes && mes <= VENDIMIA.hastaMes && o.cosecha !== anio ? 2 : 1;
+}
+
+/** Dónde se ofrece poner una obra: delante de quien juega, según para dónde mira. */
+export function lugarColocar(m: Mundo, clase: ClaseObra): Punto {
+  const { pos, mirada } = m.jugador;
+  const c = PLANTA[clase];
+  const d = haciaDonde(mirada);
+  return {
+    x: Math.round(pos.x + d.x * (Math.max(c.x1, -c.x0) + 10)),
+    y: Math.round(pos.y + (d.y > 0 ? 8 - c.y0 : d.y < 0 ? -8 - c.y1 : -(c.y0 + c.y1) / 2)),
+  };
 }
 
 /** Cuatro años de juego (un día vale un mes): de ahí en más los huesos están desparramados. */
@@ -72,7 +226,7 @@ export function ayudaDeSabina(tactil: boolean): string[] {
     'Despertaste. Te junté del camino: acá hay techo y fogón.',
     tactil ? 'Para andar, apoyá el pulgar a la izquierda y arrastralo.' : 'Para andar: las flechas o WASD. Para agacharte, Shift o Q.',
     tactil ? 'El botón de la mano hace lo que dice el cartel: hablar, beber, enlazar.' : 'Con E o espacio hacés lo que dice el cartel: hablar, beber, enlazar.',
-    tactil ? 'El de la bolsa guarda comida y ropa. Si te va mal, mirá ahí.' : 'Con B abrís tu bolsa: comida y ropa. Si te va mal, mirá ahí.',
+    tactil ? 'El de la bolsa guarda comida y ropa, y ahí está Construir.' : 'Con B abrís tu bolsa: comida y ropa. Con C, lo que podés construir.',
   ];
 }
 

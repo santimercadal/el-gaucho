@@ -1,4 +1,5 @@
 /** Noche, lluvia, relámpagos y los efectos de lo que pasa: humo, pasto que se mueve, temblor. */
+import { Lienzo } from '../arte/lienzo.ts';
 import { P } from '../arte/paleta.ts';
 import { movimientoReducido } from '../plataforma/partida.ts';
 import { llueve } from '../sim/clima.ts';
@@ -8,12 +9,13 @@ import { fecha } from '../sim/mundo.ts';
 import type { Mundo } from '../sim/tipos.ts';
 import { SOBRE_NOCHE } from './Actores.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
-import { rgb, texto } from './dibujo.ts';
+import { rgb, texto, textura } from './dibujo.ts';
 import { ALFA_NOCHE, escalonNoche, franjasDeNoche } from './logica.ts';
 
 const NOCHE = 5e5;
 type Gota = { img: Phaser.GameObjects.Image; x: number; y: number };
-type Efecto = { img: Phaser.GameObjects.Image | Phaser.GameObjects.BitmapText; queda: number; total: number; sube: number; y: number };
+type Efecto = { img: Phaser.GameObjects.Image | Phaser.GameObjects.BitmapText; queda: number; total: number; sube: number; y: number; x?: number; corre?: number };
+const ASTILLA = 'astilla';
 
 export class Ambiente {
   private escena: Phaser.Scene;
@@ -46,7 +48,27 @@ export class Ambiente {
 
   herir(): void {
     this.herido = 500;
+    this.sacudir();
+  }
+
+  sacudir(): void {
     if (!this.reducido) this.temblando = 260;
+  }
+
+  /** Lo que salta con cada hachazo. */
+  astillas(donde: Punto): void {
+    if (!this.escena.textures.exists(ASTILLA)) {
+      const l = new Lienzo(2, 2);
+      l.rect(0, 0, 2, 2, P.pajaLuz);
+      l.punto(1, 1, P.maderaLuz);
+      textura(this.escena, ASTILLA, l);
+    }
+    for (const [dx, alto] of [[-12, 8], [-6, 13], [5, 11], [11, 6]] as const) {
+      const x = Math.round(donde.x);
+      const y = Math.round(donde.y) - 10;
+      const img = this.escena.add.image(x, y, ASTILLA).setDepth(SOBRE_NOCHE);
+      this.efectos.push({ img, queda: 420, total: 420, sube: alto, y, x, corre: dx });
+    }
   }
 
   /** Antes de que la yarará muerda, el pajonal se sacude. Sin movimiento, se marca con un signo. */
@@ -114,6 +136,7 @@ export class Ambiente {
       e.queda -= ms;
       if (e.queda <= 0) { e.img.destroy(); this.efectos.splice(i, 1); continue; }
       e.img.y = e.y - Math.round(e.sube * (1 - e.queda / e.total));
+      if (e.corre) e.img.x = e.x! + Math.round(e.corre * (1 - e.queda / e.total));
       if (e.queda < e.total * 0.3) e.img.setAlpha(0.5);
     }
     if (this.pasto) {
@@ -126,12 +149,14 @@ export class Ambiente {
 
   private velar(m: Mundo, escalon: number, sx: number, sy: number, an: number, al: number): void {
     const nublado = m.clima === 'despejado' ? 0 : m.clima === 'nublado' ? 0.1 : m.clima === 'lluvia' ? 0.16 : 0.24;
-    const clave = `${escalon},${m.clima},${an},${al},${escalon ? `${sx},${sy}` : ''}`;
+    // Tus fogones alumbran como los demás mientras tengan leña.
+    const propios = escalon ? m.obras.filter((o) => o.clase === 'fogon' && o.avance >= 1 && o.hasta > m.minuto) : [];
+    const clave = `${escalon},${m.clima},${an},${al},${escalon ? `${sx},${sy},${propios.map((o) => o.id)}` : ''}`;
     if (clave === this.claveVelo) return;
     this.claveVelo = clave;
     const g = this.velo.clear();
     if (nublado) g.fillStyle(rgb(P.piedraSombra), nublado).fillRect(0, 0, an, al);
-    const fuegos = FOGONES.map((f) => ({ x: f.x - sx, y: f.y - 10 - sy }));
+    const fuegos = [...FOGONES, ...propios.map((o) => o.pos)].map((f) => ({ x: Math.round(f.x) - sx, y: Math.round(f.y) - 10 - sy }));
     for (const f of franjasDeNoche(an, al, fuegos, ALFA_NOCHE[escalon]!)) g.fillStyle(rgb(P.linea), f.alfa).fillRect(f.x, f.y, f.an, f.al);
   }
 
