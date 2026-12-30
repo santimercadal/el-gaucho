@@ -1,0 +1,260 @@
+/** Qué dice y qué ofrece cada panel, a partir del Mundo. Sin Phaser. */
+import { PRENDAS } from '../arte/personaje.ts';
+import { fraseMuerte, nombreDe, saludo, temas } from '../sim/charla.ts';
+import { PASOS, PESO, ROPA, TOPES } from '../sim/numeros.ts';
+import { heredar, pasada, peso, precios } from '../sim/mundo.ts';
+import { MESES, MINUTOS_DIA, fechaDe } from '../sim/tiempo.ts';
+import { PRENDAS_CUERPO, type Articulo, type Bulto, type Mundo, type PrendaCuerpo, type QuienVecino } from '../sim/tipos.ts';
+
+export type Opcion = { id: string; rotulo: string; detalle?: string; icono?: string; tenue?: boolean; activo?: boolean; destacado?: boolean };
+export type Parrafo = { texto: string; tono?: 'tenue' | 'alerta' | 'titulo' };
+export type Panel = { titulo: string; parrafos: Parrafo[]; lista: Opcion[]; pie: Opcion[]; cerrar: boolean; retrato?: boolean; elegida?: string };
+
+export type Estado =
+  | { tipo: 'bolsa'; elegido: number; tirando: boolean; mensaje: string }
+  | { tipo: 'ropa'; elegida: PrendaCuerpo; mensaje: string }
+  | { tipo: 'charla'; quien: QuienVecino; paginas: string[] | null; pagina: number; mensaje: string }
+  | { tipo: 'trato'; modo: 'comprar' | 'vender'; elegido: number; mensaje: string }
+  | { tipo: 'muerte' }
+  | { tipo: 'anios'; paso: number }
+  | { tipo: 'saqueo'; tumba: number; mensaje: string };
+
+export const NOMBRE_ARTICULO: Record<Articulo, string> = {
+  facon: 'Facón', lazo: 'Lazo', chifle: 'Chifle', carneCruda: 'Carne cruda', carneAsada: 'Carne asada',
+  galleta: 'Galleta', cuero: 'Cuero', cueroMarcado: 'Cuero marcado', yuyos: 'Yuyos',
+};
+export const esComida = (a: Articulo): boolean => a === 'carneCruda' || a === 'carneAsada' || a === 'galleta';
+export const esCuero = (a: Articulo): boolean => a === 'cuero' || a === 'cueroMarcado';
+
+const kilos = (k: number): string => `${(Math.round(k * 10) / 10).toString().replace('.', ',')} kg`;
+const reales = (n: number): string => `${n} ${n === 1 ? 'real' : 'reales'}`;
+const icono = (b: Bulto, minuto: number): string => `item-${pasada(b, minuto) ? 'carnePasada' : b.articulo}`;
+const mensaje = (texto: string): Parrafo[] => (texto ? [{ texto, tono: 'alerta' }] : []);
+
+export function nombrePrenda(m: Mundo, p: PrendaCuerpo): string {
+  const a = m.aspecto;
+  if (p === 'sombrero') return ['Sombrero', 'Sombrero', 'Vincha', 'Gorro de manga', 'Pañuelo de cabeza'][a.sombrero] ?? 'Sombrero';
+  if (p === 'torso') return a.prenda === 3 ? 'Camisa' : (PRENDAS[a.prenda] ?? 'Camisa');
+  if (p === 'panuelo') return 'Pañuelo de cuello';
+  if (p === 'chiripa') return a.prenda === 3 ? 'Pollera' : 'Chiripá';
+  return 'Botas';
+}
+/** La terminación que concuerda con la prenda: "chaleco seco", "vincha seca", "botas secas". */
+const genero = (nombre: string): 'o' | 'a' | 'as' => {
+  const primera = nombre.split(' ')[0]!;
+  return primera.endsWith('as') ? 'as' : primera.endsWith('a') ? 'a' : 'o';
+};
+export function estadoAgua(agua: number, nombre: string): string {
+  const g = genero(nombre);
+  return (agua < ROPA.seco ? 'sec' : agua < ROPA.empapado ? 'húmed' : 'empapad') + g;
+}
+const DONDE = { puesta: 'puest', guardada: 'guardad', colgada: 'colgad' } as const;
+
+function bolsa(m: Mundo, e: Estado & { tipo: 'bolsa' }): Panel {
+  const j = m.jugador;
+  const b = j.bolsa[e.elegido];
+  const carga = peso(m);
+  const lista: Opcion[] = j.bolsa.map((q, i) => ({
+    id: `b:${i}`,
+    icono: icono(q, m.minuto),
+    rotulo: NOMBRE_ARTICULO[q.articulo] + (pasada(q, m.minuto) ? ' (pasada)' : ''),
+    detalle: q.articulo === 'chifle' ? `${j.chifle} tragos` : q.cantidad > 1 ? `×${q.cantidad}` : esCuero(q.articulo) ? `${Math.round(q.calidad * 100)}%` : undefined,
+    destacado: pasada(q, m.minuto),
+  }));
+  const pie: Opcion[] = [];
+  if (b) {
+    if (esComida(b.articulo)) pie.push({ id: 'comer', rotulo: 'Comer' });
+    if (b.articulo === 'chifle') pie.push({ id: 'trago', rotulo: 'Tomar un trago', activo: j.chifle > 0 });
+    if (b.articulo === 'yuyos') pie.push({ id: 'yuyos', rotulo: 'Usar yuyos' });
+    pie.push({ id: 'tirar', rotulo: e.tirando ? '¿Seguro? Tirar' : b.cantidad > 1 ? 'Tirar todo' : 'Tirar' });
+  }
+  if (j.males.sangrado !== undefined) pie.push({ id: 'vendarse', rotulo: 'Vendarse', destacado: true });
+  pie.push({ id: 'ver-ropa', rotulo: 'Ver la ropa' }, { id: 'menu', rotulo: 'Menú' });
+  return {
+    titulo: 'Bolsa',
+    parrafos: [
+      { texto: `Peso: ${kilos(carga)}${carga > PASOS.pesoLibre ? ' (te frena)' : ''} · Plata: ${reales(j.plata)}`, tono: carga > PASOS.pesoLibre ? 'alerta' : 'tenue' },
+      ...(b ? [{ texto: `${NOMBRE_ARTICULO[b.articulo]}: ${kilos(PESO[b.articulo] * b.cantidad)}${pasada(b, m.minuto) ? '. Está pasada: comerla puede enfermar.' : ''}`, tono: pasada(b, m.minuto) ? 'alerta' as const : undefined }] : [{ texto: 'No llevás nada.' }]),
+      ...mensaje(e.mensaje),
+    ],
+    lista, pie, cerrar: true, elegida: b ? `b:${e.elegido}` : undefined,
+  };
+}
+
+function ropa(m: Mundo, e: Estado & { tipo: 'ropa' }): Panel {
+  const j = m.jugador;
+  const lista: Opcion[] = PRENDAS_CUERPO.map((p) => {
+    const q = j.ropa[p];
+    return {
+      id: `r:${p}`,
+      rotulo: nombrePrenda(m, p),
+      detalle: q.donde === 'perdida' ? 'no hay' : `${DONDE[q.donde]}${genero(nombrePrenda(m, p))}, ${estadoAgua(q.agua, nombrePrenda(m, p))}`,
+      tenue: q.donde === 'perdida',
+      destacado: q.donde !== 'perdida' && q.agua >= ROPA.empapado,
+    };
+  });
+  const q = j.ropa[e.elegida];
+  const pie: Opcion[] = [];
+  if (q.donde === 'puesta') pie.push({ id: 'sacarse', rotulo: 'Sacarse' }, { id: 'colgar', rotulo: 'Colgar' });
+  if (q.donde === 'guardada') pie.push({ id: 'ponerse', rotulo: 'Ponerse' }, { id: 'colgar', rotulo: 'Colgar' });
+  if (q.donde === 'colgada') pie.push({ id: 'ponerse', rotulo: 'Ponerse' }, { id: 'sacarse', rotulo: 'Guardar' });
+  if (j.males.sangrado !== undefined) pie.push({ id: 'vendarse', rotulo: 'Vendarse', destacado: true });
+  pie.push({ id: 'ver-bolsa', rotulo: 'Ver la bolsa' });
+  const nombre = nombrePrenda(m, e.elegida);
+  const g = genero(nombre);
+  const como = q.donde === 'perdida' ? `no ${g === 'o' ? 'lo' : g === 'a' ? 'la' : 'las'} tenés`
+    : `${DONDE[q.donde]}${g}, ${estadoAgua(q.agua, nombre)} (${Math.round(q.agua)}% de agua)`;
+  return {
+    titulo: 'Ropa',
+    parrafos: [{ texto: `${nombre}: ${como}.` }, ...mensaje(e.mensaje)],
+    lista, pie, cerrar: true, retrato: true, elegida: `r:${e.elegida}`,
+  };
+}
+
+function charla(m: Mundo, e: Estado & { tipo: 'charla' }): Panel {
+  const nombre = nombreDe(e.quien);
+  if (e.paginas) {
+    const hay = e.pagina < e.paginas.length - 1;
+    return {
+      titulo: nombre,
+      parrafos: [{ texto: e.paginas[e.pagina] ?? '' }, { texto: `${e.pagina + 1} de ${e.paginas.length}`, tono: 'tenue' }],
+      lista: [], pie: [{ id: 'seguir', rotulo: hay ? 'Seguir' : 'Está bien' }], cerrar: true,
+    };
+  }
+  const pie: Opcion[] = [];
+  if (e.quien === 'pulpero') pie.push({ id: 'tratar', rotulo: 'Tratar', destacado: true });
+  if (e.quien === 'curandera') pie.push({ id: 'curarse', rotulo: 'Curarme', destacado: Object.keys(m.jugador.males).length > 0 });
+  pie.push({ id: 'chau', rotulo: 'Chau' });
+  return {
+    titulo: nombre,
+    parrafos: e.mensaje ? [{ texto: e.mensaje }] : [{ texto: saludo(m, e.quien) }],
+    lista: temas(m, e.quien).map((t) => ({ id: `t:${t.id}`, rotulo: t.pregunta, tenue: m.sabidos.includes(t.id) })),
+    pie, cerrar: true,
+  };
+}
+
+const EN_VENTA: Articulo[] = ['galleta', 'yuyos', 'lazo', 'facon'];
+export const cuerosEnBolsa = (m: Mundo): { indice: number; bulto: Bulto }[] =>
+  m.jugador.bolsa.map((bulto, indice) => ({ indice, bulto })).filter((q) => esCuero(q.bulto.articulo));
+
+function trato(m: Mundo, e: Estado & { tipo: 'trato' }): Panel {
+  const p = precios(m);
+  const comprar = e.modo === 'comprar';
+  const lista: Opcion[] = comprar
+    ? EN_VENTA.filter((a) => p.venta[a] !== undefined).map((a) => ({
+      id: `c:${a}`, icono: `item-${a}`, rotulo: NOMBRE_ARTICULO[a], detalle: reales(p.venta[a]!), tenue: p.venta[a]! > m.jugador.plata,
+    }))
+    : cuerosEnBolsa(m).map(({ indice, bulto }) => ({
+      // El precio final lo decide la pulpería según la calidad: acá se muestra lo que ella informa.
+      id: `v:${indice}`, icono: `item-${bulto.articulo}`, rotulo: `${NOMBRE_ARTICULO[bulto.articulo]}${bulto.cantidad > 1 ? ` ×${bulto.cantidad}` : ''}`,
+      detalle: `calidad ${Math.round(bulto.calidad * 100)}%`,
+    }));
+  const pagos = (['cuero', 'cueroMarcado'] as const).map((a) => `${a === 'cuero' ? 'cuero sano' : 'marcado'} ${p.compra[a]}`).join(', ');
+  return {
+    titulo: comprar ? 'Pulpería: comprar' : 'Pulpería: vender',
+    parrafos: [
+      { texto: `Tenés ${reales(m.jugador.plata)}.`, tono: 'tenue' },
+      ...(comprar ? [] : [{ texto: lista.length ? `Por un cuero entero paga, en reales: ${pagos}. Tocá uno para venderlo.` : 'No tenés cueros para vender.' }]),
+      ...mensaje(e.mensaje),
+    ],
+    lista,
+    pie: [{ id: 'modo', rotulo: comprar ? 'Vender cueros' : 'Comprar' }, { id: 'volver', rotulo: 'Volver' }],
+    cerrar: true,
+  };
+}
+
+/** Lo que tiene un muerto, para llevar cosa por cosa o enterrarlo como está. */
+function saqueo(m: Mundo, e: Estado & { tipo: 'saqueo' }): Panel {
+  const t = m.tumbas[e.tumba];
+  const lista: Opcion[] = (t?.bolsa ?? []).map((q, i) => ({
+    id: `l:${i}`,
+    icono: icono(q, m.minuto),
+    rotulo: NOMBRE_ARTICULO[q.articulo] + (q.cantidad > 1 ? ` ×${q.cantidad}` : ''),
+    detalle: kilos(PESO[q.articulo] * q.cantidad),
+  }));
+  if (t?.plata) lista.push({ id: 'l:plata', rotulo: 'Plata', detalle: reales(t.plata) });
+  const pie: Opcion[] = [];
+  if (lista.length) pie.push({ id: 'todo', rotulo: 'Llevar todo' });
+  if (t && !t.enterrada) pie.push({ id: 'enterrar', rotulo: lista.length ? 'Enterrar con sus cosas' : 'Enterrar' });
+  pie.push({ id: 'dejar', rotulo: 'Dejar' });
+  const carga = peso(m);
+  return {
+    titulo: t?.enterrada ? `La tumba de ${t.nombre}` : 'Un cuerpo',
+    parrafos: [
+      { texto: `Cargás ${kilos(carga)} de ${TOPES.peso} kg${carga > PASOS.pesoLibre ? ' (te frena)' : `; más de ${PASOS.pesoLibre} kg te frena`}.`, tono: carga > PASOS.pesoLibre ? 'alerta' : 'tenue' },
+      ...(lista.length ? [] : [{ texto: 'Ya no queda nada.' }]),
+      ...mensaje(e.mensaje),
+    ],
+    lista, pie, cerrar: true,
+  };
+}
+
+/** Quién fue al velorio, según la fama. */
+export function velorio(fama: number): string {
+  if (fama >= 30) return 'Al velorio cayó medio pago: hubo guitarra, caña y cuentos hasta el amanecer.';
+  if (fama <= -30) return 'Casi nadie se arrimó al velorio. Alguien prendió una vela y se fue a dormir.';
+  return 'En el velorio hubo pocos vecinos, una vela y el mate.';
+}
+
+export function hechos(m: Mundo, minuto: number): string {
+  const v = m.vida;
+  const meses = Math.max(0, Math.floor((minuto - v.nacio) / MINUTOS_DIA));
+  const plural = (n: number, uno: string, varios: string): string => `${n} ${n === 1 ? uno : varios}`;
+  const partes = [
+    v.vacas ? plural(v.vacas, 'vaca carneada', 'vacas carneadas') : '',
+    v.ayudas ? plural(v.ayudas, 'carneada compartida', 'carneadas compartidas') : '',
+    v.viboras ? plural(v.viboras, 'yarará muerta', 'yararás muertas') : '',
+  ].filter(Boolean);
+  return `Anduvo ${meses < 1 ? 'menos de un mes' : plural(meses, 'mes', 'meses')} por el pago. ${partes.length ? `Dejó ${partes.join(', ')}.` : 'No llegó a hacer gran cosa.'}`;
+}
+
+const enLetras = (minuto: number): string => `${MESES[fechaDe(minuto).mes]} de ${fechaDe(minuto).anio}`;
+
+/** Lo que va a pasar al heredar, preguntado a la simulación sobre una copia: el Mundo no se toca. */
+export function despuesDeMorir(m: Mundo): { enterrada: boolean; antes: string; despues: string } {
+  const copia = structuredClone(m);
+  heredar(copia, m.nombre, m.aspecto);
+  return { enterrada: copia.tumbas.at(-1)?.enterrada ?? true, antes: enLetras(m.muerte?.minuto ?? m.minuto), despues: enLetras(copia.minuto) };
+}
+
+function muerte(m: Mundo): Panel {
+  const minuto = m.muerte?.minuto ?? m.minuto;
+  const { enterrada } = despuesDeMorir(m);
+  return {
+    titulo: m.nombre,
+    parrafos: [
+      { texto: enLetras(minuto), tono: 'tenue' },
+      { texto: m.muerte ? fraseMuerte(m.muerte.causa) : '', tono: 'titulo' },
+      { texto: hechos(m, minuto) },
+      { texto: enterrada ? `Había gente cerca: le cavaron una fosa y clavaron una cruz. ${velorio(m.fama)}` : 'Nadie andaba cerca. El cuerpo quedó solo en el campo, donde cayó.' },
+      { texto: enterrada ? 'Lo que llevaba quedó en su tumba.' : 'Lo que llevaba quedó con el cuerpo.', tono: 'tenue' },
+    ],
+    lista: [], pie: [{ id: 'anios', rotulo: 'Seguir' }], cerrar: false,
+  };
+}
+
+/** El salto de tiempo, contado con calma: primero la fecha que quedó, después la nueva. */
+function anios(m: Mundo, e: Estado & { tipo: 'anios' }): Panel {
+  const d = despuesDeMorir(m);
+  return {
+    titulo: 'Pasa el tiempo',
+    parrafos: [
+      { texto: d.antes, tono: 'tenue' },
+      ...(e.paso > 0 ? [{ texto: 'Dos inviernos, dos veranos.' }] : []),
+      ...(e.paso > 1 ? [{ texto: d.despues, tono: 'titulo' as const }, { texto: 'En el pago aparece otra persona.' }] : []),
+    ],
+    lista: [], pie: [{ id: 'heredar', rotulo: 'Ver quién llega', activo: e.paso > 1 }], cerrar: false,
+  };
+}
+
+export function armar(m: Mundo, e: Estado): Panel {
+  switch (e.tipo) {
+    case 'bolsa': return bolsa(m, e);
+    case 'ropa': return ropa(m, e);
+    case 'charla': return charla(m, e);
+    case 'trato': return trato(m, e);
+    case 'muerte': return muerte(m);
+    case 'anios': return anios(m, e);
+    case 'saqueo': return saqueo(m, e);
+  }
+}

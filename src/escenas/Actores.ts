@@ -1,0 +1,228 @@
+/** Todo lo que está parado sobre el pago: objetos del mapa, gente, animales y restos. Solo mira el Mundo. */
+import { GENTE } from '../arte/gente.ts';
+import { MOJADO, P, TELAS } from '../arte/paleta.ts';
+import { ACOSTADO_AL, ACOSTADO_APOYO, CUADRO_AL, PIES, type Aspecto, type Figura } from '../arte/personaje.ts';
+import { CARNEADA, OBJETOS, TIPOS } from '../sim/mapa.ts';
+import { PRENDAS_CUERPO, type Mundo, type PrendaCuerpo } from '../sim/tipos.ts';
+import { OBJETOS_ATLAS } from './Carga.ts';
+import { SOMBRITA, rgb, texto, texturaFigura } from './dibujo.ts';
+import { claveFigura, cuadroTumba, cuadroVaca, cuadroVibora, figuraDe, peonArmado, signoPeon } from './mundo-vista.ts';
+
+type Pieza = { img: Phaser.GameObjects.Image; x: number; y: number; medio: number; al: number };
+type Persona = { img: Phaser.GameObjects.Image; sombra: Phaser.GameObjects.Image };
+/** Sobre la noche: lo que hay que ver aunque esté oscuro. */
+export const SOBRE_NOCHE = 8e5;
+
+const claveGente = (quien: 'peon0' | 'peon1', armado: boolean): string => `gente-${quien}-${armado ? 'armado' : 'quieto'}`;
+const ARMADO: Figura = { puesta: { sombrero: true, torso: true, panuelo: true, chiripa: true, botas: true }, mojado: 0, postura: 'parado', arma: 'trabuco' };
+
+export class Actores {
+  private escena: Phaser.Scene;
+  private fijas: Pieza[] = [];
+  private fogones: Phaser.GameObjects.Image[] = [];
+  private vacas: Phaser.GameObjects.Image[] = [];
+  private peones: (Persona & { signo: Phaser.GameObjects.Image })[] = [];
+  private vecinos: Persona[] = [];
+  private viboras: Phaser.GameObjects.Image[] = [];
+  private tumbas: Phaser.GameObjects.Image[] = [];
+  private colgadas: Phaser.GameObjects.Image[] = [];
+  private puesto: Phaser.GameObjects.Image[] = [];
+  private cuerda: Phaser.GameObjects.Graphics;
+  private lapida: Phaser.GameObjects.BitmapText;
+  private yo: Persona;
+  private claveTumbas = '';
+  private claveRopa = '';
+  private aspecto: Aspecto;
+  private vestido = new Map<string, string>();
+  /** Los pajonales, para sacudirlos cuando anda una víbora. */
+  readonly matas: Phaser.GameObjects.Image[] = [];
+
+  constructor(escena: Phaser.Scene, m: Mundo) {
+    this.escena = escena;
+    this.aspecto = m.aspecto;
+    const atlas = escena.textures.get(OBJETOS_ATLAS);
+    for (const q of OBJETOS) {
+      const { an, al } = TIPOS[q.tipo];
+      const nombre = atlas.has(`${q.tipo}-${q.variante}`) ? `${q.tipo}-${q.variante}` : `${q.tipo}-0`;
+      const img = escena.add.image(q.x, q.y, OBJETOS_ATLAS, nombre).setOrigin(0.5, (al - 2) / al).setFlipX(q.espejo).setDepth(q.y);
+      this.fijas.push({ img, x: q.x, y: q.y, medio: an / 2, al });
+      if (q.tipo === 'fogon') this.fogones.push(img);
+      if (q.tipo === 'pajonal') this.matas.push(img);
+    }
+    this.vacas = m.vacas.map(() => escena.add.image(0, 0, OBJETOS_ATLAS, 'vaca-0'));
+
+    for (const quien of ['peon0', 'peon1'] as const) {
+      texturaFigura(escena, claveGente(quien, false), GENTE[quien]);
+      texturaFigura(escena, claveGente(quien, true), GENTE[quien], ARMADO);
+    }
+    this.peones = m.peones.map((_, i) => ({
+      ...this.persona(claveGente(i ? 'peon1' : 'peon0', false)),
+      signo: escena.add.image(0, 0, OBJETOS_ATLAS, 'signo-duda').setVisible(false),
+    }));
+    this.vecinos = m.vecinos.map((v) => {
+      texturaFigura(escena, `gente-${v.quien}`, GENTE[v.quien]);
+      return this.persona(`gente-${v.quien}`);
+    });
+
+    this.puesto = ([['carneada-1', -20, -10], ['carneada-0', 24, -8]] as const).map(([n, dx, dy]) => {
+      const img = escena.add.image(CARNEADA.x + dx, CARNEADA.y + dy, OBJETOS_ATLAS, n);
+      return img.setOrigin(0.5, (img.height - 2) / img.height).setDepth(CARNEADA.y + dy);
+    });
+    this.cuerda = escena.add.graphics();
+    this.lapida = texto(escena, 0, 0, '', P.hueso).setDepth(SOBRE_NOCHE).setVisible(false);
+    this.yo = this.persona(this.vestir(figuraDe(m, false)));
+  }
+
+  private persona(clave: string): Persona {
+    const sombra = this.escena.add.image(0, 0, SOMBRITA);
+    const img = this.escena.add.image(0, 0, clave, 'frente-0').setOrigin(0.5, PIES / CUADRO_AL);
+    return { img, sombra };
+  }
+
+  /** La textura de quien juega se redibuja solo si cambió la figura. */
+  private vestir(figura: Figura): string {
+    const clave = `yo-${figura.postura}`;
+    const sello = claveFigura(figura);
+    if (this.vestido.get(clave) !== sello) {
+      texturaFigura(this.escena, clave, this.aspecto, figura);
+      this.vestido.set(clave, sello);
+    }
+    return clave;
+  }
+
+  private ubicar(p: Persona, x: number, y: number, profundidad = y): void {
+    p.img.setPosition(x, y).setDepth(profundidad);
+    p.sombra.setPosition(x, y - 1).setDepth(profundidad - 0.5);
+  }
+
+  actualizar(m: Mundo, ms: number, carneando: boolean, vista: { x: number; y: number; an: number; al: number }): void {
+    const ve = (x: number, y: number, medio: number, al: number): boolean =>
+      x + medio > vista.x && x - medio < vista.x + vista.an && y + 6 > vista.y && y - al < vista.y + vista.al;
+    for (const p of this.fijas) p.img.setVisible(ve(p.x, p.y, p.medio, p.al));
+    const llama = `fogon-${Math.floor(ms / 140) % 3}`;
+    for (const f of this.fogones) if (f.visible) f.setFrame(llama, false, false);
+
+    // Quien juega.
+    const j = m.jugador;
+    const figura = figuraDe(m, carneando);
+    const clave = this.vestir(figura);
+    const x = Math.round(j.pos.x);
+    const y = Math.round(j.pos.y);
+    const acostado = figura.postura === 'acostado';
+    let cuadro = acostado ? 'frente-0' : `${j.mirada.vista}-${j.mirada.paso}`;
+    let espejo = !acostado && j.mirada.espejo;
+    if (carneando) {
+      const vaca = m.vacas.find((v) => v.estado === 'muerta' && Math.hypot(v.pos.x - j.pos.x, v.pos.y - j.pos.y) < 40);
+      if (vaca) { cuadro = 'costado-0'; espejo = vaca.pos.x < j.pos.x; }
+    }
+    this.yo.img.setTexture(clave, cuadro).setOrigin(0.5, acostado ? ACOSTADO_APOYO / ACOSTADO_AL : PIES / CUADRO_AL).setFlipX(espejo);
+    this.ubicar(this.yo, x, y, y + 0.2);
+    this.yo.sombra.setVisible(!acostado);
+
+    m.vacas.forEach((v, i) => {
+      const img = this.vacas[i]!;
+      const vx = Math.round(v.pos.x);
+      const vy = Math.round(v.pos.y);
+      const enElSuelo = v.estado === 'muerta' || v.estado === 'osamenta';
+      img.setFrame(cuadroVaca(v), true, false);
+      img.setOrigin(0.5, (img.height - 2) / img.height).setPosition(vx, vy).setFlipX(v.espejo)
+        // Lo que está en el suelo queda debajo de quien se para al lado.
+        .setDepth(enElSuelo ? vy - 6 : vy).setVisible(ve(vx, vy, 24, 36));
+    });
+
+    m.peones.forEach((p, i) => {
+      const e = this.peones[i]!;
+      const px = Math.round(p.pos.x);
+      const py = Math.round(p.pos.y);
+      const visible = ve(px, py, 16, 50);
+      e.img.setTexture(claveGente(i ? 'peon1' : 'peon0', peonArmado(p)), `${p.mirada.vista}-${p.mirada.paso}`).setFlipX(p.mirada.espejo).setVisible(visible);
+      e.sombra.setVisible(visible);
+      this.ubicar(e, px, py);
+      const signo = signoPeon(p);
+      e.signo.setVisible(!!signo && visible);
+      if (signo) e.signo.setFrame(signo, true, false).setOrigin(0.5, 1).setPosition(px, py - 31).setDepth(SOBRE_NOCHE);
+    });
+
+    m.vecinos.forEach((v, i) => {
+      const e = this.vecinos[i]!;
+      const visible = v.presente && ve(v.pos.x, v.pos.y, 12, 34);
+      e.img.setFrame(`${v.mirada.vista}-${v.mirada.paso}`, false, false).setFlipX(v.mirada.espejo).setVisible(visible);
+      e.sombra.setVisible(visible);
+      this.ubicar(e, Math.round(v.pos.x), Math.round(v.pos.y));
+    });
+
+    while (this.viboras.length < m.viboras.length) this.viboras.push(this.escena.add.image(0, 0, OBJETOS_ATLAS, 'vibora-quieta').setOrigin(0.5, 13 / 16));
+    this.viboras.forEach((img, i) => {
+      const v = m.viboras[i];
+      if (!v) { img.setVisible(false); return; }
+      const vx = Math.round(v.pos.x);
+      const vy = Math.round(v.pos.y);
+      // Apenas por delante del pajonal donde vive.
+      img.setFrame(cuadroVibora(v, ms), false, false).setPosition(vx, vy).setFlipX(v.espejo).setDepth(vy + 0.4).setVisible(ve(vx, vy, 16, 20));
+    });
+
+    this.tumbasAlDia(m);
+    this.ropaAlDia(m);
+    for (const img of this.puesto) img.setVisible(m.carneada.activa && ve(img.x, img.y, 24, 40));
+  }
+
+  /** Cruz si hubo entierro; si no, el cuerpo donde cayó, con los restos de su poncho. */
+  private tumbasAlDia(m: Mundo): void {
+    const clave = m.tumbas.map((t) => `${t.pos.x},${t.pos.y},${cuadroTumba(m, t)}`).join(';');
+    if (clave !== this.claveTumbas) {
+      this.claveTumbas = clave;
+      for (const t of this.tumbas) t.destroy();
+      this.tumbas = [];
+      const atlas = this.escena.textures.get(OBJETOS_ATLAS);
+      const poner = (cuadro: string, x: number, y: number, profundidad: number): Phaser.GameObjects.Image => {
+        const img = this.escena.add.image(x, y, OBJETOS_ATLAS, cuadro);
+        img.setOrigin(0.5, (img.height - 2) / img.height).setDepth(profundidad);
+        this.tumbas.push(img);
+        return img;
+      };
+      for (const t of m.tumbas) {
+        const x = Math.round(t.pos.x);
+        const y = Math.round(t.pos.y);
+        const cuadro = cuadroTumba(m, t);
+        // Si el atlas todavía no trae los restos, al menos se marca el lugar.
+        poner(atlas.has(cuadro) ? cuadro : 'cruz', x, y, cuadro === 'cruz' ? y - 1 : y - 7);
+        if (cuadro === 'resto-0' && atlas.has('resto-ropa')) poner('resto-ropa', x, y, y - 6.9).setTint(rgb((TELAS[t.tela] ?? TELAS[0]!).base));
+      }
+    }
+    // El nombre se lee solo de cerca y solo en la cruz.
+    const { pos } = m.jugador;
+    const cerca = m.muerte ? undefined : m.tumbas.find((t) => t.enterrada && Math.hypot(t.pos.x - pos.x, t.pos.y - pos.y) < 36);
+    this.lapida.setVisible(!!cerca);
+    if (cerca) {
+      this.lapida.setText(cerca.nombre);
+      this.lapida.setPosition(Math.round(cerca.pos.x - this.lapida.width / 2), Math.round(cerca.pos.y) - 40);
+    }
+  }
+
+  /** La ropa colgada: cada prenda teñida con su color, más oscura si todavía está mojada. */
+  private ropaAlDia(m: Mundo): void {
+    const colgadas = PRENDAS_CUERPO.filter((p) => m.jugador.ropa[p].donde === 'colgada' && m.jugador.ropa[p].lugar);
+    const clave = colgadas.map((p) => `${p}:${m.jugador.ropa[p].lugar!.x},${m.jugador.ropa[p].lugar!.y}:${m.jugador.ropa[p].agua >= 25}`).join(';');
+    if (clave === this.claveRopa) return;
+    this.claveRopa = clave;
+    for (const i of this.colgadas) i.destroy();
+    this.cuerda.clear();
+    this.colgadas = colgadas.map((p) => {
+      const e = m.jugador.ropa[p];
+      // La simulación las guarda juntas; acá se separan para que se vea cada una.
+      const x = Math.round(e.lugar!.x + (PRENDAS_CUERPO.indexOf(p) - 2) * 7);
+      const y = Math.round(e.lugar!.y);
+      const color = this.tinte(p, m.aspecto);
+      const tinte = e.agua >= 25 ? (MOJADO[1]!.get(color) ?? color) : color;
+      this.cuerda.fillStyle(rgb(P.maderaHonda)).fillRect(x - 8, y - 20, 16, 1).fillRect(x - 8, y - 20, 1, 20).fillRect(x + 7, y - 20, 1, 20);
+      return this.escena.add.image(x, y - 1, OBJETOS_ATLAS, `cuelga-${p}`).setOrigin(0.5, 1).setTint(rgb(tinte)).setDepth(y - 0.3);
+    });
+    if (colgadas.length) this.cuerda.setDepth(Math.round(m.jugador.ropa[colgadas[0]!].lugar!.y) - 0.4);
+  }
+
+  private tinte(p: PrendaCuerpo, a: Aspecto): number {
+    if (p === 'botas') return P.maderaLuz;
+    const i = p === 'sombrero' ? a.colorSombrero : p === 'torso' ? a.tela : p === 'panuelo' ? a.panuelo : a.chiripa;
+    return (TELAS[i] ?? TELAS[0]!).base;
+  }
+}

@@ -1,0 +1,215 @@
+/** La partida en localStorage: el Mundo entero. Nada de lo leído se da por bueno. */
+import { ASPECTO_INICIAL, LIMITES, type Aspecto, type Vista } from '../arte/personaje.ts';
+import { libreVaca, type Choque } from './camino.ts';
+import { CLIMAS } from './clima.ts';
+import { INICIO, MUNDO_AL, MUNDO_AN, VACAS_INICIALES, libre, type Punto } from './mapa.ts';
+import { crearMundo } from './mundo.ts';
+import { COMIDA, TOPES } from './numeros.ts';
+import { ARTICULOS, PRENDAS_CUERPO, type Bulto, type Causa, type EstadoPeon, type EstadoVaca, type Mal, type Mirada, type Mundo, type Vibora } from './tipos.ts';
+
+export type Almacen = Pick<Storage, 'getItem' | 'setItem'>;
+
+export const LARGO_NOMBRE = 14;
+export const NOMBRE_INICIAL = 'Gaucho';
+const CLAVE = 'el-gaucho:partida';
+/** Una partida nuestra no pasa de esto; más es basura y no se procesa. */
+export const TOPE = 40_000;
+const SEMILLA = 1797;
+const MINUTO_MAXIMO = 1e9;
+
+/** Deja solo letras (con tildes, ñ y diéresis), espacios y apóstrofo, hasta 14 caracteres. */
+export function limpiarNombre(s: string): string {
+  return s
+    .slice(0, 200)
+    .normalize('NFC')
+    .replace(/[’‘´`]/g, "'")
+    .replace(/\s+/g, ' ')
+    .replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ' ]/g, '')
+    .replace(/ {2,}/g, ' ')
+    .trim()
+    .slice(0, LARGO_NOMBRE)
+    .trim();
+}
+
+const propio = (o: unknown, clave: string): unknown =>
+  typeof o === 'object' && o !== null && Object.hasOwn(o, clave) ? (o as Record<string, unknown>)[clave] : undefined;
+
+const num = (v: unknown, min: number, max: number, si: number): number => (typeof v === 'number' && v >= min && v <= max ? v : si);
+const entero = (v: unknown, min: number, max: number, si: number): number => (Number.isInteger(v) ? num(v, min, max, si) : si);
+const bool = (v: unknown, si = false): boolean => (typeof v === 'boolean' ? v : si);
+const uno = <T extends string>(v: unknown, lista: readonly T[], si: T): T => (lista.includes(v as T) ? (v as T) : si);
+const lista = (v: unknown, tope: number): unknown[] => (Array.isArray(v) ? v.slice(0, tope) : []);
+const nombreDe = (v: unknown): string => (typeof v === 'string' && limpiarNombre(v)) || NOMBRE_INICIAL;
+
+/** Un punto del mundo donde se puede estar, o el que se da. */
+function punto(v: unknown, si: Punto, esLibre: Choque = libre): Punto {
+  const x = num(propio(v, 'x'), 0, MUNDO_AN, -1);
+  const y = num(propio(v, 'y'), 0, MUNDO_AL, -1);
+  return x >= 0 && y >= 0 && esLibre(x, y) ? { x, y } : { x: si.x, y: si.y };
+}
+
+function mirada(v: unknown): Mirada {
+  return {
+    vista: uno<Vista>(propio(v, 'vista'), ['frente', 'espalda', 'costado'], 'frente'),
+    espejo: bool(propio(v, 'espejo')),
+    paso: entero(propio(v, 'paso'), 0, 2, 0) as Mirada['paso'],
+  };
+}
+
+function aspectoDe(v: unknown): Aspecto {
+  const r = { ...ASPECTO_INICIAL };
+  for (const campo of Object.keys(LIMITES) as (keyof Aspecto)[]) r[campo] = entero(propio(v, campo), 0, LIMITES[campo] - 1, r[campo]);
+  return r;
+}
+
+function bolsa(v: unknown, ahora: number): Bulto[] {
+  const r: Bulto[] = [];
+  for (const q of lista(v, TOPES.bultos)) {
+    const articulo = propio(q, 'articulo') as Bulto['articulo'];
+    const cantidad = entero(propio(q, 'cantidad'), 1, TOPES.cantidad, 0);
+    if (ARTICULOS.includes(articulo) && cantidad) r.push({ articulo, cantidad, nacio: num(propio(q, 'nacio'), 0, ahora, Math.floor(ahora)), calidad: num(propio(q, 'calidad'), 0, 1, 1) });
+  }
+  return r;
+}
+
+const CAUSAS: Causa[] = ['hambre', 'sed', 'frio', 'veneno', 'bala', 'sangrado', 'empacho', 'enfriado'];
+const MAL: Mal[] = ['veneno', 'sangrado', 'empacho', 'enfriado'];
+const VACA: EstadoVaca[] = ['suelta', 'enlazada', 'asustada', 'muerta', 'osamenta'];
+const PEON: EstadoPeon[] = ['ronda', 'sospecha', 'persigue', 'apunta', 'recarga', 'busca', 'vuelve'];
+const VIBORA: Vibora['estado'][] = ['quieta', 'alerta', 'ataca', 'huye', 'muerta'];
+
+/** Un Mundo sano a partir de cualquier cosa, o null si eso no es una partida. */
+export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
+  try {
+    const version = propio(dato, 'version');
+    if (version !== 1 && version !== 2) return null;
+    const m = crearMundo(semilla, nombreDe(propio(dato, 'nombre')), aspectoDe(propio(dato, 'aspecto')));
+    if (version === 1) return m;
+
+    m.semilla = entero(propio(dato, 'semilla'), 0, 0xffffffff, m.semilla);
+    m.minuto = num(propio(dato, 'minuto'), 0, MINUTO_MAXIMO, m.minuto);
+    m.clima = uno(propio(dato, 'clima'), CLIMAS, m.clima);
+    m.buscado = num(propio(dato, 'buscado'), 0, 100, 0);
+    m.fama = num(propio(dato, 'fama'), -100, 100, 0);
+
+    const dj = propio(dato, 'jugador');
+    const j = m.jugador;
+    j.pos = punto(propio(dj, 'pos'), j.pos);
+    j.mirada = mirada(propio(dj, 'mirada'));
+    j.agachado = bool(propio(dj, 'agachado'));
+    j.durmiendo = bool(propio(dj, 'durmiendo'));
+    for (const k of Object.keys(j.cuerpo) as (keyof Mundo['jugador']['cuerpo'])[]) j.cuerpo[k] = num(propio(propio(dj, 'cuerpo'), k), 0, 100, 100);
+    for (const k of MAL) {
+      const v = num(propio(propio(dj, 'males'), k), 0, 1000, 0);
+      if (v > 0) j.males[k] = v;
+    }
+    for (const p of PRENDAS_CUERPO) {
+      const e = propio(propio(dj, 'ropa'), p);
+      let donde = uno(propio(e, 'donde'), ['puesta', 'colgada', 'guardada', 'perdida'] as const, j.ropa[p].donde);
+      const l = propio(e, 'lugar');
+      const x = num(propio(l, 'x'), -16, MUNDO_AN + 16, -100);
+      const y = num(propio(l, 'y'), 0, MUNDO_AL, -100);
+      const lugar = donde === 'colgada' && x > -100 && y > -100 ? { x, y } : null;
+      if (donde === 'colgada' && !lugar) donde = 'guardada';
+      j.ropa[p] = { donde, agua: num(propio(e, 'agua'), 0, 100, 0), lugar };
+    }
+    if (Array.isArray(propio(dj, 'bolsa'))) j.bolsa = bolsa(propio(dj, 'bolsa'), m.minuto);
+    j.plata = entero(propio(dj, 'plata'), 0, TOPES.plata, 0);
+    j.chifle = entero(propio(dj, 'chifle'), 0, COMIDA.sorbos, 0);
+
+    const porId = (datos: unknown, id: number): unknown => lista(datos, 16).find((q) => propio(q, 'id') === id);
+    for (const v of m.vacas) {
+      const d = porId(propio(dato, 'vacas'), v.id);
+      v.variante = entero(propio(d, 'variante'), 0, 2, v.variante);
+      v.pos = punto(propio(d, 'pos'), VACAS_INICIALES[v.id]!, libreVaca);
+      v.espejo = bool(propio(d, 'espejo'), v.espejo);
+      v.paso = entero(propio(d, 'paso'), 0, 2, 0) as typeof v.paso;
+      v.estado = uno(propio(d, 'estado'), VACA, 'suelta');
+      v.faena = num(propio(d, 'faena'), 0, 1, 0);
+      v.cortes = entero(propio(d, 'cortes'), 0, 99, 0);
+      v.desde = num(propio(d, 'desde'), 0, m.minuto, 0);
+    }
+    for (const p of m.peones) {
+      const d = porId(propio(dato, 'peones'), p.id);
+      p.pos = punto(propio(d, 'pos'), p.pos);
+      p.mirada = mirada(propio(d, 'mirada'));
+      p.estado = uno(propio(d, 'estado'), PEON, 'ronda');
+      p.apunta = num(propio(d, 'apunta'), 0, 1, 0);
+    }
+    if (Array.isArray(propio(dato, 'viboras'))) {
+      m.viboras = [];
+      for (const d of lista(propio(dato, 'viboras'), TOPES.viboras)) {
+        const id = entero(propio(d, 'id'), 0, 1e6, -1);
+        const pos = punto(propio(d, 'pos'), { x: -1, y: -1 });
+        if (id >= 0 && pos.x >= 0 && !m.viboras.some((v) => v.id === id))
+          m.viboras.push({ id, pos, espejo: bool(propio(d, 'espejo')), estado: uno(propio(d, 'estado'), VIBORA, 'quieta') });
+      }
+    }
+    for (const v of m.vecinos) {
+      const d = lista(propio(dato, 'vecinos'), 16).find((q) => propio(q, 'quien') === v.quien);
+      v.mirada = mirada(propio(d, 'mirada'));
+      v.presente = bool(propio(d, 'presente'), v.presente);
+    }
+    m.tumbas = lista(propio(dato, 'tumbas'), TOPES.tumbas).filter((t) => typeof t === 'object' && t !== null).map((t) => ({
+      pos: punto(propio(t, 'pos'), INICIO), nombre: nombreDe(propio(t, 'nombre')),
+      bolsa: bolsa(propio(t, 'bolsa'), m.minuto), plata: entero(propio(t, 'plata'), 0, TOPES.plata, 0), minuto: num(propio(t, 'minuto'), 0, m.minuto, 0),
+      enterrada: bool(propio(t, 'enterrada'), true), tela: entero(propio(t, 'tela'), 0, LIMITES.tela - 1, 0),
+      ...(propio(t, 'saqueoVisto') === true ? { saqueoVisto: true } : {}),
+    }));
+    m.sabidos = [...new Set(lista(propio(dato, 'sabidos'), TOPES.sabidos).filter((s): s is string => typeof s === 'string' && s.length > 0 && s.length <= TOPES.largoTema))];
+
+    const c = propio(dato, 'carneada');
+    m.carneada = { activa: bool(propio(c, 'activa')), avance: num(propio(c, 'avance'), 0, 1, 0), ayudaste: bool(propio(c, 'ayudaste')) };
+    const vida = propio(dato, 'vida');
+    for (const k of ['cueros', 'vacas', 'ayudas', 'viboras'] as const) m.vida[k] = entero(propio(vida, k), 0, 1e6, 0);
+    m.vida.nacio = num(propio(vida, 'nacio'), 0, m.minuto, 0);
+    const muerte = propio(dato, 'muerte');
+    const causa = propio(muerte, 'causa') as Causa;
+    m.muerte = CAUSAS.includes(causa) ? { causa, minuto: num(propio(muerte, 'minuto'), 0, m.minuto, m.minuto) } : null;
+    if (m.muerte) j.cuerpo.salud = 0;
+    else if (j.cuerpo.salud === 0) j.cuerpo.salud = 1;
+    return m;
+  } catch {
+    return null;
+  }
+}
+
+/** La partida como texto, para guardarla o llevársela. null si no se puede. */
+export function aTexto(m: Mundo): string | null {
+  const sano = validarMundo({ version: 2, ...m });
+  const texto = sano && JSON.stringify({ version: 2, ...sano });
+  return texto && texto.length <= TOPE ? texto : null;
+}
+
+/**
+ * null si eso no es una partida. Una de la versión 1 conserva nombre y aspecto y arranca de cero;
+ * la semilla solo se usa en ese caso.
+ */
+export function deTexto(texto: string, semilla = SEMILLA): Mundo | null {
+  try {
+    return texto && texto.length <= TOPE ? validarMundo(JSON.parse(texto), semilla) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** null si no hay partida o no se entiende. */
+export function cargar(almacen?: Almacen, semilla = SEMILLA): Mundo | null {
+  try {
+    return deTexto((almacen ?? localStorage).getItem(CLAVE) ?? '', semilla);
+  } catch {
+    return null;
+  }
+}
+
+/** Devuelve false si el navegador no deja guardar; el juego sigue igual. */
+export function guardar(m: Mundo, almacen?: Almacen): boolean {
+  try {
+    const texto = aTexto(m);
+    if (!texto) return false;
+    (almacen ?? localStorage).setItem(CLAVE, texto);
+    return true;
+  } catch {
+    return false;
+  }
+}

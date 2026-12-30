@@ -1,0 +1,165 @@
+/** Noche, lluvia, relámpagos y los efectos de lo que pasa: humo, pasto que se mueve, temblor. */
+import { P } from '../arte/paleta.ts';
+import { movimientoReducido } from '../plataforma/partida.ts';
+import { llueve } from '../sim/clima.ts';
+import { FOGONES } from '../sim/lugares.ts';
+import type { Punto } from '../sim/mapa.ts';
+import { fecha } from '../sim/mundo.ts';
+import type { Mundo } from '../sim/tipos.ts';
+import { SOBRE_NOCHE } from './Actores.ts';
+import { OBJETOS_ATLAS } from './Carga.ts';
+import { rgb, texto } from './dibujo.ts';
+import { ALFA_NOCHE, escalonNoche, franjasDeNoche } from './logica.ts';
+
+const NOCHE = 5e5;
+type Gota = { img: Phaser.GameObjects.Image; x: number; y: number };
+type Efecto = { img: Phaser.GameObjects.Image | Phaser.GameObjects.BitmapText; queda: number; total: number; sube: number; y: number };
+
+export class Ambiente {
+  private escena: Phaser.Scene;
+  private velo: Phaser.GameObjects.Graphics;
+  private flash: Phaser.GameObjects.Graphics;
+  private gotas: Gota[] = [];
+  private salpicas: { img: Phaser.GameObjects.Image; queda: number }[] = [];
+  private efectos: Efecto[] = [];
+  private pasto: { queda: number; img: Phaser.GameObjects.Image; x: number } | null = null;
+  private temblando = 0;
+  private herido = 0;
+  private relampago = 0;
+  private proximo = 6000;
+  private claveVelo = '';
+  private claveFlash = '';
+  private reducido = movimientoReducido();
+
+  constructor(escena: Phaser.Scene) {
+    this.escena = escena;
+    this.velo = escena.add.graphics().setScrollFactor(0).setDepth(NOCHE);
+    this.flash = escena.add.graphics().setScrollFactor(0).setDepth(NOCHE + 2);
+  }
+
+  /** Corrimiento de cámara del temblor, en píxeles enteros. */
+  temblor(): Punto {
+    if (this.temblando <= 0) return { x: 0, y: 0 };
+    const lado = Math.floor(this.temblando / 45) % 2 ? 2 : -2;
+    return { x: lado, y: lado > 0 ? -1 : 1 };
+  }
+
+  herir(): void {
+    this.herido = 500;
+    if (!this.reducido) this.temblando = 260;
+  }
+
+  /** Antes de que la yarará muerda, el pajonal se sacude. Sin movimiento, se marca con un signo. */
+  moverPasto(donde: Punto, matas: Phaser.GameObjects.Image[]): void {
+    const img = matas.find((i) => Math.abs(i.x - donde.x) < 14 && Math.abs(i.y - donde.y) < 14);
+    if (this.reducido || !img) {
+      this.efecto('signo-alerta', donde.x, donde.y - 30, 1100, 0);
+      return;
+    }
+    if (this.pasto) this.pasto.img.x = this.pasto.x;
+    this.pasto = { queda: 900, img, x: img.x };
+    for (const dx of [-9, 0, 9]) this.efecto('salpica', donde.x + dx, donde.y - 24 - (dx ? 0 : 5), 900, 6).setTint(rgb(P.pajaLuz));
+  }
+
+  disparo(desde: Punto, hasta: Punto, acerto: boolean): void {
+    const lado = Math.sign(hasta.x - desde.x) || 1;
+    const x = desde.x + lado * 12;
+    const y = desde.y - 13;
+    this.efecto('fogonazo', x, y, 130, 0);
+    this.efecto('humo', x, y - 2, 900, 14);
+    this.efecto('humo', x + lado * 7, y + 2, 700, 9);
+    if (!acerto) this.efecto('salpica', hasta.x, hasta.y, 280, 0).setTint(rgb(P.tierraLuz));
+  }
+
+  efecto(cuadro: string, x: number, y: number, ms: number, sube: number): Phaser.GameObjects.Image {
+    const img = this.escena.add.image(Math.round(x), Math.round(y), OBJETOS_ATLAS, cuadro).setDepth(SOBRE_NOCHE);
+    this.efectos.push({ img, queda: ms, total: ms, sube, y: Math.round(y) });
+    return img;
+  }
+
+  /** Letras que suben: los ronquidos. */
+  letra(s: string, x: number, y: number, color: number): void {
+    const img = texto(this.escena, x, y, s, color).setDepth(SOBRE_NOCHE);
+    this.efectos.push({ img, queda: 1400, total: 1400, sube: 14, y: Math.round(y) });
+  }
+
+  actualizar(m: Mundo, ms: number): void {
+    const { width: an, height: al } = this.escena.scale;
+    const cam = this.escena.cameras.main;
+    this.velar(m, escalonNoche(fecha(m).luz), cam.scrollX, cam.scrollY, an, al);
+    this.llover(m, ms, an, al);
+
+    // Relámpago suave, espaciado y nunca repetido; con movimiento reducido no hay.
+    this.proximo -= ms;
+    if (m.clima === 'tormenta' && !this.reducido && this.proximo <= 0) {
+      this.relampago = 420;
+      this.proximo = 12000 + Math.random() * 14000;
+    }
+    this.relampago = Math.max(0, this.relampago - ms);
+    this.herido = Math.max(0, this.herido - ms);
+    this.temblando = Math.max(0, this.temblando - ms);
+    const paso = this.herido > 0 ? 3 : this.relampago > 260 ? 2 : this.relampago > 0 ? 1 : 0;
+    const clave = `${paso},${an},${al}`;
+    if (clave !== this.claveFlash) {
+      this.claveFlash = clave;
+      this.flash.clear();
+      if (paso === 3) {
+        // Marco rojo de una sola vez, sin destellar.
+        this.flash.fillStyle(rgb(P.rojo), 0.7).fillRect(0, 0, an, 4).fillRect(0, al - 4, an, 4).fillRect(0, 4, 4, al - 8).fillRect(an - 4, 4, 4, al - 8);
+      } else if (paso) this.flash.fillStyle(rgb(P.hueso), paso === 2 ? 0.2 : 0.09).fillRect(0, 0, an, al);
+    }
+
+    for (let i = this.efectos.length - 1; i >= 0; i--) {
+      const e = this.efectos[i]!;
+      e.queda -= ms;
+      if (e.queda <= 0) { e.img.destroy(); this.efectos.splice(i, 1); continue; }
+      e.img.y = e.y - Math.round(e.sube * (1 - e.queda / e.total));
+      if (e.queda < e.total * 0.3) e.img.setAlpha(0.5);
+    }
+    if (this.pasto) {
+      this.pasto.queda -= ms;
+      const sigue = this.pasto.queda > 0;
+      this.pasto.img.x = sigue ? this.pasto.x + (Math.floor(this.pasto.queda / 80) % 2 ? 2 : -2) : this.pasto.x;
+      if (!sigue) this.pasto = null;
+    }
+  }
+
+  private velar(m: Mundo, escalon: number, sx: number, sy: number, an: number, al: number): void {
+    const nublado = m.clima === 'despejado' ? 0 : m.clima === 'nublado' ? 0.1 : m.clima === 'lluvia' ? 0.16 : 0.24;
+    const clave = `${escalon},${m.clima},${an},${al},${escalon ? `${sx},${sy}` : ''}`;
+    if (clave === this.claveVelo) return;
+    this.claveVelo = clave;
+    const g = this.velo.clear();
+    if (nublado) g.fillStyle(rgb(P.piedraSombra), nublado).fillRect(0, 0, an, al);
+    const fuegos = FOGONES.map((f) => ({ x: f.x - sx, y: f.y - 10 - sy }));
+    for (const f of franjasDeNoche(an, al, fuegos, ALFA_NOCHE[escalon]!)) g.fillStyle(rgb(P.linea), f.alfa).fillRect(f.x, f.y, f.an, f.al);
+  }
+
+  private llover(m: Mundo, ms: number, an: number, al: number): void {
+    const cuantas = llueve(m.clima) ? Math.min(200, Math.floor((an * al) / (m.clima === 'tormenta' ? 700 : 1400))) : 0;
+    while (this.gotas.length < cuantas) {
+      const img = this.escena.add.image(0, 0, OBJETOS_ATLAS, 'gota').setScrollFactor(0).setDepth(NOCHE + 1);
+      this.gotas.push({ img, x: Math.random() * (an + 40), y: Math.random() * al });
+    }
+    this.gotas.forEach((g, i) => {
+      g.img.setVisible(i < cuantas);
+      if (i >= cuantas) return;
+      g.y += ms * 0.26 * (1 + (i % 3) * 0.12);
+      g.x -= ms * 0.05;
+      if (g.y > al || g.x < -4) { g.y = -8 - (i % 9); g.x = Math.random() * (an + 40); }
+      g.img.setPosition(Math.round(g.x), Math.round(g.y));
+    });
+    const golpes = Math.min(30, Math.floor(cuantas / 4));
+    while (this.salpicas.length < golpes) {
+      const img = this.escena.add.image(0, 0, OBJETOS_ATLAS, 'salpica').setScrollFactor(0).setDepth(NOCHE + 1);
+      this.salpicas.push({ img, queda: Math.random() * 200 });
+    }
+    this.salpicas.forEach((s, i) => {
+      s.img.setVisible(i < golpes);
+      s.queda -= ms;
+      if (s.queda > 0) return;
+      s.queda = 130 + Math.random() * 120;
+      s.img.setPosition(Math.floor(Math.random() * an), Math.floor(Math.random() * al));
+    });
+  }
+}

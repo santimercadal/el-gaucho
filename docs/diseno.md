@@ -1,0 +1,125 @@
+# El Gaucho: diseño
+
+Banda Oriental, 1797-1828, con un epílogo cuando llega el alambrado (década de 1870). Juego de rol de mundo abierto en pixel art, para navegador.
+
+Lo marcado **(pedido)** lo pidió Santiago. Lo demás es propuesta y se puede cambiar.
+
+## De qué se trata
+
+Empezás siendo nadie: un gaucho sin caballo ni nombre. Buscás qué comer, robás ganado, aprendés oficios y juntás gente. Con lo que te hiciste podés elegir un bando o levantar el tuyo, y llegar a caudillo con un ejército atrás. O no: también se puede vivir tranquilo en un rancho, si la vida te deja. **(pedido)**
+
+## 1. La historia pasa sola (pedido)
+
+No hay una historia que seguir. El almanaque corre desde 1797, y los hechos ocurren estés o no: llegan los ingleses, se levanta la campaña, pasa el Éxodo, cambian los dueños de la tierra. Vos decidís si te metés, si te escapás o si te enterás un mes después por un jinete.
+
+- **Nadie te da la misión siguiente.** Hay gente que pide, ofrece o amenaza, y se le puede decir que no.
+- **Quedarse también es jugar.** Levantar el rancho, criar animales, hacer familia. Pero la guerra come vacas, recluta hombres y pasa por tu puerta.
+- **Tus actos pesan cerca, no cambian el país.** Podés salvar a un vecino o torcer una pelea; las grandes fechas ocurren igual.
+
+**Ritmo propuesto:** un día de juego dura 10 minutos y cada día es un mes. Un año son 2 horas, y de 1797 a 1828 hay unas 62. En tu rancho, con comida, agua y leña guardadas, podés dejar pasar una estación de golpe: se gasta lo guardado y el riesgo corre igual.
+
+El personaje envejece: si arranca con 18 años, llega a 1828 con 49.
+
+## 2. Vivir es difícil (pedido)
+
+Hay que comer, tomar agua, dormir y abrigarse. Puede picarte una yarará en el pajonal, caerte mal una carne pasada, infectarse una herida o agarrarte la viruela en el pueblo. No hay médico en la campaña: hay curanderas, yuyos y suerte.
+
+También te mojás, con la lluvia o al cruzar un arroyo, y hay que secarse al sol o en el fogón. La ropa se saca, se cuelga y se cambia prenda por prenda **(pedido)**.
+
+Es impredecible, pero justo: nada mata sin un aviso, casi todo da un rato para actuar, y ninguna cura es segura. Detalle y base histórica en [supervivencia.md](supervivencia.md).
+
+**La muerte** es de verdad (aprobado por Santiago). Esa vida se termina y queda contada (qué hizo, hasta qué año llegó, quién fue al velorio). Pasan dos años y continuás con otra persona: un hijo, un compañero o un desconocido **(pedido)**. Si morís solo en el campo, el cuerpo queda ahí: podés volver a encontrarlo, juntar lo que tenía y enterrarlo.
+
+## 3. El personaje lo arma cada uno (pedido)
+
+Nombre, piel, peinado, color de pelo, barba, sombrero, prenda, diseño del poncho, color del poncho, color de la guarda, pañuelo y chiripá. La cara, la piel y el pelo no dan ventajas; la ropa sí cuenta (abriga, tapa, dice de qué lado estás). Se cambia cuando quieras, con la que tengas.
+
+## 4. Hacerse a sí mismo (pedido)
+
+El primer acto no tiene bandos: se sale a buscar cosas y se aprende haciendo. Cada habilidad sube al usarla y alguien te la enseña mejor.
+
+| Rama | Se aprende | Ejemplos, de menor a mayor |
+|---|---|---|
+| **Campo** | carneando, enlazando, rastreando | Lazo firme · Cuerear sin arruinar el cuero · Leer rastros · Baqueano: atajos y pasos del río |
+| **Caballo** | domando y viajando | Montar en pelo · Domar · Tropilla propia · Carga a caballo |
+| **Pelea** | defendiéndose | Boleadoras · Facón y poncho en el brazo · Lanza · Arma de chispa (un tiro y recarga lenta) |
+| **Monte** | escondiéndose, contrabandeando | Paso callado · Refugios · Rutas de contrabando · Emboscada |
+| **Palabra** | hablando, cantando, repartiendo | Regatear · Mentir (en el truco y afuera) · Payada · Convencer · Juntar gente · Mandar |
+
+No alcanza el tiempo para dominar todo: dos ramas fuertes definen qué clase de caudillo sos. Las ramas abren caminos distintos para el mismo problema (a una guardia se la pelea, se la esquiva o se la convence).
+
+## 5. Elegir bando o hacer el propio (pedido)
+
+Llega después de tener nombre, no al principio. Cada bando mira qué sabés hacer y qué hiciste. Se puede cambiar, y tiene costo.
+
+| Bando | Qué ofrece | Qué cuesta |
+|---|---|---|
+| Artiguistas | Tierra para los de abajo, federalismo | Sacrificio: el Éxodo, la derrota de 1820 |
+| Españolistas de Montevideo | Paga, armas, legalidad | Perseguís a los tuyos |
+| Porteños | Plata y ejército regular | Deciden por vos desde Buenos Aires |
+| Portugueses / Brasil | Comercio, orden, protección | La ocupación |
+| **Tu bando** | Mandás vos | Hay que darle de comer, armas y una causa |
+
+Los ingleses no son un bando para jurar: comercian con todos y pesan en 1807 y 1828.
+
+**Fama y gente** reemplazan al nivel. Repartir carne, cumplir la palabra o entregar a un compañero cambia quién te sigue y quién te dispara.
+
+## 6. La política (pedido)
+
+La pelea también es de papeles y discursos. El lugar en Montevideo es el **Cabildo** (el Palacio Legislativo es del siglo XX). Curas, escribanos, doctores y comerciantes discuten ahí, en tertulias y en la pulpería; después, en los congresos de 1813 y en Florida en 1825.
+
+El jugador no firma por saber leer, pesa por la gente que trae. Un letrado amigo te escribe cartas, te lee bandos y te consigue audiencia. Detalle en [politica-y-letrados.md](politica-y-letrados.md).
+
+## 7. La gente del mapa (pedido)
+
+Montevideo mezcla canarios, gallegos, catalanes, porteños, portugueses, ingleses, genoveses, africanos esclavizados y libres. En la campaña hay además guaraníes de las misiones, charrúas y minuanes. Cada uno con su manera de hablar y su apodo, y con intereses propios. Detalle en [frontera-y-gente.md](frontera-y-gente.md).
+
+A cualquiera se le puede preguntar. Cuentan cómo se vive, por qué las vacas son flacas y qué se rumorea; los rumores viajan a caballo, llegan tarde y no siempre son ciertos **(pedido)**.
+
+**La gente se acuerda (pedido).** El que ayudaste te saluda por tu nombre y te hace un regalo; al que cagaste te putea o te busca. Se cuentan entre ellos, y la historia de cada partida se arma con esos vínculos. Lo fiado y lo perdido al truco se paga, o te lo cobran a piñas. Detalle, e ideas para Montevideo, en [gente-y-ciudad.md](gente-y-ciudad.md).
+
+**Se puede formar familia (pedido):** casarse o juntarse, tener o criar hijos, y seguir la historia con ellos después de la muerte. Detalle en [familia.md](familia.md).
+
+Los apodos que hoy ofenden se usan solo en boca de personajes y cuando la escena lo justifica.
+
+## 8. El mapa es Uruguay (pedido)
+
+El país entero, con su forma, sus tres litorales y su frontera difusa. Moverse lleva tiempo y pide caballo: cruzarlo de punta a punta toma entre 30 y 45 minutos, sin viaje instantáneo. En el medio del campo la autoridad casi no llega, y por eso conviene vivir ahí y es más fácil escapar.
+
+Los departamentos aparecen con la historia: ninguno en 1797, los primeros en 1816, nueve en 1828 y los 19 en el epílogo. Escala, tratados y pueblos en [territorio-y-mapa.md](territorio-y-mapa.md).
+
+## 9. El campo está vivo (pedido)
+
+Vas andando y te cruzás con gente en lo suyo: una carneada, una vendimia, una yerra, un tambo. Si ayudás, comés, te llevás algo y te hacés conocer. Se puede elaborar vino, cerveza y caña, cada cosa a su tiempo histórico, y tomarlos tiene su gracia y su precio. Detalle en [vida-de-campo.md](vida-de-campo.md).
+
+**Lo tuyo se hace a mano (pedido).** Se talan árboles en montes enteros, se levanta el rancho parte por parte, se estaquean, apilan, curten y venden los cueros, y se arma la casa con lo que uno hizo. En la vendimia te pagan con damajuanas, y vos ves si las tomás o las vendés. Detalle e ideas en [rancho-y-oficios.md](rancho-y-oficios.md).
+
+## 10. Truco, taba y conga (pedido)
+
+El truco es el uruguayo, con muestra, piezas y flor. Se juega en pulperías y fogones, por plata del juego, cueros o la palabra. Es optativo. Reglas en [truco-uruguayo.md](truco-uruguayo.md).
+
+## 11. Lo que no cambia nunca
+
+- **Es el producto final, no un prototipo (pedido):** cada parte se entrega terminada, dibujada, probada y jugable. Lo que no llega a ese nivel no entra todavía.
+- **Píxeles:** toda figura cae en la grilla; ampliación entera en píxeles físicos; lo simétrico se dibuja por mitades espejadas. Hay pruebas automáticas.
+- **Peso:** arte con paleta, sin librerías de más, lo que está fuera de cámara no se dibuja.
+- **Seguridad:** sin cuentas ni datos personales. La partida se guarda en el aparato del jugador y se valida al cargarla.
+- **Base de datos:** no hace falta mientras sea de un jugador. Haría falta para partidas en la nube, tabla de posiciones o juego en línea; eso suma cuentas, privacidad y, según el uso, costo.
+- **Época:** nada de alambrado, bombacha, boina ni Remington antes del epílogo.
+
+## Etapas
+
+1. **Muestra del arte y creador de personaje** (lista para probar).
+2. **Primer pago jugable:** día y noche, hambre y sed, mojarse, secarse y cambiarse de ropa, robar una vaca, que te persigan, carnear, comer o vender el cuero, la yarará en el pajonal, morirse. Y la primera invitación: una carneada donde ayudás y te dan carne. Paisanos con los que se puede conversar.
+3. **Tu rancho y tu oficio (pedido):** monte cerrado y tala, rancho por partes, cueros estaqueados, apilados, curtidos y vendidos, y la primera vendimia pagada en damajuanas. Los vecinos te recuerdan. Muertos en el campo para saquear o enterrar. Casas ajenas para robar, y que te roben la tuya. Tu marca, el perro cimarrón, el baile en tu rancho, enterrar cosas y la luz mala.
+4. Caballo y mapa de Uruguay generado por zonas.
+5. Almanaque, enfermedades y curas, las demás faenas por estación. Pareja, casamiento e hijos.
+6. La pulpería: truco, taba, conga, caña y borrachera. Fiado y deudas.
+7. Habilidades y primeros seguidores.
+8. Montevideo, el Cabildo y los bandos.
+9. Las campañas, de 1807 a 1828, para quien quiera meterse.
+10. Epílogo del alambrado: razas mejoradas y vacas descornadas, según la fecha.
+
+## Fuentes
+
+[Historia](historia-banda-oriental.md) · [Territorio y mapa](territorio-y-mapa.md) · [Supervivencia](supervivencia.md) · [Vida de campo](vida-de-campo.md) · [Rancho y oficios](rancho-y-oficios.md) · [Truco](truco-uruguayo.md) · [Armas, animales y ropa](armas-animales-ropa.md) · [Frontera y gente](frontera-y-gente.md) · [La gente se acuerda y la ciudad](gente-y-ciudad.md) · [Familia](familia.md) · [Política y letrados](politica-y-letrados.md)

@@ -1,0 +1,170 @@
+/** El botón de acción: qué haría ahora, y hacerlo. */
+import { cartel } from './avisos.ts';
+import { agregar, pasada, tiene } from './bolsa.ts';
+import { asustar, carnear, enlazar, tirando } from './ganado.ts';
+import { CARNEADA } from './mapa.ts';
+import { cercaDeFogon, bajoTecho, dist, hayAgua } from './lugares.ts';
+import { COMIDA, DORMIR, ENTIERRO, FAENA, LAZO, RADIO } from './numeros.ts';
+import { sepultar } from './muertos.ts';
+import { fecha } from './tiempo.ts';
+import type { AccionPosible, Mundo, Orden, Tumba, Vaca } from './tipos.ts';
+import { ayudar } from './vecinos.ts';
+import { matar } from './viboras.ts';
+
+type Gesto = { apretaba: boolean; apunta: { vaca: number; t: number } | null; sosten: { tipo: 'carnear'; vaca: number } | { tipo: 'ayudar' } | { tipo: 'enterrar'; tumba: number; t: number } | null; sujeta: boolean };
+const gestos = new WeakMap<Mundo, Gesto>();
+export function gesto(m: Mundo): Gesto {
+  let g = gestos.get(m);
+  if (!g) gestos.set(m, (g = { apretaba: false, apunta: null, sosten: null, sujeta: false }));
+  return g;
+}
+export function soltarGestos(m: Mundo): void { gestos.delete(m); }
+
+/** 0 a 1 y vuelta. */
+const punteria = (t: number): number => { const f = (t / LAZO.periodo) % 2; return f < 1 ? f : 2 - f; };
+const masCerca = <T extends { pos: { x: number; y: number } }>(lista: T[], m: Mundo, radio: number): T | undefined => {
+  let mejor: T | undefined;
+  let d = radio;
+  for (const q of lista) {
+    const e = dist(q.pos, m.jugador.pos);
+    if (e <= d) { mejor = q; d = e; }
+  }
+  return mejor;
+};
+const faenable = (v: Vaca): boolean => v.estado === 'enlazada' || (v.estado === 'muerta' && v.faena < 1);
+const asable = (m: Mundo): boolean => m.jugador.bolsa.some((b) => b.articulo === 'carneCruda' && !pasada(b, m.minuto));
+
+export function accionPosible(m: Mundo): AccionPosible | null {
+  if (m.muerte || m.jugador.durmiendo) return null;
+  const { jugador: j } = m;
+  const g = gesto(m);
+  if (g.apunta) return { tipo: 'enlazar', vaca: g.apunta.vaca, punteria: punteria(g.apunta.t) };
+
+  const vibora = masCerca(m.viboras.filter((v) => v.estado !== 'muerta'), m, RADIO.vibora);
+  if (vibora && tiene(m, 'facon')) return { tipo: 'matarVibora', vibora: vibora.id };
+  const res = tiene(m, 'facon') ? masCerca(m.vacas.filter(faenable), m, RADIO.carnear) : undefined;
+  if (res) return { tipo: 'carnear', vaca: res.id, avance: res.faena };
+  const enlazada = m.vacas.find((v) => v.estado === 'enlazada');
+  if (enlazada && tirando(enlazada)) return { tipo: 'sujetar', vaca: enlazada.id };
+
+  const junto = (t: Tumba): boolean => dist(t.pos, j.pos) <= RADIO.tumba;
+  const conAlgo = (t: Tumba): boolean => t.plata > 0 || t.bolsa.length > 0;
+  // El cuerpo a la intemperie va antes que casi todo. 'recoger' solo avisa que hay algo: lo saca el panel.
+  const tumba = m.tumbas.findIndex((t) => junto(t) && !t.enterrada && conAlgo(t));
+  if (tumba >= 0) return { tipo: 'recoger', tumba };
+  const cuerpo = m.tumbas.findIndex((t) => junto(t) && !t.enterrada);
+  if (cuerpo >= 0) return { tipo: 'enterrar', tumba: cuerpo, avance: g.sosten?.tipo === 'enterrar' && g.sosten.tumba === cuerpo ? g.sosten.t / ENTIERRO.segundos : 0 };
+  if (m.carneada.activa && !m.carneada.ayudaste && dist(CARNEADA, j.pos) <= RADIO.ayudar) return { tipo: 'ayudar', avance: m.carneada.avance };
+  const vecino = masCerca(m.vecinos.filter((v) => v.presente), m, RADIO.hablar);
+  if (vecino) return { tipo: 'hablar', quien: vecino.quien };
+  if (cercaDeFogon(j.pos) && asable(m)) return { tipo: 'asar' };
+  if (!enlazada && tiene(m, 'lazo')) {
+    const vaca = masCerca(m.vacas.filter((v) => v.estado === 'suelta'), m, RADIO.enlazar);
+    if (vaca) return { tipo: 'enlazar', vaca: vaca.id, punteria: 0 };
+  }
+  if (hayAgua(j.pos)) return { tipo: 'tomarAgua' };
+  if ((bajoTecho(j.pos) || cercaDeFogon(j.pos)) && (j.cuerpo.sueno < DORMIR.ofrecer || fecha(m).luz < 0.5)) return { tipo: 'dormir' };
+  // Una tumba ya cerrada no le saca el lugar a nada de lo de arriba.
+  const cerrada = m.tumbas.findIndex((t) => junto(t) && t.enterrada && conAlgo(t));
+  if (cerrada >= 0) return { tipo: 'recoger', tumba: cerrada };
+  if (enlazada) return { tipo: 'soltar', vaca: enlazada.id };
+  return null;
+}
+
+/** Devuelve true mientras las manos están ocupadas y no se puede andar. */
+export function actuar(m: Mundo, orden: Orden, dt: number): boolean {
+  const g = gesto(m);
+  const apretando = orden.accion === true;
+  const nueva = apretando && !g.apretaba;
+  g.apretaba = apretando;
+  g.sujeta = false;
+
+  if (g.apunta) {
+    const vaca = m.vacas.find((v) => v.id === g.apunta!.vaca);
+    if (apretando) { g.apunta.t += dt; return false; }
+    const p = punteria(g.apunta.t);
+    g.apunta = null;
+    if (vaca?.estado !== 'suelta') return false;
+    if (p >= LAZO.desde && p <= LAZO.hasta && dist(vaca.pos, m.jugador.pos) <= LAZO.largo * 0.7) enlazar(m, vaca);
+    else { asustar(vaca); cartel(m, 'Erraste el tiro y la vaca disparó.'); }
+    return false;
+  }
+
+  const posible = accionPosible(m);
+  if (g.sosten) {
+    const s = g.sosten;
+    const sigue = apretando && posible?.tipo === s.tipo
+      && (s.tipo !== 'carnear' || (posible as { vaca: number }).vaca === s.vaca)
+      && (s.tipo !== 'enterrar' || (posible as { tumba: number }).tumba === s.tumba);
+    if (!sigue) {
+      if (s.tipo === 'carnear') {
+        const v = m.vacas.find((q) => q.id === s.vaca);
+        if (v?.estado === 'muerta') { v.cortes = Math.min(99, v.cortes + 1); if (v.cortes === 2) cartel(m, 'Tanto cortar y parar arruina el cuero.'); }
+      }
+      g.sosten = null;
+    }
+  }
+  if (!apretando || !posible) return false;
+
+  if (posible.tipo === 'sujetar') { g.sujeta = true; return true; }
+  if (nueva) {
+    switch (posible.tipo) {
+      case 'enlazar': g.apunta = { vaca: posible.vaca, t: 0 }; break;
+      case 'carnear': g.sosten = { tipo: 'carnear', vaca: posible.vaca }; break;
+      case 'ayudar': g.sosten = { tipo: 'ayudar' }; break;
+      case 'enterrar': g.sosten = { tipo: 'enterrar', tumba: posible.tumba, t: 0 }; break;
+      case 'soltar': { const v = m.vacas.find((q) => q.id === posible.vaca)!; v.estado = 'suelta'; cartel(m, 'La soltaste.'); break; }
+      case 'matarVibora': matar(m, m.viboras.find((v) => v.id === posible.vibora)!); break;
+      case 'asar': asar(m); break;
+      case 'tomarAgua':
+        m.jugador.cuerpo.agua = Math.min(100, m.jugador.cuerpo.agua + COMIDA.beber);
+        if (tiene(m, 'chifle')) m.jugador.chifle = COMIDA.sorbos;
+        cartel(m, tiene(m, 'chifle') ? 'Tomaste y llenaste el chifle.' : 'Tomaste agua.');
+        break;
+      case 'dormir': m.jugador.durmiendo = true; cartel(m, 'A dormir.'); break;
+      // La charla y lo del muerto los abre la escena.
+      case 'hablar':
+      case 'recoger': break;
+    }
+  }
+
+  if (g.sosten?.tipo === 'carnear') {
+    const id = g.sosten.vaca;
+    const v = m.vacas.find((q) => q.id === id)!;
+    if (v.estado === 'enlazada') { v.estado = 'muerta'; v.desde = m.minuto; v.paso = 0; }
+    v.faena = Math.min(1, v.faena + dt / FAENA.segundos);
+    if (v.faena >= 1) { g.sosten = null; carnear(m, v); }
+    return true;
+  }
+  if (g.sosten?.tipo === 'enterrar') {
+    g.sosten.t += dt;
+    if (g.sosten.t >= ENTIERRO.segundos - 1e-6) {
+      sepultar(m, m.tumbas[g.sosten.tumba]!);
+      g.sosten = null;
+    }
+    return true;
+  }
+  if (g.sosten?.tipo === 'ayudar') {
+    ayudar(m, dt);
+    if (m.carneada.ayudaste) g.sosten = null;
+    return true;
+  }
+  return false;
+}
+
+function asar(m: Mundo): void {
+  const bolsa = m.jugador.bolsa;
+  for (let i = bolsa.length - 1; i >= 0; i--) {
+    const b = bolsa[i]!;
+    if (b.articulo !== 'carneCruda' || pasada(b, m.minuto)) continue;
+    bolsa.splice(i, 1);
+    agregar(bolsa, { ...b, articulo: 'carneAsada' });
+  }
+  cartel(m, 'Asaste la carne.');
+}
+
+/** Con una vaca ajena encima: lazo o cuchillo. */
+export function robando(m: Mundo): boolean {
+  const s = gesto(m).sosten;
+  return m.vacas.some((v) => v.conDueno && (v.estado === 'enlazada' || (s?.tipo === 'carnear' && s.vaca === v.id)));
+}

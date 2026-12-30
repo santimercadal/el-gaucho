@@ -1,0 +1,199 @@
+/** La simulación: crear la partida, avanzarla y heredarla. Sin Phaser, sin reloj y con el azar de la semilla. */
+import type { Aspecto } from '../arte/personaje.ts';
+import { accionPosible, actuar, gesto, robando, soltarGestos } from './acciones.ts';
+import { CUADRO_INICIAL, PASO_MAXIMO, elegirCuadro, mover, type Cuadro } from './andar.ts';
+import { avisosDe, cartel } from './avisos.ts';
+import { dar, peso } from './bolsa.ts';
+import { cupo, prepararCaminos } from './camino.ts';
+import { cambiarClima } from './clima.ts';
+import { envejecerCuerpo } from './cuerpo.ts';
+import { moverGanado, vacasNuevas } from './ganado.ts';
+import { bajoTecho, dist, miradaDe } from './lugares.ts';
+import { INICIO, libre, type Punto } from './mapa.ts';
+import { BUSCADO, CARNEADAS, CLIMA, COMIDA, DORMIR, ENTIERRO, HERENCIA, NECESIDAD, PASOS, PEON, TOPES } from './numeros.ts';
+import { moverPeones, peonesNuevos } from './peones.ts';
+import { mojarYSecar } from './ropa.ts';
+import { MINUTOS_DIA, MINUTOS_POR_SEGUNDO, fecha } from './tiempo.ts';
+import { hacerPedido, precios } from './trato.ts';
+import { PRENDAS_CUERPO, type Articulo, type Aviso, type EstadoPrenda, type Jugador, type Mundo, type Orden, type Pedido, type PrendaCuerpo } from './tipos.ts';
+import { atender, empezarCarneada, terminarCarneada, vecinosNuevos } from './vecinos.ts';
+import { moverViboras, sembrarViboras } from './viboras.ts';
+
+export { accionPosible, avisosDe, fecha, precios };
+export { mojado } from './ropa.ts';
+export { pasada, peso } from './bolsa.ts';
+
+const prenda = (donde: EstadoPrenda['donde']): EstadoPrenda => ({ donde, agua: 0, lugar: null });
+
+function jugadorNuevo(aspecto: Aspecto): Jugador {
+  const ropa = Object.fromEntries(PRENDAS_CUERPO.map((p) => [p, prenda(p === 'sombrero' && aspecto.sombrero === 0 ? 'perdida' : 'puesta')])) as Record<PrendaCuerpo, EstadoPrenda>;
+  return {
+    pos: { x: INICIO.x, y: INICIO.y }, mirada: miradaDe(), agachado: false, durmiendo: false,
+    cuerpo: { salud: 100, comida: 100, agua: 100, sueno: 100, calor: 100 }, males: {}, ropa,
+    bolsa: [], plata: 0, chifle: COMIDA.sorbos,
+  };
+}
+
+function equipar(m: Mundo): void {
+  for (const a of ['facon', 'lazo', 'chifle', 'galleta'] as const) dar(m, a, 1);
+}
+
+export function crearMundo(semilla: number, nombre: string, aspecto: Aspecto): Mundo {
+  const m: Mundo = {
+    semilla: semilla >>> 0, minuto: 7 * 60, clima: 'despejado', nombre, aspecto: { ...aspecto },
+    jugador: jugadorNuevo(aspecto), vacas: vacasNuevas(), peones: peonesNuevos(), viboras: [], vecinos: vecinosNuevos(), tumbas: [],
+    buscado: 0, fama: 0, sabidos: [], carneada: { activa: false, avance: 0, ayudaste: false },
+    vida: { cueros: 0, vacas: 0, ayudas: 0, viboras: 0, nacio: 7 * 60 }, muerte: null,
+  };
+  prepararCaminos();
+  equipar(m);
+  sembrarViboras(m);
+  atender(m);
+  return m;
+}
+
+/** Lo que aguanta dos años a la intemperie. La comida ya no existe y los cueros y yuyos se arruinan. */
+const PERDURA: readonly Articulo[] = ['facon', 'lazo', 'chifle'];
+
+/**
+ * Pasan dos años y sigue otra persona en el mismo pago. De quien murió queda la cruz, si había gente
+ * que lo enterrara, o el cuerpo donde cayó; las dos cosas guardan lo que no se echó a perder.
+ */
+export function heredar(m: Mundo, nombre: string, aspecto: Aspecto): void {
+  if (!m.muerte) return;
+  const j = m.jugador;
+  // Se decide con el mundo tal como quedó al morir. La curandera siempre está en su rancho.
+  const enterrada = [...m.peones, ...m.vecinos.filter((v) => v.presente)].some((q) => dist(q.pos, j.pos) < ENTIERRO.cerca) || bajoTecho(j.pos);
+  m.tumbas.push({
+    pos: { x: j.pos.x, y: j.pos.y }, nombre: m.nombre, minuto: m.muerte.minuto, enterrada, tela: m.aspecto.tela,
+    bolsa: j.bolsa.filter((b) => PERDURA.includes(b.articulo)).map((b) => ({ ...b })), plata: j.plata,
+  });
+  while (m.tumbas.length > TOPES.tumbas) m.tumbas.shift();
+  m.nombre = nombre;
+  m.aspecto = { ...aspecto };
+  m.jugador = jugadorNuevo(aspecto);
+  equipar(m);
+  m.muerte = null;
+  m.buscado = 0;
+  m.fama = 0;
+  m.sabidos = [];
+  m.minuto = (Math.floor(m.minuto / MINUTOS_DIA) + HERENCIA.dias) * MINUTOS_DIA + HERENCIA.hora * 60;
+  m.clima = 'despejado';
+  m.carneada = { activa: false, avance: 0, ayudaste: false };
+  m.vacas = vacasNuevas();
+  m.peones = peonesNuevos();
+  m.viboras = [];
+  sembrarViboras(m);
+  m.vida = { cueros: 0, vacas: 0, ayudas: 0, viboras: 0, nacio: Math.floor(m.minuto) };
+  soltarGestos(m);
+  pasos.delete(m);
+  avisosDe(m).length = 0;
+  cartel(m, 'Pasaron dos años.');
+  atender(m);
+}
+
+/** Pedidos desde los paneles. Los avisos que generan salen en el próximo avanzar. */
+export function pedir(m: Mundo, pedido: Pedido): boolean {
+  const hecho = hacerPedido(m, pedido);
+  // Enterrar desde el panel lleva media hora, y en esa media hora pasa todo lo demás.
+  if (hecho && pedido.tipo === 'enterrar') {
+    pasarTiempo(m, ENTIERRO.minutos / MINUTOS_POR_SEGUNDO, false);
+    atender(m);
+  }
+  return hecho;
+}
+
+/** Corre el reloj y lo que le pasa a quien juega durante "largo" segundos. */
+function pasarTiempo(m: Mundo, largo: number, andando: boolean): void {
+  const antes = m.minuto;
+  m.minuto += largo * MINUTOS_POR_SEGUNDO;
+  relojear(m, antes);
+  m.buscado = Math.max(0, m.buscado - (BUSCADO.porDia * largo * MINUTOS_POR_SEGUNDO) / MINUTOS_DIA);
+  mojarYSecar(m, largo);
+  envejecerCuerpo(m, largo, andando);
+}
+
+const pasos = new WeakMap<Mundo, Cuadro>();
+
+/** El pie choca con las vacas, salvo la que viene enlazada y la que ya se tiene encima. */
+function chocaCon(m: Mundo, desde: Punto): (x: number, y: number) => boolean {
+  const pisa = (p: Punto, x: number, y: number): boolean => x + 5 > p.x - 12 && x - 5 < p.x + 12 && y > p.y - 6 && y - 5 < p.y;
+  const vacas = m.vacas.filter((v) => v.estado !== 'enlazada' && v.estado !== 'osamenta' && !pisa(v.pos, desde.x, desde.y));
+  return (x, y) => libre(x, y) && !vacas.some((v) => pisa(v.pos, x, y));
+}
+
+function velocidad(m: Mundo): number {
+  const c = m.jugador.cuerpo;
+  let v = 1;
+  if (Math.min(c.comida, c.agua, c.sueno, c.calor, c.salud) < NECESIDAD.aviso) v *= PASOS.flojo;
+  if (m.jugador.agachado) v *= PASOS.agachado;
+  v *= Math.max(PASOS.minimo, 1 - Math.max(0, peso(m) - PASOS.pesoLibre) * PASOS.porKilo);
+  return v;
+}
+
+function hayPeligro(m: Mundo): boolean {
+  const { pos } = m.jugador;
+  return m.peones.some((p) => (p.estado === 'persigue' || p.estado === 'apunta' || p.estado === 'sospecha') && dist(p.pos, pos) < 180)
+    || m.viboras.some((v) => (v.estado === 'alerta' || v.estado === 'ataca') && dist(v.pos, pos) < 40);
+}
+
+/** Lo que pasa a una hora fija, al cruzarla el reloj. */
+function relojear(m: Mundo, antes: number): void {
+  const cruzo = (hora: number, cada: number): boolean => Math.floor((m.minuto - hora) / cada) > Math.floor((antes - hora) / cada);
+  if (cruzo(0, CLIMA.tramo)) cambiarClima(m);
+  if (cruzo(CARNEADAS.desde, MINUTOS_DIA)) empezarCarneada(m);
+  if (cruzo(CARNEADAS.hasta, MINUTOS_DIA)) terminarCarneada(m);
+  if (cruzo(0, MINUTOS_DIA)) sembrarViboras(m);
+}
+
+/** Un paso de juego. dt en segundos, con tope PASO_MAXIMO. */
+export function avanzar(m: Mundo, orden: Orden, dt: number): Aviso[] {
+  const paso = dt > 0 ? Math.min(dt, PASO_MAXIMO) : 0;
+  if (!m.muerte && paso) simular(m, orden, paso);
+  return avisosDe(m).splice(0);
+}
+
+function simular(m: Mundo, orden: Orden, dt: number): void {
+  const j = m.jugador;
+  cupo.busquedas = 1;
+  const { x, y } = orden.dir;
+  const quiere = Number.isFinite(x) && Number.isFinite(y) && (x !== 0 || y !== 0);
+
+  if (j.durmiendo && j.cuerpo.sueno >= DORMIR.minimo && (quiere || hayPeligro(m))) {
+    j.durmiendo = false;
+    if (!quiere) cartel(m, '¡Arriba! Algo anda cerca.');
+  }
+  const dormia = j.durmiendo;
+  // Dormido no se hace nada, pero el botón se sigue mirando para no tomarlo como nuevo al despertar.
+  if (dormia) gesto(m).apretaba = orden.accion === true;
+  const ocupado = !dormia && actuar(m, orden, dt);
+
+  j.agachado = orden.agachado === true && !j.durmiendo;
+  const dir = quiere && !ocupado && !j.durmiendo ? orden.dir : { x: 0, y: 0 };
+  const antes = j.pos;
+  if (dir.x || dir.y) j.pos = mover(j.pos, dir, dt * velocidad(m), chocaCon(m, j.pos));
+  const andando = j.pos.x !== antes.x || j.pos.y !== antes.y;
+  const cuadro = elegirCuadro(pasos.get(m) ?? { ...CUADRO_INICIAL, ...j.mirada, tiempo: 0 }, dir, dt);
+  pasos.set(m, cuadro);
+  j.mirada = miradaDe(cuadro);
+
+  // Durmiendo, el tiempo corre; los que andan por ahí se mueven a su paso.
+  const largo = j.durmiendo ? dt * DORMIR.ritmo : dt;
+  const { comida, agua, calor } = j.cuerpo;
+  pasarTiempo(m, largo, andando);
+  if (j.durmiendo) {
+    const c = j.cuerpo;
+    const apura = ([[comida, c.comida], [agua, c.agua], [calor, c.calor]] as const).some(([a, b]) => a >= NECESIDAD.aviso && b < NECESIDAD.aviso);
+    const descansado = c.sueno >= 100 && fecha(m).luz >= 0.5;
+    if (apura || descansado) {
+      j.durmiendo = false;
+      cartel(m, descansado ? 'Dormiste bien.' : 'Te despertaste.');
+    }
+  }
+  if (m.muerte) return;
+
+  moverGanado(m, dt, gesto(m).sujeta);
+  moverPeones(m, dt, robando(m) || m.buscado > PEON.buscadoBasta, andando);
+  moverViboras(m, dt);
+  atender(m);
+}

@@ -1,0 +1,201 @@
+/** Dibuja un panel y lo maneja con teclado, mouse y dedo. No sabe nada del Mundo. */
+import { P } from '../arte/paleta.ts';
+import type { Accion } from '../plataforma/entrada.ts';
+import { OBJETOS_ATLAS } from './Carga.ts';
+import { caja, centradoY, medidor, rgb, texto } from './dibujo.ts';
+import { adentro, envolver, moverFoco, type Medir, type Rumbo } from './logica.ts';
+import type { Panel } from './paneles.ts';
+import { enfocables, medirPanel, type Boton, type Medidas } from './ventana-medidas.ts';
+
+const PROFUNDIDAD = 2e6;
+const RUMBOS: Partial<Record<Accion, Rumbo>> = { arriba: 'arriba', abajo: 'abajo', izquierda: 'izquierda', derecha: 'derecha' };
+
+export class Ventana {
+  private panel: Panel | null = null;
+  private medidas: Medidas | null = null;
+  private piezas: Phaser.GameObjects.GameObject[] = [];
+  private foco = '';
+  private pagina = 0;
+  private medir: Medir;
+  private escena: Phaser.Scene;
+  private fila: () => number;
+  /** Textura y cuadro del retrato, si el panel lo pide. */
+  retrato: { clave: string; cuadro: string } | null = null;
+
+  constructor(escena: Phaser.Scene, fila: () => number) {
+    this.escena = escena;
+    this.fila = fila;
+    this.medir = medidor(escena);
+  }
+
+  get abierta(): boolean {
+    return this.panel !== null;
+  }
+
+  /** `nuevo`: es otro panel, así que el foco y la página arrancan de cero. */
+  mostrar(panel: Panel, nuevo = false): void {
+    if (nuevo) { this.foco = ''; this.pagina = 0; }
+    this.panel = panel;
+    this.dibujar();
+  }
+
+  cerrar(): void {
+    this.panel = null;
+    this.medidas = null;
+    this.borrar();
+  }
+
+  /** Devuelve lo elegido: el id de una opción, 'cerrar' o null. */
+  tecla(accion: Accion): string | null {
+    if (!this.panel || !this.medidas) return null;
+    if (accion === 'volver') return this.panel.cerrar ? 'cerrar' : null;
+    if (accion === 'confirmar') return this.activar(this.foco);
+    const cosas = enfocables(this.medidas);
+    if (accion === 'siguiente') {
+      const i = cosas.findIndex((c) => c.id === this.foco);
+      this.foco = cosas[(i + 1) % cosas.length]?.id ?? '';
+    } else {
+      const rumbo = RUMBOS[accion];
+      if (!rumbo) return null;
+      const enLista = this.medidas.lista.some((b) => b.id === this.foco);
+      // En la lista, los costados pasan de página.
+      if (enLista && this.medidas.paginas > 1 && (rumbo === 'izquierda' || rumbo === 'derecha')) this.hojear(rumbo === 'derecha' ? 1 : -1);
+      else this.foco = moverFoco(cosas, this.foco, rumbo);
+    }
+    this.dibujar();
+    return null;
+  }
+
+  pulsar(x: number, y: number): string | null {
+    if (!this.medidas) return null;
+    const b = enfocables(this.medidas).find((q) => adentro(q, x, y));
+    if (!b) return null;
+    this.foco = b.id;
+    const elegido = this.activar(b.id);
+    if (elegido === null) this.dibujar();
+    return elegido;
+  }
+
+  private activar(id: string): string | null {
+    if (id === 'pag-' || id === 'pag+') {
+      this.hojear(id === 'pag+' ? 1 : -1);
+      this.foco = id;
+      this.dibujar();
+      return null;
+    }
+    return this.medidas && enfocables(this.medidas).some((c) => c.id === id) ? id : null;
+  }
+
+  private hojear(paso: number): void {
+    const m = this.medidas!;
+    this.pagina = (m.pagina + paso + m.paginas) % m.paginas;
+    this.foco = this.panel!.lista[this.pagina * m.porPagina]?.id ?? '';
+  }
+
+  private borrar(): void {
+    for (const p of this.piezas) p.destroy();
+    this.piezas = [];
+  }
+
+  redibujar(): void {
+    if (this.panel) this.dibujar();
+  }
+
+  private poner<T extends Phaser.GameObjects.Graphics | Phaser.GameObjects.BitmapText | Phaser.GameObjects.Image>(o: T): T {
+    o.setScrollFactor(0).setDepth(PROFUNDIDAD + this.piezas.length);
+    this.piezas.push(o);
+    return o;
+  }
+
+  private escribir(x: number, y: number, s: string, color: number): Phaser.GameObjects.BitmapText {
+    return this.poner(texto(this.escena, x, y, s, color));
+  }
+
+  private dibujar(): void {
+    const panel = this.panel!;
+    this.borrar();
+    const { width: an, height: al } = this.escena.scale;
+    const m = medirPanel(panel, an, al, this.fila(), this.medir, this.pagina);
+    this.medidas = m;
+    this.pagina = m.pagina;
+
+    // El foco se conserva si sigue estando; si no, va a lo elegido o a lo primero.
+    const cosas = enfocables(m);
+    if (!cosas.some((c) => c.id === this.foco)) {
+      const elegida = cosas.find((c) => c.id === panel.elegida);
+      this.foco = (elegida ?? cosas[0])?.id ?? '';
+    }
+
+    const fondo = this.poner(this.escena.add.graphics());
+    fondo.fillStyle(rgb(P.linea), 0.6).fillRect(0, 0, an, al);
+    caja(fondo, m.caja.x - 1, m.caja.y - 1, m.caja.an + 2, m.caja.al + 2, P.paja, P.linea);
+    fondo.fillStyle(rgb(P.maderaHonda)).fillRect(m.caja.x + 1, m.caja.y + 1, m.caja.an - 2, m.caja.al - 2);
+    fondo.fillStyle(rgb(P.pajaHonda)).fillRect(m.caja.x + 4, m.titulo.y + m.titulo.al, m.caja.an - 8, 1);
+    this.escribir(m.titulo.x, centradoY(m.titulo.y, m.titulo.al), panel.titulo, P.pajaLuz);
+
+    const colores: Record<string, number> = { tenue: P.calHonda, alerta: P.rosado, titulo: P.pajaLuz };
+    for (const r of m.renglones) this.escribir(r.x, r.y - 1, r.texto, colores[r.tono ?? ''] ?? P.hueso);
+
+    if (m.retrato && this.retrato) {
+      const g = this.poner(this.escena.add.graphics());
+      caja(g, m.retrato.x - 2, m.retrato.y - 2, m.retrato.an + 4, m.retrato.al + 4, P.pasto, P.pajaHonda);
+      this.poner(this.escena.add.image(m.retrato.x, m.retrato.y, this.retrato.clave, this.retrato.cuadro).setOrigin(0).setScale(m.retrato.escala));
+    }
+
+    for (const b of m.lista) this.opcion(b, panel.elegida === b.id);
+    if (m.paginador) {
+      const p = m.paginador;
+      this.boton(p.antes, '←');
+      this.boton(p.despues, '→');
+      const t = this.escribir(0, centradoY(p.y, p.antes.al), p.texto, P.calHonda);
+      t.x = Math.floor((p.antes.x + p.despues.x + p.despues.an - t.width) / 2);
+    }
+    for (const b of m.pie) this.boton(b, b.opcion!.rotulo);
+    if (m.cerrar) this.boton(m.cerrar, '×');
+  }
+
+  private boton(b: Boton, rotulo: string): void {
+    const g = this.poner(this.escena.add.graphics());
+    const apagado = b.opcion?.activo === false;
+    this.marco(g, b, apagado ? P.maderaHonda : b.opcion?.destacado ? P.rojo : P.madera);
+    if (!apagado) g.fillStyle(rgb(b.opcion?.destacado ? P.rosado : P.maderaLuz)).fillRect(b.x + 1, b.y + 1, b.an - 2, 1);
+    const t = this.escribir(0, centradoY(b.y, b.al), rotulo, apagado ? P.piedraSombra : P.hueso);
+    t.x = b.x + Math.floor((b.an - t.width) / 2);
+  }
+
+  /** Una opción de la lista: ícono, nombre y, a la derecha, el detalle. */
+  private opcion(b: Boton, elegida: boolean): void {
+    const o = b.opcion!;
+    const g = this.poner(this.escena.add.graphics());
+    this.marco(g, b, elegida ? P.madera : P.maderaSombra);
+    let x = b.x + 5;
+    if (o.icono) {
+      this.poner(this.escena.add.image(b.x + 3, b.y + Math.floor((b.al - 16) / 2), OBJETOS_ATLAS, o.icono).setOrigin(0));
+      x = b.x + 23;
+    }
+    const detalle = o.detalle ? this.escribir(0, centradoY(b.y, b.al), o.detalle, P.calSombra) : null;
+    if (detalle) detalle.x = b.x + b.an - Math.ceil(detalle.width) - 5;
+    const libre = (detalle ? detalle.x - 4 : b.x + b.an - 4) - x;
+    const color = o.destacado ? P.rosado : o.tenue ? P.calHonda : P.hueso;
+    // Una pregunta larga usa dos renglones si la fila alcanza; si no, se corta con puntos.
+    const renglones = envolver(o.rotulo, libre, this.medir);
+    const caben = Math.max(1, Math.floor((b.al - 1) / 10));
+    if (renglones.length > caben) {
+      let ultimo = renglones.slice(caben - 1).join(' ');
+      while (ultimo && this.medir(`${ultimo}…`) > libre) ultimo = ultimo.slice(0, -1);
+      renglones.splice(caben - 1, renglones.length, `${ultimo.trimEnd()}…`);
+    }
+    const arriba = centradoY(b.y, b.al) - (renglones.length - 1) * 5;
+    renglones.forEach((r, i) => this.escribir(x, arriba + i * 10, r, color));
+  }
+
+  private marco(g: Phaser.GameObjects.Graphics, b: Boton, fondo: number): void {
+    const enfocado = this.foco === b.id;
+    caja(g, b.x, b.y, b.an, b.al, fondo, enfocado ? P.fuegoBlanco : P.linea);
+    // El foco lleva marco doble: se ve también sin distinguir colores.
+    if (enfocado) {
+      g.fillStyle(rgb(P.fuegoBlanco));
+      g.fillRect(b.x + 1, b.y + 1, 2, b.al - 2).fillRect(b.x + b.an - 3, b.y + 1, 2, b.al - 2);
+    }
+  }
+}

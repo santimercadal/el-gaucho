@@ -1,0 +1,102 @@
+/** La yarará: vive en los pajonales y avisa moviendo el pasto antes de morder. */
+import { avisar, cartel } from './avisos.ts';
+import { ponerMal } from './cuerpo.ts';
+import { INICIO, PUESTOS, libre, type Punto } from './mapa.ts';
+import { PAJONALES, dist } from './lugares.ts';
+import { TOPES, VIBORA } from './numeros.ts';
+import { azar, fecha } from './tiempo.ts';
+import type { Mundo, Vibora } from './tipos.ts';
+
+/** Ninguna nace al lado de donde se arranca ni del rancho. */
+const NIDOS: Punto[] = PAJONALES.filter((p) => libre(p.x, p.y) && dist(p, INICIO) > 150 && dist(p, PUESTOS.curandera) > 150);
+
+type Humor = { casa: Punto; t: number; descanso: number; rumbo: Punto };
+const humores = new WeakMap<Vibora, Humor>();
+function humor(v: Vibora): Humor {
+  let h = humores.get(v);
+  if (!h) humores.set(v, (h = { casa: { x: v.pos.x, y: v.pos.y }, t: 0, descanso: 0, rumbo: { x: 0, y: 0 } }));
+  return h;
+}
+
+/** Al empezar el día se van las muertas y aparecen o se guardan según el calor. */
+export function sembrarViboras(m: Mundo): void {
+  const cuantas = Math.min(TOPES.viboras, VIBORA.cuantas[fecha(m).estacion]);
+  m.viboras = m.viboras.filter((v) => v.estado !== 'muerta');
+  for (let i = m.viboras.length - 1; i >= 0 && m.viboras.length > cuantas; i--)
+    if (dist(m.viboras[i]!.pos, m.jugador.pos) > 200) m.viboras.splice(i, 1);
+  let id = m.viboras.reduce((n, v) => Math.max(n, v.id + 1), 0) % 100000;
+  for (let intento = 0; intento < 30 && m.viboras.length < cuantas; intento++) {
+    const nido = NIDOS[Math.floor(azar(m) * NIDOS.length)]!;
+    if (dist(nido, m.jugador.pos) < 150) continue;
+    m.viboras.push({ id: id++, pos: { x: nido.x, y: nido.y }, espejo: azar(m) < 0.5, estado: 'quieta' });
+  }
+}
+
+function morder(m: Mundo, v: Vibora): void {
+  const { jugador: j } = m;
+  v.estado = 'ataca';
+  humor(v).t = 0.4;
+  j.durmiendo = false;
+  if (j.ropa.botas.donde === 'puesta' && azar(m) < VIBORA.bota) {
+    cartel(m, 'Tiró a morder, pero la bota aguantó.');
+    return;
+  }
+  avisar(m, { tipo: 'picadura' });
+  cartel(m, 'Te picó la yarará. Buscá a la curandera.');
+  ponerMal(m, 'veneno', 100);
+}
+
+export function moverViboras(m: Mundo, dt: number): void {
+  const { pos } = m.jugador;
+  const activa = fecha(m).luz > 0.5;
+  for (const v of m.viboras) {
+    if (v.estado === 'muerta') continue;
+    const h = humor(v);
+    const d = dist(v.pos, pos);
+    h.descanso = Math.max(0, h.descanso - dt);
+    if (v.estado === 'quieta') {
+      if (d < VIBORA.alerta && h.descanso === 0) {
+        v.estado = 'alerta';
+        h.t = VIBORA.aviso;
+        v.espejo = pos.x < v.pos.x;
+        avisar(m, { tipo: 'pastoSeMueve', donde: { x: v.pos.x, y: v.pos.y } });
+        m.jugador.durmiendo = false;
+      } else if (activa && d > 60) {
+        // Se arrastra un poco sin alejarse del nido.
+        if (azar(m) < dt * 0.3) {
+          const a = azar(m) * Math.PI * 2;
+          h.rumbo = azar(m) < 0.5 ? { x: 0, y: 0 } : { x: Math.cos(a), y: Math.sin(a) };
+        }
+        arrastrar(v, h.rumbo, 6, dt, h.casa, 16);
+      }
+    } else if (v.estado === 'alerta') {
+      h.t -= dt;
+      if (h.t > 0) continue;
+      if (d < VIBORA.muerde) morder(m, v);
+      else if (d >= VIBORA.alerta) v.estado = 'quieta';
+      else h.t = 0;
+    } else if (v.estado === 'ataca') {
+      h.t -= dt;
+      if (h.t <= 0) { v.estado = 'huye'; h.t = VIBORA.huye; }
+    } else {
+      h.t -= dt;
+      arrastrar(v, { x: (v.pos.x - pos.x) / (d || 1), y: (v.pos.y - pos.y) / (d || 1) }, VIBORA.velocidad, dt, h.casa, 60);
+      if (h.t <= 0) { v.estado = 'quieta'; h.descanso = VIBORA.descanso; }
+    }
+  }
+}
+
+function arrastrar(v: Vibora, rumbo: Punto, velocidad: number, dt: number, casa: Punto, radio: number): void {
+  const x = v.pos.x + rumbo.x * velocidad * dt;
+  const y = v.pos.y + rumbo.y * velocidad * dt;
+  if ((!rumbo.x && !rumbo.y) || !libre(x, y) || Math.hypot(x - casa.x, y - casa.y) > radio) return;
+  if (rumbo.x) v.espejo = rumbo.x < 0;
+  v.pos.x = x;
+  v.pos.y = y;
+}
+
+export function matar(m: Mundo, v: Vibora): void {
+  v.estado = 'muerta';
+  m.vida.viboras++;
+  cartel(m, 'Le cortaste la cabeza.');
+}
