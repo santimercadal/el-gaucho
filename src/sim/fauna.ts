@@ -1,6 +1,8 @@
 /** Los animales del campo: tropas de vacas y baguales, y bichos que disparan. Nacen con la zona y se olvidan al alejarse. */
 import { azar as deCelda } from '../arte/lienzo.ts';
 import { caballoNuevo } from './caballos.ts';
+import { seguirRastro, sigilo } from './destrezas.ts';
+import { DESTREZA } from './numeros-gente.ts';
 import { dist } from './lugares.ts';
 import { PALENQUES, type Punto } from './mapa.ts';
 import { FAUNA, TOPES } from './numeros.ts';
@@ -42,28 +44,50 @@ function lugares(m: Mundo, c: Punto, cuantos: number, semilla: number): (Punto |
   });
 }
 
-function poblar(m: Mundo, bx: number, by: number): void {
-  const c = { x: Math.round((bx + 0.2 + deCelda(bx, by, 901) * 0.6) * B), y: Math.round((by + 0.2 + deCelda(bx, by, 902) * 0.6) * B) };
-  if (dist(c, m.jugador.pos) > FAUNA.aparece) return;
+const centro = (bx: number, by: number): Punto => ({ x: Math.round((bx + 0.2 + deCelda(bx, by, 901) * 0.6) * B), y: Math.round((by + 0.2 + deCelda(bx, by, 902) * 0.6) * B) });
+/** Lo que anda en ese cuadrado del país: nada cerca de las casas. */
+function queAnda(m: Mundo, c: Punto, bx: number, by: number): { clase: 'tropa' | 'baguales' | 'bichos' | null; manda: number } {
   const { anio } = fechaDe(m.minuto);
-  if (sitiosCerca(c.x, c.y).some((s) => abierto(s, anio) && dist(s.pos, c) < s.radio + 200)) return;
+  if (sitiosCerca(c.x, c.y).some((s) => abierto(s, anio) && dist(s.pos, c) < s.radio + 200)) return { clase: null, manda: 0 };
   const que = deCelda(bx, by, 903);
   const manda = autoridad(c, anio);
+  return { manda, clase: que < FAUNA.vacas ? 'tropa' : que < FAUNA.vacas + FAUNA.baguales * (1.4 - manda) ? 'baguales' : que > 1 - FAUNA.bichos ? 'bichos' : null };
+}
+const cuadrados = (p: Punto, radio: number, cada: (bx: number, by: number) => void): void => {
+  for (let by = Math.floor((p.y - radio) / B); by <= Math.floor((p.y + radio) / B); by++)
+    for (let bx = Math.floor((p.x - radio) / B); bx <= Math.floor((p.x + radio) / B); bx++) if (!esPago(bx, by) && bx >= X0 && by >= Y0 && bx < X0 + AN && by < Y0 + AL) cada(bx, by);
+};
+export type Rastro = { pos: Punto; que: 'tropa' | 'baguales' };
+/** Las tropas y los baguales que andan alrededor, los haya cargado la zona o no. */
+export function rastros(m: Mundo, radio: number): Rastro[] {
+  const lista: Rastro[] = [];
+  cuadrados(m.jugador.pos, radio, (bx, by) => {
+    const c = centro(bx, by);
+    const { clase } = queAnda(m, c, bx, by);
+    if ((clase === 'tropa' || clase === 'baguales') && dist(c, m.jugador.pos) <= radio && !falta(m, deBloque(bx, by, clase === 'tropa' ? 0 : 10))) lista.push({ pos: c, que: clase });
+  });
+  return lista;
+}
+
+function poblar(m: Mundo, bx: number, by: number): void {
+  const c = centro(bx, by);
+  if (dist(c, m.jugador.pos) > FAUNA.aparece) return;
+  const { clase: anda, manda } = queAnda(m, c, bx, by);
   const nace = deCelda(bx, by, 904);
-  if (que < FAUNA.vacas) {
+  if (anda === 'tropa') {
     lugares(m, c, 3 + Math.floor(nace * 4), 910).forEach((p, i) => {
       const id = deBloque(bx, by, i);
       if (!p || falta(m, id) || m.vacas.some((v) => v.id === id) || m.vacas.length >= TOPES.vacas) return;
       // Cerca de los pueblos casi todo tiene dueño; lejos, casi todo es cimarrón.
       m.vacas.push({ id, variante: (i + bx) & 1 ? 1 : i % 3, pos: p, espejo: i % 2 === 0, paso: 0, estado: 'suelta', conDueno: nace < manda, faena: 0, cortes: 0, desde: 0, mia: false, casa: { ...p } });
     });
-  } else if (que < FAUNA.vacas + FAUNA.baguales * (1.4 - manda)) {
+  } else if (anda === 'baguales') {
     lugares(m, c, 3 + Math.floor(nace * 3), 920).forEach((p, i) => {
       const id = deBloque(bx, by, 10 + i);
       if (!p || falta(m, id) || m.caballos.some((v) => v.id === id)) return;
       m.caballos.push(caballoNuevo({ id, pos: p, semilla: deCelda(bx * 7 + i, by, 921), dueno: 'nadie', manso: 0 }));
     });
-  } else if (que > 1 - FAUNA.bichos) {
+  } else if (anda === 'bichos') {
     const clase = tierraAhi(c.x, c.y).banado > 0.3 || nace < 0.45 ? 'venado' : 'nandu';
     lugares(m, c, 2 + Math.floor(nace * 3), 930).forEach((p, i) => {
       const id = deBloque(bx, by, 20 + i);
@@ -108,9 +132,11 @@ export function moverFauna(m: Mundo, dt: number): void {
     if (m.vacas.some((v) => v.id < 0 && !v.mia && lejos(v.pos))) m.vacas = m.vacas.filter((v) => !(v.id < 0 && !v.mia && v.estado !== 'enlazada' && lejos(v.pos)));
     if (m.caballos.some((c) => c.id < 0 && lejos(c.pos))) m.caballos = m.caballos.filter((c) => !(c.id < 0 && c.dueno !== 'mio' && c.estado !== 'montado' && c.estado !== 'enlazado' && lejos(c.pos)));
     if (m.bichos.some((b) => lejos(b.pos))) m.bichos = m.bichos.filter((b) => !lejos(b.pos));
-    for (let by = Math.floor((pos.y - FAUNA.aparece) / B); by <= Math.floor((pos.y + FAUNA.aparece) / B); by++)
-      for (let bx = Math.floor((pos.x - FAUNA.aparece) / B); bx <= Math.floor((pos.x + FAUNA.aparece) / B); bx++) if (!esPago(bx, by) && bx >= X0 && by >= Y0 && bx < X0 + AN && by < Y0 + AL) poblar(m, bx, by);
+    cuadrados(pos, FAUNA.aparece, (bx, by) => poblar(m, bx, by));
     palenques(m);
+    // Lo que anda suelto y queda a la vista deja algo aprendido.
+    const sueltos = [...m.vacas.filter((v) => !v.mia), ...m.caballos.filter((c) => c.dueno === 'nadie'), ...m.bichos];
+    for (const q of sueltos) if (q.id < 0 && dist(q.pos, pos) <= DESTREZA.rastro) seguirRastro(m, Math.floor((-q.id - 1) / 32));
   }
   const libre = choqueVaca(m);
   const montado = m.caballos.some((c) => c.estado === 'montado');
@@ -120,7 +146,7 @@ export function moverFauna(m: Mundo, dt: number): void {
     let a = animos.get(b);
     if (!a) animos.set(b, (a = { x: 0, y: 0, t: 1 + (Math.abs(b.id) % 5), andado: 0 }));
     a.t -= dt;
-    const huye = m.jugador.agachado && !montado ? FAUNA.huye * 0.5 : FAUNA.huye * (montado ? 1.4 : 1);
+    const huye = m.jugador.agachado && !montado ? FAUNA.huye * 0.5 * sigilo(m) : FAUNA.huye * (montado ? 1.4 : 1);
     if (d < huye && (!b.corre || a.t <= 0)) {
       const giro = (azar(m) - 0.5) * 0.9 + Math.atan2(b.pos.y - pos.y, b.pos.x - pos.x);
       Object.assign(a, { x: Math.cos(giro), y: Math.sin(giro), t: 1.2 + azar(m) });

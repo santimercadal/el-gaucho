@@ -10,6 +10,7 @@ import { LEE } from '../sim/pinas.ts';
 import { NOMBRE_TRAGO, carta, mareo } from '../sim/tragos.ts';
 import type { Apuesta, Deuda, Mesa, Mundo } from '../sim/tipos.ts';
 import { NOMBRE_ARTICULO, icono, mayuscula, mensaje, reales } from './paneles-comun.ts';
+import { invitar } from './paneles-gente.ts';
 import type { Estado, Opcion, Panel, Parrafo } from './paneles.ts';
 
 type De<T extends Estado['tipo']> = Extract<Estado, { tipo: T }>;
@@ -233,7 +234,7 @@ function quien(m: Mundo, e: De<'mesa'>): Panel {
       ...(debe ? [{ texto: `Te debe ${reales(debe.cuanto)}.`, tono: 'titulo' as const }] : []),
       ...mensaje(e.mensaje),
     ],
-    pie: [...(debe && aca ? [{ id: 'cobrar', rotulo: 'Cobrar' }, { id: 'perdonar', rotulo: 'Perdonar' }, { id: 'pelear', rotulo: 'Pelear' }] : []), VOLVER],
+    pie: [...(debe && aca ? [{ id: 'cobrar', rotulo: 'Cobrar' }, { id: 'perdonar', rotulo: 'Perdonar' }, { id: 'pelear', rotulo: 'Pelear' }] : []), ...(aca ? invitar(m, p.id) : []), VOLVER],
   };
 }
 

@@ -7,6 +7,7 @@ import { azar as deCelda } from '../arte/lienzo.ts';
 import type { Cuadro } from './andar.ts';
 import type { Ruta } from './camino.ts';
 import { caballoNuevo, montado, nombreCaballo } from './caballos.ts';
+import { regateo } from './destrezas.ts';
 import { dist } from './lugares.ts';
 import { PASOS_RIO, POR_KM, elPueblo, type Punto } from './pais.ts';
 import { CABALLO, CARTA, PAISANOS, PRECIOS, RENOMBRE, RIO, TRATOS } from './numeros.ts';
@@ -299,26 +300,29 @@ export function tratosDe(m: Mundo, quien: string): Tratos {
   const bien = (ren / 100) * TRATOS.renombre;
   const puerto = 1 + TRATOS.puerto * Math.max(0, 1 - dist(s.pos, elPueblo('montevideo').pos) / TRATOS.lejos);
   const lista = carta(g.oficio, s.clase);
-  const cobra = (base: number, k: number): number => Math.max(1, Math.round(base * delSitio(k) * (1 - bien)));
-  const paga = (base: number, a: Articulo, calidad: number): number => Math.max(1, Math.round(base * delSitio(20 + a.length) * (1 + bien) * (CUEROS.includes(a) ? puerto : 1) * calidad));
+  const r8 = regateo(m);
+  // Ni regateando se compra más barato que lo más que un herrero paga por eso.
+  const reventa = (a: Articulo): number => Math.round(((TRATOS.herrero.compra as Lista)[a] ?? 0) * (1 + TRATOS.caro) * (1 + TRATOS.renombre));
+  const cobra = (base: number, k: number): number => Math.max(1, Math.round(base * delSitio(k) * (1 - bien) * r8.paga));
+  const paga = (base: number, a: Articulo, calidad: number): number => Math.max(1, Math.min(reventa(a) || Infinity, Math.round(base * delSitio(20 + a.length) * (1 + bien) * (CUEROS.includes(a) ? puerto : 1) * r8.cobra * calidad)));
   const r = nada();
   m.jugador.bolsa.forEach((b, bulto) => {
     const base = lista.compra[b.articulo];
     if (base) r.compra.push({ bulto, precio: paga(base, b.articulo, b.calidad) });
   });
-  (Object.keys(lista.venta) as Articulo[]).forEach((articulo, k) => r.venta.push({ articulo, precio: cobra(lista.venta[articulo]!, k) }));
+  (Object.keys(lista.venta) as Articulo[]).forEach((articulo, k) => r.venta.push({ articulo, precio: Math.max(reventa(articulo), cobra(lista.venta[articulo]!, k)) }));
   if (g.oficio === 'posta') r.cambio = CABALLO.cambio;
   if (g.oficio === 'cacique') r.cambio = 0;
   if (vendeCaballos(g.oficio)) {
     const sc = semillaCaballo(m, s.id);
     const [min, max] = [CABALLO.precio[0]!, CABALLO.precio[1]!];
     r.caballo = {
-      precio: Math.max(min, Math.min(max, Math.round((min + sc * (max - min)) * delSitio(40) * (1 - bien)))),
+      precio: Math.max(min, Math.min(max, Math.round((min + sc * (max - min)) * delSitio(40) * (1 - bien) * r8.paga))),
       pelaje: caballoNuevo({ id: 0, pos: s.pos, semilla: sc, dueno: 'mio', manso: 100 }).pelaje,
     };
     for (const c of m.caballos) {
       if (c.dueno !== 'mio' || c.estado === 'montado' || dist(c.pos, g.pos) > PAISANOS.caballo) continue;
-      const precio = min * CABALLO.venta * delSitio(41) * (1 + bien) * (0.5 + c.mansedumbre / 200) * (c.robado ? 0.5 : 1);
+      const precio = min * CABALLO.venta * delSitio(41) * (1 + bien) * (0.5 + c.mansedumbre / 200) * (c.robado ? 0.5 : 1) * r8.cobra;
       r.compraCaballos.push({ caballo: c.id, precio: Math.max(1, Math.min(TRATOS.topeCompra, Math.round(precio))) });
     }
   }
@@ -367,7 +371,8 @@ export const DATO = 'dato/partida';
 /** Lo que vende y compra un mercachifle. */
 export const BOLICHE: Partial<Record<Articulo, number>> = { galleta: 2, yuyos: 4, chifle: 5, facon: 14 };
 export const BOLICHE_COMPRA: Partial<Record<Articulo, number>> = { cuero: 6, cueroSeco: 10, suela: 17, alhaja: 14 };
-export const precioBoliche = (a: Articulo, calidad = 1): number => Math.max(1, Math.round((BOLICHE_COMPRA[a] ?? 0) * calidad));
+export const precioBoliche = (a: Articulo, calidad = 1, cobra = 1): number => Math.max(1, Math.round((BOLICHE_COMPRA[a] ?? 0) * cobra * calidad));
+export const precioMercachifle = (m: Mundo, a: Articulo): number => Math.max(1, Math.round((BOLICHE[a] ?? 0) * regateo(m).paga));
 
 export type Opcion = { que: Extract<Pedido, { tipo: 'cruce' }>['que']; rotulo: string; articulo?: Articulo };
 export type Vista = { titulo: string; parrafos: string[]; opciones: Opcion[] };
@@ -394,10 +399,10 @@ export function vistaCruce(m: Mundo): Vista | null {
       return vista(`${q.nombre}, chasque`, [tiempo, '«Hablá rápido, que llevo un pliego y el que lo espera no tiene paciencia.»', ...(d.hablado ? [`«${noticia(c.f)}»`, c.creciente ? '«Y los pasos están cerrados: voy a tener que dar la vuelta.»' : '«Con eso te arreglás. Me voy.»'] : [])],
         [...a(!d.hablado, { que: 'hablar', rotulo: 'Pedirle noticias' }), seguir]);
     case 'mercachifle': {
-      const vende = (Object.keys(BOLICHE) as Articulo[]).map((articulo): Opcion => ({ que: 'comprar', articulo, rotulo: `Comprar ${NOMBRE_ARTICULO[articulo]!} (${BOLICHE[articulo]!} reales)` }));
+      const vende = (Object.keys(BOLICHE) as Articulo[]).map((articulo): Opcion => ({ que: 'comprar', articulo, rotulo: `Comprar ${NOMBRE_ARTICULO[articulo]!} (${precioMercachifle(m, articulo)} reales)` }));
       const compra = (Object.keys(BOLICHE_COMPRA) as Articulo[]).flatMap((articulo): Opcion[] => {
         const b = m.jugador.bolsa.find((v) => v.articulo === articulo);
-        return b ? [{ que: 'comprar', articulo, rotulo: `Venderle ${NOMBRE_ARTICULO[articulo]!} (${precioBoliche(articulo, b.calidad)} reales)` }] : [];
+        return b ? [{ que: 'comprar', articulo, rotulo: `Venderle ${NOMBRE_ARTICULO[articulo]!} (${precioBoliche(articulo, b.calidad, regateo(m).cobra)} reales)` }] : [];
       });
       return vista(`${q.nombre}, mercachifle`, [tiempo, c.lluvia ? '«Traigo de todo, y todo un poco mojado.»' : '«Traigo de todo un poco. Poco, sobre todo. Más caro que en la pulpería, pero la pulpería no camina.»'], [...vende, ...compra, seguir]);
     }

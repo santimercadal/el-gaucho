@@ -6,8 +6,11 @@ import { CUADRO_AL, CUADRO_AN, LIMITES, MONTADO, PIES, VISTAS, type Aspecto, typ
 import { aireDe } from '../sim/caballos.ts';
 import { aspectoCobrador } from '../sim/deudas.ts';
 import type { Punto } from '../sim/mapa.ts';
+import { retratoDe } from '../sim/charla-seguidores.ts';
+import { aCaballo } from '../sim/seguidores.ts';
+import { terreno } from '../sim/terreno.ts';
 import { MESAS, aspectoParroquiano, elParroquiano, presentes } from '../sim/parroquia.ts';
-import type { Caballo, Cruce, Mirada, Mundo } from '../sim/tipos.ts';
+import type { Caballo, Companero, Cruce, Mirada, Mundo } from '../sim/tipos.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
 import { dibujosDe } from './Dibujos.ts';
 import { SOMBRITA, rgb, texturaFigura } from './dibujo.ts';
@@ -103,6 +106,7 @@ export class Tropilla {
       hay.add(k);
       this.paisano(k, i ? acompanante(aspecto, i, 17, 'tropero') : aspecto, PIE, { x: c.pos.x + (i === 1 ? -17 : i === 2 ? 17 : 0), y: c.pos.y - (i ? 6 : 0) }, c.mirada);
     }
+    for (const q of m.companeros) if (q.pos && ve(q.pos)) this.companero(m, q, ms, fletes, hay);
     if (m.cruce && ve(m.cruce.pos)) this.cruzar(m.cruce, ms, fletes, hay, sueltas);
     for (const [k, p] of this.gente) if (!hay.has(k)) {
       p.img.destroy();
@@ -193,6 +197,38 @@ export class Tropilla {
     if (!img) this.sueltas.set(k, (img = this.escena.add.image(0, 0, OBJETOS_ATLAS, cuadro)));
     const y = Math.round(pos.y);
     img.setFrame(cuadro, true, false).setOrigin(0.5, (img.height - 2) / img.height).setPosition(Math.round(pos.x), y).setFlipX(espejo).setDepth(y);
+  }
+
+  /** Uno de los tuyos: montado si vas a caballo, y si no, con el suyo de tiro. */
+  private companero(m: Mundo, c: Companero, ms: number, fletes: Set<string>, presentes: Set<string>): void {
+    const k = `mio-${c.id.replace(':', '-')}`;
+    const { aspecto } = retratoDe(c.id);
+    const pos = c.pos!;
+    const monta = aCaballo(m, c);
+    presentes.add(monta ? `${k}-monta` : k);
+    if (!monta) this.paisano(k, aspecto, PIE, pos, c.mirada);
+    if (c.caballo < 0) return;
+    fletes.add(k);
+    if (!monta) {
+      const lado = c.mirada.vista === 'costado' && c.mirada.espejo ? 1 : -1;
+      const mirada: Mirada = { vista: 'costado', espejo: lado > 0, paso: c.mirada.paso };
+      this.flete(k, { pelaje: c.caballo, montura: 'recado', pos: { x: pos.x + lado * 34, y: pos.y - 7 }, mirada, marcha: marchaDe('paso', mirada.paso, ms), nada: false, jinete: false }, ms);
+      return;
+    }
+    const nada = terreno(pos.x, pos.y) === 'agua';
+    const corre = c.mirada.paso && Math.hypot(pos.x - m.jugador.pos.x, pos.y - m.jugador.pos.y) > 110;
+    const q: Monta = { pelaje: c.caballo, montura: 'recado', pos, mirada: c.mirada, marcha: marchaDe(corre && !nada ? 'galope' : 'paso', c.mirada.paso, ms), nada, jinete: true };
+    this.flete(k, q, ms);
+    this.montar(k, aspecto, q);
+  }
+  /** Sentado en su caballo. Hasta que el caballo esté dibujado no se ve a nadie sentado en el aire. */
+  private montar(k: string, aspecto: Aspecto, q: Monta): void {
+    const clave = `${k}-monta`;
+    const p = this.paisano(clave, aspecto, A_CABALLO, q.pos, q.mirada);
+    const s = this.sentar(q);
+    p.sombra.setVisible(false);
+    p.img.setCrop().setFrame(`${s.vista}-0`, false, false).setOrigin(0).setFlipX(s.espejo).setPosition(s.x, s.y).setDepth(Math.round(q.pos.y) + 0.2).setVisible(this.fletes.get(k)!.img.visible);
+    if (q.nada) p.img.setCrop(0, 0, CUADRO_AN, s.alto);
   }
 
   /** Quien viene por el camino y los que lo acompañan, en fila detrás. */

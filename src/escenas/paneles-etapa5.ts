@@ -228,7 +228,7 @@ export function familia(m: Mundo, e: De<'familia'>): Panel {
     titulo: 'Los tuyos',
     parrafos: [...(ramas.length < 2 ? [{ texto: 'Por ahora, nadie más que vos.', tono: 'tenue' as const }] : []), ...mensaje(e.mensaje)],
     lista: ramas.map((r) => ({ id: `r:${r.id}`, rotulo: r.nombre, detalle: `${r.parentesco}, ${r.nacio}${r.murio === null ? '' : `-${r.murio}`}`, tenue: !r.vive })),
-    pie: [{ id: 'almanaque', rotulo: 'El almanaque (L)' }], cerrar: true,
+    pie: [{ id: 'tu-gente', rotulo: 'Los que te siguen' }, { id: 'almanaque', rotulo: 'El almanaque (L)' }], cerrar: true,
   };
 }
 const minuscula = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);

@@ -219,7 +219,15 @@ export class Ventana {
     }
     const detalle = o.detalle ? this.escribir(0, centradoY(b.y, b.al), o.detalle, P.calSombra) : null;
     if (detalle) detalle.x = b.x + b.an - Math.ceil(detalle.width) - 5;
-    const libre = (detalle ? detalle.x - 4 : b.x + b.an - 4) - x;
+    // La barra va pegada al detalle: cuánto se lleva andado.
+    const ancho = o.barra === undefined ? 0 : Math.min(48, Math.floor(b.an / 5));
+    const bx = (detalle ? detalle.x - 4 : b.x + b.an - 5) - ancho;
+    if (ancho) {
+      const by = b.y + Math.floor((b.al - 5) / 2);
+      caja(g, bx, by, ancho, 5, P.maderaHonda, P.linea);
+      g.fillStyle(rgb(P.pajaLuz)).fillRect(bx + 1, by + 1, Math.round((ancho - 2) * Math.min(1, o.barra!)), 3);
+    }
+    const libre = (ancho ? bx - 4 : detalle ? detalle.x - 4 : b.x + b.an - 4) - x;
     const color = o.destacado ? P.rosado : o.tenue ? P.calHonda : P.hueso;
     // Una pregunta larga usa dos renglones si la fila alcanza; si no, se corta con puntos.
     const renglones = envolver(o.rotulo, libre, this.medir);

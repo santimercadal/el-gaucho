@@ -49,6 +49,16 @@ test('carteles: de a pocos, sin repetidos y con vencimiento', () => {
   assert.deepEqual(c.visibles.map((q) => q.texto), ['tres']);
 });
 
+test('carteles: dos que no entran juntos van de a uno, y uno largo sale igual', () => {
+  const c = colaNueva();
+  const entran = (t: string[]): boolean => t.join('').length <= 10;
+  for (const s of ['uno que es larguísimo', 'dos', 'tres']) encolar(c, s);
+  correrCola(c, 0, entran);
+  assert.deepEqual(c.visibles.map((q) => q.texto), ['uno que es larguísimo']);
+  correrCola(c, 60_000, entran);
+  assert.deepEqual(c.visibles.map((q) => q.texto), ['dos', 'tres']);
+});
+
 test('noche por escalones y círculos de luz', () => {
   assert.equal(escalonNoche(1), 0);
   assert.equal(escalonNoche(0), 4);

@@ -76,6 +76,12 @@ export class Hud {
     encolar(this.cola, s, solo);
   }
 
+  /** Dos carteles largos juntos llegarían al medio de la pantalla: el segundo espera a que se vaya el primero. */
+  private readonly entran = (textos: string[]): boolean => {
+    const { an, al } = this.disposicion.carteles;
+    return textos.reduce((s, q) => s + envolver(q, an - 12, this.medir).length * 11 + 11, 0) <= al;
+  };
+
   /** Lo que alguien dice en el mundo, abajo, mientras el juego sigue. */
   decir(s: string | null): void {
     if (s === this.habla) return;
@@ -84,7 +90,7 @@ export class Hud {
   }
 
   actualizar(m: Mundo, ms: number, pie: Pie, reducido: boolean): void {
-    if (correrCola(this.cola, ms)) this.sucio = true;
+    if (correrCola(this.cola, ms, this.entran)) this.sucio = true;
     this.pintarBarras(m, reducido);
     this.pintarReloj(m);
     this.pintarAccion(pie);

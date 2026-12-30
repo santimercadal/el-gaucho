@@ -19,6 +19,7 @@ import { correrPago, heredarPago, moverPago, pagoNuevo, torcer } from './pago.ts
 import { moverPeones, peonesNuevos } from './peones.ts';
 import { correrPulperia, heredarPulperia, moverPulperia, pulperiaNueva, trasPulperia } from './pulperia.ts';
 import { mojarYSecar } from './ropa.ts';
+import { correrSeguidores, heredarSeguidores, moverSeguidores, seguidoresNuevos, trasSeguidores, tuGente } from './seguidores.ts';
 import { correrSalud, dejarPasar, heredarSalud, moverSalud, saludNueva } from './salud.ts';
 import { MINUTOS_DIA, MINUTOS_POR_SEGUNDO, fecha } from './tiempo.ts';
 import { hacerPedido, precios } from './trato.ts';
@@ -56,7 +57,7 @@ export function crearMundo(semilla: number, nombre: string, aspecto: Aspecto): M
     jugador: jugadorNuevo(aspecto), vacas: vacasNuevas(), peones: peonesNuevos(), viboras: [], vecinos: vecinosNuevos(), tumbas: [],
     buscado: 0, fama: 0, sabidos: [], carneada: { activa: false, avance: 0, ayudaste: false },
     vida: vidaNueva(7 * 60), muerte: null, ...oficioNuevo(), ...pagoNuevo(), ...viajeNuevo(),
-    ...saludNueva(), ...faenasNuevas(), ...familiaNueva(), ...pulperiaNueva(),
+    ...saludNueva(), ...faenasNuevas(), ...familiaNueva(), ...pulperiaNueva(), ...seguidoresNuevos(),
   };
   anioDelMapa(fecha(m).anio);
   prepararCaminos();
@@ -79,7 +80,7 @@ export function heredar(m: Mundo, nombre: string, aspecto: Aspecto, quien: Suces
   const sigue = quienSigue(m, quien);
   const j = m.jugador;
   // Se decide con el mundo tal como quedó al morir. La curandera siempre está en su rancho.
-  const enterrada = [...m.peones, ...m.vecinos.filter((v) => v.presente)].some((q) => dist(q.pos, j.pos) < ENTIERRO.cerca) || bajoTecho(m, j.pos);
+  const enterrada = [...m.peones, ...m.gente, ...tuGente(m), ...m.vecinos.filter((v) => v.presente)].some((q) => q.pos && dist(q.pos, j.pos) < ENTIERRO.cerca) || bajoTecho(m, j.pos);
   // A nadie se lo entierra en el piso de una casa: la fosa va afuera, al costado.
   const casa = [...CASAS, ...m.obras.filter((o) => o.clase === 'rancho').map((o) => o.pos)].find((c) => adentroDe(c, j.pos));
   const pos = enterrada && casa ? lugarLibre({ x: casa.x + 76, y: casa.y - 6 }, choque(m)) : { x: j.pos.x, y: j.pos.y };
@@ -112,6 +113,7 @@ export function heredar(m: Mundo, nombre: string, aspecto: Aspecto, quien: Suces
   heredarSalud(m);
   heredarFaenas(m);
   heredarPulperia(m, !!sigue);
+  heredarSeguidores(m, sigue?.quien ?? null);
   // Al final: devuelve a quien sigue lo que conserva de trato, renombre y mapa.
   heredarFamilia(m, sigue);
   anioDelMapa(fecha(m).anio);
@@ -137,7 +139,7 @@ export function pedir(m: Mundo, pedido: Pedido): boolean {
   if (hecho && (pedido.tipo === 'esconder' || pedido.tipo === 'cavar')) pasarMinutos(m, MONTON.cavarMinutos);
   if (hecho && pedido.tipo === 'llamarGente') pasarMinutos(m, MINGA.minutos);
   if (hecho && pedido.tipo === 'pasarEstacion') dejarPasar(m, pasarMinutos);
-  if (hecho) trasPulperia(m, pedido, pasarMinutos);
+  if (hecho) { trasPulperia(m, pedido, pasarMinutos); trasSeguidores(m, pedido, pasarMinutos); }
   return hecho;
 }
 
@@ -162,6 +164,7 @@ function pasarTiempo(m: Mundo, largo: number, andando: boolean): void {
   correrFaenas(m, antes);
   correrFamilia(m, antes);
   correrPulperia(m, antes);
+  correrSeguidores(m, antes);
 }
 
 const pasos = new WeakMap<Mundo, Cuadro>();
@@ -263,5 +266,6 @@ function simular(m: Mundo, orden: Orden, dt: number): void {
   moverFaenas(m, dt);
   moverFamilia(m, dt);
   moverPulperia(m, dt);
+  moverSeguidores(m, dt);
   atender(m);
 }

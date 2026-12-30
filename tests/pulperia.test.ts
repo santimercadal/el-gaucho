@@ -508,11 +508,13 @@ test('lo que te deben: cobrar, perdonar y pelear; y una deuda vieja no se come l
 // ---------- Piñas ----------
 const LE_GANA: Record<Golpe, Golpe> = { agarrar: 'pegar', cubrirse: 'agarrar', pegar: 'cubrirse' };
 /** Peleas enteras; devuelve la parte que se ganó. */
-function peleas(elegir: (m: Mundo, i: number) => Golpe, n = 400): number {
+function peleas(elegir: (m: Mundo, i: number) => Golpe, n = 400, sabe = 0): number {
   const m = mundo();
   let ganadas = 0;
   for (let i = 0; i < n; i++) {
     bien(m);
+    // Pelear enseña: acá se mide siempre a la misma persona.
+    m.yo.sabe.pelea = sabe;
     empezarPinas(m, 'zurdo', 'cobro', 1);
     for (let k = 0; m.pinas && k < 100; k++) assert.ok(golpear(m, elegir(m, i * 31 + k * 7)));
     assert.equal(m.pinas, null, 'la pelea termina');
@@ -523,12 +525,15 @@ function peleas(elegir: (m: Mundo, i: number) => Golpe, n = 400): number {
 
 test('piñas: leer el amague gana mucho más que el azar', () => {
   let s = 12345;
-  const alAzar = peleas(() => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return GOLPES[Math.floor((s / 4294967296) * 3)]!; });
+  const dado = (): Golpe => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return GOLPES[Math.floor((s / 4294967296) * 3)]!; };
+  const alAzar = peleas(dado);
+  const maestro = peleas(dado, 400, 100);
   const leyendo = peleas((m) => LE_GANA[m.pinas!.amaga]);
   console.log(`piñas: leyendo el amague ${(leyendo * 100).toFixed(0)} %, al azar ${(alAzar * 100).toFixed(0)} %`);
   assert.ok(leyendo > 0.85, `${leyendo}`);
   assert.ok(alAzar < 0.6, `${alAzar}`);
   assert.ok(leyendo - alAzar > 0.35);
+  assert.ok(maestro > alAzar + 0.1 && maestro < 0.85, `saber ayuda, pero no pelea por vos: ${maestro}`);
 });
 
 test('piñas: no matan, se puede correr, el rato en el suelo pasa y mientras tanto no se hace otra cosa', () => {

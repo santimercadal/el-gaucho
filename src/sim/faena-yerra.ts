@@ -1,5 +1,6 @@
 /** La yerra: enlazar el ternero que corre, voltearlo aguantando los tirones y apoyar el hierro lo justo. */
 import { cartel } from './avisos.ts';
+import { franjaLazo } from './destrezas.ts';
 import { bestia, cerco, llevar, probar, unoMas, type Caja, type Reglas } from './faenas.ts';
 import { dist } from './lugares.ts';
 import { CORRAL, YERRA as N } from './numeros-faenas.ts';
@@ -38,7 +39,7 @@ export const YERRA: Reglas = {
     const a = animo(f);
     const d = dist(actual(f).pos, m.jugador.pos);
     if (f.paso === 'enlazar') {
-      if (a.revoleo !== null) return { rotulo: 'Soltá en la franja', avance: 0, pulso: punteria(a.revoleo), franja: N.franja };
+      if (a.revoleo !== null) return { rotulo: 'Soltá en la franja', avance: 0, pulso: punteria(a.revoleo), franja: franjaLazo(m, N.franja) };
       return { rotulo: d <= N.alcance ? 'Mantené: revolear' : 'Arrimate al ternero', avance: 0 };
     }
     if (d > N.mano) return { rotulo: 'Arrimate al ternero', avance: f.avance };
@@ -55,7 +56,8 @@ export const YERRA: Reglas = {
       if (orden.accion) { a.revoleo += dt; return false; }
       const p = punteria(a.revoleo);
       a.revoleo = null;
-      const bien = p >= N.franja[0]! && p <= N.franja[1]! && d <= N.alcance;
+      const [desde, hasta] = franjaLazo(m, N.franja);
+      const bien = p >= desde && p <= hasta && d <= N.alcance;
       probar(f, bien);
       if (!bien) { cartel(m, d > N.alcance ? 'El lazo no llegó. El ternero ni se enteró.' : 'Erraste el tiro.'); return false; }
       t.estado = 'sujeta';

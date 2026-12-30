@@ -2,6 +2,7 @@
 import { accionCobrador, correrDeudas, deudasNuevas, moverDeudas, pedidoDeudas, validarDeudas } from './deudas.ts';
 import { accionMesa, minutosDeMesa, moverMesa, pedidoMesa, validarMesa } from './mesa.ts';
 import { FIADO, PINAS } from './numeros-pulperia.ts';
+import { ENSENA } from './numeros-gente.ts';
 import { cartel } from './avisos.ts';
 import { validarParroquia } from './parroquia.ts';
 import { golpear, validarPinas, volteado } from './pinas.ts';
@@ -40,6 +41,7 @@ export function trasPulperia(m: Mundo, p: Pedido, pasar: (m: Mundo, minutos: num
   if (p.tipo === 'pagarDeuda' && p.que === 'trabajo') pasar(m, FIADO.minutos);
   if (volteado(m)) tirado(m, pasar, PINAS.minutos);
   if (p.tipo === 'trago' || p.tipo === 'convidar') trasTrago(m, pasar);
+  if (p.tipo === 'aprenderDe') pasar(m, ENSENA.minutos);
 }
 /** Quien es de la familia hereda la libreta; los demás empiezan sin deber nada. */
 export function heredarPulperia(m: Mundo, familia: boolean): void {

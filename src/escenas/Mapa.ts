@@ -2,7 +2,7 @@
 import { ESCALA_CARTA, dibujarCarta, marcoDeCarta, rosaDeLosVientos } from '../arte/carta.ts';
 import { P } from '../arte/paleta.ts';
 import type { Accion } from '../plataforma/entrada.ts';
-import { conocido, dondeEstoy } from '../sim/carta.ts';
+import { anotaciones, conocido, dondeEstoy } from '../sim/carta.ts';
 import { fecha } from '../sim/mundo.ts';
 import { PAIS } from '../sim/pais.ts';
 import { SITIOS, abierto } from '../sim/sitios.ts';
@@ -86,7 +86,7 @@ export class Mapa {
     this.centro = { x: x0 + (an * escala) / 2, y: y0 + (al * escala) / 2 };
     const { anio, mes } = fecha(m);
     const sabe = new Set(m.sabe);
-    const carta = dibujarCarta({ escala, x0, y0, an, al, visto: (x, y) => conocido(m, x, y), sabe, anio });
+    const carta = dibujarCarta({ escala, x0, y0, an, al, visto: (x, y) => conocido(m, x, y), sabe, anio, marcas: anotaciones(m) });
     carta.pegar(marcoDeCarta(an, al), 0, 0);
     // La rosa va en la esquina más lejos de donde se está.
     const rosa = rosaDeLosVientos();

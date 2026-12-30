@@ -7,6 +7,7 @@ import { rancho } from './casas.ts';
 import { RUMBO_DICE, di, diHijo, diHijoNo } from './charla-familia.ts';
 import { montado } from './caballos.ts';
 import { danar } from './cuerpo.ts';
+import { aprende, aprendeVos } from './destrezas.ts';
 import { limpiarNombre } from './guardado.ts';
 import { dist } from './lugares.ts';
 import type { Punto } from './mapa.ts';
@@ -24,7 +25,7 @@ export function talleDe(h: Pick<Hijo, 'nacio'>, minuto: number): Talle {
   const edad = edadDe(h.nacio, minuto);
   return edad < EDADES.brazos ? 'brazos' : edad < EDADES.grande ? 'guri' : 'grande';
 }
-export const sinSaber = (): Record<Saber, number> => ({ campo: 0, lazo: 0, caballo: 0, manos: 0, palabra: 0, 'mañas': 0 });
+export const sinSaber = (): Record<Saber, number> => ({ campo: 0, lazo: 0, caballo: 0, manos: 0, palabra: 0, 'mañas': 0, pelea: 0, monte: 0 });
 /** Viven con vos: en la casa o al lado tuyo. */
 export const conVos = (h: Hijo): boolean => h.estado === 'casa' || h.estado === 'sigue';
 const edad = (m: Mundo, h: Hijo): number => edadDe(h.nacio, m.minuto);
@@ -290,8 +291,6 @@ function enfermar(m: Mundo, h: Hijo, anios: number): void {
 
 // ---------- Aprender mirando ----------
 const redondo = (v: number): number => Math.round(v * 1000) / 1000;
-/** Cuanto más se sabe, más cuesta. */
-export function aprende(sabe: Record<Saber, number>, que: Saber, cuanto: number): void { sabe[que] = redondo(Math.min(100, sabe[que] + cuanto * (1 - sabe[que] / 125))); }
 
 type Cuenta = { carneo: number; lazo: boolean; obras: number; robos: number; ayudas: number; charla: number };
 const contado = (m: Mundo): Cuenta => {
@@ -320,7 +319,7 @@ export function aprenderMirando(m: Mundo, dt: number): void {
   if (b.ayudas > a.ayudas) visto.push(['campo', SABE.ayuda], ['palabra', SABE.ayuda / 2]);
   if (montado(m) && !m.jugador.durmiendo) visto.push(['caballo', SABE.caballo / 2]);
   if (!visto.length) return;
-  for (const [que, n] of visto) aprende(m.yo.sabe, que, n * SABE.yo);
+  for (const [que, n] of visto) aprendeVos(m, que, n * SABE.yo);
   for (const h of m.hijos) if (h.pos && conVos(h) && edad(m, h) >= EDADES.aprende && dist(h.pos, m.jugador.pos) < HIJOS.ve) for (const [que, n] of visto) aprende(h.sabe, que, n);
 }
 /** Cada hora juntos los acerca. */

@@ -12,8 +12,9 @@ import { PUESTOS, objeto, type Punto } from '../sim/mapa.ts';
 import { buscado } from '../sim/faena-tambo.ts';
 import { era, segados, trozo } from '../sim/faena-trigo.ts';
 import { aspectoDeHoy, sucesores } from '../sim/familia.ts';
+import { fallasMax, franjaLazo } from '../sim/destrezas.ts';
 import { accionPosible, avanzar, fecha, heredar, pedir } from '../sim/mundo.ts';
-import { CABALLO, DORMIR, LAZO, TALA, VENDIMIA, VINO } from '../sim/numeros.ts';
+import { CABALLO, DORMIR, TALA, VENDIMIA, VINO } from '../sim/numeros.ts';
 import { puedePlantar } from '../sim/obras.ts';
 import { MINUTOS_POR_SEGUNDO } from '../sim/tiempo.ts';
 import type { AccionPosible, Aviso, ClaseObra, Mundo, Orden, Pedido } from '../sim/tipos.ts';
@@ -227,11 +228,11 @@ export class Campo extends motor.Scene {
       if (a === 'construir' && this.estado.tipo === 'construir') return this.cerrar();
       if (a === 'construir' && this.estado.tipo === 'bolsa') return this.elegir('construir');
       if (a === 'obra') return this.estado.tipo === 'obra' || this.estado.tipo === 'faena' ? this.cerrar() : undefined;
-      if (a === 'almanaque' || a === 'familia') {
+      if (a === 'almanaque' || a === 'familia' || a === 'saberes') {
         const t = this.estado.tipo;
         if (t === a) return this.cerrar();
         // De uno al otro se pasa con su tecla; desde lo demás, no se pisa lo que se está haciendo.
-        if (t === 'almanaque' || t === 'familia' || t === 'bolsa') this.abrir({ tipo: a, mensaje: '' });
+        if (t === 'almanaque' || t === 'familia' || t === 'saberes' || t === 'bolsa') this.abrir({ tipo: a, mensaje: '' });
         return;
       }
       const id = this.ventana.tecla(a);
@@ -243,7 +244,7 @@ export class Campo extends motor.Scene {
     if (this.mundo.muerte) return;
     if (a === 'bolsa') this.abrirBolsa();
     if (a === 'construir') this.abrir({ tipo: 'construir', elegida: this.colocando ?? 'enramada' });
-    if (a === 'almanaque' || a === 'familia') return this.abrir({ tipo: a, mensaje: '' });
+    if (a === 'almanaque' || a === 'familia' || a === 'saberes') return this.abrir({ tipo: a, mensaje: '' });
     if (this.mundo.jugador.durmiendo) return;
     if (a === 'mapa') return this.abrirMapa();
     if (a === 'montar') this.pedido({ tipo: 'montar' });
@@ -435,11 +436,18 @@ export class Campo extends motor.Scene {
   }
 
   /** Manda un pedido y devuelve lo que la simulación contestó. */
-  private pedido(p: Pedido): { ok: boolean; dicho: string } {
+  private pedido(p: Pedido, luego: ((ok: boolean, dicho: string) => void) | null = null): { ok: boolean; dicho: string } {
     const ok = pedir(this.mundo, p);
     const avisos = avanzar(this.mundo, QUIETO, 0);
-    this.atender(avisos);
-    return { ok, dicho: avisos.flatMap((a) => (a.tipo === 'cartel' ? [a.texto] : [])).join(' ') };
+    const dicho = avisos.flatMap((a) => (a.tipo === 'cartel' ? [a.texto] : [])).join(' ');
+    if (!luego) { this.atender(avisos); return { ok, dicho }; }
+    this.atender(avisos.filter((a) => a.tipo !== 'cartel'));
+    if (!this.mundo.muerte) luego(ok, dicho);
+    // Lo que el panel ya está contando no se repite atrás.
+    const e = this.estado;
+    const contado = e && 'mensaje' in e ? e.mensaje : '';
+    this.atender(avisos.filter((a) => a.tipo === 'cartel' && !contado.includes(a.texto)));
+    return { ok, dicho };
   }
 
   private elegir(id: string): void {
@@ -476,9 +484,9 @@ export class Campo extends motor.Scene {
         return;
       }
       case 'pedir': {
-        const { ok, dicho } = this.pedido(r.pedido);
-        if (m.muerte) return this.cerrar();
-        return this.responderCon(r.luego(ok, dicho));
+        this.pedido(r.pedido, (ok, dicho) => this.responderCon(r.luego(ok, dicho)));
+        if (m.muerte) this.cerrar();
+        return;
       }
       case 'panel':
         if (r.nuevo) return this.abrir(r.estado);
@@ -550,6 +558,7 @@ export class Campo extends motor.Scene {
     if (nueva && posible?.tipo === 'verPerro') return this.abrir({ tipo: 'perro', mensaje: '' });
     if (nueva && posible?.tipo === 'verVisita') return this.abrir({ tipo: 'visita', mensaje: '' });
     if (nueva && posible?.tipo === 'verMesa') return this.abrir({ tipo: 'mesa', lugar: posible.lugar, paso: 'juego', juego: null, con: [], hasta: 30, pagina: 0, mensaje: '' });
+    if (nueva && posible?.tipo === 'verCompanero') return this.abrir({ tipo: 'tuGente', vista: 'gente', quien: posible.quien, mensaje: '' });
     if (nueva && posible?.tipo === 'verCobrador') return this.abrir({ tipo: 'cobrador', vista: 'habla', mensaje: '' });
     if (nueva && posible?.tipo === 'hablarCon') return this.abrir({ tipo: 'gente', quien: posible.quien, vista: 'charla', paginas: null, pagina: 0, mensaje: '' });
     if (nueva && posible?.tipo === 'verCruce') return this.abrir({ tipo: 'cruce', mensaje: '' });
@@ -764,7 +773,8 @@ export class Campo extends motor.Scene {
         this.soga(lazo, { x, y: y - 14 - sube }, { x: x + giro, y: y - 32 - sube }, 0);
         // La franja clara es donde conviene soltar (los mismos límites que usa el lazo). Con vino encima se achica.
         const mareo = j.males.borracho === undefined ? 0 : VINO.franja;
-        this.medidor(g, x, y - 52 - sube, LAZO.desde + mareo, LAZO.hasta - mareo, posible.punteria);
+        const [desde, hasta] = franjaLazo(m);
+        this.medidor(g, x, y - 52 - sube, desde + mareo, hasta - mareo, posible.punteria);
       }
     }
 
@@ -780,7 +790,7 @@ export class Campo extends motor.Scene {
       caja(g, x - 17, by + 11, 34, 5, P.maderaHonda, P.linea);
       g.fillStyle(rgb(P.pajaLuz)).fillRect(x - 16, by + 12, Math.round(32 * posible.avance), 3);
       // Las sacudidas que todavía se aguantan.
-      if (posible.tipo === 'jineteada') for (let i = 0; i < CABALLO.fallas; i++) caja(g, x + 21 + i * 6, by + 11, 5, 5, i < CABALLO.fallas - posible.fallas ? P.rojo : P.maderaHonda, P.linea);
+      if (posible.tipo === 'jineteada') for (let i = 0; i < fallasMax(m, CABALLO.fallas); i++) caja(g, x + 21 + i * 6, by + 11, 5, 5, i < fallasMax(m, CABALLO.fallas) - posible.fallas ? P.rojo : P.maderaHonda, P.linea);
     }
 
     this.avisarCaidas(g);

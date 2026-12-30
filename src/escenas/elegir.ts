@@ -3,7 +3,7 @@ import { respuesta } from '../sim/charla.ts';
 import { limpiarNombre } from '../sim/guardado.ts';
 import { respuestaDe } from '../sim/charla-pais.ts';
 import { respuestaHijo, respuestaPersona, vistaHijo, vistaPersona } from '../sim/familia.ts';
-import type { Articulo, ClaseFaena, ClaseObra, Mundo, Pedido, PrendaCuerpo, Receta } from '../sim/tipos.ts';
+import type { Articulo, ClaseFaena, ClaseObra, Mundo, Pedido, PrendaCuerpo, Receta, Sucesor } from '../sim/tipos.ts';
 import { obraCercana } from './mundo-vista.ts';
 import { reales } from './paneles-comun.ts';
 import { LADO_MARCA } from './paneles-etapa3.ts';
@@ -11,6 +11,8 @@ import { elCruce, forastero, miCaballo } from './paneles-etapa4.ts';
 import { ayudaPara } from './paneles-etapa5.ts';
 import { CERRAR, NO, panel, pedir, queDecir, type Respuesta } from './elegir-comun.ts';
 import { alMostrador, deCobrador, deLibreta, deMesa, dePinas, deTragos } from './elegir-etapa6.ts';
+import { aTuGente, eligeTuGente, proponerle } from './elegir-gente.ts';
+import { deSaberes, pedirLeccion } from './elegir-etapa7.ts';
 import type { Estado } from './paneles.ts';
 
 export type { Respuesta };
@@ -42,6 +44,7 @@ export function responder(m: Mundo, e: Estado, id: string): Respuesta | null {
       if (id === 'construir') return panel({ tipo: 'construir', elegida: 'enramada' }, true);
       if (id === 'salud') return panel({ tipo: 'salud', mensaje: '' }, true);
       if (id === 'almanaque') return panel({ tipo: 'almanaque', mensaje: '' }, true);
+      if (id === 'saberes') return panel({ tipo: 'saberes', mensaje: '' }, true);
       if (id === 'fabricar') return panel({ tipo: 'fabricar', mensaje: '' }, true);
       if (id === 'tirar' && !e.tirando) return panel({ ...e, tirando: true });
       const luego = (ok: boolean, dicho: string): Respuesta => {
@@ -72,6 +75,7 @@ export function responder(m: Mundo, e: Estado, id: string): Respuesta | null {
       if (clase === 'f') return alTrabajo(e, e.quien, dato);
       if (id === 'tratar') return panel({ tipo: 'trato', modo: 'comprar', elegido: 0, mensaje: '' }, true);
       if (id === 'regalar') return panel({ tipo: 'regalo', quien: e.quien, mensaje: '' }, true);
+      if (id === 'ensename') return pedirLeccion(e.quien, (dicho) => panel({ ...e, mensaje: dicho }));
       if (id === 'seguir') {
         const otra = e.pagina + 1 < (e.paginas?.length ?? 0);
         return panel(otra ? { ...e, pagina: e.pagina + 1 } : { ...e, paginas: null, pagina: 0 });
@@ -111,7 +115,7 @@ export function responder(m: Mundo, e: Estado, id: string): Respuesta | null {
       if (id === 'seguir' && e.quien !== undefined) return { a: 'heredar', quien: e.quien };
       if (clase !== 's') return null;
       if (dato === 'nadie') return { a: 'heredar', quien: 'nadie' };
-      return panel({ tipo: 'sigue', mensaje: '', quien: dato === 'pareja' ? dato : Number(dato) }, true);
+      return panel({ tipo: 'sigue', mensaje: '', quien: /^\d+$/.test(dato) ? Number(dato) : (id.slice(2) as Sucesor) }, true);
     case 'salud': {
       const luego = (ok: boolean, dicho: string): Respuesta => panel({ ...e, mensaje: queDecir(ok, dicho) });
       if (id === 'ver-bolsa') return panel(bolsa(), true);
@@ -121,6 +125,7 @@ export function responder(m: Mundo, e: Estado, id: string): Respuesta | null {
       if (clase === 'lavar') return pedir({ tipo: 'lavarse', con: dato === 'vino' ? 'vino' : 'agua' }, luego);
       return clase === 'te' ? pedir({ tipo: 'remedio', que: dato === 'guaco' ? 'guaco' : 'marcela' }, luego) : null;
     }
+    case 'saberes': return deSaberes(m, e, id);
     case 'almanaque': {
       if (id === 'familia') return panel({ tipo: 'familia', mensaje: '' }, true);
       if (id === 'pasar') return panel({ ...e, confirma: true, mensaje: '' }, true);
@@ -130,6 +135,7 @@ export function responder(m: Mundo, e: Estado, id: string): Respuesta | null {
     }
     case 'familia':
       if (id === 'almanaque') return panel({ tipo: 'almanaque', mensaje: '' }, true);
+      if (id === 'tu-gente') return aTuGente();
       if (id === 'volver') return panel({ tipo: 'familia', mensaje: '' }, true);
       return clase === 'r' ? panel({ tipo: 'familia', mensaje: '', quien: Number(dato) }, true) : null;
     case 'faena': return id === 'dejar' ? pedir({ tipo: 'dejarFaena' }, () => CERRAR) : null;
@@ -219,6 +225,7 @@ export function responder(m: Mundo, e: Estado, id: string): Respuesta | null {
       return pedir({ tipo: 'nombrarCaballo', caballo: e.caballo, nombre }, (ok, dicho) => (ok ? CERRAR : panel({ ...e, mensaje: dicho || NO })));
     }
     case 'gente': return deLaGente(m, e, id);
+    case 'tuGente': return eligeTuGente(m, e, id);
     case 'cruce': {
       const [que, articulo] = dato.split(':') as [Extract<Pedido, { tipo: 'cruce' }>['que'], Articulo?];
       if (clase !== 'q') return null;
@@ -265,6 +272,8 @@ function deLaGente(m: Mundo, e: Estado & { tipo: 'gente' }, id: string): Respues
   const quien = e.quien;
   const a = (vista: (Estado & { tipo: 'gente' })['vista']): Respuesta => panel({ tipo: 'gente', quien, vista, paginas: null, pagina: 0, mensaje: '' }, true);
   if (id === 'chau') return CERRAR;
+  if (id === 'ensename') return pedirLeccion(quien, (dicho) => panel({ ...e, mensaje: dicho }));
+  if (id === 'proponer') return proponerle(quien, (dicho) => panel({ ...e, mensaje: dicho }));
   if (id === 'tragos' || id === 'libreta') return alMostrador(id, quien);
   if (id === 'fiado') return panel({ ...e, fiado: !e.fiado, mensaje: '' });
   if (clase === 'c' && e.fiado) return pedir({ tipo: 'fiar', articulo: dato as Articulo }, (ok, dicho) => panel({ ...e, mensaje: queDecir(ok, dicho, 'Anotado.') }));

@@ -230,6 +230,7 @@ const GURI = {
 export const SABER_DICE: Record<keyof Hijo['sabe'], [string, string]> = {
   campo: ['carnear', 'El cuero sale entero si no te apurás. Lo aprendí mirándote.'], lazo: ['enlazar', 'Tiré el lazo a un poste y embocó. Tres veces seguidas.'], caballo: ['andar a caballo', 'El zaino me deja. Los otros se hacen rogar.'],
   manos: ['levantar y arreglar', 'Ese horcón lo puse yo. Empujalo, a ver.'], palabra: ['hablar con la gente', 'Hablé con el pulpero y me rebajó. Le pregunté por la familia.'], 'mañas': ['arreglárselas de cualquier modo', 'Sé por dónde se entra a la chacra sin que ladre nadie. Lo vi hacer.'],
+  pelea: ['pararse de manos', 'El de al lado me buscó. Le gané corriendo, que también es ganar.'], monte: ['andar en el monte', 'Caminé entre los talas y no pisé una rama. Bueno, una.'],
 };
 export function diHijo(m: Mundo, h: Hijo, edad: number): string {
   const lista = edad < 6 ? GURI.chico : edad < 12 ? GURI.medio : GURI.grande;

@@ -5,12 +5,16 @@ import { dar, gastar, tiene } from './bolsa.ts';
 import { montado, nombreCaballo } from './caballos.ts';
 import { andarHacia } from './camino.ts';
 import { contar } from './carta.ts';
-import { BOLICHE, BOLICHE_COMPRA, DATO, MARCADOS, cargos, cuerpoDe, detalleDe, multa, persona, precioBoliche, vistaCruce, type Origen } from './charla-pais.ts';
+import { BOLICHE_COMPRA, DATO, MARCADOS, cargos, cuerpoDe, detalleDe, multa, persona, precioBoliche, precioMercachifle, vistaCruce, type Origen } from './charla-pais.ts';
 import { danar } from './cuerpo.ts';
-import { dist, enPajonal, miradaDe } from './lugares.ts';
+import { aprendeVos, labia, puede, regateo } from './destrezas.ts';
+import { DESTREZA } from './numeros-gente.ts';
+import { aRefugio, dist, enPajonal, miradaDe } from './lugares.ts';
 import type { Punto, Tipo } from './mapa.ts';
 import { BUSCADO, CRUCE, TOPES, TRATOS } from './numeros.ts';
 import { enMapa } from './pais.ts';
+import { VAN } from './numeros-seguidores.ts';
+import { ayudan, trasPelea } from './seguidores.ts';
 import { abierto, autoridad, sitiosCerca } from './sitios.ts';
 import { orillaCamino, orillaHonda, pasoEn } from './terreno.ts';
 import { MINUTOS_POR_SEGUNDO, azar, fechaDe } from './tiempo.ts';
@@ -140,6 +144,8 @@ export function moverCruce(m: Mundo, dt: number): void {
   det.t += dt;
   const d = dist(c.pos, j.pos);
   if (j.durmiendo) {
+    // Dormido en el monte, sabiendo dónde, no te encuentra nadie.
+    if (aRefugio(m, j.pos)) { m.cruce = null; return; }
     // Al que persiguen no lo salva la siesta.
     if (c.estado === 'persigue' || (c.clase === 'partida' && c.estado === 'espera' && multa(m))) cobrar(m, c);
     m.cruce = null;
@@ -151,7 +157,10 @@ export function moverCruce(m: Mundo, dt: number): void {
 
   if (c.estado === 'viene') {
     andarHacia(c.pos, j.pos, CRUCE.andar, dt, det.ruta, libre);
-    if (d <= CRUCE.llega) {
+    if (d <= CRUCE.llega && c.clase === 'matrero' && puede(m, 'respeto')) {
+      cartel(m, `${c.nombre} te midió de arriba abajo, se tocó el ala y siguió de largo.`);
+      irse(c);
+    } else if (d <= CRUCE.llega) {
       esperar(m, c);
       if (c.clase === 'partida') avisar(m, { tipo: 'grito', donde: { ...c.pos }, texto: '¡Alto ahí!' });
       else cartel(m, c.clase === 'matrero' ? `${c.nombre} te corta el paso.` : c.clase === 'charruas' ? `${c.nombre} levanta la mano: quieren tratar.` : `${c.nombre} te saluda.`);
@@ -179,11 +188,13 @@ export function moverCruce(m: Mundo, dt: number): void {
     const rapidez = det.t < CRUCE.aguante ? CRUCE.persigue : CRUCE.cansada;
     andarHacia(c.pos, j.pos, rapidez, dt, det.ruta, libre);
     det.corrido += dist(c.pos, antes);
-    const perdio = d > CRUCE.pierde || det.t > CRUCE.tope || det.corrido > CRUCE.persigue * CRUCE.tope
+    const ganas = puede(m, 'hacerseHumo') ? DESTREZA.humo : 1;
+    const perdio = d > CRUCE.pierde * ganas || det.t > CRUCE.tope * ganas || det.corrido > CRUCE.persigue * CRUCE.tope * ganas
       || (d > 70 && (aguaEnElMedio(c.pos, j.pos) || escondido(m, j.pos)));
     if (perdio) {
       m.buscado = Math.min(100, m.buscado + BUSCADO.venta);
       cartel(m, 'Los perdiste. Van a acordarse de tu cara.');
+      aprendeVos(m, 'monte', DESTREZA.sube.zafar);
       irse(c);
     } else if (dist(c.pos, j.pos) < 28) {
       det.alcanzado = true;
@@ -236,16 +247,20 @@ function cobrar(m: Mundo, c: Cruce): void {
 /** Corta y a la vista: nunca deja a nadie muerto. */
 function pelear(m: Mundo, c: Cruce): void {
   const det = detalleDe(c);
-  if (azar(m) < (tiene(m, 'facon') ? 0.6 : 0.3)) {
+  aprendeVos(m, 'pelea', DESTREZA.sube.asalto);
+  const gano = azar(m) < Math.min(0.95, (tiene(m, 'facon') ? 0.6 : 0.3) + VAN.asalto * ayudan(m));
+  if (gano) {
     fama(m, 3);
     det.final = ['Volaron dos ponchazos y un insulto. El matrero se acordó de que tenía algo que hacer en otro lado.'];
   } else {
-    danar(m, Math.max(0, Math.min(CRUCE.pelea, m.jugador.cuerpo.salud - CRUCE.piso)), 'sangrado');
+    const atajado = puede(m, 'ponchoAlBrazo') && tiene(m, 'facon') && m.aspecto.prenda === 0 && m.jugador.ropa.torso.donde === 'puesta';
+    danar(m, Math.max(0, Math.min(CRUCE.pelea * (atajado ? DESTREZA.poncho : 1), m.jugador.cuerpo.salud - CRUCE.piso)), 'sangrado');
     perder(m, c.pide);
     avisar(m, { tipo: 'herida' });
     det.final = ['Te dio con el cabo del rebenque, te sacó lo que pedía y se fue silbando.'];
   }
   cartel(m, det.final[0]!);
+  trasPelea(m, gano);
   irse(c);
 }
 
@@ -291,11 +306,11 @@ export function pedidoCruce(m: Mundo, p: Pedido): boolean | null {
       if (BOLICHE_COMPRA[a]) {
         const i = j.bolsa.findIndex((b) => b.articulo === a);
         if (i < 0) return false;
-        ganar(m, precioBoliche(a, j.bolsa[i]!.calidad));
+        ganar(m, precioBoliche(a, j.bolsa[i]!.calidad, regateo(m).cobra));
         gastar(m, i);
         return true;
       }
-      const precio = BOLICHE[a]!;
+      const precio = precioMercachifle(m, a);
       if (j.plata < precio) return no('No te alcanza la plata.');
       if (!dar(m, a, 1)) return no('No entra más en la bolsa.');
       perder(m, precio);
@@ -356,7 +371,7 @@ export function pedidoCruce(m: Mundo, p: Pedido): boolean | null {
         return true;
       }
       det.hablado = true;
-      det.factor = azar(m) < 0.35 + m.fama / 250 ? 0.5 : 2;
+      det.factor = azar(m) < 0.35 + m.fama / 250 + labia(m) ? 0.5 : 2;
       cartel(m, det.factor < 1 ? '«Bueno. Por ser vos, la mitad.»' : '«¿Encima charlatán? Ahora es doble.»');
       return true;
     }

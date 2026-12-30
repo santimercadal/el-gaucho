@@ -5,6 +5,7 @@ import { habitante, persona, semillaDe, type Origen } from './charla-pais.ts';
 import { entero, num, propio } from './guardado.ts';
 import { dist } from './lugares.ts';
 import { MESA_PAGO, type Punto } from './mapa.ts';
+import { VAN } from './numeros-seguidores.ts';
 import { SITIOS, abierto, elSitio } from './sitios.ts';
 import { MINUTOS_DIA, fechaDe } from './tiempo.ts';
 import type { Conocido, Mundo } from './tipos.ts';
@@ -63,6 +64,15 @@ export const mesaAbierta = (m: Mundo, lugar: string): boolean => {
 };
 export const mesaCerca = (m: Mundo, radio: number): LugarMesa | null => MESAS.find((q) => dist(q.pos, m.jugador.pos) <= radio) ?? null;
 
+/** Es de los tuyos, o ya no está: no se lo encuentra donde vivía. */
+export const noEstaEnLoSuyo = (m: Mundo, id: string): boolean => m.companeros.some((c) => c.id === id && c.hace !== 'seFue');
+/** El que va con vos se sienta en la mesa a la que te arrimás. lugar: solo en esa. */
+export function enLaMesa(m: Mundo, id: string, lugar?: string): boolean {
+  if (!elParroquiano(id) || !m.companeros.some((c) => c.id === id && c.hace === 'sigue')) return false;
+  const q = mesaCerca(m, VAN.mesa);
+  return !!q && (lugar === undefined || q.id === lugar) && mesaAbierta(m, q.id);
+}
+
 /** Alrededor de la mesa, sin tapar el lado de adelante, donde se arrima quien juega. */
 const PUESTOS: readonly Punto[] = [{ x: -35, y: -5 }, { x: 35, y: -4 }, { x: -12, y: -20 }, { x: 13, y: -21 }, { x: -56, y: 8 }, { x: 57, y: 10 }];
 export type Sentado = { quien: Parroquiano; pos: Punto };
@@ -87,11 +97,12 @@ export function presentes(m: Mundo, lugar: string): Sentado[] {
   // Quien salió a cobrar no está en ninguna mesa.
   const cobra = m.cobrador?.con;
   // Don Cosme no tiene otra cosa que hacer. Si le toca salir a cobrar, se queda Ña Gervasia.
-  const fijo = cobra === 'cosme' ? 'gervasia' : 'cosme';
+  const fijo = ['cosme', 'gervasia', ...PARROQUIANOS.map((p) => p.id)].find((id) => id !== cobra && !noEstaEnLoSuyo(m, id)) ?? 'cosme';
   const afuera = lugar === 'pago' ? undefined : puebloDeHoy(m);
   const van = PARROQUIANOS.filter((p, i) => {
     if (partida?.sillas.includes(p.id)) return partida.lugar === lugar;
     if (!abierta || p.id === cobra) return false;
+    if (noEstaEnLoSuyo(m, p.id)) return enLaMesa(m, p.id, lugar);
     const enPago = p.id === fijo || deCelda(dia, i, 811) < (p.delPago ? 0.8 : 0.35);
     if (lugar === 'pago' ? !enPago : enPago || lugar !== afuera) return false;
     const pasa = deCelda(dia * 7 + semillaDe(lugar), i, 812);
@@ -99,7 +110,8 @@ export function presentes(m: Mundo, lugar: string): Sentado[] {
   });
   if (!van.length && lugar === 'pago') van.push(elParroquiano(fijo)!);
   // Los de la partida primero: que no queden afuera por falta de banco.
-  if (partida) van.sort((a, b) => Number(partida.sillas.includes(b.id)) - Number(partida.sillas.includes(a.id)));
+  const antes = (p: Parroquiano): number => (partida?.sillas.includes(p.id) ? 2 : 0) + (noEstaEnLoSuyo(m, p.id) ? 1 : 0);
+  if (partida || m.companeros.length) van.sort((a, b) => antes(b) - antes(a));
   return van.slice(0, PUESTOS.length).map((quien, i) => ({ quien, pos: { x: mesa.pos.x + PUESTOS[i]!.x, y: mesa.pos.y + PUESTOS[i]!.y } }));
 }
 

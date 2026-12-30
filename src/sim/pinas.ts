@@ -4,7 +4,10 @@ import { danar } from './cuerpo.ts';
 import { trasPinasCobro, trasPinasDeuda } from './deudas.ts';
 import { entero, num, propio, uno } from './guardado.ts';
 import { dejar } from './mesa.ts';
+import { aprendeVos, puede } from './destrezas.ts';
+import { DESTREZA } from './numeros-gente.ts';
 import { PINAS } from './numeros-pulperia.ts';
+import { ayudan, enContra, trasPelea } from './seguidores.ts';
 import { elParroquiano, nombreCon } from './parroquia.ts';
 import { azar } from './tiempo.ts';
 import { malPulso } from './tragos.ts';
@@ -17,16 +20,20 @@ function preparar(m: Mundo): void {
   const r = azar(m);
   p.viene = r < 0.48 ? 'pegar' : r < 0.76 ? 'agarrar' : 'cubrirse';
   // Lo que se le ve venir. Con vino encima se ve cualquier cosa.
-  const claro = azar(m) < PINAS.avisa - PINAS.mareo * malPulso(m);
+  const claro = azar(m) < PINAS.avisa + (puede(m, 'leerAlOtro') ? DESTREZA.leerAlOtro : 0) - PINAS.mareo * malPulso(m);
   p.amaga = claro ? p.viene : GOLPES[Math.floor(azar(m) * 3)]!;
 }
 export function empezarPinas(m: Mundo, contra: string, motivo: 'deuda' | 'cobro' | 'trampa', cuantos: number): void {
-  const n = Math.max(1, Math.min(3, cuantos));
+  enContra(m, contra);
+  // Cada uno de los tuyos se lleva a uno de ellos.
+  const n = Math.max(1, Math.min(3, cuantos) - ayudan(m));
   // Irse a las manos es levantarse de la mesa: lo apostado se pierde.
   dejar(m);
   m.pinas = { contra, motivo, vos: Math.round(70 + m.jugador.cuerpo.salud * 0.3), otro: Math.round(80 + (n - 1) * 100 * PINAS.otro), ronda: 0, cuantos: n, viene: 'pegar', amaga: 'pegar' };
   preparar(m);
 }
+/** Con la guardia alta, lo que entra entra menos. */
+const duele = (m: Mundo, golpe: number): number => (puede(m, 'guardia') ? Math.round(golpe * DESTREZA.guardia) : golpe);
 const DICE: Record<Golpe, readonly [string, string, string]> = {
   // Ganaste el cruce, empataron, lo ganó el otro.
   pegar: ['Le entró de lleno.', 'Se dieron los dos a la vez.', 'La atajó y te la devolvió.'],
@@ -39,6 +46,7 @@ export const LEE: Record<Golpe, string> = { pegar: 'Echa el hombro para atrás.'
 function terminar(m: Mundo, gano: boolean | null): void {
   const p = m.pinas!;
   m.pinas = null;
+  aprendeVos(m, 'pelea', DESTREZA.sube.pina);
   const nombre = elParroquiano(p.contra)?.nombre ?? (p.motivo === 'deuda' ? 'El Ñato' : nombreCon(p.contra));
   if (gano) {
     cartel(m, `${nombre} quedó sentado en el pasto, pensando.`);
@@ -52,6 +60,7 @@ function terminar(m: Mundo, gano: boolean | null): void {
   } else cartel(m, 'Saliste corriendo. No fue lindo, pero fue rápido.');
   if (p.motivo === 'deuda') trasPinasDeuda(m, p.contra, gano);
   else trasPinasCobro(m, p.contra, gano);
+  if (gano !== null) trasPelea(m, gano);
 }
 /** Un cruce. Devuelve false si no hay pelea. El tiempo que se está tirado lo corre quien llama, ver volteado. */
 export function golpear(m: Mundo, que: Golpe | 'correr'): boolean {
@@ -59,16 +68,16 @@ export function golpear(m: Mundo, que: Golpe | 'correr'): boolean {
   if (!p) return false;
   if (que === 'correr') {
     if (azar(m) < PINAS.correr / p.cuantos + 0.1) { terminar(m, null); return true; }
-    p.vos = Math.max(0, p.vos - PINAS.entra);
+    p.vos = Math.max(0, p.vos - duele(m, PINAS.entra));
     cartel(m, 'Te agarraron del poncho.');
   } else {
     if (!GOLPES.includes(que)) return false;
-    const fuerza = 0.85 + m.yo.sabe.campo / 400 - 0.3 * malPulso(m);
+    const fuerza = 0.85 + Math.max(m.yo.sabe.campo, m.yo.sabe.pelea) / 400 - 0.3 * malPulso(m);
     const suma = Math.floor(azar(m) * PINAS.azar);
     if (GANA[que] === p.viene) p.otro -= Math.round((PINAS.entra + suma) * fuerza);
     else if (que === p.viene) {
-      if (que !== 'cubrirse') { p.otro -= Math.round(PINAS.cambia * fuerza); p.vos -= PINAS.cambia; }
-    } else p.vos -= PINAS.entra - 4 + suma;
+      if (que !== 'cubrirse') { p.otro -= Math.round(PINAS.cambia * fuerza); p.vos -= duele(m, PINAS.cambia); }
+    } else p.vos -= duele(m, PINAS.entra - 4 + suma);
     cartel(m, DICE[que][GANA[que] === p.viene ? 0 : que === p.viene ? 1 : 2]);
     p.otro = Math.max(0, p.otro);
     p.vos = Math.max(0, p.vos);

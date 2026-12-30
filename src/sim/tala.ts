@@ -2,6 +2,8 @@
 import { avisar, cartel } from './avisos.ts';
 import { dar, tiene } from './bolsa.ts';
 import { danar } from './cuerpo.ts';
+import { aprendeVos } from './destrezas.ts';
+import { DESTREZA } from './numeros-gente.ts';
 import { entero, lista, num, propio, uno } from './guardado.ts';
 import { dist, indiceDe, cortado, pajonalEn } from './lugares.ts';
 import { adentroDe, objeto as elObjeto, type Punto } from './mapa.ts';
@@ -116,6 +118,7 @@ function caer(m: Mundo, a: Arbol): void {
   }
   Object.assign(a, { estado: 'tocon', cae: 0, golpes: 0, desde: m.minuto });
   m.vida.arboles++;
+  aprendeVos(m, 'monte', DESTREZA.sube.talar);
   cambioEn(m, arbol, 30);
   sacarDeEncima(m);
   const da = Object.entries(TALA.da[especie(a.objeto)!]) as [Articulo, number][];

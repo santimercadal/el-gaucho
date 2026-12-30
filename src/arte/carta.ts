@@ -21,6 +21,8 @@ export type PedidoCarta = {
   /** Los sitios que se conocen. */
   sabe: ReadonlySet<string>;
   anio: number;
+  /** Lo que se anotó encima: rastros y pasos. */
+  marcas?: readonly { pos: Punto; signo: keyof typeof SIGNOS_MARCA }[];
 };
 
 export function dibujarCarta(o: PedidoCarta): Lienzo {
@@ -199,6 +201,9 @@ export function dibujarCarta(o: PedidoCarta): Lienzo {
     if (x < -12 || y < -12 || x > an + 12 || y > al + 12) continue;
     estampar(l, x, y, filasDe(s, cerca));
   }
+  // Lo anotado a mano va antes que los lugares: un pueblo no se tapa.
+  // De lejos sería un borrón: solo de cerca.
+  if (cerca) for (const q of o.marcas ?? []) estampar(l, Math.floor(q.pos.x / escala) - cx0, Math.floor(q.pos.y / escala) - cy0, SIGNOS_MARCA[q.signo]);
   // El pago propio.
   if (visto(1024, 768)) estampar(l, Math.floor(1024 / escala) - cx0, Math.floor(768 / escala) - cy0, cerca ? PAGO_GRANDE : PAGO);
   return l;
@@ -224,6 +229,13 @@ function signo(poner: (i: number, j: number, q: number) => void, filas: string[]
 }
 
 // Signos de lugares: t tinta, r teja, c claro, s sepia.
+/** Cuernos, herradura, las dos orillas con las piedras del paso, y la cruz del que no se pasa. */
+const SIGNOS_MARCA = {
+  tropa: ['t.....t', 't.....t', '.t...t.', '..ttt..', '..tst..', '...t...'],
+  baguales: ['.ttt.', 't...t', 't...t', 't...t', 's...s'],
+  paso: ['ttttttt', '.......', '.s.s.s.', '.......', 'ttttttt'],
+  cerrado: ['rr...rr', '.rr.rr.', '..rrr..', '.rr.rr.', 'rr...rr'],
+};
 const PLAZA_FUERTE = [
   '....t....',
   'tt.trt.tt',

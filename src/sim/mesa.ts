@@ -5,7 +5,8 @@ import { decideConga } from './conga-rival.ts';
 import { montado } from './caballos.ts';
 import { anotarQueDebe, credito, debeJuego, deber, valeEnPago } from './deudas.ts';
 import { entero, lista, propio, uno } from './guardado.ts';
-import { aprende } from './hijos.ts';
+import { aprendeVos, puede } from './destrezas.ts';
+import { DESTREZA } from './numeros-gente.ts';
 import { dist } from './lugares.ts';
 import { TOPES } from './numeros.ts';
 import { FIADO, MESA } from './numeros-pulperia.ts';
@@ -36,7 +37,7 @@ const no = (m: Mundo, texto: string): false => { cartel(m, texto); return false;
 /** A quién le toca: 0 es quien juega, -1 nadie. */
 export const turnoDe = (q: Mesa): number => (q.fin ? -1 : q.juego === 'truco' ? aQuien(q.partida) : q.juego === 'conga' ? aQuienConga(q.partida) : aQuienTaba(q.partida));
 /** Cuánto se disimula: lo que se aprendió, menos lo tomado. */
-export const cara = (m: Mundo): number => Math.max(0, Math.min(1, 0.3 + (m.yo.sabe.palabra + m.yo.sabe['mañas']) / 300 - 0.4 * malPulso(m)));
+export const cara = (m: Mundo): number => Math.max(0, Math.min(1, 0.3 + (m.yo.sabe.palabra + m.yo.sabe['mañas']) / 300 + (puede(m, 'caraDePiedra') ? DESTREZA.cara : 0) - 0.4 * malPulso(m)));
 
 export function accionMesa(m: Mundo): AccionPosible | null {
   if (montado(m)) return null;
@@ -121,7 +122,7 @@ function liquidar(m: Mundo, gano: boolean): void {
   const a = q.apuesta;
   const rivales = q.juego === 'truco' ? q.sillas.filter((_, i) => i % 2 === 1) : q.sillas.slice(1);
   for (const id of q.sillas.slice(1)) { const c = conocido(m, id); c.jugadas++; if (gano) c.ganadas++; quererMas(m, id, MESA.gana); }
-  aprende(m.yo.sabe, 'mañas', gano ? 1.5 : 0.8);
+  aprendeVos(m, 'mañas', gano ? 1.5 : 0.8);
   if (gano) {
     if (a.clase === 'plata') m.jugador.plata = Math.min(TOPES.plata, m.jugador.plata + a.cuanto);
     else if (a.clase === 'bulto') devolver(m, a);
@@ -204,7 +205,7 @@ function hacer(m: Mundo, silla: number, jugada: JugadaTruco | JugadaConga | Juga
         // Se junta la rueda y el tramposo devuelve.
         ganarDe(m, tramposo, q.vale * MESA.devuelve);
         quererMas(m, tramposo, -20);
-        if (silla === 0) { m.fama = Math.min(100, m.fama + 2); aprende(m.yo.sabe, 'mañas', 3); }
+        if (silla === 0) { m.fama = Math.min(100, m.fama + 2); aprendeVos(m, 'mañas', 3); }
         cartel(m, `La taba tenía plomo. ${elParroquiano(tramposo)!.nombre} devuelve ${q.vale * MESA.devuelve} reales y mira para otro lado.`);
       } else if (silla === 0 && tramposo) { quererMas(m, tramposo, MESA.ofende); cartel(m, 'No le encontraste nada raro.'); }
     }

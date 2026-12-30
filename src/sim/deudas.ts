@@ -7,13 +7,16 @@ import { montado, nombreCaballo } from './caballos.ts';
 import { persona, renombreDe, semillaDe } from './charla-pais.ts';
 import { coordenada, entero, lista, mirada, num, propio, uno } from './guardado.ts';
 import { dejarEn } from './montones.ts';
-import { aprende, embarazoAvanzado } from './hijos.ts';
+import { aprendeVos, labia as conLabia, puede } from './destrezas.ts';
+import { embarazoAvanzado } from './hijos.ts';
+import { DESTREZA } from './numeros-gente.ts';
 import { dist } from './lugares.ts';
 import type { Punto } from './mapa.ts';
 import { PRECIOS, RADIO, TOPES, TRATO } from './numeros.ts';
 import { FIADO, MESA, PINAS } from './numeros-pulperia.ts';
 import { PARROQUIANOS, conocido, elParroquiano, mesaCerca, presentes, quererMas } from './parroquia.ts';
 import { empezarPinas } from './pinas.ts';
+import { companero } from './seguidores.ts';
 import { elSitio } from './sitios.ts';
 import { azar, fechaDe } from './tiempo.ts';
 import type { AccionPosible, Articulo, Deuda, Mirada, Mundo, Pedido } from './tipos.ts';
@@ -202,6 +205,10 @@ export function correrDeudas(m: Mundo, antes: number): void {
     if (d.faltas >= FIADO.animal && hora < 5 && llevarseAnimal(m, d)) return;
     if (hora < FIADO.desde || hora >= FIADO.hasta || m.jugador.durmiendo || (m.mesa && !m.mesa.fin) || m.pinas || m.visita?.estado === 'espera') continue;
     if (!alcanza(m, d) || azar(m) >= FIADO.cruza) continue;
+    // A quien se le tiene respeto no va nadie solo a cobrarle: hace falta juntar gente.
+    if (d.faltas < FIADO.patota && puede(m, 'respeto')) { faltar(m, d); return; }
+    // Quien anda con vos te lo dice en la cara, no te sale al cruce.
+    if (companero(m, d.con)) continue;
     m.cobrador = { con: d.con, pos: lejosDe(m, FIADO.lejos), mirada: { vista: 'frente', espejo: false, paso: 0 }, estado: 'viene',
       cuantos: d.faltas >= FIADO.patota ? Math.min(3, d.faltas) : 1, hasta: m.minuto + FIADO.espera };
     cartel(m, `${nombreCobrador(d.con)} viene para acá. ${d.faltas ? 'No trae cara de charla.' : 'Es por lo que debés.'}`);
@@ -243,7 +250,7 @@ export function accionCobrador(m: Mundo): AccionPosible | null {
   return c && c.estado !== 'seVa' && !montado(m) && dist(c.pos, m.jugador.pos) <= RADIO.hablar ? { tipo: 'verCobrador' } : null;
 }
 /** De que te crean, de 0 a 1. */
-const labia = (m: Mundo, saber: 'palabra' | 'mañas'): number => Math.max(0.05, Math.min(0.9, 0.3 + m.yo.sabe[saber] / 200 + m.fama / 300));
+const labia = (m: Mundo, saber: 'palabra' | 'mañas'): number => Math.max(0.05, Math.min(0.9, 0.3 + m.yo.sabe[saber] / 200 + m.fama / 300 + (saber === 'palabra' ? conLabia(m) : puede(m, 'caraDePiedra') ? DESTREZA.cara : 0)));
 function conCobrador(m: Mundo, que: 'plazo' | 'mentir' | 'pelear'): boolean {
   const c = m.cobrador;
   const d = c && deudaCon(m, c.con);
@@ -260,7 +267,7 @@ function conCobrador(m: Mundo, que: 'plazo' | 'mentir' | 'pelear'): boolean {
     if (d.plazo) { faltar(m, d); cartel(m, '«Plazo ya tuviste. Se terminó la libreta.»'); return pelear(); }
     if (azar(m) >= labia(m, 'palabra') + 0.25 - d.faltas * 0.2) { cartel(m, '«No vine a escuchar.»'); return pelear(); }
     d.plazo = m.minuto + FIADO.plazo;
-    aprende(m.yo.sabe, 'palabra', 1.5);
+    aprendeVos(m, 'palabra', 1.5);
     irse(m);
     cartel(m, '«Dos días. Al tercero no hablo.»');
     return true;
@@ -268,7 +275,7 @@ function conCobrador(m: Mundo, que: 'plazo' | 'mentir' | 'pelear'): boolean {
   if (que !== 'mentir') return false;
   if (azar(m) < labia(m, 'mañas') - d.faltas * 0.15) {
     darAire(m, d, FIADO.atrasa);
-    aprende(m.yo.sabe, 'mañas', 2);
+    aprendeVos(m, 'mañas', 2);
     irse(m);
     cartel(m, '«¿Que ya pagaste? Voy a preguntar.» Y se fue a preguntar.');
     return true;

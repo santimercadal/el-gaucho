@@ -1,6 +1,7 @@
 /** Las vacas: pastan, disparan, siguen enlazadas y terminan en osamenta. */
 import { cartel, avisar } from './avisos.ts';
 import { dar } from './bolsa.ts';
+import { puede } from './destrezas.ts';
 import { andarHacia, rutaVacia, type Choque, type Ruta } from './camino.ts';
 import { VACAS_INICIALES, type Punto } from './mapa.ts';
 import { dist } from './lugares.ts';
@@ -129,7 +130,7 @@ export function moverGanado(m: Mundo, dt: number, sujetada: boolean): void {
 
 /** Termina la faena: carne, cuero y queda la osamenta. */
 export function carnear(m: Mundo, v: Vaca): void {
-  const calidad = Math.max(FAENA.calidadMinima, 1 - FAENA.porCorte * Math.max(0, v.cortes - 1));
+  const calidad = puede(m, 'cuchilloParejo') ? 1 : Math.max(FAENA.calidadMinima, 1 - FAENA.porCorte * Math.max(0, v.cortes - 1));
   // La marca propia tapa la ajena: el cuero sale limpio.
   const cuero = v.conDueno && !v.mia ? 'cueroMarcado' : 'cuero';
   for (const [articulo, cantidad, c] of [[cuero, 1, calidad], ['carneCruda', FAENA.carne, 1]] as const) {

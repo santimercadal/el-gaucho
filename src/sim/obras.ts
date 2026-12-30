@@ -4,12 +4,15 @@ import { dar, gastar, tiene } from './bolsa.ts';
 import { bolsa as leerBolsa, coordenada, entero, lista, num, propio, uno } from './guardado.ts';
 import { llueve } from './clima.ts';
 import { sacarHoja } from './cueros.ts';
+import { puede } from './destrezas.ts';
+import { DESTREZA } from './numeros-gente.ts';
 import { bajoTecho, cercaDeFogon, dist, techoPropio } from './lugares.ts';
 import { CASAS, INICIO, OBJETOS, TIPOS, adentroDe, libre, orillaAgua, orillaCamino, type Caja, type Punto, type Tipo } from './mapa.ts';
 import { sitiosCerca } from './sitios.ts';
 import { cercanos } from './zonas.ts';
 import { dejarEn, hacerLugar, montonDe, soltarContenido } from './montones.ts';
 import { CAMA, CUERO, DESGASTE, DORMIR, FUEGO, MONTON, OBRAS, RADIO, TOPES, VENDIMIA } from './numeros.ts';
+import { entreVarios } from './seguidores.ts';
 import { avanceDe, sumarTrabajo } from './tala.ts';
 import { fabricarEnCasa } from './salud.ts';
 import { MINUTOS_DIA, fecha, fechaDe } from './tiempo.ts';
@@ -317,7 +320,7 @@ export function trabajarObra(m: Mundo, tarea: 'levantar' | 'reparar' | 'cosechar
       if (cuesta.agua > m.jugador.chifle) return true;
       m.jugador.chifle -= cuesta.agua;
     }
-    const avance = o.avance + dt / cuesta.segundos;
+    const avance = o.avance + (dt * entreVarios(m)) / (cuesta.segundos * (puede(m, 'buenasManos') ? DESTREZA.buenasManos : 1));
     if (avance < 1 - 1e-9) { o.avance = avance; return false; }
     terminar(m, o);
     return true;

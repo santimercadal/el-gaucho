@@ -194,7 +194,7 @@ export type Faena = {
 /** --- Etapa 5: la familia --- */
 export type Genero = 'ella' | 'el';
 /** Lo que se sabe hacer, de 0 a 100. Los hijos lo aprenden mirando. */
-export const SABERES = ['campo', 'lazo', 'caballo', 'manos', 'palabra', 'mañas'] as const;
+export const SABERES = ['campo', 'lazo', 'caballo', 'manos', 'palabra', 'mañas', 'pelea', 'monte'] as const;
 export type Saber = (typeof SABERES)[number];
 export const CARACTERES = ['calma', 'camino', 'orgullo', 'fiesta', 'recelo', 'trabajo'] as const;
 export const PLANES = ['tierra', 'pueblo', 'familia', 'suelta', 'taller'] as const;
@@ -243,6 +243,26 @@ export type Mesa = { lugar: string; sillas: string[]; apuesta: Apuesta; /** Lo q
   & ({ juego: 'truco'; partida: Truco } | { juego: 'conga'; partida: Conga } | { juego: 'taba'; partida: Taba });
 /** Lo que cada parroquiano se acuerda de vos. */
 export type Conocido = { jugadas: number; ganadas: number; /** Te pescó mintiendo. */ pesco: number; aprecio: number; /** Lo que le queda hoy en el tirador, y de qué día es la cuenta. */ plata: number; dia: number };
+
+/** --- Etapa 7: los que te siguen --- */
+/** Lo que cada uno espera de vos, y dice al sumarse. */
+export const ANHELOS = ['techo', 'plata', 'caballo', 'vuelta', 'oficio'] as const;
+export type Anhelo = (typeof ANHELOS)[number];
+/** falta: ya no está, o es quien se juega. seFue: anda por ahí y por un tiempo no vuelve. */
+export const LABORES = ['sigue', 'rancho', 'lena', 'animales', 'pregunta', 'falta', 'seFue'] as const;
+export type Labor = (typeof LABORES)[number];
+export type Companero = {
+  /** Un parroquiano o 'idDelSitio:n': de ahí salen el nombre y la cara. */ id: string;
+  /** Desde cuándo está así: con vos, afuera o muerto. */ desde: number;
+  /** 0 a 100. No se muestra nunca. */ lealtad: number;
+  hace: Labor; quiere: Anhelo; cumplido: boolean;
+  /** Minuto en que vuelve de averiguar. */ vuelve: number;
+  /** Días seguidos sin comer. */ hambre: number;
+  /** Ya dijo que se va. */ avisado: boolean;
+  /** Hasta qué minuto le dura la herida, o 0. */ herido: number;
+  /** Pelaje de su caballo, o -1 si anda a pie. */ caballo: number;
+  /** null: no está a la vista. */ pos: Punto | null; mirada: Mirada;
+};
 
 export type Mundo = {
   semilla: number;
@@ -313,6 +333,10 @@ export type Mundo = {
   cobrador: Cobrador | null; pinas: Pinas | null;
   /** pico: lo más borracho de esta vuelta. resaca: hasta qué minuto. convido y rumor: último día. */
   tragos: { pico: number; resaca: number; convido: number; rumor: number };
+
+  companeros: Companero[];
+  /** minuto: desde cuándo se espera un reparto. plata: con la que te quedaste. dio: la última vez que repartiste, o -1. */
+  reparto: { minuto: number; plata: number; dio: number };
 };
 
 /** Lo que el jugador hace en este cuadro. accion se mantiene apretada en enlazar, carnear y sujetar. */
@@ -343,7 +367,7 @@ export type AccionPosible =
   | { tipo: 'faena'; rotulo: string; avance: number; pulso: number | null; franja: [number, number] }
   /** Los abre la escena. */
   | { tipo: 'verPersona'; persona: number } | { tipo: 'verHijo'; hijo: number }
-  | { tipo: 'verMesa'; lugar: string } | { tipo: 'verCobrador' };
+  | { tipo: 'verMesa'; lugar: string } | { tipo: 'verCobrador' } | { tipo: 'verCompanero'; quien: string };
 export type Tarea = 'talar' | 'paja' | 'levantar' | 'reparar' | 'marcar' | 'cosechar' | 'cavarLuz';
 
 /** Pedidos desde los paneles. Devuelven false si no se puede. */
@@ -384,9 +408,14 @@ export type Pedido =
   | { tipo: 'cobrador'; que: 'plazo' | 'mentir' | 'pelear' } | { tipo: 'deudor'; quien: string; que: 'cobrar' | 'perdonar' | 'pelear' }
   | { tipo: 'pina'; que: Golpe | 'correr' }
   | { tipo: 'sentarse'; juego: Mesa['juego']; con: string[]; apuesta: Apuesta; hasta?: 30 | 40 }
-  | { tipo: 'jugada'; jugada: JugadaTruco | JugadaConga | JugadaTaba } | { tipo: 'turno' } | { tipo: 'levantarse' };
+  | { tipo: 'jugada'; jugada: JugadaTruco | JugadaConga | JugadaTaba } | { tipo: 'turno' } | { tipo: 'levantarse' }
+  /** Etapa 7: que te enseñe el que sabe. */
+  | { tipo: 'aprenderDe'; quien: string }
+  /** Etapa 7: tu gente. caballo: uno de los tuyos, para darle. cuanto: reales entre todos los que estén. */
+  | { tipo: 'proponer'; quien: string } | { tipo: 'mandar'; quien: string; que: 'sigue' | 'rancho' | 'lena' | 'animales' | 'pregunta' }
+  | { tipo: 'cumplir'; quien: string; caballo?: number } | { tipo: 'repartir'; cuanto: number } | { tipo: 'despedir'; quien: string } | { tipo: 'curarA'; quien: string };
 /** Quién sigue: 'nadie' es alguien que no te conocía. */
-export type Sucesor = 'nadie' | 'pareja' | number;
+export type Sucesor = 'nadie' | 'pareja' | number | `companero:${string}`;
 export type Receta = 'lazo' | 'botas' | 'charque' | 'panuelo' | 'poncho';
 
 /** Cosas que pasaron en este cuadro: la escena las muestra y después las olvida. */

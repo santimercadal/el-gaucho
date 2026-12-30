@@ -6,6 +6,8 @@ import { avisar, cartel } from './avisos.ts';
 import { dar, gastar, tiene, traspasar } from './bolsa.ts';
 import { andarHacia, rutaVacia, type Choque, type Ruta } from './camino.ts';
 import { danar } from './cuerpo.ts';
+import { fallasMax, franjaLazo, puede, sigilo } from './destrezas.ts';
+import { DESTREZA } from './numeros-gente.ts';
 import { tomar } from './fauna.ts';
 import { bolsa as leerBolsa, bool, coordenada, entero, limpiarNombre, lista, mirada as leerMirada, num, propio, uno } from './guardado.ts';
 import { dist, miradaDe } from './lugares.ts';
@@ -240,7 +242,7 @@ export function tirarLazo(m: Mundo, id: number, punteria: number): void {
   const c = elCaballo(m, id);
   if (c?.estado !== 'suelto' || c.dueno !== 'nadie') return;
   const mareo = m.jugador.males.borracho === undefined ? 0 : VINO.franja;
-  if (punteria >= LAZO.desde + mareo && punteria <= LAZO.hasta - mareo && dist(c.pos, m.jugador.pos) <= CABALLO.largo * 0.85) {
+  if (punteria >= franjaLazo(m)[0] + mareo && punteria <= franjaLazo(m)[1] - mareo && dist(c.pos, m.jugador.pos) <= CABALLO.largo * 0.85) {
     c.estado = 'enlazado';
     Object.assign(animo(c), { tiron: 0, proxTiron: 1.2 + azar(m), ruta: rutaVacia() });
     cartel(m, '¡Enlazado! Arrimate y montalo.');
@@ -255,6 +257,8 @@ function asustar(m: Mundo, c: Caballo): void {
 }
 
 // ---------- Arriba ----------
+/** El buen jinete le devuelve el aire antes a lo suyo. */
+const fuelle = (m: Mundo, c: Caballo): number => (c.dueno === 'mio' && puede(m, 'buenJinete') ? DESTREZA.buenJinete : 1);
 const MONTE: readonly Tipo[] = ['tala', 'espinillo', 'coronilla', 'sauce', 'ceibo', 'palmera', 'ombu'];
 /** Cuánto lo frena lo que tiene alrededor, de CABALLO.monte a 1. */
 function freno(m: Mundo, p: Punto): number {
@@ -281,11 +285,11 @@ export function cabalgar(m: Mundo, c: Caballo, dir: Punto, galope: boolean, dt: 
   const anduvo = j.pos.x !== antes.x || j.pos.y !== antes.y;
   if (!nada && nadando(j.pos)) { avisar(m, { tipo: 'chapuzon', donde: { ...j.pos } }); cartel(m, 'A nado. Se moja todo.'); }
 
-  const gasto = (CABALLO.aguanta ? 100 / CABALLO.aguanta : 0) * (corre || nada ? CABALLO.exige : 1) * (c.recado ? 1 : CABALLO.pelo);
+  const gasto = (CABALLO.aguanta ? 100 / CABALLO.aguanta : 0) * (corre || nada ? CABALLO.exige : 1) * (c.recado || puede(m, 'enPelo') ? 1 : CABALLO.pelo);
   const antesFondo = c.fondo;
   if (anduvo || nada) c.fondo = Math.max(0, c.fondo - gasto * dt);
   if (antesFondo > CABALLO.cansado && c.fondo <= CABALLO.cansado) cartel(m, `${conMayuscula(nombreCaballo(c))} está cansado. Dejalo pastar o cambialo.`);
-  c.aire = Math.max(0, Math.min(100, c.aire + (corre && anduvo ? -100 / CABALLO.galopa : 100 / (anduvo ? CABALLO.resuella : CABALLO.descansa)) * dt));
+  c.aire = Math.max(0, Math.min(100, c.aire + (corre && anduvo ? -100 / CABALLO.galopa : (100 / (anduvo ? CABALLO.resuella : CABALLO.descansa)) * fuelle(m, c)) * dt));
   if (anduvo && c.mansedumbre < 100) {
     c.mansedumbre = Math.min(100, c.mansedumbre + (100 / CABALLO.amansa) * dt);
     if (c.mansedumbre >= 100) cartel(m, `${conMayuscula(nombreCaballo(c))} ya es manso.`);
@@ -317,7 +321,7 @@ function corcovear(m: Mundo, c: Caballo, a: Animo, d: Doma, dt: number): boolean
   j.mirada = { ...c.mirada, paso: 0 };
   c.pos = { x: j.pos.x, y: j.pos.y };
   c.casa = { ...c.pos };
-  if (d.fallas >= CABALLO.fallas) {
+  if (d.fallas >= fallasMax(m, CABALLO.fallas)) {
     const bagual = c.dueno !== 'mio';
     caerse(m, c, bagual ? 'Te tiró al suelo y disparó.' : 'Te tiró al suelo.', bagual ? 'asustado' : 'queda');
   } else if (d.aciertos >= d.pide) {
@@ -377,11 +381,11 @@ export function moverCaballos(m: Mundo, dt: number, sujeta: boolean): void {
       if (!empujar(c, h, CABALLO.dispara, dt, seco) && !empujar(c, { x: -h.y, y: h.x }, CABALLO.dispara, dt, seco)) empujar(c, { x: h.y, y: -h.x }, CABALLO.dispara, dt, seco);
       if (a.susto <= 0) { c.estado = 'suelto'; if (c.dueno === 'nadie') c.casa = { x: c.pos.x, y: c.pos.y }; }
     } else if (c.estado === 'sigue') {
-      if (d > CABALLO.pierde) { c.estado = 'queda'; c.casa = { x: c.pos.x, y: c.pos.y }; cartel(m, `${conMayuscula(nombreCaballo(c))} quedó atrás.`); continue; }
+      if (d > CABALLO.pierde * (puede(m, 'tropillero') ? DESTREZA.tropillero : 1)) { c.estado = 'queda'; c.casa = { x: c.pos.x, y: c.pos.y }; cartel(m, `${conMayuscula(nombreCaballo(c))} quedó atrás.`); continue; }
       const lejos = CABALLO.lejos + 14 * fila++;
       if (d > lejos + (a.aire === 'quieto' || a.aire === 'pasta' ? 14 : 0)) { andarHacia(c.pos, j.pos, Math.min(CABALLO.seguir + 30, 60 + (d - lejos) * 1.6), dt, a.ruta, nado); corre = d > 150; }
     } else {
-      if (c.dueno === 'nadie' && d < (arriba ? CABALLO.huyeMontado : j.agachado ? CABALLO.huyeAgachado : CABALLO.huye) && dist(c.pos, j.pos) > 0 && (a.cuadro.tiempo > 0 || azar(m) < dt * 1.5)) { asustar(m, c); continue; }
+      if (c.dueno === 'nadie' && d < (arriba ? CABALLO.huyeMontado : j.agachado ? CABALLO.huyeAgachado * sigilo(m) : CABALLO.huye) && dist(c.pos, j.pos) > 0 && (a.cuadro.tiempo > 0 || azar(m) < dt * 1.5)) { asustar(m, c); continue; }
       const radio = c.dueno === 'mio' ? 26 : c.dueno === 'ajeno' ? 3 : 90;
       if (dist(c.pos, c.casa) > radio * 1.6 + 8) andarHacia(c.pos, c.casa, 40, dt, a.ruta, nado);
       else if (a.resto > 0) { a.resto -= dt; if (!empujar(c, a.rumbo, 14, dt, seco)) a.resto = 0; }
@@ -413,7 +417,7 @@ export function correrCaballos(m: Mundo, antes: number): void {
     const quieto = aireDe(c) === 'quieto' || aireDe(c) === 'pasta';
     if (c.estado === 'montado') { if (quieto) c.fondo = Math.min(100, c.fondo + (100 / CABALLO.reponeMontado) * seg); continue; }
     if (quieto) c.fondo = Math.min(100, c.fondo + (100 / CABALLO.repone) * seg);
-    c.aire = Math.min(100, c.aire + (100 / CABALLO.descansa) * seg);
+    c.aire = Math.min(100, c.aire + (100 / CABALLO.descansa) * fuelle(m, c) * seg);
   }
   // A las tres de la mañana.
   if (Math.floor((m.minuto - 180) / MINUTOS_DIA) <= Math.floor((antes - 180) / MINUTOS_DIA)) return;
@@ -430,7 +434,7 @@ const cuidado = (m: Mundo, c: Caballo): boolean => (dist(c.pos, m.jugador.pos) <
 // ---------- Pedidos ----------
 function silbar(m: Mundo): boolean {
   avisar(m, { tipo: 'relincho', donde: { x: m.jugador.pos.x, y: m.jugador.pos.y } });
-  const c = cercano(m, CABALLO.silbido, (q) => q.dueno === 'mio');
+  const c = cercano(m, CABALLO.silbido * (puede(m, 'tropillero') ? DESTREZA.silbido : 1), (q) => q.dueno === 'mio');
   if (!c) { cartel(m, propios(m).length ? 'Silbaste. Ninguno está tan cerca.' : 'Silbaste, pero no tenés caballo.'); return false; }
   c.estado = 'sigue';
   cartel(m, `Ahí viene ${nombreCaballo(c)}.`);

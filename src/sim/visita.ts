@@ -2,6 +2,7 @@
 import { cartel } from './avisos.ts';
 import { andarHacia, rutaVacia, type Ruta } from './camino.ts';
 import { rancho } from './casas.ts';
+import { labia } from './destrezas.ts';
 import { bool, coordenada, entero, num, propio, uno } from './guardado.ts';
 import { dist } from './lugares.ts';
 import type { Punto } from './mapa.ts';
@@ -92,7 +93,7 @@ export function responder(m: Mundo, que: 'pagar' | 'hablar' | 'negarse'): boolea
   }
   if (que === 'hablar') {
     const trato = QUIENES.reduce((s, q) => s + m.trato[q], 0) / QUIENES.length;
-    if (azar(m) < Math.max(0.1, Math.min(0.9, 0.45 + m.fama / 200 + trato / 100))) return arreglar('«Me hablaron bien de usted. Quédese, nomás.»');
+    if (azar(m) < Math.max(0.1, Math.min(0.9, 0.45 + m.fama / 200 + trato / 100 + labia(m)))) return arreglar('«Me hablaron bien de usted. Quédese, nomás.»');
     negar(m, '«Las palabras no pagan la tierra. Ya volveré.»');
     return true;
   }

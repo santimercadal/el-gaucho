@@ -5,10 +5,11 @@ import { accionBagual, accionDoma, accionEnlazado, accionMontar, accionSoltar, a
 import { accionCruce } from './cruces.ts';
 import { accionFaena, faenar } from './faenas.ts';
 import { accionFamilia } from './familia.ts';
+import { franjaLazo } from './destrezas.ts';
 import { accionGente } from './gente.ts';
 import { asustar, carnear, enlazar, tirando } from './ganado.ts';
 import { CARNEADA } from './mapa.ts';
-import { cercaDeFogon, bajoTecho, dist, hayAgua } from './lugares.ts';
+import { aRefugio, cercaDeFogon, bajoTecho, dist, hayAgua } from './lugares.ts';
 import { COMIDA, DORMIR, ENTIERRO, FAENA, LAZO, RADIO, VINO } from './numeros.ts';
 import { sepultar } from './muertos.ts';
 import { accionMonte, accionObra, trabajarOficio } from './oficio.ts';
@@ -17,6 +18,7 @@ import { accionMesa, accionPulperia } from './pulperia.ts';
 import { accionYuyo, juntarYuyo } from './salud.ts';
 import { fecha } from './tiempo.ts';
 import type { AccionPosible, Mundo, Orden, Tarea, Tumba, Vaca } from './tipos.ts';
+import { accionSeguidores } from './seguidores.ts';
 import { ayudar } from './vecinos.ts';
 import { matar } from './viboras.ts';
 
@@ -102,7 +104,7 @@ export function accionPosible(m: Mundo): AccionPosible | null {
   if (hayAgua(m, j.pos)) return { tipo: 'tomarAgua' };
   // Con sueño y bajo techo se duerme, aunque haya un árbol o paja a mano.
   const conSueno = j.cuerpo.sueno < DORMIR.ofrecer || fecha(m).luz < 0.5;
-  if (conSueno && bajoTecho(m, j.pos)) return { tipo: 'dormir' };
+  if (conSueno && (bajoTecho(m, j.pos) || aRefugio(m, j.pos))) return { tipo: 'dormir' };
   const yuyo = accionYuyo(m);
   if (yuyo) return yuyo;
   const monte = accionMonte(m);
@@ -112,7 +114,7 @@ export function accionPosible(m: Mundo): AccionPosible | null {
   const cerrada = m.tumbas.findIndex((t) => junto(t) && t.enterrada && conAlgo(t));
   if (cerrada >= 0) return { tipo: 'recoger', tumba: cerrada };
   if (enlazada) return { tipo: 'soltar', vaca: enlazada.id };
-  return accionSoltar(m);
+  return accionSoltar(m) ?? accionSeguidores(m);
 }
 
 /** Devuelve true mientras las manos están ocupadas y no se puede andar. */
@@ -132,7 +134,8 @@ export function actuar(m: Mundo, orden: Orden, dt: number): boolean {
     const vaca = m.vacas.find((v) => v.id === id);
     if (vaca?.estado !== 'suelta') return false;
     const mareo = m.jugador.males.borracho === undefined ? 0 : VINO.franja;
-    if (p >= LAZO.desde + mareo && p <= LAZO.hasta - mareo && dist(vaca.pos, m.jugador.pos) <= LAZO.largo * (montado(m) ? 0.95 : 0.7)) enlazar(m, vaca);
+    const [desde, hasta] = franjaLazo(m);
+    if (p >= desde + mareo && p <= hasta - mareo && dist(vaca.pos, m.jugador.pos) <= LAZO.largo * (montado(m) ? 0.95 : 0.7)) enlazar(m, vaca);
     else { asustar(vaca); cartel(m, 'Erraste el tiro y la vaca disparó.'); }
     return false;
   }

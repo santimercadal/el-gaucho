@@ -3,6 +3,9 @@ import { PRENDAS } from '../arte/personaje.ts';
 import { fraseMuerte, nombreDe, saludo, temas } from '../sim/charla.ts';
 import { PASOS, PRECIOS, ROPA, TOPES } from '../sim/numeros.ts';
 import { sucesores } from '../sim/familia.ts';
+import { deTuGente } from './paneles-gente.ts';
+import { botonEnsena } from './elegir-etapa7.ts';
+import { saberes } from './paneles-etapa7.ts';
 import { heredar, pasada, peso, precios } from '../sim/mundo.ts';
 import { MESES, MINUTOS_DIA, fecha, fechaDe } from '../sim/tiempo.ts';
 import { PRENDAS_CUERPO, type Articulo, type Bulto, type ClaseObra, type Mesa, type Mundo, type PrendaCuerpo, type QuienVecino, type Sucesor } from '../sim/tipos.ts';
@@ -18,7 +21,7 @@ import { bautizar, construir, fabricar, marca, monton, obra, pelea, perro, regal
 
 export { NOMBRE_ARTICULO, esComida, esCuero };
 
-export type Opcion = { id: string; rotulo: string; detalle?: string; icono?: string; tenue?: boolean; activo?: boolean; destacado?: boolean };
+export type Opcion = { id: string; rotulo: string; detalle?: string; /** De 0 a 1: se dibuja al costado del detalle. */ barra?: number; icono?: string; tenue?: boolean; activo?: boolean; destacado?: boolean };
 export type Parrafo = { texto: string; tono?: 'tenue' | 'alerta' | 'titulo' };
 /** De quién es el retrato, si no es de quien juega. chico: todavía no es grande. */
 export type Cara = { aspecto: Aspecto; chico?: 'guri' | 'grande' };
@@ -68,7 +71,11 @@ export type Estado =
   /** con: la deuda que se está mirando. pagando: eligiendo con qué cosa. */
   | { tipo: 'libreta'; con?: string; pagando?: boolean; mensaje: string }
   | { tipo: 'cobrador'; vista: 'habla' | 'cosas'; mensaje: string }
-  | { tipo: 'pinas'; mensaje: string };
+  | { tipo: 'pinas'; mensaje: string }
+  /** Los que te siguen. quien: el que se está mirando. */
+  /** rama: la que se está mirando. */
+  | { tipo: 'saberes'; rama?: string; mensaje: string }
+  | { tipo: 'tuGente'; vista: 'gente' | 'mandar' | 'caballos' | 'repartir' | 'despedir'; quien?: string; mensaje: string };
 
 export function nombrePrenda(m: Mundo, p: PrendaCuerpo): string {
   const a = m.aspecto;
@@ -117,7 +124,7 @@ function bolsa(m: Mundo, e: Estado & { tipo: 'bolsa' }): Panel {
   if (haySalud(m)) pie.push({ id: 'salud', rotulo: 'Cómo estás', destacado: true });
   const cerca = obraCercana(m);
   if (cerca) pie.push({ id: 'ver-obra', rotulo: `Ver ${laObra(cerca.clase)}` });
-  pie.push({ id: 'construir', rotulo: 'Construir (C)' }, { id: 'cavar', rotulo: 'Cavar acá' }, { id: 'ver-ropa', rotulo: 'Ropa' }, { id: 'almanaque', rotulo: 'Almanaque (L)' }, { id: 'menu', rotulo: 'Menú' });
+  pie.push({ id: 'construir', rotulo: 'Construir (C)' }, { id: 'cavar', rotulo: 'Cavar acá' }, { id: 'ver-ropa', rotulo: 'Ropa' }, { id: 'almanaque', rotulo: 'Almanaque (L)' }, { id: 'saberes', rotulo: 'Lo que sabés (H)' }, { id: 'menu', rotulo: 'Menú' });
   const detalle: Parrafo[] = enPlata ? [{ texto: `Plata: ${reales(j.plata)}.` }]
     : b ? [{ texto: `${NOMBRE_ARTICULO[b.articulo]}: ${pesoBulto(b)}${pasada(b, m.minuto) ? '. Está pasada: comerla puede enfermar.' : ''}`, tono: pasada(b, m.minuto) ? 'alerta' : undefined }]
       : [{ texto: j.bolsa.length ? 'Elegí algo.' : 'No llevás nada.' }];
@@ -179,7 +186,7 @@ function charla(m: Mundo, e: Estado & { tipo: 'charla' }): Panel {
   if (e.quien === 'chacarera' && m.vendimia.paso === 'nada' && temporada(m) && m.vendimia.anio !== fecha(m).anio) pie.push({ id: 'sumarse', rotulo: 'Ir a la vendimia', destacado: true });
   if (e.quien === 'chacarera' && m.vendimia.paso === 'listo') pie.push({ id: 'cobrar', rotulo: 'Cobrar el vino', destacado: true });
   if (e.quien === 'pulpero') pie.push(...mostrador(m, 'pulpero'));
-  pie.push({ id: 'regalar', rotulo: 'Regalar' }, { id: 'chau', rotulo: 'Chau' });
+  pie.push(...botonEnsena(m, e.quien), { id: 'regalar', rotulo: 'Regalar' }, { id: 'chau', rotulo: 'Chau' });
   return {
     titulo: nombre,
     parrafos: e.mensaje ? [{ texto: e.mensaje }] : [{ texto: saludo(m, e.quien) }],
@@ -340,6 +347,7 @@ export function armar(m: Mundo, e: Estado): Panel {
     case 'gente': return gente(m, e);
     case 'cruce': return cruce(m, e);
     case 'salud': return salud(m, e);
+    case 'saberes': return saberes(m, e);
     case 'almanaque': return almanaque(m, e);
     case 'familia': return familia(m, e);
     case 'faena': return faena(m, e);
@@ -351,5 +359,6 @@ export function armar(m: Mundo, e: Estado): Panel {
     case 'libreta': return libreta(m, e);
     case 'cobrador': return cobrador(m, e);
     case 'pinas': return pinas(m, e);
+    case 'tuGente': return deTuGente(m, e);
   }
 }

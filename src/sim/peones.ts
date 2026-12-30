@@ -3,9 +3,11 @@ import { elegirCuadro, type Cuadro, CUADRO_INICIAL } from './andar.ts';
 import { avisar, cartel } from './avisos.ts';
 import { andarHacia, rutaVacia, type Ruta } from './camino.ts';
 import { danar, ponerMal } from './cuerpo.ts';
+import { acechar, sigilo } from './destrezas.ts';
+import { DESTREZA } from './numeros-gente.ts';
 import { CASAS, RONDAS, type Punto, type Tipo } from './mapa.ts';
 import { cercanos, versionZonas } from './zonas.ts';
-import { cercaDeFogon, dist, enPajonal, haciaDonde, miradaDe } from './lugares.ts';
+import { aRefugio, cercaDeFogon, dist, enPajonal, haciaDonde, miradaDe } from './lugares.ts';
 import { BUSCADO, PEON } from './numeros.ts';
 import { azar, fecha } from './tiempo.ts';
 import type { Mundo, Peon } from './tipos.ts';
@@ -55,13 +57,15 @@ export function tapado(a: Punto, b: Punto, m?: Mundo): boolean {
 /** ¿Este peón ve al jugador? */
 export function ve(m: Mundo, p: Peon): boolean {
   const { jugador: j } = m;
-  const d = dist(p.pos, j.pos);
+  if (j.durmiendo && aRefugio(m, j.pos)) return false;
+  // Con paso callado, agachado se está como más lejos.
+  const d = dist(p.pos, j.pos) / sigilo(m);
   if (j.agachado && enPajonal(m, j.pos)) return d <= PEON.agachado;
   if (d <= PEON.pegado) return true;
   const luz = cercaDeFogon(m, j.pos) ? 1 : fecha(m).luz;
   if (d > PEON.verNoche + (PEON.verDia - PEON.verNoche) * luz) return false;
   const mira = haciaDonde(p.mirada);
-  if ((mira.x * (j.pos.x - p.pos.x) + mira.y * (j.pos.y - p.pos.y)) / d < PEON.cono) return false;
+  if ((mira.x * (j.pos.x - p.pos.x) + mira.y * (j.pos.y - p.pos.y)) / dist(p.pos, j.pos) < PEON.cono) return false;
   return !tapado(p.pos, j.pos, m);
 }
 
@@ -70,7 +74,8 @@ export function loVen(m: Mundo): boolean {
   const { jugador: j } = m;
   const escondido = j.agachado && enPajonal(m, j.pos);
   const alcance = escondido ? PEON.agachado : cercaDeFogon(m, j.pos) ? PEON.verDia : PEON.verNoche + (PEON.verDia - PEON.verNoche) * fecha(m).luz;
-  return m.peones.some((p) => ve(m, p)) || m.vecinos.some((v) => v.presente && dist(v.pos, j.pos) <= alcance && !tapado(v.pos, j.pos, m));
+  const hasta = alcance * sigilo(m);
+  return m.peones.some((p) => ve(m, p)) || m.vecinos.some((v) => v.presente && dist(v.pos, j.pos) <= hasta && !tapado(v.pos, j.pos, m));
 }
 
 type Cabeza = { t: number; sinVer: number; visto: Punto; punto: number; ruta: Ruta; cuadro: Cuadro };
@@ -139,6 +144,7 @@ export function moverPeones(m: Mundo, dt: number, motivo: boolean, andando: bool
     const c = cabeza(p);
     const ronda = RONDAS[p.id % RONDAS.length]!;
     const lo = ve(m, p);
+    if (!lo && m.jugador.agachado && dist(p.pos, pos) <= DESTREZA.acecho) acechar(m, dt);
     if (lo) c.visto = { x: pos.x, y: pos.y };
     c.t += dt;
     c.sinVer = lo ? 0 : c.sinVer + dt;

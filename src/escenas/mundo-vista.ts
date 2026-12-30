@@ -10,6 +10,7 @@ import { MINUTOS_DIA, fechaDe } from '../sim/tiempo.ts';
 import { PRENDAS_CUERPO, type AccionPosible, type Bestia, type ClaseObra, type Monton, type Mundo, type Obra, type Perro, type Peon, type QuienVecino, type Tumba, type Vaca, type Vibora } from '../sim/tipos.ts';
 import { PLANTA } from '../sim/vivo.ts';
 import { faltaFuego } from '../sim/marca.ts';
+import { nombreDeCompanero } from '../sim/charla-seguidores.ts';
 
 /** Lo que se tiene en la mano mientras se mantiene la acción. golpeando: el hacha acaba de pegar. */
 export function herramienta(a: AccionPosible | null, golpeando: boolean): Figura['arma'] {
@@ -115,6 +116,7 @@ export function rotuloAccion(m: Mundo, a: AccionPosible, apuntando: boolean): st
     case 'verPelea': return 'Meterte en la pelea';
     case 'verMesa': return 'Arrimarte a la mesa';
     case 'verCobrador': return 'Atender a quien viene a cobrar';
+    case 'verCompanero': return `Hablar con ${nombreDeCompanero(a.quien)}`;
     case 'enlazarCaballo': return apuntando ? 'Soltá en la franja clara' : 'Mantené: enlazar al bagual';
     case 'sujetarCaballo': return 'Mantené: sujetar';
     case 'soltarCaballo': return 'Soltar al bagual';

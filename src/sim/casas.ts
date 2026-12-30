@@ -6,6 +6,7 @@ import { dist } from './lugares.ts';
 import { CASAS, PUESTOS, adentroDe, type IdCasa, type Punto } from './mapa.ts';
 import { hacerLugar, montonesDe } from './montones.ts';
 import { CASA, LADRONES, PEON, PERRO, TOPES, TRATO } from './numeros.ts';
+import { cuidaTuGente } from './seguidores.ts';
 import { tapado, ve } from './peones.ts';
 import { tuyo } from './perro.ts';
 import { anotar, correrVoz } from './recuerdos.ts';
@@ -116,7 +117,7 @@ export function ladrones(m: Mundo, antes: number): void {
   const plata = montones.reduce((s, q) => s + q.plata, 0);
   if (!unidades && !plata) return;
   m.ronda = m.minuto;
-  const cuida = (tuyo(m.perro) && dist(m.perro.pos, casa.pos) < 160 ? PERRO.cuida : 1) * cuidaLaCasa(m);
+  const cuida = (tuyo(m.perro) && dist(m.perro.pos, casa.pos) < 160 ? PERRO.cuida : 1) * cuidaLaCasa(m) * cuidaTuGente(m);
   if (azar(m) >= LADRONES.probabilidad * cuida) return;
   // Hasta un tercio de las cosas y de la plata.
   for (let n = Math.floor(unidades * LADRONES.parte); n > 0; n--, unidades--) {

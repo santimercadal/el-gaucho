@@ -80,14 +80,14 @@ export function encolar(c: Cola, texto: string, solo = false): void {
   if (c.espera.length > 6) c.espera.shift();
 }
 
-/** Devuelve true si cambió lo que se ve. */
-export function correrCola(c: Cola, ms: number): boolean {
+/** Devuelve true si cambió lo que se ve. entran: si esos textos caben juntos; el que no, espera. Uno solo entra siempre. */
+export function correrCola(c: Cola, ms: number, entran: (textos: string[]) => boolean = () => true): boolean {
   let cambio = false;
   for (const q of c.visibles) q.resto -= ms;
   const quedan = c.visibles.filter((q) => q.resto > 0);
   if (quedan.length !== c.visibles.length) cambio = true;
   c.visibles = quedan;
-  while (c.visibles.length < VISIBLES && c.espera.length) {
+  while (c.visibles.length < VISIBLES && c.espera.length && (!c.visibles.length || entran([...c.visibles.map((q) => q.texto), c.espera[0]!]))) {
     const texto = c.espera.shift()!;
     c.visibles.push({ texto, resto: duracion(texto) });
     cambio = true;

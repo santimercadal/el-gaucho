@@ -13,6 +13,7 @@ import { HERENCIA, RADIO } from './numeros.ts';
 import { deNoche, despedir, diaDePareja, fiestaPendiente, horaEnCasa, laPareja, moverEnCasa, opcionesDePareja, pasaElCura, puedenSerPareja, queOpina, repartir } from './pareja.ts';
 import { aMano, alArbol, casaPara, cierraVisitas, deLaFamilia, edadDe, esAdulto, idNuevo, nombreDeCasa, olvidar, opcionesDe, padresDe, parrafosDe, sembrar, ubicar, unDia, vivir, type Opcion } from './personas.ts';
 import { apuntar } from './salud.ts';
+import { idDeSucesor, puedenSeguir, yoDeCompanero } from './seguidores.ts';
 import { elSitio } from './sitios.ts';
 import { MINUTOS_DIA, azar, fechaDe } from './tiempo.ts';
 import { CARACTERES, PLANES, SABERES, VIVIDOS, type AccionPosible, type Ancestro, type Genero, type Mundo, type Pareja, type Pedido, type Persona, type Saber, type Sucesor, type Vivido } from './tipos.ts';
@@ -185,6 +186,7 @@ export function sucesores(m: Mundo): Seguidor[] {
     const de = esHermano(m, h) ? (h.genero === 'ella' ? 'Tu hermana' : 'Tu hermano') : h.genero === 'ella' ? 'Tu hija' : 'Tu hijo';
     r.push({ quien: h.id, nombre: h.nombre, aspecto: deGrande(h), detalle: `${de}, ${edad} años.${h.estado === 'seFue' ? ' Vuelve al rancho.' : ''}${mejorSaber(h.sabe)}` });
   }
+  r.push(...puedenSeguir(m));
   const p = laPareja(m);
   if (p) r.push({ quien: 'pareja', nombre: p.nombre, aspecto: { ...p.aspecto }, detalle: `Tu pareja, ${edadDe(p.nacio, minuto)} años.${m.hijos.some((h) => conVos(h) && edadDe(h.nacio, minuto) < EDADES.elige) ? ' Queda con los hijos por criar.' : ''}` });
   return r;
@@ -242,7 +244,14 @@ export function heredarFamilia(m: Mundo, sigue: Legado | null): void {
   }
   for (let d = Math.floor(murio / MINUTOS_DIA) + 1; d <= Math.floor(m.minuto / MINUTOS_DIA); d++) unDia(m, d * MINUTOS_DIA, true);
 
+  const deLosTuyos = sigue && idDeSucesor(sigue.quien);
   if (!sigue) quedanEnElPago(m, p);
+  else if (deLosTuyos) {
+    // La familia hace su vida; quien andaba con quien murió se hace cargo de lo demás.
+    quedanEnElPago(m, p);
+    const y = yoDeCompanero(deLosTuyos);
+    seguirComo(m, { ...m.yo, nacio: Math.floor(m.minuto - y.edad * ANIO), sabe: y.sabe, padres: [] }, y.genero);
+  }
   else if (sigue.quien === 'pareja' && p) {
     m.personas.splice(m.personas.indexOf(p), 1);
     // Los hijos de la casa ya eran también de quien los crió.

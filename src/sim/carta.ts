@@ -1,9 +1,13 @@
 /** Lo que se conoce del país: por dónde se anduvo, lo que contaron y los sitios con nombre. */
 import { avisar, cartel } from './avisos.ts';
+import { puede } from './destrezas.ts';
+import { rastros } from './fauna.ts';
+import { cerrado } from './rios.ts';
+import { DESTREZA } from './numeros-gente.ts';
 import { entero, lista, propio } from './guardado.ts';
 import type { Punto } from './mapa.ts';
 import { CARTA, TOPES } from './numeros.ts';
-import { PAIS } from './pais.ts';
+import { PAIS, PASOS_RIO } from './pais.ts';
 import { SITIOS, abierto, elSitio, sitioEn, sitiosCerca } from './sitios.ts';
 import { aguaAhi, tierraAhi } from './terreno.ts';
 import { fechaDe } from './tiempo.ts';
@@ -49,6 +53,16 @@ export function contar(m: Mundo, p: Punto, radio: number = CARTA.cuenta): string
   return SITIOS.filter((s) => abierto(s, anio) && Math.hypot(s.pos.x - p.x, s.pos.y - p.y) < radio && aprender(m, s.id)).map((s) => s.nombre);
 }
 
+export type Marca = { pos: Punto; signo: 'tropa' | 'baguales' | 'paso' | 'cerrado' };
+/** Lo que quien sabe anota en la carta: rastros alrededor, y los pasos antes de llegar. */
+export function anotaciones(m: Mundo): Marca[] {
+  const lista: Marca[] = [];
+  if (puede(m, 'leerRastros')) for (const r of rastros(m, DESTREZA.rastros)) lista.push({ pos: r.pos, signo: r.que });
+  if (puede(m, 'baqueano'))
+    for (const p of PASOS_RIO) if (Math.hypot(p.pos.x - m.jugador.pos.x, p.pos.y - m.jugador.pos.y) <= DESTREZA.vados) lista.push({ pos: p.pos, signo: cerrado(m, p) ? 'cerrado' : 'paso' });
+  return lista;
+}
+
 const ultimos = new WeakMap<Mundo, { p: Punto; sitio: string | null }>();
 /** Cada cuadro: va marcando la carta y avisa al llegar a un sitio. */
 export function moverCarta(m: Mundo): void {
@@ -57,10 +71,11 @@ export function moverCarta(m: Mundo): void {
   if (u && Math.hypot(u.p.x - pos.x, u.p.y - pos.y) < 40) return;
   if (!u) ultimos.set(m, (u = { p: { ...pos }, sitio: null }));
   u.p = { ...pos };
-  descubrir(m, pos);
+  const ojo = puede(m, 'baqueano') ? DESTREZA.baqueano : 1;
+  descubrir(m, pos, CARTA.ve * ojo);
   const { anio } = fechaDe(m.minuto);
   // De lejos ya se ven las casas o el humo.
-  for (const s of sitiosCerca(pos.x, pos.y)) if (abierto(s, anio) && Math.hypot(s.pos.x - pos.x, s.pos.y - pos.y) < 700) aprender(m, s.id);
+  for (const s of sitiosCerca(pos.x, pos.y)) if (abierto(s, anio) && Math.hypot(s.pos.x - pos.x, s.pos.y - pos.y) < 700 * ojo) aprender(m, s.id);
   const s = sitioEn(pos, anio);
   if (s && s.id !== u.sitio) { avisar(m, { tipo: 'llegada', sitio: s.id }); cartel(m, `${s.nombre}.`); }
   u.sitio = s?.id ?? null;

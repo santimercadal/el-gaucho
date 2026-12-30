@@ -9,7 +9,9 @@ import { credito } from '../sim/deudas.ts';
 import { PELAJES, type Articulo, type Caballo, type Mundo } from '../sim/tipos.ts';
 import { NOMBRE_ARTICULO, conCalidad, conCantidad, icono, kilos, mayuscula, mensaje, pesoBulto, reales } from './paneles-comun.ts';
 import { botonFiado, cuantoFia, mostrador } from './paneles-etapa6.ts';
+import { botonEnsena } from './elegir-etapa7.ts';
 import { hayVacuna, opcionesFaena } from './paneles-etapa5.ts';
+import { invitar } from './paneles-gente.ts';
 import type { Estado, Opcion, Panel, Parrafo } from './paneles.ts';
 
 type De<T extends Estado['tipo']> = Extract<Estado, { tipo: T }>;
@@ -141,7 +143,7 @@ export function gente(m: Mundo, e: De<'gente'>): Panel {
     if (hay.caballos) pie.push({ id: 'ver-caballos', rotulo: 'Caballos' });
     if (hayVacuna(m, e.quien)) pie.push({ id: 'vacuna', rotulo: 'Vacunarme', destacado: true });
     if (g.oficio === 'pulpero') pie.push(...mostrador(m, e.quien));
-    pie.push({ id: 'chau', rotulo: 'Chau' });
+    pie.push(...invitar(m, e.quien), ...botonEnsena(m, e.quien), { id: 'chau', rotulo: 'Chau' });
     return {
       titulo,
       parrafos: [{ texto: e.mensaje || saludoDe(m, e.quien) }],

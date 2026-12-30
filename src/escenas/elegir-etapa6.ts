@@ -5,6 +5,7 @@ import { elParroquiano, mesaCerca, nombreCon } from '../sim/parroquia.ts';
 import type { Golpe, Mundo, Pedido, Trago } from '../sim/tipos.ts';
 import { CERRAR, NO, panel, pedir, queDecir, type Respuesta } from './elegir-comun.ts';
 import { CUPO, estanEn, marcados, puestas, seArma } from './paneles-etapa6.ts';
+import { proponerle } from './elegir-gente.ts';
 import type { Estado } from './paneles.ts';
 
 type De<T extends Estado['tipo']> = Extract<Estado, { tipo: T }>;
@@ -124,6 +125,7 @@ export function deMesa(m: Mundo, e: De<'mesa'>, id: string): Respuesta | null {
       if (id === 'volver') return inicio();
       if (id === 'no') return panel({ ...e, confirma: false, mensaje: '' }, true);
       const quien = e.quien;
+      if (id === 'proponer' && quien) return proponerle(quien, (dicho) => panel({ ...e, mensaje: dicho }));
       if (!quien || !elParroquiano(quien)) return inicio();
       if (id === 'pelear') return panel({ ...e, confirma: true, mensaje: '' }, true);
       const que = id === 'pelear-si' ? 'pelear' : id === 'cobrar' || id === 'perdonar' ? id : null;

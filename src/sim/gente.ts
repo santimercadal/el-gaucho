@@ -11,6 +11,7 @@ import { BUSCADO, CABALLO, PAISANOS, RADIO, RENOMBRE, TOPES } from './numeros.ts
 import { SITIOS, abierto, elSitio, type OficioSitio, type Sitio } from './sitios.ts';
 import { MINUTOS_DIA, azar, fechaDe } from './tiempo.ts';
 import type { AccionPosible, Forastero, Mirada, Mundo, Pedido } from './tipos.ts';
+import { noEstaEnLoSuyo } from './parroquia.ts';
 import { choque, lugarLibre } from './vivo.ts';
 
 // ---------- Renombre ----------
@@ -62,6 +63,7 @@ function poblar(m: Mundo): void {
     if (!abierto(s, anio) || Math.hypot(s.pos.x - pos.x, s.pos.y - pos.y) > PAISANOS.seVa + s.radio) continue;
     s.gente.forEach((puesto, n) => {
       const quien = `${s.id}:${n}`;
+      if (noEstaEnLoSuyo(m, quien)) return;
       const esta = antes.get(quien);
       const p = { x: s.pos.x + puesto.dx, y: s.pos.y + puesto.dy };
       if (!afuera(s, puesto.oficio, hora, tormenta) || dist(p, pos) > (esta ? PAISANOS.seVa : PAISANOS.aparece)) return;

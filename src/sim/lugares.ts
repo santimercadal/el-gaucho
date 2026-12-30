@@ -2,6 +2,8 @@
 import { CUADRO_INICIAL, type Cuadro } from './andar.ts';
 import { CASAS, OBJETOS, PUESTOS, adentroDe, orillaAgua, type Punto, type Tipo } from './mapa.ts';
 import { cercanos } from './zonas.ts';
+import { puede } from './destrezas.ts';
+import { DESTREZA } from './numeros-gente.ts';
 import { DESGASTE, PAJA, RADIO } from './numeros.ts';
 import type { Mirada, Mundo, Obra } from './tipos.ts';
 import { PLANTA, enCaja, hecha } from './vivo.ts';
@@ -21,10 +23,18 @@ export const cercaDeFogon = (m: Mundo, p: Punto, radio = RADIO.fogon): boolean =
   cercanos(p, radio, ['fogon']).some((f) => dist(f, p) <= radio) || m.obras.some((o) => o.clase === 'fogon' && hecha(o) && o.hasta > m.minuto && dist(o.pos, p) <= radio);
 /** El rancho o la enramada donde se está parado. */
 export const techoPropio = (m: Mundo, p: Punto) => m.obras.find((o) => hecha(o) && (o.clase === 'rancho' ? adentroDe(o.pos, p) : o.clase === 'enramada' && enCaja(PLANTA.enramada, o.pos, p))) ?? null;
+const MONTE: readonly Tipo[] = ['tala', 'espinillo', 'coronilla', 'sauce', 'ceibo', 'palmera', 'ombu'];
+/** Entre árboles, sabiendo acomodarse: repara como una enramada. */
+export function aRefugio(m: Mundo, p: Punto): boolean {
+  if (!puede(m, 'refugio')) return false;
+  const arboles = cercanos(p, DESTREZA.radioMonte, MONTE).filter((o) => dist(o, p) < DESTREZA.radioMonte && !m.arboles.some((a) => a.objeto === o.id && a.estado === 'tocon'));
+  return arboles.length >= DESTREZA.monte;
+}
 /** Cuánto resguarda el techo que hay ahí: 0 nada, 0,5 un techo tuyo que gotea, 1 entero. */
 export function resguardo(m: Mundo, p: Punto): number {
   if (dist(p, PUESTOS.curandera) <= RADIO.techo || CASAS.some((c) => adentroDe(c, p))) return 1;
   const techo = techoPropio(m, p);
+  if (!techo && m.jugador.durmiendo && aRefugio(m, p)) return 1;
   return !techo ? 0 : techo.estado < DESGASTE.gotea ? 0.5 : 1;
 }
 /** El alero de la curandera, una casa ajena o un techo tuyo. */

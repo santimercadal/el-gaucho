@@ -7,7 +7,7 @@ import { noticia } from './charla-pais.ts';
 import { ponerMal } from './cuerpo.ts';
 import { deber, credito } from './deudas.ts';
 import { entero, num, propio } from './guardado.ts';
-import { aprende } from './hijos.ts';
+import { aprendeVos } from './destrezas.ts';
 import { bajoTecho } from './lugares.ts';
 import { VINO } from './numeros.ts';
 import { CONVIDAR, MONA, PINAS, TRAGO } from './numeros-pulperia.ts';
@@ -71,7 +71,7 @@ function contarRumor(m: Mundo): void {
   const dia = Math.floor(m.minuto / MINUTOS_DIA);
   if (m.tragos.rumor === dia) return;
   m.tragos.rumor = dia;
-  aprende(m.yo.sabe, 'palabra', 1);
+  aprendeVos(m, 'palabra', 1);
   const nuevos = contar(m, m.jugador.pos);
   cartel(m, nuevos.length ? 'Con el vaso en la mano, alguien te explicó unos rumbos. Miralos en la carta.' : `En el mostrador se dice: ${noticia(fecha(m))}`);
 }

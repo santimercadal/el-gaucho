@@ -2,6 +2,7 @@
 import { avisar, cartel } from './avisos.ts';
 import { dar, esCarne, gastar, pasada, tiene } from './bolsa.ts';
 import { ponerMal } from './cuerpo.ts';
+import { pedidoSaberes, regateo } from './destrezas.ts';
 import { cercaDeFogon, dist, perchaEn } from './lugares.ts';
 import { dejarEn } from './montones.ts';
 import { juntoAMesa } from './obras.ts';
@@ -15,12 +16,17 @@ import { azar } from './tiempo.ts';
 import { pedidoFaenas } from './faenas.ts';
 import { pedidoFamilia } from './familia.ts';
 import { atenderSabina, hayQueTapar, paraSabina, pedidoSalud, tapar, yuyosEquivocados } from './salud.ts';
+import { pedidoSeguidores } from './seguidores.ts';
 import { pedidoViaje } from './viaje.ts';
 import { PRENDAS_CUERPO, type Articulo, type Mundo, type Pedido, type QuienVecino } from './tipos.ts';
 
 export type Precios = { compra: Partial<Record<Articulo, number>>; venta: Partial<Record<Articulo, number>> };
 /** compra: lo que paga el pulpero por cada cosa (un cuero entero, a calidad 1). venta: lo que cobra. */
-export const precios = (_m: Mundo): Precios => ({ compra: { ...PRECIOS.compra }, venta: { ...PRECIOS.venta } });
+export function precios(m: Mundo): Precios {
+  const r = regateo(m);
+  const por = (lista: Partial<Record<Articulo, number>>, k: number): Partial<Record<Articulo, number>> => Object.fromEntries(Object.entries(lista).map(([a, v]) => [a, Math.max(1, Math.round(v * k))]));
+  return { compra: por(PRECIOS.compra, r.cobra), venta: por(PRECIOS.venta, r.paga) };
+}
 
 const junto = (m: Mundo, quien: QuienVecino, radio: number): boolean =>
   m.vecinos.some((v) => v.quien === quien && v.presente && dist(v.pos, m.jugador.pos) <= radio);
@@ -124,7 +130,7 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
       const b = j.bolsa[p.bulto];
       if (!junto(m, 'pulpero', RADIO.trato)) return no('El pulpero no está.');
       if (!atiende(m, 'pulpero')) return no('«Con usted no hay trato.»');
-      const base = b && (PRECIOS.compra as Partial<Record<Articulo, number>>)[b.articulo];
+      const base = b && precios(m).compra[b.articulo];
       if (!b || !base) return false;
       const paga = Math.max(1, Math.round(base * b.calidad));
       if (b.articulo === 'cueroMarcado' || b.articulo === 'cueroSecoMarcado') {
@@ -140,7 +146,7 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
       if (!junto(m, 'pulpero', RADIO.trato)) return no('El pulpero no está.');
       if (!atiende(m, 'pulpero')) return no('«Con usted no hay trato.»');
       if (a !== 'galleta' && a !== 'yuyos' && a !== 'lazo' && a !== 'facon' && a !== 'hacha' && a !== 'recado') return false;
-      const precio = PRECIOS.venta[a];
+      const precio = precios(m).venta[a]!;
       if (j.plata < precio) return no('No te alcanza la plata.');
       if (!dar(m, a, 1)) return no('No entra más en la bolsa.');
       j.plata -= precio;
@@ -172,6 +178,6 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
       return true;
     }
     default:
-      return pedidoOficio(m, p) ?? pedidoPago(m, p) ?? pedidoViaje(m, p) ?? pedidoSalud(m, p) ?? pedidoFaenas(m, p) ?? pedidoFamilia(m, p) ?? pedidoPulperia(m, p) ?? false;
+      return pedidoOficio(m, p) ?? pedidoPago(m, p) ?? pedidoViaje(m, p) ?? pedidoSalud(m, p) ?? pedidoFaenas(m, p) ?? pedidoFamilia(m, p) ?? pedidoPulperia(m, p) ?? pedidoSeguidores(m, p) ?? pedidoSaberes(m, p) ?? false;
   }
 }
