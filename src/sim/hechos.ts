@@ -17,3 +17,9 @@ export function validarHechos(_dato: unknown, m: Mundo): void { Object.assign(m,
 /** Lo que hay que dibujar cerca de quien juega. */
 export const figurantesHechos = (_m: Mundo): readonly Figurante[] => [];
 export const utileriaHechos = (_m: Mundo): readonly Utileria[] => [];
+
+// ---------- Lo que usan las otras piezas (firmas fijas) ----------
+/** Al almanaque. vivido: estabas ahí; si no, te lo contaron. */
+export function apuntarHecho(_m: Mundo, _texto: string, _vivido: boolean): void { /* la pieza hechos */ }
+/** Te dieron la suerte de estancia de tu rancho, y vale hoy. */
+export const tierraDada = (_m: Mundo): boolean => false;

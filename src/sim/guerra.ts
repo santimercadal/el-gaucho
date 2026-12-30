@@ -1,5 +1,6 @@
 /** Pieza «guerra» de las campañas: contrato en docs/etapa-9.md. Por ahora, vacía. */
 import type { AccionCampana, Figurante, PedidoCampana, Utileria } from './tipos-campana.ts';
+import type { IdBando } from './tipos-bandos.ts';
 import type { Guerra } from './tipos-guerra.ts';
 import type { Mundo, Orden, Pedido } from './tipos.ts';
 
@@ -17,3 +18,12 @@ export function validarGuerra(_dato: unknown, m: Mundo): void { Object.assign(m,
 /** Lo que hay que dibujar cerca de quien juega. */
 export const figurantesGuerra = (_m: Mundo): readonly Figurante[] => [];
 export const utileriaGuerra = (_m: Mundo): readonly Utileria[] => [];
+
+// ---------- Lo que usan las otras piezas (firmas fijas) ----------
+export const NOMBRE_GRADO = ['soldado', 'cabo', 'sargento', 'alférez', 'capitán'] as const;
+/** 0 a 4. El bando propio también tiene grado. */
+export const gradoDe = (_m: Mundo, _bando: IdBando | 'propio'): number => 0;
+/** Está en el campo, un día de pelea, con las fuerzas formadas. */
+export const enBatalla = (_m: Mundo): boolean => false;
+/** Suma o resta lo que se tiene en cuenta para el grado. */
+export function sumarMerito(_m: Mundo, _bando: IdBando | 'propio', _cuanto: number): void { /* la pieza guerra */ }
