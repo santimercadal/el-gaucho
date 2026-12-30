@@ -6,6 +6,7 @@ import { libreVaca as fijoVaca, olvidarCeldas, rejillaPropia, type Choque } from
 import { PAREDES, despejado, libre, type Caja, type Punto } from './mapa.ts';
 import type { ClaseObra, Mundo, Obra } from './tipos.ts';
 import { cajasDeCiudad } from './ciudad-cajas.ts';
+import { cajasDeCampana } from './campana-cajas.ts';
 import { nadable } from './terreno.ts';
 import { objeto, versionZonas } from './zonas.ts';
 
@@ -39,7 +40,7 @@ function rearmar(m: Mundo, v: Vivo): void {
   for (const a of m.arboles) if (a.estado === 'tocon') v.faltan.add(a.objeto);
   v.cajas.length = 0;
   for (const o of m.obras) if (hecha(o)) for (const c of CHOQUES[o.clase]) v.cajas.push(caja(o.pos.x + c.x0, o.pos.x + c.x1, o.pos.y + c.y0, o.pos.y + c.y1));
-  v.cajas.push(...cajasDeCiudad(m));
+  v.cajas.push(...cajasDeCiudad(m), ...cajasDeCampana(m));
 }
 
 function vivo(m: Mundo): Vivo {

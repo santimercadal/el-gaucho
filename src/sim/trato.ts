@@ -17,6 +17,7 @@ import { pedidoFaenas } from './faenas.ts';
 import { pedidoFamilia } from './familia.ts';
 import { atenderSabina, hayQueTapar, paraSabina, pedidoSalud, tapar, yuyosEquivocados } from './salud.ts';
 import { pedidoBandos } from './bandos.ts';
+import { pedidoCampana } from './campana.ts';
 import { pedidoCabildo } from './cabildo.ts';
 import { pedidoCiudad } from './ciudad.ts';
 import { pedidoSeguidores } from './seguidores.ts';
@@ -181,6 +182,6 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
       return true;
     }
     default:
-      return pedidoOficio(m, p) ?? pedidoPago(m, p) ?? pedidoViaje(m, p) ?? pedidoSalud(m, p) ?? pedidoFaenas(m, p) ?? pedidoFamilia(m, p) ?? pedidoPulperia(m, p) ?? pedidoSeguidores(m, p) ?? pedidoSaberes(m, p) ?? pedidoCiudad(m, p) ?? pedidoCabildo(m, p) ?? pedidoBandos(m, p) ?? false;
+      return pedidoOficio(m, p) ?? pedidoPago(m, p) ?? pedidoViaje(m, p) ?? pedidoSalud(m, p) ?? pedidoFaenas(m, p) ?? pedidoFamilia(m, p) ?? pedidoPulperia(m, p) ?? pedidoSeguidores(m, p) ?? pedidoSaberes(m, p) ?? pedidoCiudad(m, p) ?? pedidoCabildo(m, p) ?? pedidoBandos(m, p) ?? pedidoCampana(m, p) ?? false;
   }
 }

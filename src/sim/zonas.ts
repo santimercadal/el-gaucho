@@ -2,6 +2,7 @@
  * El país por zonas de 512 px: qué hay parado en cada una. Se arma al acercarse, siempre igual, y se puede tirar cuando sobra.
  * El pago del principio entrega sus objetos ya hechos; el resto se siembra por celdas de 32×16, una cosa como mucho en cada una.
  */
+import { CLAROS } from './campanas.ts';
 import { azar, ruido } from '../arte/lienzo.ts';
 import { TIPOS, type Objeto, type Tipo } from './cosas.ts';
 import { PAIS, type Punto } from './pais.ts';
@@ -60,6 +61,7 @@ function brote(cx: number, cy: number): Brote | null {
   if (vado && hondoEnPaso(vado, x, y) < RADIO_PASO) return null;
   if (agua < 90) for (const dy of [-60, -30, 30, 60]) { const p = pasoEn(x, y + dy); if (p?.camino) return null; }
   for (const s of sitiosCerca(x, y)) if (abierto(s, anio) && Math.hypot((x - s.pos.x) / s.radio, (y - s.pos.y) / (s.radio * 0.85)) < 1 + (ruido(x, y, 60, 803) - 0.5) * 0.3) return null;
+  for (const c of CLAROS) if (Math.abs(x - c.pos.x) < c.rx && Math.hypot((x - c.pos.x) / c.rx, (y - c.pos.y) / c.ry) < 1 + (ruido(x, y, 60, 803) - 0.5) * 0.3) return azar(cx, cy, 804) < 0.03 ? { x, y, tipo: azar(cx, cy, 805) < 0.6 ? 'mata' : 'cardo', fuerza: azar(cx, cy, 806) } : null;
   const suerte = azar(cx, cy, 804);
   const cual = azar(cx, cy, 805);
   const t = tierraAhi(x, y);

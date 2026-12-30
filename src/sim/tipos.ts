@@ -8,6 +8,10 @@ import type { Truco } from './truco.ts';
 import type { AccionCiudad, Ciudad, PedidoCiudad } from './tipos-ciudad.ts';
 import type { AccionCabildo, Cabildo, PedidoCabildo } from './tipos-cabildo.ts';
 import type { Bandos, PedidoBando } from './tipos-bandos.ts';
+import type { AccionCampana, PedidoCampana } from './tipos-campana.ts';
+import type { Guerra } from './tipos-guerra.ts';
+import type { Hechos } from './tipos-hechos.ts';
+import type { Tropa } from './tipos-tropa.ts';
 import type { JugadaConga, JugadaTaba, JugadaTruco } from './tipos-juegos.ts';
 
 /** Prendas que se sacan por separado. 'torso' es el poncho, la camisa o el chaleco del Aspecto. */
@@ -18,7 +22,7 @@ export type EstadoPrenda = { donde: 'puesta' | 'colgada' | 'guardada' | 'perdida
 
 export const ARTICULOS = ['facon', 'lazo', 'chifle', 'carneCruda', 'carneAsada', 'galleta', 'cuero', 'cueroMarcado', 'yuyos',
   'hacha', 'palo', 'vara', 'lena', 'paja', 'corteza', 'cueroSeco', 'cueroSecoMarcado', 'suela', 'sarmiento', 'damajuana', 'alhaja', 'recado',
-  'charque', 'pan', 'leche', 'queso', 'lana', 'marcela', 'guaco'] as const;
+  'charque', 'pan', 'leche', 'queso', 'lana', 'marcela', 'guaco', 'lanza', 'boleadoras'] as const;
 export type Articulo = (typeof ARTICULOS)[number];
 /** nacio: minuto de juego en que se obtuvo; decide si la carne se pasó. calidad 0 a 1, para cueros. */
 export type Bulto = { articulo: Articulo; cantidad: number; nacio: number; calidad: number };
@@ -30,7 +34,7 @@ export type Mal = 'veneno' | 'sangrado' | 'empacho' | 'enfriado' | 'borracho'
   | MalHondo;
 export const MALES_HONDOS = ['infeccion', 'descompostura', 'pulmonia', 'viruela', 'coral'] as const;
 export type MalHondo = (typeof MALES_HONDOS)[number];
-export type Causa = 'hambre' | 'sed' | 'frio' | 'veneno' | 'bala' | 'sangrado' | 'empacho' | 'enfriado' | 'arbol' | 'caida' | 'ahogado' | MalHondo | 'parto';
+export type Causa = 'hambre' | 'sed' | 'frio' | 'veneno' | 'bala' | 'sangrado' | 'empacho' | 'enfriado' | 'arbol' | 'caida' | 'ahogado' | MalHondo | 'parto' | 'lanza' | 'metralla';
 
 export type Mirada = { vista: Vista; espejo: boolean; paso: 0 | 1 | 2 };
 
@@ -342,6 +346,8 @@ export type Mundo = {
   reparto: { minuto: number; plata: number; dio: number };
 
   ciudad: Ciudad; cabildo: Cabildo; bandos: Bandos;
+  /** Etapa 9: las batallas; el enganche y el campamento; y los hechos del país (gesta, para no pisar hechos). */
+  guerra: Guerra; tropa: Tropa; gesta: Hechos;
 };
 
 /** Lo que el jugador hace en este cuadro. accion se mantiene apretada en enlazar, carnear y sujetar. */
@@ -374,7 +380,9 @@ export type AccionPosible =
   | { tipo: 'verPersona'; persona: number } | { tipo: 'verHijo'; hijo: number }
   | { tipo: 'verMesa'; lugar: string } | { tipo: 'verCobrador' } | { tipo: 'verCompanero'; quien: string }
   /** Etapa 8. */
-  | AccionCiudad | AccionCabildo;
+  | AccionCiudad | AccionCabildo
+  /** Etapa 9. */
+  | AccionCampana;
 export type Tarea = 'talar' | 'paja' | 'levantar' | 'reparar' | 'marcar' | 'cosechar' | 'cavarLuz';
 
 /** Pedidos desde los paneles. Devuelven false si no se puede. */
@@ -422,7 +430,9 @@ export type Pedido =
   | { tipo: 'proponer'; quien: string } | { tipo: 'mandar'; quien: string; que: 'sigue' | 'rancho' | 'lena' | 'animales' | 'pregunta' }
   | { tipo: 'cumplir'; quien: string; caballo?: number } | { tipo: 'repartir'; cuanto: number } | { tipo: 'despedir'; quien: string } | { tipo: 'curarA'; quien: string }
   /** Etapa 8. */
-  | PedidoCiudad | PedidoCabildo | PedidoBando;
+  | PedidoCiudad | PedidoCabildo | PedidoBando
+  /** Etapa 9. */
+  | PedidoCampana;
 /** Quién sigue: 'nadie' es alguien que no te conocía. */
 export type Sucesor = 'nadie' | 'pareja' | number | `companero:${string}`;
 export type Receta = 'lazo' | 'botas' | 'charque' | 'panuelo' | 'poncho';

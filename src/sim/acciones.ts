@@ -1,5 +1,6 @@
 /** El botón de acción: qué haría ahora, y hacerlo. */
 import { accionCabildo } from './cabildo.ts';
+import { accionCampana, gestar } from './campana.ts';
 import { accionCiudad, tocarChanga } from './ciudad.ts';
 import { cartel } from './avisos.ts';
 import { agregar, pasada, tiene } from './bolsa.ts';
@@ -65,6 +66,8 @@ export function accionPosible(m: Mundo): AccionPosible | null {
   if (doma) return doma;
   if (g.apunta) return g.apunta.caballo ? { tipo: 'enlazarCaballo', caballo: g.apunta.caballo, punteria: punteria(g.apunta.t) } : { tipo: 'enlazar', vaca: g.apunta.vaca, punteria: punteria(g.apunta.t) };
   // La trilla se hace a caballo: la faena mira antes que el estribo.
+  const enCampana = accionCampana(m);
+  if (enCampana) return enCampana;
   const enFaena = accionFaena(m);
   if (enFaena) return enFaena;
   if (montado(m)) return accionMontado(m);
@@ -161,6 +164,7 @@ export function actuar(m: Mundo, orden: Orden, dt: number): boolean {
   }
   // La faena recibe todo, también el botón suelto y el rumbo.
   if (posible?.tipo === 'faena') return faenar(m, orden, nueva, dt);
+  if (posible?.tipo === 'gesta') return gestar(m, posible, orden, nueva, dt);
   if (!apretando || !posible) return false;
 
   if (posible.tipo === 'sujetar' || posible.tipo === 'sujetarCaballo') { g.sujeta = true; return true; }

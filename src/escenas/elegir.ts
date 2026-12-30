@@ -14,6 +14,7 @@ import { alMostrador, deCobrador, deLibreta, deMesa, dePinas, deTragos } from '.
 import { aTuGente, eligeTuGente, proponerle } from './elegir-gente.ts';
 import { deSaberes, pedirLeccion } from './elegir-etapa7.ts';
 import { desdeCharlaBandos, eligeBandos } from './elegir-bandos.ts';
+import { desdeCharlaCampana, eligeCampana } from './elegir-campana.ts';
 import { desdeCharlaCabildo, eligeCabildo } from './elegir-cabildo.ts';
 import { desdeCharlaCiudad, eligeCiudad } from './elegir-ciudad.ts';
 import type { Estado } from './paneles.ts';
@@ -232,6 +233,7 @@ export function responder(m: Mundo, e: Estado, id: string): Respuesta | null {
     case 'guardia': case 'ciudad': return eligeCiudad(m, e, id);
     case 'cabildo': case 'preso': return eligeCabildo(m, e, id);
     case 'bando': return eligeBandos(m, e, id);
+    case 'campana': return eligeCampana(m, e, id);
     case 'cruce': {
       const [que, articulo] = dato.split(':') as [Extract<Pedido, { tipo: 'cruce' }>['que'], Articulo?];
       if (clase !== 'q') return null;
@@ -286,6 +288,7 @@ function deLaGente(m: Mundo, e: Estado & { tipo: 'gente' }, id: string): Respues
   if (id.startsWith('ciudad-')) return desdeCharlaCiudad(m, quien, id);
   if (id.startsWith('cabildo-')) return desdeCharlaCabildo(m, quien, id);
   if (id.startsWith('bandos-')) return desdeCharlaBandos(m, quien, id);
+  if (/^(guerra|tropa|hechos)-/.test(id)) return desdeCharlaCampana(m, quien, id);
   if (clase === 'f') return alTrabajo(e, quien, dato);
   if (id === 'vacuna') return pedir({ tipo: 'vacunarse' }, (ok, dicho) => panel({ ...e, mensaje: queDecir(ok, dicho) }));
   if (id === 'ver-vender') return a('vender');

@@ -1204,7 +1204,7 @@ const MUERTES: Record<Causa, string> = {
   pulmonia: 'La fiebre le ganó los pulmones.',
   viruela: 'Se lo llevó la viruela.',
   coral: 'Murió por una víbora de coral que ni le dolió.',
-  parto: 'Murió de parto.',
+  parto: 'Murió de parto.', lanza: 'Murió de un lanzazo, en la pelea.', metralla: 'Murió de un cañonazo, en la pelea.',
 };
 
 export const fraseMuerte = (causa: Causa): string => MUERTES[causa];

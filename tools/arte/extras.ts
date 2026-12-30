@@ -6,6 +6,7 @@ import { CASAS_Y_OBRAS } from './casas.ts';
 import { COSAS } from './cosas.ts';
 import { DEL_PAIS } from './pais.ts';
 import { ETAPA5, ITEMS5 } from './etapa5.ts';
+import { ITEMS9 } from './etapa9.ts';
 import { PELAJES, palo, parte, pol, tenir, volumen, type Pt } from './objetos.ts';
 
 export type Extra = { nombre: string; dibujar: () => Lienzo };
@@ -454,7 +455,7 @@ const CUERO_SECO = [
   '...UTTTTTTTTt...', '...UTTTTTTTTt...', '..UTTTTTTTTTTt..', '.UTTtttTtttTTtt.', '.TmT...tt...TmT.', '.tt..........tt.', '................', '................',
 ];
 const ITEMS: Record<Articulo | 'carnePasada', () => Lienzo> = {
-  ...ITEMS5,
+  ...ITEMS5, ...ITEMS9,
   // Cuchillo grande: hoja ancha, gavilán corto y cabo de plata.
   facon: patron([
     '................', '............WWP.', '...........WPPp.', '..........WPPpq.', '.........WPPpq..', '........WPPpq...', '.......WPPpq....', '......WPPpq.....',

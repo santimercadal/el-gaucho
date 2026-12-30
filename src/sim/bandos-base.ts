@@ -8,15 +8,13 @@ import { BANDO } from './numeros-bandos.ts';
 import { RENOMBRE } from './numeros.ts';
 import { enMapa, type Punto } from './pais.ts';
 import { elSitio } from './sitios.ts';
-import { MINUTOS_DIA, fechaDe } from './tiempo.ts';
+import { MINUTOS_DIA, mes, mesDe } from './tiempo.ts';
 import { CENTRO_CIUDAD, MURO_X } from './traza.ts';
 import type { Forastero, Mundo } from './tipos.ts';
 import { BANDOS, type IdBando } from './tipos-bandos.ts';
 
 // ---------- Las fechas ----------
-/** Meses corridos: enero de 1797 es 0. */
-export const mes = (anio: number, m: number): number => (anio - 1797) * 12 + m - 1;
-export const mesDe = (minuto: number): number => { const f = fechaDe(minuto); return mes(f.anio, f.mes + 1); };
+export { mes, mesDe };
 /** Quién manda en Montevideo en ese minuto. */
 export const mandaEnMontevideo = (minuto: number): IdBando | 'ingles' => {
   const k = mesDe(minuto);

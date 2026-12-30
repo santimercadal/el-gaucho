@@ -1,5 +1,6 @@
 /** Los paneles del caballo, de la gente de los sitios y de los cruces del camino. Sin Phaser. */
 import { botonesBandos } from './paneles-bandos.ts';
+import { botonesCampana } from './paneles-campana.ts';
 import { botonesCabildo } from './paneles-cabildo.ts';
 import { botonesCiudad } from './paneles-ciudad.ts';
 import { elCaballo, nombreCaballo } from '../sim/caballos.ts';
@@ -146,7 +147,7 @@ export function gente(m: Mundo, e: De<'gente'>): Panel {
     if (hay.caballos) pie.push({ id: 'ver-caballos', rotulo: 'Caballos' });
     if (hayVacuna(m, e.quien)) pie.push({ id: 'vacuna', rotulo: 'Vacunarme', destacado: true });
     if (g.oficio === 'pulpero') pie.push(...mostrador(m, e.quien));
-    pie.push(...botonesCiudad(m, g), ...botonesCabildo(m, g), ...botonesBandos(m, g), ...invitar(m, e.quien), ...botonEnsena(m, e.quien), { id: 'chau', rotulo: 'Chau' });
+    pie.push(...botonesCiudad(m, g), ...botonesCabildo(m, g), ...botonesBandos(m, g), ...botonesCampana(m, e.quien), ...invitar(m, e.quien), ...botonEnsena(m, e.quien), { id: 'chau', rotulo: 'Chau' });
     return {
       titulo,
       parrafos: [{ texto: e.mensaje || saludoDe(m, e.quien) }],

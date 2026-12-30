@@ -565,6 +565,7 @@ export class Campo extends motor.Scene {
     if (nueva && posible?.tipo === 'hablarCon') return this.abrir({ tipo: 'gente', quien: posible.quien, vista: 'charla', paginas: null, pagina: 0, mensaje: '' });
     if (nueva && posible?.tipo === 'verGuardia') return this.abrir({ tipo: 'guardia', mensaje: '' });
     if (nueva && posible?.tipo === 'verCuarto') return this.abrir({ tipo: 'ciudad', vista: 'cuarto', mensaje: '' });
+    if (nueva && posible?.tipo === 'verCampana') return this.abrir({ tipo: 'campana', de: posible.de, vista: posible.vista, ...(posible.dato === undefined ? {} : { dato: posible.dato }), mensaje: '' });
     if (nueva && posible?.tipo === 'verCabildo') return this.abrir({ tipo: 'cabildo', vista: 'mesa', mensaje: '' });
     if (nueva && posible?.tipo === 'verCruce') return this.abrir({ tipo: 'cruce', mensaje: '' });
     if (nueva && posible?.tipo === 'verPersona') return this.abrir({ tipo: 'persona', persona: posible.persona, paginas: null, pagina: 0, mensaje: '' });

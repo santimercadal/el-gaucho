@@ -39,3 +39,7 @@ export function azar(m: { semilla: number }): number {
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
+
+/** Meses corridos: enero de 1797 es 0. */
+export const mes = (anio: number, m: number): number => (anio - 1797) * 12 + m - 1;
+export const mesDe = (minuto: number): number => { const f = fechaDe(minuto); return mes(f.anio, f.mes + 1); };
