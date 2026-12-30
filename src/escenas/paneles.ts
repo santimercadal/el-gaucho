@@ -8,6 +8,7 @@ import { PRENDAS_CUERPO, type Articulo, type Bulto, type ClaseObra, type Mundo, 
 import { temporada } from '../sim/vendimia.ts';
 import { laObra, obraCercana } from './mundo-vista.ts';
 import { NOMBRE_ARTICULO, conCalidad, conCantidad, esComida, esCuero, icono, kilos, mensaje, pesoBulto, reales } from './paneles-comun.ts';
+import { bautizarCaballo, caballo, cruce, gente } from './paneles-etapa4.ts';
 import { bautizar, construir, fabricar, marca, monton, obra, pelea, perro, regalo, tieneFacon, visita } from './paneles-etapa3.ts';
 
 export { NOMBRE_ARTICULO, esComida, esCuero };
@@ -34,7 +35,13 @@ export type Estado =
   | { tipo: 'pelea'; mensaje: string }
   | { tipo: 'marca'; dibujo: number[]; mensaje: string }
   | { tipo: 'fabricar'; mensaje: string }
-  | { tipo: 'regalo'; quien: QuienVecino; mensaje: string };
+  | { tipo: 'regalo'; quien: QuienVecino; mensaje: string }
+  /** soltando: está preguntando si lo suelta de verdad. */
+  | { tipo: 'caballo'; caballo: number; vista: 'caballo' | 'carga'; lado: 'cargar' | 'descargar'; mensaje: string; soltando?: boolean }
+  | { tipo: 'bautizarCaballo'; caballo: number; nombre: string; mensaje: string }
+  /** vendiendo: el caballo tuyo que está por venderse, a confirmar. */
+  | { tipo: 'gente'; quien: string; vista: 'charla' | 'vender' | 'comprar' | 'caballos'; paginas: string[] | null; pagina: number; mensaje: string; vendiendo?: number }
+  | { tipo: 'cruce'; mensaje: string };
 
 export function nombrePrenda(m: Mundo, p: PrendaCuerpo): string {
   const a = m.aspecto;
@@ -151,7 +158,7 @@ function charla(m: Mundo, e: Estado & { tipo: 'charla' }): Panel {
   };
 }
 
-const EN_VENTA: Articulo[] = ['galleta', 'yuyos', 'lazo', 'facon', 'hacha'];
+const EN_VENTA: Articulo[] = ['galleta', 'yuyos', 'lazo', 'facon', 'hacha', 'recado'];
 /** Lo que el pulpero compra de lo que llevás. */
 export const vendibles = (m: Mundo): { indice: number; bulto: Bulto }[] => {
   const compra = precios(m).compra;
@@ -292,5 +299,9 @@ export function armar(m: Mundo, e: Estado): Panel {
     case 'marca': return marca(m, e);
     case 'fabricar': return fabricar(m, e);
     case 'regalo': return regalo(m, e);
+    case 'caballo': return caballo(m, e);
+    case 'bautizarCaballo': return bautizarCaballo(m, e);
+    case 'gente': return gente(m, e);
+    case 'cruce': return cruce(m, e);
   }
 }

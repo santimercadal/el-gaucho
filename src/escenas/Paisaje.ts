@@ -2,28 +2,27 @@
 import motor from 'motor-phaser';
 import { P } from '../arte/paleta.ts';
 import { cortado } from '../sim/lugares.ts';
-import { CASAS, OBJETOS, adentroDe, type Punto } from '../sim/mapa.ts';
+import { CASAS, adentroDe, objeto, type Punto } from '../sim/mapa.ts';
 import type { ClaseObra, Mundo } from '../sim/tipos.ts';
 import { conUva } from '../sim/vendimia.ts';
 import { PLANTA, enCaja } from '../sim/vivo.ts';
-import { SOBRE_NOCHE, type Pieza } from './Actores.ts';
+import { SOBRE_NOCHE } from './Actores.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
 import { rgb } from './dibujo.ts';
+import type { Fijas, Pieza } from './Zonas.ts';
 import { cuadroMonton, piezasCasa, piezasHecha, piezasObra, type PiezaObra } from './mundo-vista.ts';
 
 type Puesta = { img: Phaser.GameObjects.Image; casa: Punto | null; techo: boolean; llama: boolean };
 /** Cuánto tiembla el árbol con cada hachazo y cuánto se ve volteado, en milisegundos. */
 const GOLPE = 180;
 const CAIDO = 1600;
-/** Las parras de la chacra y su dibujo sin uva. */
-const PELADAS = OBJETOS.flatMap((q, i): [number, string][] => (q.tipo === 'parra' ? [[i, `parra-${q.variante + 2}`]] : []));
 
 export class Paisaje {
   private escena: Phaser.Scene;
-  private fijas: Pieza[];
+  private fijas: Fijas;
   private cuadros: Set<string>;
-  /** Objetos del mapa que hoy no se ven como al principio. */
-  private tocados = new Map<number, string>();
+  /** Objetos del mapa que hoy no se ven como al principio. La pieza cambia si su zona se soltó y volvió. */
+  private tocados = new Map<number, { pieza: Pieza; cuadro: string }>();
   private golpeados = new Map<number, number>();
   private caidos: { img: Phaser.GameObjects.Image; queda: number }[] = [];
   private casas: { puestas: Puesta[]; arcon: Phaser.GameObjects.Image | null }[];
@@ -33,7 +32,7 @@ export class Paisaje {
   private claveSilueta: ClaseObra | null = null;
   private planta: Phaser.GameObjects.Graphics;
 
-  constructor(escena: Phaser.Scene, fijas: Pieza[]) {
+  constructor(escena: Phaser.Scene, fijas: Fijas) {
     this.escena = escena;
     this.fijas = fijas;
     this.cuadros = new Set(escena.textures.get(OBJETOS_ATLAS).getFrameNames());
@@ -63,7 +62,8 @@ export class Paisaje {
     let mejor = -1;
     let d = 30;
     for (const a of m.arboles) {
-      const q = OBJETOS[a.objeto]!;
+      const q = objeto(a.objeto);
+      if (!q) continue;
       const e = Math.hypot(q.x - donde.x, q.y - donde.y);
       if (e <= d) { d = e; mejor = a.objeto; }
     }
@@ -71,43 +71,43 @@ export class Paisaje {
   }
 
   /** El árbol volteado, un momento, del lado al que cayó. */
-  cayo(m: Mundo, objeto: number): void {
-    const q = OBJETOS[objeto];
+  cayo(m: Mundo, id: number): void {
+    const q = objeto(id);
     if (!q) return;
-    const lado = m.arboles.find((a) => a.objeto === objeto)?.lado ?? 1;
+    const lado = m.arboles.find((a) => a.objeto === id)?.lado ?? 1;
     const img = this.imagen(`caido-${q.tipo}`, q.x + lado * 24, q.y + 3, q.y + 0.5);
     if (img) this.caidos.push({ img: img.setFlipX(lado < 0), queda: CAIDO });
   }
 
-  private cambiarCuadro(i: number, cuadro: string): void {
-    const p = this.fijas[i]!;
-    const q = OBJETOS[i]!;
-    const original = cuadro === p.cuadro;
+  private cambiarCuadro(p: Pieza, cuadro: string): void {
     if (!this.cuadros.has(cuadro)) return;
     p.img.setFrame(cuadro, true, false);
-    p.img.setOrigin(0.5, (p.img.height - 2) / p.img.height).setFlipX(original && q.espejo);
+    p.img.setOrigin(0.5, (p.img.height - 2) / p.img.height).setFlipX(cuadro === p.cuadro && p.objeto.espejo);
   }
 
   private monte(m: Mundo, ms: number, reloj: number): void {
+    const { piezas } = this.fijas;
     const ahora = new Map<number, { cuadro: string; tiembla: boolean }>();
-    if (!conUva(m)) for (const [i, cuadro] of PELADAS) ahora.set(i, { cuadro, tiembla: false });
-    for (const c of m.cortados) if (cortado(m, c.objeto)) ahora.set(c.objeto, { cuadro: 'pajonal-cortado', tiembla: false });
+    if (!conUva(m)) for (const p of this.fijas.de('parra')) ahora.set(p.id, { cuadro: `parra-${p.objeto.variante + 2}`, tiembla: false });
+    for (const c of m.cortados) if (piezas.has(c.objeto) && cortado(m, c.objeto)) ahora.set(c.objeto, { cuadro: 'pajonal-cortado', tiembla: false });
     for (const a of m.arboles) {
-      const p = this.fijas[a.objeto];
-      if (!p) continue;
-      ahora.set(a.objeto, { cuadro: a.estado === 'tocon' ? `tocon-${OBJETOS[a.objeto]!.tipo}` : p.cuadro, tiembla: a.estado === 'cayendo' });
+      const p = piezas.get(a.objeto);
+      if (p) ahora.set(a.objeto, { cuadro: a.estado === 'tocon' ? `tocon-${p.objeto.tipo}` : p.cuadro, tiembla: a.estado === 'cayendo' });
     }
-    for (const i of this.tocados.keys()) {
-      if (ahora.has(i)) continue;
-      this.cambiarCuadro(i, this.fijas[i]!.cuadro);
-      this.fijas[i]!.img.x = this.fijas[i]!.x;
+    for (const [i, t] of this.tocados) {
+      const p = piezas.get(i);
+      if (p === t.pieza && ahora.has(i)) continue;
+      if (p === t.pieza) {
+        this.cambiarCuadro(p, p.cuadro);
+        p.img.x = p.x;
+      }
       this.tocados.delete(i);
     }
     for (const [i, q] of ahora) {
-      const p = this.fijas[i]!;
-      if (this.tocados.get(i) !== q.cuadro) {
-        this.cambiarCuadro(i, q.cuadro);
-        this.tocados.set(i, q.cuadro);
+      const p = piezas.get(i)!;
+      if (this.tocados.get(i)?.cuadro !== q.cuadro) {
+        this.cambiarCuadro(p, q.cuadro);
+        this.tocados.set(i, { pieza: p, cuadro: q.cuadro });
       }
       const resto = Math.max(0, (this.golpeados.get(i) ?? 0) - ms);
       if (resto) this.golpeados.set(i, resto);

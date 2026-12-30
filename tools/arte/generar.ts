@@ -2,12 +2,11 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Lienzo } from '../../src/arte/lienzo.ts';
-import { MUNDO_AL, MUNDO_AN, TIPOS, TROZO, type Tipo } from '../../src/sim/mapa.ts';
+import { TIPOS, type Tipo } from '../../src/sim/mapa.ts';
 import { EXTRAS } from './extras.ts';
 import { hacerFuente } from './fuente.ts';
 import { VARIANTES, dibujarObjeto } from './objetos.ts';
 import { aPNG } from './png.ts';
-import { dibujarSuelo } from './suelo.ts';
 
 const salida = fileURLToPath(new URL('../../public/arte/', import.meta.url));
 mkdirSync(salida, { recursive: true });
@@ -46,12 +45,6 @@ for (const p of puestos) {
 }
 escribir('objetos.png', aPNG(atlas));
 escribir('objetos.json', JSON.stringify({ frames, meta: { image: 'objetos.png', size: { w: atlas.an, h: atlas.al }, scale: '1' } }));
-
-const t0 = performance.now();
-for (let cy = 0; cy * TROZO < MUNDO_AL; cy++)
-  for (let cx = 0; cx * TROZO < MUNDO_AN; cx++)
-    escribir(`suelo-${cx}-${cy}.png`, aPNG(dibujarSuelo(cx * TROZO, cy * TROZO, Math.min(TROZO, MUNDO_AN - cx * TROZO), Math.min(TROZO, MUNDO_AL - cy * TROZO))));
-console.log(`suelo en ${((performance.now() - t0) / 1000).toFixed(1)} s`);
 
 const { hoja, xml } = hacerFuente();
 escribir('fuente.png', aPNG(hoja));

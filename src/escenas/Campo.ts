@@ -5,17 +5,17 @@ import { P } from '../arte/paleta.ts';
 import { Palanca, RADIO_PALANCA, conectarTeclado, type Accion } from '../plataforma/entrada.ts';
 import { medirPantalla } from '../plataforma/pantalla.ts';
 import { faltaAvisarGuardado, guardarPartida, movimientoReducido, pedirPermanencia, seguirPartida } from '../plataforma/partida.ts';
+import { caballoAlLado, elCaballo, montado, nombreCaballo } from '../sim/caballos.ts';
 import { fraseGrito } from '../sim/charla.ts';
 import { limpiarNombre, LARGO_NOMBRE } from '../sim/guardado.ts';
-import { MUNDO_AL, MUNDO_AN, OBJETOS, PUESTOS, TROZO, type Punto } from '../sim/mapa.ts';
-import { accionPosible, avanzar, pedir } from '../sim/mundo.ts';
-import { DORMIR, LAZO, TALA, VENDIMIA, VINO } from '../sim/numeros.ts';
+import { PUESTOS, objeto, type Punto } from '../sim/mapa.ts';
+import { accionPosible, avanzar, fecha, pedir } from '../sim/mundo.ts';
+import { CABALLO, DORMIR, LAZO, TALA, VENDIMIA, VINO } from '../sim/numeros.ts';
 import { puedePlantar } from '../sim/obras.ts';
 import { MINUTOS_POR_SEGUNDO } from '../sim/tiempo.ts';
 import type { AccionPosible, Aviso, ClaseObra, Mundo, Orden, Pedido } from '../sim/tipos.ts';
 import { Actores, SOBRE_NOCHE } from './Actores.ts';
 import { Ambiente } from './Ambiente.ts';
-import { TROZOS, claveSuelo } from './Carga.ts';
 import { CampoTexto } from './campo-texto.ts';
 import { Criaturas } from './Criaturas.ts';
 import { caja, medidor, rgb, texto, textura, texturaFigura } from './dibujo.ts';
@@ -23,9 +23,11 @@ import { bitMarca, pintar, responder, type Respuesta } from './elegir.ts';
 import { Hud } from './Hud.ts';
 import { adentro, envolver } from './logica.ts';
 import { ayudaDeSabina, figuraDe, herramienta, laObra, lugarColocar, obraCercana, personaAlAzar, rotuloAccion } from './mundo-vista.ts';
+import { Mapa } from './Mapa.ts';
 import { Paisaje } from './Paisaje.ts';
 import { NOMBRE_ARTICULO, armar, type Estado } from './paneles.ts';
 import { Ventana } from './Ventana.ts';
+import { BAJO_TODO, Suelo, type Vista } from './Zonas.ts';
 
 const QUIETO: Orden = { dir: { x: 0, y: 0 }, accion: false, agachado: false };
 const CADA_GUARDADO = 10_000;
@@ -35,11 +37,14 @@ const FRASE = 6;
 
 export class Campo extends motor.Scene {
   private mundo!: Mundo;
+  private suelo!: Suelo;
   private actores!: Actores;
   private paisaje!: Paisaje;
   private criaturas!: Criaturas;
   private sombras!: Phaser.GameObjects.Graphics;
   private escrito: CampoTexto | null = null;
+  /** El mapa de papel, mientras se mira: el mundo espera. */
+  private mapa: Mapa | null = null;
   /** La obra que se está ubicando, antes de plantarla. */
   private colocando: ClaseObra | null = null;
   /** Arrastrando sobre la marca: si pinta o borra. */
@@ -71,6 +76,9 @@ export class Campo extends motor.Scene {
   /** Milisegundos que el hacha se ve abajo después de pegar. */
   private hachazo = 0;
   private ronquido = 0;
+  /** Milisegundos que queda a la vista la ayuda de a caballo; se da una vez por salida al campo. */
+  private ensena = 0;
+  private enseno = false;
   private tactil = false;
   private reducido = false;
 
@@ -88,24 +96,26 @@ export class Campo extends motor.Scene {
     this.pintando = null;
     this.bautizo = false;
     this.escrito = null;
+    this.mapa = null;
     this.agachadoFijo = false;
     this.dedoAccion = null;
     this.pulso = false;
     this.apretaba = false;
     this.esperaSoltar = true;
-    this.reloj = this.desdeGuardado = this.desdePanel = this.muerto = this.ronquido = 0;
+    this.reloj = this.desdeGuardado = this.desdePanel = this.muerto = this.ronquido = this.ensena = 0;
+    this.enseno = false;
     this.tactil = (this.registry.get('tactil') as boolean | undefined) ?? window.matchMedia('(pointer: coarse)').matches;
     this.reducido = movimientoReducido();
     seguirPartida(this.mundo);
     pedirPermanencia();
     this.cameras.main.setRoundPixels(true);
 
-    for (const { cx, cy } of TROZOS) this.add.image(cx * TROZO, cy * TROZO, claveSuelo(cx, cy)).setOrigin(0).setDepth(-10);
+    this.suelo = new Suelo(this);
     this.actores = new Actores(this, this.mundo);
     this.paisaje = new Paisaje(this, this.actores.fijas);
     this.criaturas = new Criaturas(this, this.mundo);
     // Lo que se avisa en el suelo: por encima del pasto y debajo de todo lo parado.
-    this.sombras = this.add.graphics().setDepth(-5);
+    this.sombras = this.add.graphics().setDepth(BAJO_TODO + 1);
     this.ambiente = new Ambiente(this);
     this.hud = new Hud(this);
     this.ventana = new Ventana(this, () => (this.tactil ? Math.max(20, Math.ceil(40 / this.css())) : 20));
@@ -119,10 +129,12 @@ export class Campo extends motor.Scene {
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.apoyar(p));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       this.palanca.arrastrar(p.id, p.x, p.y);
+      if (p.isDown) this.mapa?.arrastrar(p.x, p.y);
       if (p.isDown) this.repintar(p.x, p.y);
     });
     const soltar = (p: Phaser.Input.Pointer): void => {
       this.pintando = null;
+      this.mapa?.soltar();
       this.palanca.levantar(p.id);
       if (p.id === this.dedoAccion) this.dedoAccion = null;
     };
@@ -164,10 +176,11 @@ export class Campo extends motor.Scene {
     this.hud.acomodar(this.css(), this.tactil);
     this.ventana.redibujar();
     this.ubicarCampo();
+    this.mapa?.dibujar();
     if (this.enPausa) { this.enPausa = false; this.pausar(true); }
     this.enfocar();
     // Con un panel abierto el mundo no corre: la pantalla se rearma acá.
-    if (this.estado || this.enPausa) this.mostrarMundo(0, null, false);
+    if (this.estado || this.mapa || this.enPausa) this.mostrarMundo(0, null, false);
   }
 
   private pausar(si: boolean): void {
@@ -180,7 +193,7 @@ export class Campo extends motor.Scene {
     this.palanca.soltar();
     this.dedoAccion = null;
     this.esperaSoltar = true;
-    if (this.estado) return;
+    if (this.estado || this.mapa) return;
     const { width: an, height: al } = this.scale;
     const g = this.add.graphics().setScrollFactor(0).setDepth(3e6);
     g.fillStyle(rgb(P.linea), 0.6).fillRect(0, 0, an, al);
@@ -194,6 +207,7 @@ export class Campo extends motor.Scene {
 
   private tecla(a: Accion): void {
     if (this.enPausa) return this.pausar(false);
+    if (this.mapa) { if (!this.mapa.tecla(a)) this.guardarMapa(); return; }
     if (this.estado) {
       if (a === 'bolsa' && (this.estado.tipo === 'bolsa' || this.estado.tipo === 'ropa')) return this.cerrar();
       if (a === 'construir' && this.estado.tipo === 'construir') return this.cerrar();
@@ -208,8 +222,38 @@ export class Campo extends motor.Scene {
     if (this.mundo.muerte) return;
     if (a === 'bolsa') this.abrirBolsa();
     if (a === 'construir') this.abrir({ tipo: 'construir', elegida: this.colocando ?? 'enramada' });
-    const obra = a === 'obra' && !this.mundo.jugador.durmiendo ? obraCercana(this.mundo) : undefined;
-    if (obra) this.abrir({ tipo: 'obra', obra: obra.id, vista: 'obra', mensaje: '' });
+    if (this.mundo.jugador.durmiendo) return;
+    if (a === 'mapa') return this.abrirMapa();
+    if (a === 'montar') this.pedido({ tipo: 'montar' });
+    if (a !== 'obra') return;
+    const lado = this.alLado();
+    if (lado?.tipo === 'caballo') this.abrir({ tipo: 'caballo', caballo: lado.id, vista: 'caballo', lado: 'cargar', mensaje: '' });
+    else if (lado) this.abrir({ tipo: 'obra', obra: lado.id, vista: 'obra', mensaje: '' });
+  }
+
+  private abrirMapa(): void {
+    if (this.colocando) this.dejarDeColocar();
+    this.palanca.soltar();
+    this.dedoAccion = null;
+    this.pulso = false;
+    this.mapa = new Mapa(this, this.mundo);
+  }
+  private guardarMapa(): void {
+    this.mapa?.cerrar();
+    this.mapa = null;
+    this.teclado.soltar();
+    this.esperaSoltar = true;
+  }
+
+  /** Lo que abre la F: el caballo que se monta, o lo que quede más cerca entre un caballo tuyo y una obra. */
+  private alLado(): { tipo: 'caballo' | 'obra'; id: number; rotulo: string } | null {
+    const m = this.mundo;
+    const { pos } = m.jugador;
+    const c = caballoAlLado(m);
+    const o = obraCercana(m);
+    const lejos = (p: Punto): number => Math.hypot(p.x - pos.x, p.y - pos.y);
+    if (c && (c.estado === 'montado' || !o || lejos(c.pos) <= lejos(o.pos))) return { tipo: 'caballo', id: c.id, rotulo: `Ver ${nombreCaballo(c)}` };
+    return o ? { tipo: 'obra', id: o.id, rotulo: `Ver ${laObra(o.clase)}` } : null;
   }
 
   private apoyar(p: Phaser.Input.Pointer): void {
@@ -219,6 +263,7 @@ export class Campo extends motor.Scene {
       this.registry.set('tactil', true);
       this.acomodar();
     }
+    if (this.mapa) return this.mapa.apoyar(p.x, p.y);
     if (this.estado) {
       // Un instante de gracia: el mismo toque que abrió el panel no elige nada.
       const id = this.desdePanel > 200 ? this.ventana.pulsar(p.x, p.y) : null;
@@ -291,16 +336,17 @@ export class Campo extends motor.Scene {
       this.ventana.retrato = { clave: RETRATO, cuadro: 'frente-0' };
     }
     this.ventana.mostrar(armar(this.mundo, e), nuevo);
-    if (e.tipo === 'bautizar') this.ponerCampo(e.nombre);
+    if (e.tipo === 'bautizar') this.ponerCampo('Nombre del perro', e.nombre);
+    else if (e.tipo === 'bautizarCaballo') this.ponerCampo('Nombre del caballo', e.nombre);
     else this.sacarCampo();
     // Lo que cambió con un pedido (males, barras, ropa puesta) se ve también detrás del panel.
     this.mostrarMundo(0, accionPosible(this.mundo), false);
   }
 
-  private ponerCampo(nombre: string): void {
-    this.escrito ??= new CampoTexto(this.game.canvas, 'Nombre del perro', LARGO_NOMBRE, nombre, limpiarNombre, {
+  private ponerCampo(rotulo: string, nombre: string): void {
+    this.escrito ??= new CampoTexto(this.game.canvas, rotulo, LARGO_NOMBRE, nombre, limpiarNombre, {
       cambia: (s) => {
-        if (this.estado?.tipo !== 'bautizar') return;
+        if (this.estado?.tipo !== 'bautizar' && this.estado?.tipo !== 'bautizarCaballo') return;
         this.estado = { ...this.estado, nombre: s, mensaje: '' };
         this.refrescar();
       },
@@ -380,7 +426,9 @@ export class Campo extends motor.Scene {
     this.desdeGuardado += ms;
     if (this.desdeGuardado >= CADA_GUARDADO) { this.desdeGuardado = 0; guardarPartida(this.mundo); }
     if (faltaAvisarGuardado()) this.hud.cartel('El navegador no deja guardar: si cerrás, se pierde la partida.');
+    if (this.mapa) return this.mapa.actualizar(ms);
     if (this.estado) {
+      this.cargarSuelo();
       this.desdePanel += ms;
       const e = this.estado;
       if (e.tipo === 'anios' && e.paso < 2 && this.desdePanel > (e.paso + 1) * 1600) {
@@ -391,6 +439,8 @@ export class Campo extends motor.Scene {
     }
 
     const m = this.mundo;
+    // Al llegar de golpe a otro lado se espera a que el suelo esté dibujado: es menos de un segundo.
+    if (!this.cargarSuelo()) return;
     this.reloj += ms;
     if (m.muerte) {
       this.muerto += ms;
@@ -424,6 +474,8 @@ export class Campo extends motor.Scene {
     if (nueva && posible?.tipo === 'verObra') return this.abrir({ tipo: 'obra', obra: posible.obra, vista: 'obra', mensaje: '' });
     if (nueva && posible?.tipo === 'verPerro') return this.abrir({ tipo: 'perro', mensaje: '' });
     if (nueva && posible?.tipo === 'verVisita') return this.abrir({ tipo: 'visita', mensaje: '' });
+    if (nueva && posible?.tipo === 'hablarCon') return this.abrir({ tipo: 'gente', quien: posible.quien, vista: 'charla', paginas: null, pagina: 0, mensaje: '' });
+    if (nueva && posible?.tipo === 'verCruce') return this.abrir({ tipo: 'cruce', mensaje: '' });
     if (nueva && posible?.tipo === 'verPelea') return this.abrir({ tipo: 'pelea', mensaje: '' });
     if (nueva && m.jugador.durmiendo) {
       this.pedido({ tipo: 'despertar' });
@@ -465,7 +517,7 @@ export class Campo extends motor.Scene {
         case 'consiguio': this.hud.cartel(`Conseguiste: ${NOMBRE_ARTICULO[a.articulo]}${a.cantidad > 1 ? ` ×${a.cantidad}` : ''}`); break;
         case 'grito': this.gritar(a.donde, a.texto || fraseGrito(this.mundo)); break;
         case 'disparo': this.ambiente.disparo(a.desde, a.hasta, a.acerto); break;
-        case 'pastoSeMueve': this.ambiente.moverPasto(a.donde, this.actores.matas); break;
+        case 'pastoSeMueve': this.ambiente.moverPasto(a.donde, this.actores.fijas); break;
         case 'herida':
         case 'picadura': this.ambiente.herir(); break;
         case 'golpe':
@@ -482,6 +534,10 @@ export class Campo extends motor.Scene {
         case 'rompio':
           this.ambiente.efecto('salpica', a.donde.x, a.donde.y - 8, 500, 0).setTint(rgb(P.rojo));
           break;
+        case 'chapuzon': for (const dx of [-14, -5, 5, 14]) this.ambiente.efecto('salpica', a.donde.x + dx, a.donde.y - 4 - (Math.abs(dx) < 10 ? 4 : 0), 420, 8); break;
+        case 'corcovo': this.ambiente.sacudir(); break;
+        case 'relincho': this.criaturas.globo(a.donde, '¡Hiii!'); break;
+        case 'llegada': break;
         case 'murio': guardarPartida(this.mundo); break;
       }
     }
@@ -506,7 +562,7 @@ export class Campo extends motor.Scene {
     const m = this.mundo;
     if (a?.tipo === 'carnear') return m.vacas.find((v) => v.estado === 'muerta' && Math.hypot(v.pos.x - m.jugador.pos.x, v.pos.y - m.jugador.pos.y) < 40)?.pos ?? null;
     if (a?.tipo !== 'trabajar') return null;
-    if (a.tarea === 'talar' || a.tarea === 'paja') return OBJETOS[a.id] ?? null;
+    if (a.tarea === 'talar' || a.tarea === 'paja') return objeto(a.id) ?? null;
     if (a.tarea === 'marcar') return m.vacas.find((v) => v.id === a.id)?.pos ?? null;
     return m.obras.find((o) => o.id === a.id)?.pos ?? null;
   }
@@ -515,10 +571,10 @@ export class Campo extends motor.Scene {
     const m = this.mundo;
     const j = m.jugador;
     this.enfocar();
-    const cam = this.cameras.main;
+    const vista = this.vista();
     this.hachazo = Math.max(0, this.hachazo - ms);
     const haciendo = accion ? posible : null;
-    this.actores.actualizar(m, this.reloj, herramienta(haciendo, this.hachazo > 0), this.mirando(haciendo), { x: cam.scrollX, y: cam.scrollY, an: this.scale.width, al: this.scale.height });
+    this.actores.actualizar(m, this.reloj, herramienta(haciendo, this.hachazo > 0), this.mirando(haciendo), vista);
     this.paisaje.actualizar(m, ms, this.reloj, this.estado?.tipo === 'monton' ? this.estado.monton : null);
     this.criaturas.actualizar(m, ms, this.reloj, this.reducido, this.actores.vacas);
     let lugar: { pos: Punto; motivo: string | null } | null = null;
@@ -526,7 +582,7 @@ export class Campo extends motor.Scene {
       lugar = puedePlantar(m, this.colocando, lugarColocar(m, this.colocando));
       this.paisaje.colocar(m.minuto, this.colocando, lugar.pos, lugar.motivo === null);
     }
-    this.ambiente.actualizar(m, ms);
+    this.ambiente.actualizar(m, ms, this.actores.fijas);
     this.dibujarTrazos(posible, accion);
 
     this.grito.queda -= ms;
@@ -539,7 +595,7 @@ export class Campo extends motor.Scene {
     this.aro.setVisible(this.palanca.activa).setPosition(this.palanca.origen.x, this.palanca.origen.y);
     this.perilla.setVisible(this.palanca.activa).setPosition(this.palanca.punta.x, this.palanca.punta.y);
 
-    const apuntando = accion && posible?.tipo === 'enlazar' && posible.punteria > 0;
+    const apuntando = accion && (posible?.tipo === 'enlazar' || posible?.tipo === 'enlazarCaballo') && posible.punteria > 0;
     // Caído de sueño no se puede despertar hasta reponer un poco: hay que decirlo.
     const dormido = j.cuerpo.sueno < DORMIR.minimo ? 'Te caíste de sueño. Dormís un rato'
       : this.tactil ? 'Dormís. Movete para despertarte' : 'Dormís. Despertarte';
@@ -547,30 +603,44 @@ export class Campo extends motor.Scene {
     const colocar = lugar && this.colocando
       ? `${lugar.motivo === null ? `Plantar ${laObra(this.colocando)} acá` : `${lugar.motivo.replace(/\.$/, '')}. Movete`}. ${salir}`
       : '';
-    const rotulo = m.muerte ? '' : colocar || (j.durmiendo ? dormido : posible ? rotuloAccion(m, posible, apuntando) : '');
-    const alLado = m.muerte || j.durmiendo || this.colocando || posible?.tipo === 'verObra' ? undefined : obraCercana(m);
-    const obra = alLado ? `Ver ${laObra(alLado.clase)}` : '';
+    // Andando a caballo, bajarse y mirarlo son de siempre: se anuncian al montar y después no tapan el camino.
+    const callado = !this.ensena && !this.tactil && !!montado(m);
+    const rotulo = m.muerte ? '' : colocar || (j.durmiendo ? dormido : posible && !(callado && posible.tipo === 'bajarse') ? rotuloAccion(m, posible, apuntando) : '');
+    const alLado = m.muerte || callado || j.durmiendo || this.colocando || posible?.tipo === 'jineteada' ? null : this.alLado();
+    const obra = alLado && !(alLado.tipo === 'obra' && posible?.tipo === 'verObra') ? alLado.rotulo : '';
     // La primera ayuda la da Sabina, sin frenar el juego.
     const frase = Math.floor((m.minuto - m.vida.nacio) / MINUTOS_POR_SEGUNDO / FRASE);
     // Se la oye de cerca: lejos del rancho no hay quien hable.
     const cerca = Math.hypot(j.pos.x - PUESTOS.curandera.x, j.pos.y - PUESTOS.curandera.y) < 200;
     const ayuda = !m.tumbas.length && !m.muerte && !j.durmiendo && cerca ? ayudaDeSabina(this.tactil)[frase] : undefined;
-    this.hud.decir(ayuda ? `Sabina: ${ayuda}` : null);
+    if (!this.enseno && montado(m) && posible?.tipo !== 'jineteada') { this.enseno = true; this.ensena = 9000; }
+    this.ensena = Math.max(0, this.ensena - ms);
+    const deACaballo = this.ensena && montado(m) && !this.tactil ? 'Shift: galopar. V: bajarte o silbarle. F: ver el caballo. M: mapa.' : null;
+    this.hud.decir(ayuda ? `Sabina: ${ayuda}` : deACaballo);
     this.hud.actualizar(m, ms, { rotulo, obra, activa: !!posible || j.durmiendo || lugar?.motivo === null, agachado: j.agachado }, this.reducido);
   }
 
-  /** Cámara centrada en el personaje, sin salirse del mundo. */
+  private vista(): Vista {
+    const { scrollX, scrollY } = this.cameras.main;
+    return { x: scrollX, y: scrollY, an: this.scale.width, al: this.scale.height };
+  }
+  /** Pide el suelo de alrededor. Devuelve si lo que se ve ya está. */
+  private cargarSuelo(): boolean {
+    this.suelo.actualizar(this.vista(), fecha(this.mundo).anio);
+    return this.suelo.listo;
+  }
+
+  /** Cámara centrada en el personaje. */
   private enfocar(): void {
     const { width: an, height: al } = this.scale;
-    const eje = (v: number, vista: number, mundo: number): number =>
-      Math.round(vista >= mundo ? (mundo - vista) / 2 : Math.max(0, Math.min(mundo - vista, v - vista / 2)));
     const { pos } = this.mundo.jugador;
     const t = this.ambiente.temblor();
     // Con vino encima, el campo se mece apenas, siempre en píxeles enteros.
     const mareo = this.mundo.jugador.males.borracho !== undefined && !this.reducido && !this.mundo.muerte;
     const vx = mareo ? Math.round(Math.sin(this.reloj / 900) * 3) : 0;
     const vy = mareo ? Math.round(Math.sin(this.reloj / 1400) * 2) : 0;
-    this.cameras.main.setScroll(eje(Math.round(pos.x) + vx, an, MUNDO_AN) + t.x, eje(Math.round(pos.y) - 12 + vy, al, MUNDO_AL) + t.y);
+    const alto = montado(this.mundo) ? 20 : 12;
+    this.cameras.main.setScroll(Math.round(pos.x) + vx - Math.floor(an / 2) + t.x, Math.round(pos.y) - alto + vy - Math.floor(al / 2) + t.y);
   }
 
   /** El lazo, el medidor de puntería, los avances y la mira de los peones. */
@@ -582,51 +652,50 @@ export class Campo extends motor.Scene {
     const lazo = this.lazo.clear().setDepth(y + 0.4);
     const g = this.medidores.clear();
 
-    const enlazada = m.vacas.find((v) => v.estado === 'enlazada');
-    if (enlazada) {
-      const lado = enlazada.pos.x >= j.pos.x ? 1 : -1;
-      const cuello = { x: Math.round(enlazada.pos.x) + (enlazada.espejo ? -8 : 8), y: Math.round(enlazada.pos.y) - 17 };
-      this.soga(lazo, { x: x + lado * 6, y: y - 11 }, cuello, posible?.tipo === 'sujetar' ? 0 : 7);
+    const arriba = montado(m);
+    // De a caballo, la mano que tira el lazo queda más alta.
+    const mano = arriba ? 27 : 11;
+    const vaca = m.vacas.find((v) => v.estado === 'enlazada');
+    const bagual = m.caballos.find((c) => c.estado === 'enlazado');
+    const cuello = vaca ? { x: Math.round(vaca.pos.x) + (vaca.espejo ? -8 : 8), y: Math.round(vaca.pos.y) - 17 }
+      : bagual ? { x: Math.round(bagual.pos.x) + (bagual.mirada.vista !== 'costado' ? 0 : bagual.mirada.espejo ? -13 : 13), y: Math.round(bagual.pos.y) - 25 } : null;
+    if (cuello) {
+      const lado = cuello.x >= x ? 1 : -1;
+      this.soga(lazo, { x: x + lado * 6, y: y - mano }, cuello, posible?.tipo === 'sujetar' || posible?.tipo === 'sujetarCaballo' ? 0 : 7);
       this.anillo(lazo, cuello.x, cuello.y + 1, 4, 5);
     }
 
-    if (posible?.tipo === 'enlazar') {
-      const vaca = m.vacas.find((v) => v.id === posible.vaca);
-      if (vaca) {
-        // Marca sobre la vaca a la que se le tira.
-        const vx = Math.round(vaca.pos.x);
-        const vy = Math.round(vaca.pos.y) - 36;
+    if (posible?.tipo === 'enlazar' || posible?.tipo === 'enlazarCaballo') {
+      const blanco = posible.tipo === 'enlazar' ? m.vacas.find((v) => v.id === posible.vaca)?.pos : elCaballo(m, posible.caballo)?.pos;
+      if (blanco) {
+        // Marca sobre el animal al que se le tira.
+        const vx = Math.round(blanco.x);
+        const vy = Math.round(blanco.y) - (posible.tipo === 'enlazar' ? 36 : 50);
         g.fillStyle(rgb(P.linea)).fillRect(vx - 4, vy - 1, 9, 3).fillRect(vx - 2, vy + 2, 5, 2).fillRect(vx - 1, vy + 4, 3, 1);
         g.fillStyle(rgb(P.flor)).fillRect(vx - 3, vy, 7, 1).fillRect(vx - 2, vy + 1, 5, 1).fillRect(vx - 1, vy + 2, 3, 1).fillRect(vx, vy + 3, 1, 1);
       }
       if (accion && posible.punteria > 0) {
         const giro = [-2, 0, 2, 0][Math.floor(this.reloj / 90) % 4]!;
-        this.anillo(lazo, x + giro, y - 35, 8, 3);
-        this.soga(lazo, { x, y: y - 14 }, { x: x + giro, y: y - 32 }, 0);
-        // Medidor: la franja clara es donde conviene soltar (los mismos límites que usa el lazo).
-        const an = 64;
-        const bx = x - an / 2;
-        const by = y - 52;
-        caja(g, bx - 1, by - 1, an + 2, 9, P.maderaHonda, P.linea);
-        // Con vino encima la franja se achica.
+        const sube = mano - 11;
+        this.anillo(lazo, x + giro, y - 35 - sube, 8, 3);
+        this.soga(lazo, { x, y: y - 14 - sube }, { x: x + giro, y: y - 32 - sube }, 0);
+        // La franja clara es donde conviene soltar (los mismos límites que usa el lazo). Con vino encima se achica.
         const mareo = j.males.borracho === undefined ? 0 : VINO.franja;
-        const desde = Math.round(an * (LAZO.desde + mareo));
-        caja(g, bx + desde, by, Math.round(an * (LAZO.hasta - mareo)) - desde, 7, P.pastoLuz, P.hueso);
-        caja(g, bx + Math.round((an - 3) * posible.punteria) - 1, by - 3, 5, 13, P.flor, P.linea);
+        this.medidor(g, x, y - 52 - sube, LAZO.desde + mareo, LAZO.hasta - mareo, posible.punteria);
       }
     }
 
-    if (posible?.tipo === 'compas') {
-      // El pulso va y viene: se aprieta cuando está en la franja clara.
-      const an = 64;
-      const bx = x - an / 2;
-      const by = y - 52;
-      caja(g, bx - 1, by - 1, an + 2, 9, P.maderaHonda, P.linea);
-      const desde = Math.round(an * VENDIMIA.franja[0]!);
-      caja(g, bx + desde, by, Math.round(an * VENDIMIA.franja[1]!) - desde, 7, P.pastoLuz, P.hueso);
-      caja(g, bx + Math.round((an - 3) * posible.pulso) - 1, by - 3, 5, 13, P.flor, P.linea);
+    // El pulso va y viene: se aprieta cuando está en la franja clara.
+    if (posible?.tipo === 'compas' || posible?.tipo === 'jineteada') {
+      const doma = posible.tipo === 'jineteada';
+      const mareo = doma && j.males.borracho !== undefined ? VINO.franja : 0;
+      const [desde, hasta] = doma ? CABALLO.franja : VENDIMIA.franja;
+      const by = y - (doma ? 74 : 52);
+      this.medidor(g, x, by, desde! + mareo, hasta! - mareo, posible.pulso);
       caja(g, x - 17, by + 11, 34, 5, P.maderaHonda, P.linea);
       g.fillStyle(rgb(P.pajaLuz)).fillRect(x - 16, by + 12, Math.round(32 * posible.avance), 3);
+      // Las sacudidas que todavía se aguantan.
+      if (posible.tipo === 'jineteada') for (let i = 0; i < CABALLO.fallas; i++) caja(g, x + 21 + i * 6, by + 11, 5, 5, i < CABALLO.fallas - posible.fallas ? P.rojo : P.maderaHonda, P.linea);
     }
 
     this.avisarCaidas(g);
@@ -663,7 +732,8 @@ export class Campo extends motor.Scene {
     const suelo = this.sombras.clear();
     for (const a of this.mundo.arboles) {
       if (a.estado !== 'cayendo') continue;
-      const q = OBJETOS[a.objeto]!;
+      const q = objeto(a.objeto);
+      if (!q) continue;
       const desde = a.lado > 0 ? q.x : q.x - TALA.largo;
       suelo.fillStyle(rgb(P.rojo), 0.4).fillRect(desde, q.y - TALA.ancho, TALA.largo, TALA.ancho * 2);
       suelo.fillStyle(rgb(P.flor));
@@ -679,15 +749,26 @@ export class Campo extends motor.Scene {
     }
   }
 
+  /** Barra de 64 con la franja buena más clara y la aguja en su lugar. */
+  private medidor(g: Phaser.GameObjects.Graphics, x: number, y: number, desde: number, hasta: number, aguja: number): void {
+    const an = 64;
+    const bx = x - an / 2;
+    caja(g, bx - 1, y - 1, an + 2, 9, P.maderaHonda, P.linea);
+    const a = Math.round(an * desde);
+    caja(g, bx + a, y, Math.round(an * hasta) - a, 7, P.pastoLuz, P.hueso);
+    caja(g, bx + Math.round((an - 3) * aguja) - 1, y - 3, 5, 13, P.flor, P.linea);
+  }
+
   /** Soga de píxeles entre dos puntos, con la panza que hace al aflojarse. */
   private soga(g: Phaser.GameObjects.Graphics, a: Punto, b: Punto, panza: number): void {
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y) + panza)));
-    for (let i = 0; i <= n; i++) {
-      const t = i / n;
-      const px = Math.round(a.x + (b.x - a.x) * t);
-      const py = Math.round(a.y + (b.y - a.y) * t + panza * 4 * t * (1 - t));
-      g.fillStyle(rgb(P.linea)).fillRect(px, py + 1, 1, 1);
-      g.fillStyle(rgb(P.pajaLuz)).fillRect(px, py, 1, 1);
+    // Primero toda la sombra: si no, en un tramo parado la de cada punto tapa al siguiente.
+    for (const [color, baja] of [[P.linea, 1], [P.pajaLuz, 0]] as const) {
+      g.fillStyle(rgb(color));
+      for (let i = 0; i <= n; i++) {
+        const t = i / n;
+        g.fillRect(Math.round(a.x + (b.x - a.x) * t), Math.round(a.y + (b.y - a.y) * t + panza * 4 * t * (1 - t)) + baja, 1, 1);
+      }
     }
   }
 

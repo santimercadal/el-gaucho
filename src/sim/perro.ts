@@ -9,7 +9,7 @@ import { PERRO, RADIO } from './numeros.ts';
 import { tapado } from './peones.ts';
 import { MINUTOS_DIA, azar } from './tiempo.ts';
 import type { AccionPosible, Mundo, Perro } from './tipos.ts';
-import { choque } from './vivo.ts';
+import { choque, lugarLibre } from './vivo.ts';
 
 export const GUARIDA: Punto = { x: 640, y: 940 };
 export const tuyo = (p: Perro): boolean => p.estado === 'sigue' || p.estado === 'queda' || p.estado === 'ladra';
@@ -117,7 +117,14 @@ export function moverPerro(m: Mundo, dt: number, andando: boolean): void {
         avisar(m, { tipo: 'ladrido', donde: { x: p.pos.x, y: p.pos.y } });
       }
     }
-    if (!p.casa && p.estado === 'sigue' && d > PERRO.radio + 6) andarHacia(p.pos, j.pos, PERRO.seguir, dt, a.ruta, choque(m));
+    if (!p.casa && p.estado === 'sigue' && d > PERRO.radio + 6) {
+      // Atrás del caballo corre; si un arroyo lo cortó, da la vuelta y aparece.
+      andarHacia(p.pos, j.pos, Math.max(PERRO.seguir, Math.min(PERRO.corre, d * 1.5)), dt, a.ruta, choque(m));
+      if (d > PERRO.aparece && (d > PERRO.aparece * 1.5 || a.ruta.quieto > 1.5)) {
+        const q = lugarLibre({ x: j.pos.x + ((p.pos.x - j.pos.x) / d) * PERRO.aparece * 0.85, y: j.pos.y + ((p.pos.y - j.pos.y) / d) * PERRO.aparece * 0.85 }, choque(m));
+        if (choque(m)(q.x, q.y)) { p.pos = q; a.ruta = rutaVacia(); }
+      }
+    }
     else if (p.casa && dist(p.pos, p.casa) > 6) andarHacia(p.pos, p.casa, PERRO.andar, dt, a.ruta, choque(m));
   }
   const dx = p.pos.x - antes.x;

@@ -2,11 +2,17 @@
 import { ASPECTO_INICIAL, LIMITES, type Aspecto, type Vista } from '../arte/personaje.ts';
 import type { Choque } from './camino.ts';
 import { CLIMAS } from './clima.ts';
-import { INICIO, MUNDO_AL, MUNDO_AN, VACAS_INICIALES, type Punto } from './mapa.ts';
+import { INICIO, VACAS_INICIALES, type Punto } from './mapa.ts';
 import { crearMundo } from './mundo.ts';
 import { validarOficio } from './oficio.ts';
 import { validarPago } from './pago.ts';
-import { cambioTodo, choque, choqueVaca } from './vivo.ts';
+import { PAIS } from './pais.ts';
+import { DE_LEJOS } from './ganado.ts';
+import { terreno } from './terreno.ts';
+import { fecha } from './tiempo.ts';
+import { validarViaje } from './viaje.ts';
+import { cambioTodo, choque, choqueVaca, lugarLibre } from './vivo.ts';
+import { anioDelMapa } from './zonas.ts';
 import { COMIDA, TOPES } from './numeros.ts';
 import { ARTICULOS, PRENDAS_CUERPO, type Bulto, type Causa, type EstadoPeon, type EstadoVaca, type Mal, type Mirada, type Mundo, type Vibora } from './tipos.ts';
 
@@ -44,14 +50,19 @@ export const uno = <T extends string>(v: unknown, lista: readonly T[], si: T): T
 export const lista = (v: unknown, tope: number): unknown[] => (Array.isArray(v) ? v.slice(0, tope) : []);
 export const nombreDe = (v: unknown): string => (typeof v === 'string' && limpiarNombre(v)) || NOMBRE_INICIAL;
 
+/** Un punto dentro del mapa del país, o null. */
+export function coordenada(v: unknown): Punto | null {
+  const x = num(propio(v, 'x'), PAIS.x0, PAIS.x1, NaN);
+  const y = num(propio(v, 'y'), PAIS.y0, PAIS.y1, NaN);
+  return Number.isNaN(x) || Number.isNaN(y) ? null : { x, y };
+}
 /** Un punto del mundo donde se puede estar, o el que se da. */
 export function punto(v: unknown, si: Punto, esLibre: Choque): Punto {
-  const x = num(propio(v, 'x'), 0, MUNDO_AN, -1);
-  const y = num(propio(v, 'y'), 0, MUNDO_AL, -1);
-  return x >= 0 && y >= 0 && esLibre(x, y) ? { x, y } : { x: si.x, y: si.y };
+  const p = coordenada(v);
+  return p && esLibre(p.x, p.y) ? p : { x: si.x, y: si.y };
 }
 
-function mirada(v: unknown): Mirada {
+export function mirada(v: unknown): Mirada {
   return {
     vista: uno<Vista>(propio(v, 'vista'), ['frente', 'espalda', 'costado'], 'frente'),
     espejo: bool(propio(v, 'espejo')),
@@ -75,7 +86,7 @@ export function bolsa(v: unknown, ahora: number): Bulto[] {
   return r;
 }
 
-const CAUSAS: Causa[] = ['hambre', 'sed', 'frio', 'veneno', 'bala', 'sangrado', 'empacho', 'enfriado', 'arbol'];
+const CAUSAS: Causa[] = ['hambre', 'sed', 'frio', 'veneno', 'bala', 'sangrado', 'empacho', 'enfriado', 'arbol', 'caida', 'ahogado'];
 const MAL: Mal[] = ['veneno', 'sangrado', 'empacho', 'enfriado', 'borracho'];
 const VACA: EstadoVaca[] = ['suelta', 'enlazada', 'asustada', 'muerta', 'osamenta'];
 const PEON: EstadoPeon[] = ['ronda', 'sospecha', 'persigue', 'apunta', 'recarga', 'busca', 'vuelve'];
@@ -85,7 +96,7 @@ const VIBORA: Vibora['estado'][] = ['quieta', 'alerta', 'ataca', 'huye', 'muerta
 export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
   try {
     const version = propio(dato, 'version');
-    if (version !== 1 && version !== 2 && version !== 3) return null;
+    if (version !== 1 && version !== 2 && version !== 3 && version !== 4) return null;
     const m = crearMundo(semilla, nombreDe(propio(dato, 'nombre')), aspectoDe(propio(dato, 'aspecto')));
     if (version === 1) return m;
 
@@ -95,13 +106,16 @@ export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
     m.buscado = num(propio(dato, 'buscado'), 0, 100, 0);
     m.fama = num(propio(dato, 'fama'), -100, 100, 0);
 
+    anioDelMapa(fecha(m).anio);
     // Primero lo que cambia el terreno: las posiciones se validan contra el mundo como está.
     validarOficio(dato, m);
     cambioTodo(m);
     const libre = choque(m);
     const dj = propio(dato, 'jugador');
     const j = m.jugador;
-    j.pos = punto(propio(dj, 'pos'), j.pos, libre);
+    // Guardada a mitad de un arroyo, a caballo: se vuelve a la orilla.
+    const enAgua = coordenada(propio(dj, 'pos'));
+    j.pos = punto(enAgua && terreno(enAgua.x, enAgua.y) === 'agua' ? lugarLibre(enAgua, libre) : enAgua, j.pos, libre);
     j.mirada = mirada(propio(dj, 'mirada'));
     j.agachado = bool(propio(dj, 'agachado'));
     j.durmiendo = bool(propio(dj, 'durmiendo'));
@@ -113,10 +127,7 @@ export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
     for (const p of PRENDAS_CUERPO) {
       const e = propio(propio(dj, 'ropa'), p);
       let donde = uno(propio(e, 'donde'), ['puesta', 'colgada', 'guardada', 'perdida'] as const, j.ropa[p].donde);
-      const l = propio(e, 'lugar');
-      const x = num(propio(l, 'x'), -16, MUNDO_AN + 16, -100);
-      const y = num(propio(l, 'y'), 0, MUNDO_AL, -100);
-      const lugar = donde === 'colgada' && x > -100 && y > -100 ? { x, y } : null;
+      const lugar = donde === 'colgada' ? coordenada(propio(e, 'lugar')) : null;
       if (donde === 'colgada' && !lugar) donde = 'guardada';
       j.ropa[p] = { donde, agua: num(propio(e, 'agua'), 0, 100, 0), lugar };
     }
@@ -124,7 +135,7 @@ export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
     j.plata = entero(propio(dj, 'plata'), 0, TOPES.plata, 0);
     j.chifle = entero(propio(dj, 'chifle'), 0, COMIDA.sorbos, 0);
 
-    const porId = (datos: unknown, id: number): unknown => lista(datos, 16).find((q) => propio(q, 'id') === id);
+    const porId = (datos: unknown, id: number): unknown => lista(datos, TOPES.vacas * 2).find((q) => propio(q, 'id') === id);
     for (const v of m.vacas) {
       const d = porId(propio(dato, 'vacas'), v.id);
       v.variante = entero(propio(d, 'variante'), 0, 2, v.variante);
@@ -139,6 +150,17 @@ export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
       v.cortes = entero(propio(d, 'cortes'), 0, 99, 0);
       v.desde = num(propio(d, 'desde'), 0, m.minuto, 0);
     }
+    for (const d of lista(propio(dato, 'vacas'), TOPES.vacas * 2)) {
+      const id = entero(propio(d, 'id'), DE_LEJOS, 1e9, 0);
+      const estado = uno(propio(d, 'estado'), VACA, 'suelta');
+      const pos = coordenada(propio(d, 'pos'));
+      const mia = bool(propio(d, 'mia'));
+      // De las de lejos se guardan las tuyas y la que se tiene entre manos.
+      if (!id || !pos || (!mia && estado === 'suelta') || !choqueVaca(m)(pos.x, pos.y) || m.vacas.length >= TOPES.vacas || m.vacas.some((v) => v.id === id)) continue;
+      m.vacas.push({ id, variante: entero(propio(d, 'variante'), 0, 2, 0), pos, espejo: bool(propio(d, 'espejo')), paso: 0, estado, conDueno: bool(propio(d, 'conDueno')),
+        faena: num(propio(d, 'faena'), 0, 1, 0), cortes: entero(propio(d, 'cortes'), 0, 99, 0), desde: num(propio(d, 'desde'), 0, m.minuto, 0), mia, casa: punto(propio(d, 'casa'), pos, choqueVaca(m)) });
+      m.serie = Math.max(m.serie, id - DE_LEJOS + 1);
+    }
     for (const p of m.peones) {
       const d = porId(propio(dato, 'peones'), p.id);
       p.pos = punto(propio(d, 'pos'), p.pos, libre);
@@ -150,8 +172,8 @@ export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
       m.viboras = [];
       for (const d of lista(propio(dato, 'viboras'), TOPES.viboras)) {
         const id = entero(propio(d, 'id'), 0, 1e6, -1);
-        const pos = punto(propio(d, 'pos'), { x: -1, y: -1 }, libre);
-        if (id >= 0 && pos.x >= 0 && !m.viboras.some((v) => v.id === id))
+        const pos = coordenada(propio(d, 'pos'));
+        if (id >= 0 && pos && libre(pos.x, pos.y) && !m.viboras.some((v) => v.id === id))
           m.viboras.push({ id, pos, espejo: bool(propio(d, 'espejo')), estado: uno(propio(d, 'estado'), VIBORA, 'quieta') });
       }
     }
@@ -179,6 +201,7 @@ export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
     const causa = propio(muerte, 'causa') as Causa;
     m.muerte = CAUSAS.includes(causa) ? { causa, minuto: num(propio(muerte, 'minuto'), 0, m.minuto, m.minuto) } : null;
     validarPago(dato, m);
+    validarViaje(dato, m);
     if (m.muerte) j.cuerpo.salud = 0;
     else if (j.cuerpo.salud === 0) j.cuerpo.salud = 1;
     return m;
@@ -189,8 +212,8 @@ export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
 
 /** La partida como texto, para guardarla o llevársela. null si no se puede. */
 export function aTexto(m: Mundo): string | null {
-  const sano = validarMundo({ version: 3, ...m });
-  const texto = sano && JSON.stringify({ version: 3, ...sano });
+  const sano = validarMundo({ version: 4, ...m });
+  const texto = sano && JSON.stringify({ version: 4, ...sano });
   return texto && texto.length <= TOPE ? texto : null;
 }
 

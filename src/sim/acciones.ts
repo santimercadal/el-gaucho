@@ -1,6 +1,9 @@
 /** El botón de acción: qué haría ahora, y hacerlo. */
 import { cartel } from './avisos.ts';
 import { agregar, pasada, tiene } from './bolsa.ts';
+import { accionBagual, accionDoma, accionEnlazado, accionMontar, accionSoltar, alcanceLazo, montado, tirarLazo, tocarCaballo } from './caballos.ts';
+import { accionCruce } from './cruces.ts';
+import { accionGente } from './gente.ts';
 import { asustar, carnear, enlazar, tirando } from './ganado.ts';
 import { CARNEADA } from './mapa.ts';
 import { cercaDeFogon, bajoTecho, dist, hayAgua } from './lugares.ts';
@@ -13,7 +16,7 @@ import type { AccionPosible, Mundo, Orden, Tarea, Tumba, Vaca } from './tipos.ts
 import { ayudar } from './vecinos.ts';
 import { matar } from './viboras.ts';
 
-type Gesto = { apretaba: boolean; apunta: { vaca: number; t: number } | null; sosten: { tipo: 'carnear'; vaca: number } | { tipo: 'ayudar' } | { tipo: 'enterrar'; tumba: number; t: number } | { tipo: 'trabajar'; tarea: Tarea; id: number } | null; sujeta: boolean };
+type Gesto = { apretaba: boolean; apunta: { vaca: number; caballo: number; t: number } | null; sosten: { tipo: 'carnear'; vaca: number } | { tipo: 'ayudar' } | { tipo: 'enterrar'; tumba: number; t: number } | { tipo: 'trabajar'; tarea: Tarea; id: number } | null; sujeta: boolean };
 const gestos = new WeakMap<Mundo, Gesto>();
 export function gesto(m: Mundo): Gesto {
   let g = gestos.get(m);
@@ -36,11 +39,24 @@ const masCerca = <T extends { pos: { x: number; y: number } }>(lista: T[], m: Mu
 const faenable = (v: Vaca): boolean => v.estado === 'enlazada' || (v.estado === 'muerta' && v.faena < 1);
 const asable = (m: Mundo): boolean => m.jugador.bolsa.some((b) => b.articulo === 'carneCruda' && !pasada(b, m.minuto));
 
+const vacaATiro = (m: Mundo): AccionPosible | null => {
+  if (!tiene(m, 'lazo') || m.vacas.some((v) => v.estado === 'enlazada') || m.caballos.some((c) => c.estado === 'enlazado')) return null;
+  const vaca = masCerca(m.vacas.filter((v) => v.estado === 'suelta'), m, alcanceLazo(m));
+  return vaca ? { tipo: 'enlazar', vaca: vaca.id, punteria: 0 } : null;
+};
+/** Arriba del caballo se saluda y se enlaza; para lo demás hay que bajarse. */
+function accionMontado(m: Mundo): AccionPosible {
+  return accionCruce(m) ?? accionBagual(m) ?? vacaATiro(m) ?? { tipo: 'bajarse' };
+}
+
 export function accionPosible(m: Mundo): AccionPosible | null {
   if (m.muerte || m.jugador.durmiendo) return null;
   const { jugador: j } = m;
   const g = gesto(m);
-  if (g.apunta) return { tipo: 'enlazar', vaca: g.apunta.vaca, punteria: punteria(g.apunta.t) };
+  const doma = accionDoma(m);
+  if (doma) return doma;
+  if (g.apunta) return g.apunta.caballo ? { tipo: 'enlazarCaballo', caballo: g.apunta.caballo, punteria: punteria(g.apunta.t) } : { tipo: 'enlazar', vaca: g.apunta.vaca, punteria: punteria(g.apunta.t) };
+  if (montado(m)) return accionMontado(m);
 
   const vibora = masCerca(m.viboras.filter((v) => v.estado !== 'muerta'), m, RADIO.vibora);
   if (vibora && tiene(m, 'facon')) return { tipo: 'matarVibora', vibora: vibora.id };
@@ -50,6 +66,8 @@ export function accionPosible(m: Mundo): AccionPosible | null {
   if (res) return { tipo: 'carnear', vaca: res.id, avance: res.faena };
   const enlazada = m.vacas.find((v) => v.estado === 'enlazada');
   if (enlazada && tirando(enlazada)) return { tipo: 'sujetar', vaca: enlazada.id };
+  const alLazo = accionEnlazado(m);
+  if (alLazo) return alLazo;
 
   const junto = (t: Tumba): boolean => dist(t.pos, j.pos) <= RADIO.tumba;
   const conAlgo = (t: Tumba): boolean => t.plata > 0 || t.bolsa.length > 0;
@@ -62,13 +80,16 @@ export function accionPosible(m: Mundo): AccionPosible | null {
   if (delPago) return delPago;
   const vecino = masCerca(m.vecinos.filter((v) => v.presente), m, RADIO.hablar);
   if (vecino) return { tipo: 'hablar', quien: vecino.quien };
+  const gente = accionCruce(m) ?? accionGente(m);
+  if (gente) return gente;
+  if (j.agachado) { const ajeno = accionMontar(m); if (ajeno) return ajeno; }
   if (cercaDeFogon(m, j.pos) && asable(m)) return { tipo: 'asar' };
   const obra = accionObra(m);
   if (obra) return obra;
-  if (!enlazada && tiene(m, 'lazo')) {
-    const vaca = masCerca(m.vacas.filter((v) => v.estado === 'suelta'), m, RADIO.enlazar);
-    if (vaca) return { tipo: 'enlazar', vaca: vaca.id, punteria: 0 };
-  }
+  const lazo = accionBagual(m) ?? vacaATiro(m);
+  if (lazo) return lazo;
+  const propio = accionMontar(m);
+  if (propio) return propio;
   if (hayAgua(m, j.pos)) return { tipo: 'tomarAgua' };
   // Con sueño y bajo techo se duerme, aunque haya un árbol o paja a mano.
   const conSueno = j.cuerpo.sueno < DORMIR.ofrecer || fecha(m).luz < 0.5;
@@ -80,7 +101,7 @@ export function accionPosible(m: Mundo): AccionPosible | null {
   const cerrada = m.tumbas.findIndex((t) => junto(t) && t.enterrada && conAlgo(t));
   if (cerrada >= 0) return { tipo: 'recoger', tumba: cerrada };
   if (enlazada) return { tipo: 'soltar', vaca: enlazada.id };
-  return null;
+  return accionSoltar(m);
 }
 
 /** Devuelve true mientras las manos están ocupadas y no se puede andar. */
@@ -92,13 +113,15 @@ export function actuar(m: Mundo, orden: Orden, dt: number): boolean {
   g.sujeta = false;
 
   if (g.apunta) {
-    const vaca = m.vacas.find((v) => v.id === g.apunta!.vaca);
     if (apretando) { g.apunta.t += dt; return false; }
     const p = punteria(g.apunta.t);
+    const { caballo, vaca: id } = g.apunta;
     g.apunta = null;
+    if (caballo) { tirarLazo(m, caballo, p); return false; }
+    const vaca = m.vacas.find((v) => v.id === id);
     if (vaca?.estado !== 'suelta') return false;
     const mareo = m.jugador.males.borracho === undefined ? 0 : VINO.franja;
-    if (p >= LAZO.desde + mareo && p <= LAZO.hasta - mareo && dist(vaca.pos, m.jugador.pos) <= LAZO.largo * 0.7) enlazar(m, vaca);
+    if (p >= LAZO.desde + mareo && p <= LAZO.hasta - mareo && dist(vaca.pos, m.jugador.pos) <= LAZO.largo * (montado(m) ? 0.95 : 0.7)) enlazar(m, vaca);
     else { asustar(vaca); cartel(m, 'Erraste el tiro y la vaca disparó.'); }
     return false;
   }
@@ -120,10 +143,12 @@ export function actuar(m: Mundo, orden: Orden, dt: number): boolean {
   }
   if (!apretando || !posible) return false;
 
-  if (posible.tipo === 'sujetar') { g.sujeta = true; return true; }
+  if (posible.tipo === 'sujetar' || posible.tipo === 'sujetarCaballo') { g.sujeta = true; return true; }
   if (nueva) {
     switch (posible.tipo) {
-      case 'enlazar': g.apunta = { vaca: posible.vaca, t: 0 }; break;
+      case 'enlazar': g.apunta = { vaca: posible.vaca, caballo: 0, t: 0 }; break;
+      case 'enlazarCaballo': g.apunta = { vaca: 0, caballo: posible.caballo, t: 0 }; break;
+      case 'montar': case 'bajarse': case 'soltarCaballo': case 'jineteada': tocarCaballo(m, posible); break;
       case 'carnear': g.sosten = { tipo: 'carnear', vaca: posible.vaca }; break;
       case 'ayudar': g.sosten = { tipo: 'ayudar' }; break;
       case 'enterrar': g.sosten = { tipo: 'enterrar', tumba: posible.tumba, t: 0 }; break;

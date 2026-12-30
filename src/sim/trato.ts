@@ -11,6 +11,7 @@ import { pedidoPago } from './pago.ts';
 import { atiende, recordarSaqueo } from './recuerdos.ts';
 import { BUSCADO, CARNE, COMIDA, CURA, DORMIR, MALES, PRECIOS, RADIO, TOPES } from './numeros.ts';
 import { azar } from './tiempo.ts';
+import { pedidoViaje } from './viaje.ts';
 import { PRENDAS_CUERPO, type Articulo, type Mundo, type Pedido, type QuienVecino } from './tipos.ts';
 
 export type Precios = { compra: Partial<Record<Articulo, number>>; venta: Partial<Record<Articulo, number>> };
@@ -126,7 +127,7 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
       const a = p.articulo;
       if (!junto(m, 'pulpero', RADIO.trato)) return no('El pulpero no está.');
       if (!atiende(m, 'pulpero')) return no('«Con usted no hay trato.»');
-      if (a !== 'galleta' && a !== 'yuyos' && a !== 'lazo' && a !== 'facon' && a !== 'hacha') return false;
+      if (a !== 'galleta' && a !== 'yuyos' && a !== 'lazo' && a !== 'facon' && a !== 'hacha' && a !== 'recado') return false;
       const precio = PRECIOS.venta[a];
       if (j.plata < precio) return no('No te alcanza la plata.');
       if (!dar(m, a, 1)) return no('No entra más en la bolsa.');
@@ -157,6 +158,6 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
       return true;
     }
     default:
-      return pedidoOficio(m, p) ?? pedidoPago(m, p) ?? false;
+      return pedidoOficio(m, p) ?? pedidoPago(m, p) ?? pedidoViaje(m, p) ?? false;
   }
 }

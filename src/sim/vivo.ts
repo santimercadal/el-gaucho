@@ -3,8 +3,10 @@
  * Cada Mundo tiene su choque y su rejilla de caminos; al talar o levantar algo hay que llamar a cambioEn.
  */
 import { libreVaca as fijoVaca, olvidarCeldas, rejillaPropia, type Choque } from './camino.ts';
-import { OBJETOS, PAREDES, libre, type Caja, type Objeto, type Punto } from './mapa.ts';
+import { PAREDES, despejado, libre, type Caja, type Punto } from './mapa.ts';
 import type { ClaseObra, Mundo, Obra } from './tipos.ts';
+import { nadable } from './terreno.ts';
+import { objeto, versionZonas } from './zonas.ts';
 
 const caja = (x0: number, x1: number, y0: number, y1: number): Caja => ({ x0, x1, y0, y1 });
 const poste = (x: number, y: number): Caja => caja(x - 3, x + 3, y - 4, y);
@@ -28,23 +30,23 @@ export const enCaja = (c: Caja, de: Punto, p: Punto): boolean => p.x >= de.x + c
 
 export const hecha = (o: Obra): boolean => o.avance >= 1;
 
-type Vivo = { pie: Choque; vaca: Choque; faltan: Set<Objeto>; cajas: Caja[] };
+type Vivo = { pie: Choque; vaca: Choque; /** Sin mirar el agua. */ alto: Choque; /** Con el agua que cruza un caballo. */ nado: Choque; faltan: Set<number>; cajas: Caja[]; version: number };
 const vivos = new WeakMap<Mundo, Vivo>();
 
 function rearmar(m: Mundo, v: Vivo): void {
   v.faltan.clear();
-  for (const a of m.arboles) if (a.estado === 'tocon') v.faltan.add(OBJETOS[a.objeto]!);
+  for (const a of m.arboles) if (a.estado === 'tocon') v.faltan.add(a.objeto);
   v.cajas.length = 0;
   for (const o of m.obras) if (hecha(o)) for (const c of CHOQUES[o.clase]) v.cajas.push(caja(o.pos.x + c.x0, o.pos.x + c.x1, o.pos.y + c.y0, o.pos.y + c.y1));
 }
 
 function vivo(m: Mundo): Vivo {
   let v = vivos.get(m);
-  if (!v) {
-    const faltan = new Set<Objeto>();
+  // Al tirar las zonas se pierde lo olvidado alrededor de cada obra: se rehace entero.
+  if (!v || v.version !== versionZonas()) {
+    const faltan = new Set<number>();
     const cajas: Caja[] = [];
-    const pie: Choque = (x, y) => {
-      if (!libre(x, y, faltan)) return false;
+    const sinCajas: Choque = (x, y) => {
       // Sin closure: se pregunta miles de veces por cuadro.
       for (let i = 0; i < cajas.length; i++) {
         const c = cajas[i]!;
@@ -52,12 +54,15 @@ function vivo(m: Mundo): Vivo {
       }
       return true;
     };
-    v = { faltan, cajas, pie, vaca: (x, y) => pie(x - 9, y) && pie(x, y) && pie(x + 9, y) };
+    const pie: Choque = (x, y) => libre(x, y, faltan) && sinCajas(x, y);
+    const alto: Choque = (x, y) => despejado(x, y, faltan) && sinCajas(x, y);
+    const nado: Choque = (x, y) => alto(x, y) && nadable(x, y);
+    v = { faltan, cajas, version: versionZonas(), alto, nado, pie, vaca: (x, y) => pie(x - 9, y) && pie(x, y) && pie(x + 9, y) };
     rearmar(m, v);
     vivos.set(m, v);
     rejillaPropia(v.pie, libre);
     rejillaPropia(v.vaca, fijoVaca);
-    for (const q of faltan) olvidar(v, q, 24);
+    for (const id of faltan) { const q = objeto(id); if (q) olvidar(v, q, 24); }
     for (const o of m.obras) if (hecha(o)) olvidar(v, o.pos, 90);
   }
   return v;
@@ -65,10 +70,14 @@ function vivo(m: Mundo): Vivo {
 function olvidar(v: Vivo, donde: Punto, radio: number): void {
   olvidarCeldas(v.pie, donde, radio);
   olvidarCeldas(v.vaca, donde, radio);
+  olvidarCeldas(v.nado, donde, radio);
 }
 
 /** ¿Se puede pisar, con el mundo como está ahora? */
 export const choque = (m: Mundo): Choque => vivo(m).pie;
+/** Lo parado y lo levantado, sin contar el agua: para quien puede nadar. */
+export const choqueAlto = (m: Mundo): Choque => vivo(m).alto;
+export const choqueNado = (m: Mundo): Choque => vivo(m).nado;
 export const choqueVaca = (m: Mundo): Choque => vivo(m).vaca;
 /** Avisa que cambió algo ahí (se taló, se levantó, se desarmó) para rehacer choques y caminos alrededor. */
 export function cambioEn(m: Mundo, donde: Punto, radio = 90): void {
@@ -93,7 +102,9 @@ export function sacarDeEncima(m: Mundo): void {
   const correr = (p: Punto, esLibre: Choque): void => { Object.assign(p, lugarLibre(p, esLibre)); };
   correr(m.jugador.pos, v.pie);
   for (const q of [...m.peones, ...m.viboras, ...m.vecinos, m.perro]) correr(q.pos, v.pie);
-  for (const q of m.vacas) correr(q.pos, v.vaca);
+  for (const q of [...m.vacas, ...m.caballos.filter((c) => c.estado !== 'montado')]) correr(q.pos, v.vaca);
+  const arriba = m.caballos.find((c) => c.estado === 'montado');
+  if (arriba) arriba.pos = { ...m.jugador.pos };
 }
 /** Después de reemplazar listas enteras (al cargar o heredar). */
 export function cambioTodo(m: Mundo): void { vivos.delete(m); }

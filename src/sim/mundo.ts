@@ -7,7 +7,8 @@ import { dar, peso } from './bolsa.ts';
 import { cupo, prepararCaminos } from './camino.ts';
 import { cambiarClima } from './clima.ts';
 import { envejecerCuerpo } from './cuerpo.ts';
-import { moverGanado, vacasNuevas } from './ganado.ts';
+import { pideGalope, sinCreciente } from './caballos.ts';
+import { DE_LEJOS, moverGanado, vacasNuevas } from './ganado.ts';
 import { bajoTecho, dist, miradaDe } from './lugares.ts';
 import { CASAS, INICIO, adentroDe, type Punto } from './mapa.ts';
 import { BUSCADO, CARNEADAS, CLIMA, COMIDA, DORMIR, ENTIERRO, HERENCIA, MINGA, MONTON, NECESIDAD, PASOS, PEON, TOPES } from './numeros.ts';
@@ -20,7 +21,9 @@ import { hacerPedido, precios } from './trato.ts';
 import { PRENDAS_CUERPO, type Articulo, type Aviso, type EstadoPrenda, type Jugador, type Mundo, type Orden, type Pedido, type PrendaCuerpo, type Vida } from './tipos.ts';
 import { atender, empezarCarneada, terminarCarneada, vecinosNuevos } from './vecinos.ts';
 import { moverViboras, sembrarViboras } from './viboras.ts';
+import { cabalgar, correrViaje, heredarViaje, montado, moverViaje, prepararMapa, viajeNuevo } from './viaje.ts';
 import { cambioTodo, choque, lugarLibre } from './vivo.ts';
+import { anioDelMapa } from './zonas.ts';
 
 export { accionPosible, avisosDe, fecha, precios };
 export { mojado } from './ropa.ts';
@@ -48,8 +51,9 @@ export function crearMundo(semilla: number, nombre: string, aspecto: Aspecto): M
     semilla: semilla >>> 0, minuto: 7 * 60, clima: 'despejado', nombre, aspecto: { ...aspecto },
     jugador: jugadorNuevo(aspecto), vacas: vacasNuevas(), peones: peonesNuevos(), viboras: [], vecinos: vecinosNuevos(), tumbas: [],
     buscado: 0, fama: 0, sabidos: [], carneada: { activa: false, avance: 0, ayudaste: false },
-    vida: vidaNueva(7 * 60), muerte: null, ...oficioNuevo(), ...pagoNuevo(),
+    vida: vidaNueva(7 * 60), muerte: null, ...oficioNuevo(), ...pagoNuevo(), ...viajeNuevo(),
   };
+  anioDelMapa(fecha(m).anio);
   prepararCaminos();
   equipar(m);
   sembrarViboras(m);
@@ -89,13 +93,16 @@ export function heredar(m: Mundo, nombre: string, aspecto: Aspecto): void {
   m.clima = 'despejado';
   m.carneada = { activa: false, avance: 0, ayudaste: false };
   // Las tuyas siguen en el pago; las demás se repusieron.
-  m.vacas = vacasNuevas().map((v) => { const antes = m.vacas.find((q) => q.id === v.id); return antes?.mia && antes.estado !== 'osamenta' && antes.estado !== 'muerta' ? { ...antes, estado: 'suelta' as const, paso: 0 as const } : v; });
+  m.vacas = vacasNuevas().map((v) => { const antes = m.vacas.find((q) => q.id === v.id); return antes?.mia && antes.estado !== 'osamenta' && antes.estado !== 'muerta' ? { ...antes, estado: 'suelta' as const, paso: 0 as const } : v; })
+    .concat(m.vacas.filter((v) => v.id >= DE_LEJOS && v.mia && v.estado !== 'osamenta' && v.estado !== 'muerta').map((v) => ({ ...v, estado: 'suelta' as const, paso: 0 as const })));
   m.peones = peonesNuevos();
   m.viboras = [];
   sembrarViboras(m);
   m.vida = vidaNueva(Math.floor(m.minuto));
   heredarOficio(m);
   heredarPago(m);
+  heredarViaje(m);
+  anioDelMapa(fecha(m).anio);
   cambioTodo(m);
   soltarGestos(m);
   pasos.delete(m);
@@ -133,6 +140,7 @@ function pasarTiempo(m: Mundo, largo: number, andando: boolean): void {
   envejecerCuerpo(m, largo, andando);
   correrOficio(m, antes);
   correrPago(m, antes);
+  correrViaje(m, antes);
 }
 
 const pasos = new WeakMap<Mundo, Cuadro>();
@@ -141,7 +149,7 @@ const pasos = new WeakMap<Mundo, Cuadro>();
 function chocaCon(m: Mundo, desde: Punto): (x: number, y: number) => boolean {
   const pisa = (p: Punto, x: number, y: number): boolean => x + 5 > p.x - 12 && x - 5 < p.x + 12 && y > p.y - 6 && y - 5 < p.y;
   const vacas = m.vacas.filter((v) => v.estado !== 'enlazada' && v.estado !== 'osamenta' && !pisa(v.pos, desde.x, desde.y));
-  const esLibre = choque(m);
+  const esLibre = sinCreciente(m, desde, choque(m));
   return (x, y) => esLibre(x, y) && !vacas.some((v) => pisa(v.pos, x, y));
 }
 
@@ -179,6 +187,7 @@ export function avanzar(m: Mundo, orden: Orden, dt: number): Aviso[] {
 function simular(m: Mundo, orden: Orden, dt: number): void {
   const j = m.jugador;
   cupo.busquedas = 1;
+  prepararMapa(m);
   const { x, y } = orden.dir;
   const quiere = Number.isFinite(x) && Number.isFinite(y) && (x !== 0 || y !== 0);
 
@@ -191,14 +200,21 @@ function simular(m: Mundo, orden: Orden, dt: number): void {
   if (dormia) gesto(m).apretaba = orden.accion === true;
   const ocupado = !dormia && actuar(m, orden, dt);
 
-  j.agachado = orden.agachado === true && !j.durmiendo;
+  const caballo = montado(m);
+  j.agachado = !caballo && orden.agachado === true && !j.durmiendo;
   const dir = quiere && !ocupado && !j.durmiendo ? torcer(m, orden.dir) : { x: 0, y: 0 };
-  const antes = j.pos;
-  if (dir.x || dir.y) j.pos = mover(j.pos, dir, dt * velocidad(m), chocaCon(m, j.pos));
-  const andando = j.pos.x !== antes.x || j.pos.y !== antes.y;
-  const cuadro = elegirCuadro(pasos.get(m) ?? { ...CUADRO_INICIAL, ...j.mirada, tiempo: 0 }, dir, dt);
-  pasos.set(m, cuadro);
-  j.mirada = miradaDe(cuadro);
+  let andando = false;
+  if (caballo && !j.durmiendo) andando = cabalgar(m, caballo, dir, pideGalope(orden), dt);
+  else {
+    const antes = j.pos;
+    if (dir.x || dir.y) j.pos = mover(j.pos, dir, dt * velocidad(m), chocaCon(m, j.pos));
+    andando = j.pos.x !== antes.x || j.pos.y !== antes.y;
+    const cuadro = elegirCuadro(pasos.get(m) ?? { ...CUADRO_INICIAL, ...j.mirada, tiempo: 0 }, dir, dt);
+    pasos.set(m, cuadro);
+    j.mirada = miradaDe(cuadro);
+  }
+  // Una caída puede matar.
+  if (m.muerte) return;
 
   // Durmiendo, el tiempo corre; los que andan por ahí se mueven a su paso.
   const largo = j.durmiendo ? dt * DORMIR.ritmo : dt;
@@ -215,6 +231,8 @@ function simular(m: Mundo, orden: Orden, dt: number): void {
   }
   if (m.muerte) return;
 
+  moverViaje(m, dt, gesto(m).sujeta);
+  if (m.muerte) return;
   moverGanado(m, dt, gesto(m).sujeta);
   moverPeones(m, dt, robando(m) || m.buscado > PEON.buscadoBasta, andando);
   moverViboras(m, dt);

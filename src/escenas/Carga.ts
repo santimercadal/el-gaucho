@@ -1,17 +1,11 @@
 import motor from 'motor-phaser';
 import { P } from '../arte/paleta.ts';
 import { ASPECTO_INICIAL } from '../arte/personaje.ts';
-import { MUNDO_AL, MUNDO_AN, TROZO } from '../sim/mapa.ts';
 import { cargar } from '../sim/guardado.ts';
 import { crearMundo } from '../sim/mundo.ts';
 import { FUENTE, caja, rgb, texturaSombra } from './dibujo.ts';
 
 export const OBJETOS_ATLAS = 'objetos';
-export const claveSuelo = (cx: number, cy: number): string => `suelo-${cx}-${cy}`;
-export const TROZOS = Array.from({ length: Math.ceil(MUNDO_AN / TROZO) * Math.ceil(MUNDO_AL / TROZO) }, (_, i) => {
-  const columnas = Math.ceil(MUNDO_AN / TROZO);
-  return { cx: i % columnas, cy: Math.floor(i / columnas) };
-});
 
 export class Carga extends motor.Scene {
   private fallo = false;
@@ -35,7 +29,6 @@ export class Carga extends motor.Scene {
     this.load.on('loaderror', () => { this.fallo = true; });
     this.load.setPath('arte/');
     this.load.atlas(OBJETOS_ATLAS, 'objetos.png', 'objetos.json');
-    for (const { cx, cy } of TROZOS) this.load.image(claveSuelo(cx, cy), `${claveSuelo(cx, cy)}.png`);
     this.load.bitmapFont(FUENTE, 'fuente.png', 'fuente.xml');
   }
 

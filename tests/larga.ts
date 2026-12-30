@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ASPECTO_INICIAL } from '../src/arte/personaje.ts';
 import { TOPE, cargar, guardar, type Almacen } from '../src/sim/guardado.ts';
-import { MUNDO_AL, MUNDO_AN, OBJETOS } from '../src/sim/mapa.ts';
+import { OBJETOS } from '../src/sim/mapa.ts';
+import { montado } from '../src/sim/caballos.ts';
+import { PAIS } from '../src/sim/pais.ts';
 import { puedePlantar, terminar } from '../src/sim/obras.ts';
 import { accionPosible, avanzar, heredar, pedir } from '../src/sim/mundo.ts';
 import { MINUTOS_DIA, azar } from '../src/sim/tiempo.ts';
@@ -20,14 +22,14 @@ function revisar(m: Mundo): void {
   const libreVaca = choqueVaca(m);
   for (const [k, v] of Object.entries(j.cuerpo)) rango(v, 0, 100, k);
   for (const [k, v] of Object.entries(j.males)) rango(v, 0, 1000, k);
-  assert.ok(libre(j.pos.x, j.pos.y), `jugador en ${j.pos.x},${j.pos.y}`);
+  assert.ok(libre(j.pos.x, j.pos.y) || montado(m), `jugador en ${j.pos.x},${j.pos.y}`);
   for (const v of m.vacas) { assert.ok(libreVaca(v.pos.x, v.pos.y), `vaca en ${v.pos.x},${v.pos.y}`); rango(v.faena, 0, 1, 'faena'); }
   for (const p of m.peones) { assert.ok(libre(p.pos.x, p.pos.y), `peón en ${p.pos.x},${p.pos.y}`); rango(p.apunta, 0, 1, 'apunta'); }
   for (const v of m.viboras) assert.ok(libre(v.pos.x, v.pos.y));
   for (const p of PRENDAS_CUERPO) {
     rango(j.ropa[p].agua, 0, 100, p);
     const l = j.ropa[p].lugar;
-    if (l) { rango(l.x, -16, MUNDO_AN + 16, 'colgada x'); rango(l.y, 0, MUNDO_AL, 'colgada y'); }
+    if (l) { rango(l.x, PAIS.x0, PAIS.x1, 'colgada x'); rango(l.y, PAIS.y0, PAIS.y1, 'colgada y'); }
   }
   for (const b of j.bolsa) { rango(b.cantidad, 1, 99, b.articulo); rango(b.calidad, 0, 1, 'calidad'); }
   rango(j.bolsa.length, 0, 24, 'bultos');
@@ -147,8 +149,8 @@ export function alAzar(semilla: number, dias: number, control: boolean): { m: Mu
       const disco = memoria();
       assert.ok(guardar(m, disco), 'no guardó');
       assert.ok(disco.valor!.length <= TOPE);
-      // Guardar y cargar no cambia nada de un mundo sano.
-      assert.deepEqual(cargar(disco), m);
+      // Guardar y cargar no cambia nada de un mundo sano, salvo lo que nace con la zona, que vuelve solo.
+      assert.deepEqual(cargar(disco), { ...m, caballos: m.caballos.filter((c) => c.id >= 0), bichos: [], gente: [], cruce: null });
       guardados++;
     }
     if (m.muerte) {

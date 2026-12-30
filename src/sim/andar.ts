@@ -10,11 +10,12 @@ const CICLO = [1, 0, 2, 0] as const;
 
 export type Choque = (x: number, y: number) => boolean;
 
-export function mover(desde: Punto, dir: Punto, dt: number, esLibre: Choque = libre): Punto {
+/** veces: cuántas veces más rápido que a pie. */
+export function mover(desde: Punto, dir: Punto, dt: number, esLibre: Choque = libre, veces = 1): Punto {
   const largo = Math.hypot(dir.x, dir.y);
   if (!largo || !(dt > 0)) return { x: desde.x, y: desde.y };
-  const avance = (VELOCIDAD * Math.min(dt, PASO_MAXIMO)) / largo;
-  const tramos = Math.ceil(VELOCIDAD * PASO_MAXIMO);
+  const avance = (VELOCIDAD * veces * Math.min(dt, PASO_MAXIMO)) / largo;
+  const tramos = Math.ceil(VELOCIDAD * Math.max(1, veces) * PASO_MAXIMO);
   let { x, y } = desde;
   // En tramos cortos y un eje por vez: se arrima a la pared y se desliza por ella.
   for (let i = 0; i < tramos; i++) {

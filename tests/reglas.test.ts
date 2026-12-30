@@ -319,7 +319,7 @@ test('la vista: cono, noche, fogón, árboles y pajonal', () => {
   fuego.peones[0]!.pos = { x: 300 - 120, y: 320 };
   assert.ok(si(fuego));
 
-  const tala = OBJETOS.find((o) => o.tipo === 'tala')!;
+  const tala = OBJETOS.find((o) => o.tipo === 'tala' && !o.fuera)!;
   assert.ok(tapado({ x: tala.x - 40, y: tala.y - 4 }, { x: tala.x + 40, y: tala.y - 4 }));
   assert.ok(tapado({ x: 380, y: 575 }, { x: 560, y: 575 }), 'la pulpería tapa');
 

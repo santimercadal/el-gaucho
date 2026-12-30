@@ -1,15 +1,16 @@
-/** Todo lo que está parado sobre el pago: objetos del mapa, gente, animales y restos. Solo mira el Mundo. */
+/** Todo lo que está parado sobre el campo: objetos del mapa, gente, animales y restos. Solo mira el Mundo. */
 import { GENTE } from '../arte/gente.ts';
 import { MOJADO, P, TELAS } from '../arte/paleta.ts';
-import { ACOSTADO_AL, ACOSTADO_APOYO, CUADRO_AL, PIES, type Aspecto, type Figura } from '../arte/personaje.ts';
-import { CARNEADA, OBJETOS, TIPOS, type Punto } from '../sim/mapa.ts';
+import { ACOSTADO_AL, ACOSTADO_APOYO, CUADRO_AL, CUADRO_AN, PIES, type Aspecto, type Figura } from '../arte/personaje.ts';
+import { montado } from '../sim/caballos.ts';
+import { CARNEADA, type Punto } from '../sim/mapa.ts';
 import { PRENDAS_CUERPO, type Mundo, type PrendaCuerpo } from '../sim/tipos.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
 import { SOMBRITA, rgb, texto, texturaFigura } from './dibujo.ts';
+import { Tropilla, type Montado } from './Tropilla.ts';
+import { Fijas, type Vista } from './Zonas.ts';
 import { claveFigura, cuadroTumba, cuadroVaca, cuadroVibora, figuraDe, peonArmado, signoPeon } from './mundo-vista.ts';
 
-/** cuadro: el de siempre. sin: el atlas no lo trae y no se muestra. */
-export type Pieza = { img: Phaser.GameObjects.Image; x: number; y: number; medio: number; al: number; cuadro: string; sin: boolean };
 type Persona = { img: Phaser.GameObjects.Image; sombra: Phaser.GameObjects.Image };
 /** Sobre la noche: lo que hay que ver aunque esté oscuro. */
 export const SOBRE_NOCHE = 8e5;
@@ -19,10 +20,10 @@ const ARMADO: Figura = { puesta: { sombrero: true, torso: true, panuelo: true, c
 
 export class Actores {
   private escena: Phaser.Scene;
-  /** En el mismo orden que OBJETOS. */
-  readonly fijas: Pieza[] = [];
-  private fogones: Phaser.GameObjects.Image[] = [];
-  readonly vacas: Phaser.GameObjects.Image[] = [];
+  readonly fijas: Fijas;
+  readonly tropilla: Tropilla;
+  /** Por el id de cada una. */
+  readonly vacas = new Map<number, Phaser.GameObjects.Image>();
   private peones: (Persona & { signo: Phaser.GameObjects.Image })[] = [];
   private vecinos: Persona[] = [];
   private viboras: Phaser.GameObjects.Image[] = [];
@@ -36,22 +37,12 @@ export class Actores {
   private claveRopa = '';
   private aspecto: Aspecto;
   private vestido = new Map<string, string>();
-  /** Los pajonales, para sacudirlos cuando anda una víbora. */
-  readonly matas: Phaser.GameObjects.Image[] = [];
 
   constructor(escena: Phaser.Scene, m: Mundo) {
     this.escena = escena;
     this.aspecto = m.aspecto;
-    const atlas = escena.textures.get(OBJETOS_ATLAS);
-    for (const q of OBJETOS) {
-      const { an, al } = TIPOS[q.tipo];
-      const nombre = atlas.has(`${q.tipo}-${q.variante}`) ? `${q.tipo}-${q.variante}` : `${q.tipo}-0`;
-      const img = escena.add.image(q.x, q.y, OBJETOS_ATLAS, nombre).setOrigin(0.5, (al - 2) / al).setFlipX(q.espejo).setDepth(q.y);
-      this.fijas.push({ img, x: q.x, y: q.y, medio: an / 2, al, cuadro: nombre, sin: !atlas.has(nombre) });
-      if (q.tipo === 'fogon') this.fogones.push(img);
-      if (q.tipo === 'pajonal') this.matas.push(img);
-    }
-    this.vacas.push(...m.vacas.map(() => escena.add.image(0, 0, OBJETOS_ATLAS, 'vaca-0')));
+    this.fijas = new Fijas(escena);
+    this.tropilla = new Tropilla(escena);
 
     for (const quien of ['peon0', 'peon1'] as const) {
       texturaFigura(escena, claveGente(quien, false), GENTE[quien]);
@@ -97,11 +88,12 @@ export class Actores {
     p.sombra.setPosition(x, y - 1).setDepth(profundidad - 0.5);
   }
 
-  actualizar(m: Mundo, ms: number, arma: Figura['arma'], hacia: Punto | null, vista: { x: number; y: number; an: number; al: number }): void {
+  actualizar(m: Mundo, ms: number, arma: Figura['arma'], hacia: Punto | null, vista: Vista): void {
     const ve = (x: number, y: number, medio: number, al: number): boolean =>
       x + medio > vista.x && x - medio < vista.x + vista.an && y + 6 > vista.y && y - al < vista.y + vista.al;
     const { pos: yo } = m.jugador;
-    for (const p of this.fijas) {
+    this.fijas.actualizar(vista);
+    for (const p of this.fijas.piezas.values()) {
       const visible = !p.sin && ve(p.x, p.y, p.medio, p.al);
       p.img.setVisible(visible);
       if (!visible || p.al < 40) continue;
@@ -110,7 +102,7 @@ export class Actores {
       p.img.setAlpha(tapa ? 0.45 : 1);
     }
     const llama = `fogon-${Math.floor(ms / 140) % 3}`;
-    for (const f of this.fogones) if (f.visible) f.setFrame(llama, false, false);
+    for (const { img } of this.fijas.de('fogon')) if (img.visible) img.setFrame(llama, false, false);
 
     // Quien juega.
     const j = m.jugador;
@@ -122,12 +114,24 @@ export class Actores {
     let cuadro = acostado ? 'frente-0' : `${j.mirada.vista}-${j.mirada.paso}`;
     let espejo = !acostado && j.mirada.espejo;
     if (hacia && !acostado) { cuadro = 'costado-0'; espejo = hacia.x < j.pos.x; }
-    this.yo.img.setTexture(clave, cuadro).setOrigin(0.5, acostado ? ACOSTADO_APOYO / ACOSTADO_AL : PIES / CUADRO_AL).setFlipX(espejo);
-    this.ubicar(this.yo, x, y, y + 0.2);
-    this.yo.sombra.setVisible(!acostado);
+    const c = figura.postura === 'montado' ? montado(m) : null;
+    const asiento: Montado | null = c && this.tropilla.asiento(c, ms);
+    if (asiento) {
+      this.yo.img.setTexture(clave, `${asiento.vista}-0`).setOrigin(0).setFlipX(asiento.espejo).setCrop();
+      this.yo.img.setPosition(asiento.x, asiento.y).setDepth(y + 0.2);
+      // Nadando, el agua le llega a la cintura.
+      if (asiento.alto < CUADRO_AL) this.yo.img.setCrop(0, 0, CUADRO_AN, asiento.alto);
+    } else {
+      this.yo.img.setCrop().setTexture(clave, cuadro).setOrigin(0.5, acostado ? ACOSTADO_APOYO / ACOSTADO_AL : PIES / CUADRO_AL).setFlipX(espejo);
+      this.ubicar(this.yo, x, y, y + 0.2);
+    }
+    this.yo.sombra.setVisible(!acostado && !asiento);
+    this.tropilla.actualizar(m, ms, vista);
 
-    m.vacas.forEach((v, i) => {
-      const img = this.vacas[i]!;
+    for (const [id, img] of this.vacas) if (!m.vacas.some((v) => v.id === id)) { img.destroy(); this.vacas.delete(id); }
+    for (const v of m.vacas) {
+      let img = this.vacas.get(v.id);
+      if (!img) this.vacas.set(v.id, (img = this.escena.add.image(0, 0, OBJETOS_ATLAS, 'vaca-0')));
       const vx = Math.round(v.pos.x);
       const vy = Math.round(v.pos.y);
       const enElSuelo = v.estado === 'muerta' || v.estado === 'osamenta';
@@ -135,7 +139,7 @@ export class Actores {
       img.setOrigin(0.5, (img.height - 2) / img.height).setPosition(vx, vy).setFlipX(v.espejo)
         // Lo que está en el suelo queda debajo de quien se para al lado.
         .setDepth(enElSuelo ? vy - 6 : vy).setVisible(ve(vx, vy, 24, 36));
-    });
+    }
 
     m.peones.forEach((p, i) => {
       const e = this.peones[i]!;

@@ -112,7 +112,7 @@ El truco es el uruguayo, con muestra, piezas y flor. Se juega en pulperías y fo
 1. **Muestra del arte y creador de personaje** (lista para probar).
 2. **Primer pago jugable:** día y noche, hambre y sed, mojarse, secarse y cambiarse de ropa, robar una vaca, que te persigan, carnear, comer o vender el cuero, la yarará en el pajonal, morirse. Y la primera invitación: una carneada donde ayudás y te dan carne. Paisanos con los que se puede conversar.
 3. **Tu rancho y tu oficio (pedido):** monte cerrado y tala, rancho por partes, cueros estaqueados, apilados, curtidos y vendidos, y la primera vendimia pagada en damajuanas. Los vecinos te recuerdan. Muertos en el campo para saquear o enterrar. Casas ajenas para robar, y que te roben la tuya. Tu marca, el perro cimarrón, el baile en tu rancho, enterrar cosas y la luz mala.
-4. Caballo y mapa de Uruguay generado por zonas.
+4. **Caballo y país** ([detalle](etapa-4.md)): el territorio entero por zonas, con ríos, pasos, pueblos, postas, estancias y toldos. Domar, comprar, cambiar y robar caballos. Gente con la que tratar, cruces en el camino y la carta que se va completando.
 5. Almanaque, enfermedades y curas, las demás faenas por estación. Pareja, casamiento e hijos.
 6. La pulpería: truco, taba, conga, caña y borrachera. Fiado y deudas.
 7. Habilidades y primeros seguidores.

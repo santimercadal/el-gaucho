@@ -1,7 +1,9 @@
 /** La yarará: vive en los pajonales y avisa moviendo el pasto antes de morder. */
 import { avisar, cartel } from './avisos.ts';
 import { ponerMal } from './cuerpo.ts';
-import { INICIO, PUESTOS, libre, type Punto } from './mapa.ts';
+import { montado } from './caballos.ts';
+import { cercanos } from './zonas.ts';
+import { INICIO, MUNDO_AL, MUNDO_AN, PUESTOS, libre, type Punto } from './mapa.ts';
 import { PAJONALES, dist } from './lugares.ts';
 import { TOPES, VIBORA } from './numeros.ts';
 import { azar, fecha } from './tiempo.ts';
@@ -10,6 +12,9 @@ import { choque } from './vivo.ts';
 
 /** Ninguna nace al lado de donde se arranca ni del rancho. */
 const NIDOS: Punto[] = PAJONALES.filter((p) => libre(p.x, p.y) && dist(p, INICIO) > 150 && dist(p, PUESTOS.curandera) > 150);
+
+const enPago = (p: Punto): boolean => p.x > -300 && p.y > -300 && p.x < MUNDO_AN + 300 && p.y < MUNDO_AL + 300;
+const sembrado = new WeakMap<Mundo, Punto>();
 
 type Humor = { casa: Punto; t: number; descanso: number; rumbo: Punto };
 const humores = new WeakMap<Vibora, Humor>();
@@ -21,14 +26,17 @@ function humor(v: Vibora): Humor {
 
 /** Al empezar el día se van las muertas y aparecen o se guardan según el calor. */
 export function sembrarViboras(m: Mundo): void {
+  const { pos } = m.jugador;
+  sembrado.set(m, { x: pos.x, y: pos.y });
+  const nidos = enPago(pos) ? NIDOS : cercanos(pos, 1100, ['pajonal', 'junco']);
   const cuantas = Math.min(TOPES.viboras, VIBORA.cuantas[fecha(m).estacion]);
   m.viboras = m.viboras.filter((v) => v.estado !== 'muerta');
   for (let i = m.viboras.length - 1; i >= 0 && m.viboras.length > cuantas; i--)
     if (dist(m.viboras[i]!.pos, m.jugador.pos) > 200) m.viboras.splice(i, 1);
   let id = m.viboras.reduce((n, v) => Math.max(n, v.id + 1), 0) % 100000;
-  for (let intento = 0; intento < 30 && m.viboras.length < cuantas; intento++) {
-    const nido = NIDOS[Math.floor(azar(m) * NIDOS.length)]!;
-    if (dist(nido, m.jugador.pos) < 150) continue;
+  for (let intento = 0; intento < 30 && nidos.length && m.viboras.length < cuantas; intento++) {
+    const nido = nidos[Math.floor(azar(m) * nidos.length)]!;
+    if (dist(nido, pos) < 150 || !choque(m)(nido.x, nido.y)) continue;
     m.viboras.push({ id: id++, pos: { x: nido.x, y: nido.y }, espejo: azar(m) < 0.5, estado: 'quieta' });
   }
 }
@@ -50,13 +58,21 @@ function morder(m: Mundo, v: Vibora): void {
 export function moverViboras(m: Mundo, dt: number): void {
   const { pos } = m.jugador;
   const activa = fecha(m).luz > 0.5;
+  // Viajando quedan atrás, y hay otras en los pajonales de adelante.
+  const donde = sembrado.get(m);
+  if (!donde) sembrado.set(m, { x: pos.x, y: pos.y });
+  else if (dist(donde, pos) > 1200 && !(enPago(donde) && enPago(pos))) {
+    m.viboras = m.viboras.filter((v) => dist(v.pos, pos) < 900);
+    sembrarViboras(m);
+  }
+  const arriba = montado(m) !== null;
   for (const v of m.viboras) {
     if (v.estado === 'muerta') continue;
     const h = humor(v);
     const d = dist(v.pos, pos);
     h.descanso = Math.max(0, h.descanso - dt);
     if (v.estado === 'quieta') {
-      if (d < VIBORA.alerta && h.descanso === 0) {
+      if (d < VIBORA.alerta && h.descanso === 0 && !arriba) {
         v.estado = 'alerta';
         h.t = VIBORA.aviso;
         v.espejo = pos.x < v.pos.x;
@@ -73,7 +89,7 @@ export function moverViboras(m: Mundo, dt: number): void {
     } else if (v.estado === 'alerta') {
       h.t -= dt;
       if (h.t > 0) continue;
-      if (d < VIBORA.muerde) morder(m, v);
+      if (d < VIBORA.muerde && !arriba) morder(m, v);
       else if (d >= VIBORA.alerta) v.estado = 'quieta';
       else h.t = 0;
     } else if (v.estado === 'ataca') {

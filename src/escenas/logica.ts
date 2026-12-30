@@ -168,3 +168,21 @@ export function disponer(an: number, al: number, css: number, tactil: boolean): 
     botones: { accion: boton(1), agacharse: boton(2), bolsa: boton(3) },
   };
 }
+
+/** Escribe cada nombre al lado de su punto, sin pisar a otro ni salirse. El que no entra queda afuera. */
+export function acomodarNombres(l: readonly { nombre: string; x: number; y: number }[], medir: Medir, marco: Rect, ocupado: readonly Rect[]): { nombre: string; x: number; y: number }[] {
+  const tomado = [...ocupado];
+  const r: { nombre: string; x: number; y: number }[] = [];
+  for (const q of l) {
+    const an = Math.ceil(medir(q.nombre));
+    if (!adentro(marco, q.x, q.y)) continue;
+    for (const [x, y] of [[q.x + 9, q.y - 8], [q.x - 9 - an, q.y - 8], [q.x - Math.floor(an / 2), q.y + 4], [q.x - Math.floor(an / 2), q.y - 20]] as const) {
+      const caja = { x: x - 1, y: y + 1, an: an + 2, al: 12 };
+      if (caja.x < marco.x || caja.y < marco.y || caja.x + caja.an > marco.x + marco.an || caja.y + caja.al > marco.y + marco.al || tomado.some((t) => seTocan(t, caja))) continue;
+      tomado.push(caja);
+      r.push({ nombre: q.nombre, x, y });
+      break;
+    }
+  }
+  return r;
+}

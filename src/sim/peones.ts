@@ -3,7 +3,8 @@ import { elegirCuadro, type Cuadro, CUADRO_INICIAL } from './andar.ts';
 import { avisar, cartel } from './avisos.ts';
 import { andarHacia, rutaVacia, type Ruta } from './camino.ts';
 import { danar, ponerMal } from './cuerpo.ts';
-import { CASAS, OBJETOS, RONDAS, TIPOS, type Objeto, type Punto, type Tipo } from './mapa.ts';
+import { CASAS, RONDAS, type Punto, type Tipo } from './mapa.ts';
+import { cercanos, versionZonas } from './zonas.ts';
 import { cercaDeFogon, dist, enPajonal, haciaDonde, miradaDe } from './lugares.ts';
 import { BUSCADO, PEON } from './numeros.ts';
 import { azar, fecha } from './tiempo.ts';
@@ -15,26 +16,37 @@ export const peonesNuevos = (): Peon[] => RONDAS.map((r, id) => ({ id, pos: { x:
 /** Medio ancho y alto de lo que tapa la vista. */
 const TAPAN: Partial<Record<Tipo, [number, number]>> = {
   pulperia: [58, 30], rancho: [42, 26], ombu: [28, 20], tala: [14, 14], espinillo: [11, 12], carreta: [34, 14], sauce: [16, 16], coronilla: [15, 14], lagar: [21, 14],
+  ceibo: [15, 14], roca: [24, 14], capilla: [40, 30], iglesia: [64, 40], azotea: [52, 30], toldo: [26, 16], horno: [13, 10], muralla: [32, 14], porton: [48, 16], garita: [13, 12],
 };
+const QUE_TAPA = Object.keys(TAPAN) as Tipo[];
 const CELDA = 64;
-const paredes = new Map<number, { x0: number; x1: number; y0: number; y1: number; o: Objeto }[]>();
-for (const o of OBJETOS) {
-  const t = TAPAN[o.tipo];
-  if (!t || !TIPOS[o.tipo].base) continue;
-  const r = { x0: o.x - t[0], x1: o.x + t[0], y0: o.y - t[1], y1: o.y, o };
-  for (let cx = Math.floor(r.x0 / CELDA); cx <= Math.floor(r.x1 / CELDA); cx++)
-    for (let cy = Math.floor(r.y0 / CELDA); cy <= Math.floor(r.y1 / CELDA); cy++)
-      (paredes.get(cy * 1000 + cx) ?? paredes.set(cy * 1000 + cx, []).get(cy * 1000 + cx)!).push(r);
+type Pared = { x0: number; x1: number; y0: number; y1: number; id: number };
+let paredes = new Map<number, Pared[]>();
+let version = -1;
+/** Lo que tapa en una celda de 64, armado la primera vez que alguien mira por ahí. */
+function paredesEn(cx: number, cy: number): readonly Pared[] {
+  if (version !== versionZonas()) { paredes = new Map(); version = versionZonas(); }
+  const k = (cy + 4096) * 16384 + cx + 8192;
+  let l = paredes.get(k);
+  if (l) return l;
+  const medio = { x: (cx + 0.5) * CELDA, y: (cy + 0.5) * CELDA };
+  l = cercanos(medio, 100, QUE_TAPA).flatMap((o) => {
+    const t = TAPAN[o.tipo]!;
+    const r = { x0: o.x - t[0], x1: o.x + t[0], y0: o.y - t[1], y1: o.y, id: o.id };
+    return r.x1 > cx * CELDA && r.x0 < (cx + 1) * CELDA && r.y1 > cy * CELDA && r.y0 < (cy + 1) * CELDA ? [r] : [];
+  });
+  paredes.set(k, l);
+  return l;
 }
 /** ¿Hay un árbol o un edificio en el medio? */
 export function tapado(a: Punto, b: Punto, m?: Mundo): boolean {
   const n = Math.ceil(dist(a, b) / 5);
   const casas: Punto[] = [...CASAS, ...(m?.obras.filter((o) => o.clase === 'rancho' && hecha(o)).map((o) => o.pos) ?? [])];
-  const taladas = m?.arboles.filter((q) => q.estado === 'tocon').map((q) => OBJETOS[q.objeto]!) ?? [];
+  const taladas = m?.arboles.filter((q) => q.estado === 'tocon').map((q) => q.objeto) ?? [];
   for (let i = 1; i < n; i++) {
     const x = a.x + ((b.x - a.x) * i) / n;
     const y = a.y + ((b.y - a.y) * i) / n;
-    if (paredes.get(Math.floor(y / CELDA) * 1000 + Math.floor(x / CELDA))?.some((r) => x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1 && !taladas.includes(r.o))) return true;
+    if (paredesEn(Math.floor(x / CELDA), Math.floor(y / CELDA)).some((r) => x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1 && !taladas.includes(r.id))) return true;
     if (casas.some((c) => Math.abs(x - c.x) < 56 && y > c.y - 62 && y < c.y)) return true;
   }
   return false;
@@ -122,6 +134,8 @@ function disparar(m: Mundo, p: Peon, andando: boolean): void {
 export function moverPeones(m: Mundo, dt: number, motivo: boolean, andando: boolean): void {
   const { pos } = m.jugador;
   for (const p of m.peones) {
+    // Con quien juega en la otra punta del país, la estancia no necesita moverse.
+    if (dist(p.pos, pos) > PEON.dejan) { if (p.estado !== 'ronda' && p.estado !== 'vuelve') pasar(p, 'vuelve'); continue; }
     const c = cabeza(p);
     const ronda = RONDAS[p.id % RONDAS.length]!;
     const lo = ve(m, p);

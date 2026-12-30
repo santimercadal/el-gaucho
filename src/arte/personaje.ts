@@ -31,7 +31,7 @@ export type Vista = 'frente' | 'espalda' | 'costado';
 export type Figura = {
   puesta: Record<PrendaCuerpo, boolean>;
   mojado: 0 | 1 | 2;
-  postura: 'parado' | 'agachado' | 'acostado';
+  postura: 'parado' | 'agachado' | 'acostado' | 'montado';
   /** El hacha, levantada o en el golpe. */
   arma: 'nada' | 'facon' | 'trabuco' | 'hachaAlta' | 'hachaBaja';
 };
@@ -94,6 +94,36 @@ const AGACHADO_C = [
   ['....OCCCCCCO....', '...OCCCCCCCCO...', '..OCCCOOCCCCCO..', '..OXXO...OCCCO..', '..OXXO....OXXO..', '..OBBBO...OBBBO.', '..OOOOO...OOOOO.'],
   ['....OCCCCCCO....', '...OCCCCCCCCO...', '....OCCCCCCCO...', '....OXXOCCCO....', '.....OXXOXXO....', '....OBBBOBBBO...', '....OOOOOOOOO...'],
 ];
+
+// A caballo. El torso va dos filas más corto y queda más alto que las piernas.
+export const MONTADO = { x: 12, y: 20 };
+// De costado: muslo hacia adelante, canilla a plomo y el pie colgando en el estribo. Empieza en la columna 7.
+const JINETE_C = ['.OTTTTTO....', 'OCCCCCTTTO..', '.OCCCCCCCTO.', '..OOOCCCCTO.', '......OCCTO.', '......OCTO..', '......OXXO..', '......OBBO..', '......OBBBBO', '......OOOOOO'];
+// De frente y de espalda: las piernas abiertas por los costados del caballo. Empieza en la columna 1.
+const JINETE_F = ['......OCCCC', '....OOCCCCC', '..OOCCCCCOO', '.OCCCCCOO..', '.OCCCCO....', '.OCCCO.....', 'OCCCO......', 'OXXXO......', 'OBBBO......', 'OBBBBO.....', 'OOOOOO.....'];
+// El poncho cae hacia atrás, sobre el recado, y deja libre el muslo.
+const PONCHO_MC = ['....OPPPPPPPO...', '...OPPPPPPPPPO..', '...OPPPPPPPPPO..', '..OPPPPPPPPPPO..', '..OPPPPPPPPPPPO.', '.OPPPPPPPPPPPPO.', 'OPPPPPPPPPOOOO..', 'OOOOOOOOOO......'];
+const PONCHO_MF = ['....OPPP', '..OOPPPP', '.OPPPPPP', '.OPPPPPP', 'OPPPPPPP', 'OPPPPPPP', '.OOPPPPP', '...OOOOO'];
+const CAMISA_MF = ['....OPPP', '..OOPPPP', '.OPPOPPP', '.OPPOPPP', '.OPPOPPP', '.OSSOPPP', '.OSSOFYF', '..OOOCCC'];
+const CAMISA_MC = ['.....OPPPPO.....', '....OPPPPPPO....', '....OPOPPPOPO...', '....OPOPPPOPO...', '....OPPOPPPPOO..', '....OPPPOOOOSSO.', '....OFFFFFFOSSO.', '....OCCCCCCOOO..'];
+const POLLERA_MC = ['.....OCCCCCO....', '....OCCcCCCCCO..', '...OCCCcCCCCCCO.', '..OCCCcCCCcCCCO.', '..OOOOOOOOOOOOO.'];
+
+/** Las piernas de a caballo, debajo de la ropa. */
+function jinete(l: Lienzo, vista: Vista, base: Colores, botas: boolean, luz: number): void {
+  const filas = vista === 'costado' ? JINETE_C : JINETE_F;
+  const y = CUADRO_AL - 2 - filas.length + 1;
+  const lados = vista === 'costado' ? [7] : [1, -1];
+  for (const x0 of lados)
+    filas.forEach((f, j) => {
+      for (let i = 0; i < f.length; i++) {
+        let k = f[i]!;
+        if (k === '.') continue;
+        if (!botas && k === 'B') k = 'S';
+        const x = x0 < 0 ? CUADRO_AN - 2 - i : x0 + i;
+        l.punto(x, y + j, k === 'T' ? luz : k === 'C' && x0 < 0 ? base.c! : base[k]!);
+      }
+    });
+}
 
 type Colores = Record<string, number>;
 function sello(l: Lienzo, filas: string[], y: number, col: Colores, mitad: boolean, dx = 0): void {
@@ -340,16 +370,19 @@ function parado(a: Aspecto, vista: Vista, paso: 0 | 1 | 2, figura: Figura): Lien
   const l = new Lienzo(CUADRO_AN, CUADRO_AL);
   const { puesta, mojado, arma } = figura;
   const agachado = figura.postura === 'agachado';
+  const montado = figura.postura === 'montado';
+  const corto = agachado || montado;
   const pollera = a.prenda === 3;
   const { agua, piel, pelo, somb, tela, guarda, pan, chir, botaSombra, base } = ropero(a, figura);
   const colSomb: Colores = { O: P.linea, W: somb.base, w: somb.sombra, L: somb.luz, V: pan.base };
   const m = vista !== 'costado';
   const sube = paso === 0 ? 0 : -1;
-  const arriba = 3 + sube + (agachado ? 5 : 0); // fila 0 de la figura
+  const arriba = (montado ? 2 : 3) + sube + (agachado ? 5 : 0); // fila 0 de la figura
   const inclina = agachado && !m ? 1 : 0;
 
   // Piernas
-  if (agachado) {
+  if (montado) jinete(l, vista, base, puesta.botas, chir.luz);
+  else if (agachado) {
     if (m) {
       const filas = puesta.botas ? AGACHADO_F : cambiar(AGACHADO_F, 3, ['.OSSsO..']);
       for (const lado of [0, 1]) {
@@ -393,10 +426,10 @@ function parado(a: Aspecto, vista: Vista, paso: 0 | 1 | 2, figura: Figura): Lien
 
   // Ropa
   const poncho = puesta.torso && a.prenda === 0;
-  const entera = poncho ? (m ? PONCHO_F : PONCHO_C) : m ? CAMISA_F : CAMISA_C;
+  const entera = montado ? (poncho ? (m ? PONCHO_MF : PONCHO_MC) : m ? CAMISA_MF : CAMISA_MC) : poncho ? (m ? PONCHO_F : PONCHO_C) : m ? CAMISA_F : CAMISA_C;
   // Agachado el torso se acorta dos filas, sin perder el dibujo de la tela.
   const corte = poncho ? 2 : 3;
-  const ropa = agachado ? entera.filter((_, i) => i !== corte && i !== corte + 1) : entera;
+  const ropa = agachado && !montado ? entera.filter((_, i) => i !== corte && i !== corte + 1) : entera;
   // Torso descubierto: piel lisa. Quien usa pollera queda con la camisa de abajo, blanca.
   const trapo = puesta.torso ? tela.base : pollera ? agua(P.hueso) : piel.base;
   sello(l, ropa, arriba + 12, { ...base, P: trapo }, m);
@@ -404,7 +437,7 @@ function parado(a: Aspecto, vista: Vista, paso: 0 | 1 | 2, figura: Figura): Lien
   for (let y = desde; y < desde + ropa.length; y++)
     for (let x = 0; x < CUADRO_AN; x++) {
       if (l.leer(x, y) !== trapo) continue;
-      const fila = agachado && y - desde >= corte ? y - desde + 2 : y - desde;
+      const fila = corto && y - desde >= corte ? y - desde + 2 : y - desde;
       const d = Math.min(x, 23 - x); // distancia espejada: todo dibujo queda centrado
       const oscuro = x > 15 || fila >= 7;
       if (!puesta.torso) {
@@ -420,7 +453,10 @@ function parado(a: Aspecto, vista: Vista, paso: 0 | 1 | 2, figura: Figura): Lien
       else if (x < 8 && fila < 4) l.punto(x, y, tela.luz);
     }
   if (pollera) {
-    if (agachado) sello(l, m ? POLLERA_AF : POLLERA_AC, 25, base, m);
+    if (montado) {
+      // De costado la falda cubre el muslo; de frente cae entre las piernas.
+      if (!m) sello(l, POLLERA_MC, arriba + 18, base, false);
+    } else if (agachado) sello(l, m ? POLLERA_AF : POLLERA_AC, 25, base, m);
     else sello(l, m ? POLLERA_F : POLLERA_C, arriba + 20, base, m);
   }
 
@@ -451,16 +487,23 @@ function parado(a: Aspecto, vista: Vista, paso: 0 | 1 | 2, figura: Figura): Lien
   if (sombrero === 3) sello(l, m ? MANGA_F : MANGA_C, arriba + 1, colSomb, m, inclina);
   if (sombrero === 4) sello(l, vista === 'frente' ? PANUELO_F : vista === 'costado' ? PANUELO_C : PANUELO_E, arriba + 1, { ...colSomb, H: pelo.base, S: piel.base }, m, inclina);
 
+  // La mano adelante, en las riendas.
+  if (montado && vista === 'costado' && poncho) {
+    l.rect(17, arriba + 16, 4, 4, P.linea);
+    l.rect(18, arriba + 17, 2, 2, piel.base);
+    l.punto(19, arriba + 18, piel.sombra);
+  }
+
   if (mojado === 2) {
     // Gotas de brillo, solo sobre la ropa.
     const ropas = new Set([tela, guarda, chir, somb].flatMap((q) => [q.base, q.sombra, q.luz]).concat(agua(P.hueso), agua(P.madera)));
     const gotas = m ? [[9, 3], [7, 15], [15, 17], [10, 20], [16, 23], [8, 24]] : [[11, 3], [9, 16], [13, 18], [10, 22], [13, 25]];
     for (const [x, y] of gotas as [number, number][]) {
-      const yy = arriba + y - (agachado && y > 14 ? 2 : 0);
+      const yy = arriba + y - (corto && y > 14 ? 2 : 0);
       if (ropas.has(l.leer(x, yy)) && ropas.has(l.leer(x, yy + 1))) { l.punto(x, yy, P.espuma); l.punto(x, yy + 1, P.aguaLuz); }
     }
   }
-  if (arma !== 'nada') armar(l, arma, vista, agachado ? 22 : arriba + 18, piel);
+  if (arma !== 'nada') armar(l, arma, vista, agachado ? 22 : arriba + (montado ? 16 : 18), piel);
   return l;
 }
 

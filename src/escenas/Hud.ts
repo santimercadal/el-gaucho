@@ -1,15 +1,18 @@
 /** Barras, reloj, carteles, cartel de acción y botones. Se redibuja solo lo que cambia. */
 import { P } from '../arte/paleta.ts';
-import { NECESIDAD } from '../sim/numeros.ts';
+import { montado } from '../sim/caballos.ts';
+import { CABALLO, NECESIDAD } from '../sim/numeros.ts';
 import { fecha } from '../sim/mundo.ts';
 import { MESES } from '../sim/tiempo.ts';
-import type { Mal, Mundo } from '../sim/tipos.ts';
+import type { Caballo, Mal, Mundo } from '../sim/tipos.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
 import { caja, centradoY, medidor, rgb, texto } from './dibujo.ts';
 import { colaNueva, correrCola, disponer, encolar, envolver, type Disposicion, type Medir, type Rect } from './logica.ts';
 
 const PROFUNDIDAD = 1e6;
 const BARRAS = [['salud', 'icono-salud', P.rojo], ['comida', 'icono-comida', P.paja], ['agua', 'icono-agua', P.aguaLuz], ['sueno', 'icono-sueno', P.florVioleta], ['calor', 'icono-calor', P.fuego]] as const;
+/** Las del caballo que se monta, debajo de las propias. */
+const FLETE = [['aire', 'icono-aire', P.pastoLuz, CABALLO.minimoAire], ['fondo', 'icono-fondo', P.paja, CABALLO.cansado]] as const;
 const MALES: Record<Mal, string> = { veneno: 'Veneno', sangrado: 'Sangrás', empacho: 'Empacho', enfriado: 'Fiebre', borracho: 'Mareado' };
 
 /** obra: lo que abre la tecla F, o nada. */
@@ -30,13 +33,15 @@ export class Hud {
   private barras: Phaser.GameObjects.Graphics;
   private iconos: Phaser.GameObjects.Image[];
   private males: Cosa[] = [];
+  private flete: Phaser.GameObjects.Graphics;
+  private iconosFlete: Phaser.GameObjects.Image[];
   private reloj: Phaser.GameObjects.Graphics;
   private hora: Phaser.GameObjects.BitmapText;
   private cielo: Phaser.GameObjects.BitmapText;
   private carteles: Cosa[] = [];
   private accion: Cosa[] = [];
   private botones: Cosa[] = [];
-  private claves = { barras: '', reloj: '', accion: '-', botones: '', males: '-' };
+  private claves = { barras: '', flete: '-', reloj: '', accion: '-', botones: '', males: '-' };
   private sucio = true;
 
   constructor(escena: Phaser.Scene) {
@@ -45,6 +50,11 @@ export class Hud {
     this.barras = this.fijo(escena.add.graphics());
     this.reloj = this.fijo(escena.add.graphics());
     this.iconos = BARRAS.map(([, icono]) => this.fijo(escena.add.image(0, 0, OBJETOS_ATLAS, icono).setOrigin(0), 1));
+    this.flete = this.fijo(escena.add.graphics());
+    this.iconosFlete = FLETE.map(([, icono]) => {
+      const img = this.fijo(escena.add.image(0, 0, OBJETOS_ATLAS).setOrigin(0).setVisible(false), 1);
+      return escena.textures.get(OBJETOS_ATLAS).has(icono) ? img.setFrame(icono, true, false) : img;
+    });
     this.hora = this.fijo(texto(escena, 0, 0, '', P.hueso), 1);
     this.cielo = this.fijo(texto(escena, 0, 0, '', P.aguaLuz), 1);
   }
@@ -57,7 +67,7 @@ export class Hud {
   acomodar(css: number, tactil: boolean): void {
     this.tactil = tactil;
     this.disposicion = disponer(this.escena.scale.width, this.escena.scale.height, css, tactil);
-    this.claves = { barras: '', reloj: '', accion: '-', botones: '', males: '-' };
+    this.claves = { barras: '', flete: '-', reloj: '', accion: '-', botones: '', males: '-' };
     this.sucio = true;
   }
 
@@ -104,12 +114,15 @@ export class Hud {
       });
     }
 
-    const males = Object.keys(m.jugador.males).join() + (m.buscado > 0 ? `|${Math.ceil(m.buscado / 20)}` : '');
+    const flete = montado(m);
+    const alto = flete ? FLETE.length * 11 + 3 : 0;
+    this.pintarFlete(flete);
+    const males = alto + Object.keys(m.jugador.males).join() + (m.buscado > 0 ? `|${Math.ceil(m.buscado / 20)}` : '');
     if (males === this.claves.males) return;
     this.claves.males = males;
     for (const o of this.males) o.destroy();
     this.males = [];
-    let y = this.disposicion.barras.y + BARRAS.length * 11 + 2;
+    let y = this.disposicion.barras.y + BARRAS.length * 11 + 2 + alto;
     for (const mal of Object.keys(m.jugador.males) as Mal[]) {
       const g = this.fijo(this.escena.add.graphics());
       caja(g, 3, y, Math.ceil(this.medir(MALES[mal])) + 18, 13, P.rojoSombra, P.linea);
@@ -131,6 +144,28 @@ export class Hud {
       for (let i = 0; i < 5; i++) caja(g, rx + an - 32 + i * 6, ry + 3, 5, 7, i < nivel ? P.flor : P.maderaHonda, P.linea);
       this.males.push(g, this.fijo(texto(this.escena, rx + 4, centradoY(ry, 13), 'Te buscan', P.hueso), 1));
     }
+  }
+
+  /** El aire y el fondo del caballo, solo cuando se lo monta. */
+  private pintarFlete(c: Caballo | null): void {
+    const clave = c ? FLETE.map(([k, , , poco]) => `${Math.ceil(c[k] / 2)}${c[k] < poco ? '!' : ''}`).join() : '';
+    if (clave === this.claves.flete) return;
+    this.claves.flete = clave;
+    const g = this.flete.clear();
+    this.iconosFlete.forEach((i) => i.setVisible(!!c));
+    if (!c) return;
+    const { x } = this.disposicion.barras;
+    const y = this.disposicion.barras.y + BARRAS.length * 11 + 3;
+    FLETE.forEach(([k, , color, poco], i) => {
+      const v = c[k];
+      const mal = v < poco;
+      const fila = y + i * 11;
+      const an = mal ? 47 : 40;
+      g.fillStyle(rgb(P.linea), 0.75).fillRect(x, fila - 1, 11, 11);
+      this.iconosFlete[i]!.setPosition(x + 1, fila);
+      caja(g, x + 12, fila + 1, an, 7, P.maderaHonda, mal ? P.rojo : P.linea);
+      g.fillStyle(rgb(mal ? P.rojo : color)).fillRect(x + 13, fila + 2, Math.max(v > 0 ? 1 : 0, Math.round(((an - 2) * v) / 100)), 5);
+    });
   }
 
   private pintarReloj(m: Mundo): void {

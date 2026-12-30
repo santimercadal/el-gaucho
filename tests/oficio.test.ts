@@ -6,6 +6,7 @@ import { buscarCamino } from '../src/sim/camino.ts';
 import { TOPE, aTexto, deTexto, validarMundo } from '../src/sim/guardado.ts';
 import { bajoTecho, cercaDeFogon, enPajonal, hayAgua, PAJONALES, resguardo } from '../src/sim/lugares.ts';
 import { CASAS, INICIO, OBJETOS, adentroDe, libre, type Punto } from '../src/sim/mapa.ts';
+import { SITIOS } from '../src/sim/sitios.ts';
 import { accionPosible, avanzar, heredar, pedir, peso } from '../src/sim/mundo.ts';
 import { dejarEn, montonesDe } from '../src/sim/montones.ts';
 import { correrOficio } from '../src/sim/oficio.ts';
@@ -66,11 +67,11 @@ function conRancho(m: Mundo): Obra {
 }
 
 const arbol = (tipo: string): number => OBJETOS.findIndex((o, i) => {
-  if (o.tipo !== tipo) return false;
+  if (o.tipo !== tipo || o.fuera) return false;
   const m = nuevo();
-  // Solo, con lugar para pararse al lado izquierdo, y que sea el más cercano.
+  // Solo, con lugar seco para pararse de los dos lados, y que sea el más cercano.
   const p = { x: o.x - 16, y: o.y };
-  return choque(m)(p.x, p.y) && libre(o.x, o.y - 1, new Set([o])) && !OBJETOS.some((q, j) => j !== i && ['sauce', 'espinillo', 'tala', 'coronilla', 'pajonal'].includes(q.tipo) && Math.hypot(q.x - p.x, q.y - p.y) < 30) && !hayAgua(m, p);
+  return choque(m)(p.x, p.y) && choque(m)(o.x + 20, o.y) && libre(o.x, o.y - 1, new Set([o.id])) && !OBJETOS.some((q, j) => j !== i && ['sauce', 'espinillo', 'tala', 'coronilla', 'pajonal'].includes(q.tipo) && Math.hypot(q.x - p.x, q.y - p.y) < 30) && !hayAgua(m, p);
 });
 
 function junto(m: Mundo, i: number): void {
@@ -180,7 +181,7 @@ test('el tocón no vuelve con alguien parado ni con una obra encima', () => {
 test('el monte no vuelve pegado a una obra: la partida se sigue pudiendo cargar', () => {
   const m = vacio();
   const f = alzar(m, 'fogon', campo(m));
-  const i = OBJETOS.findIndex((o) => o.tipo === 'tala');
+  const i = OBJETOS.findIndex((o) => o.tipo === 'tala' && !o.fuera);
   const o = OBJETOS[i]!;
   // Un tocón justo afuera del margen, pero con el tronco asomando.
   f.pos = { x: o.x - 24, y: o.y };
@@ -274,7 +275,8 @@ test('lugares inválidos, con su motivo', () => {
     assert.equal(m.obras.length, antes);
   };
   no('fogon', { x: 885, y: 400 }, /agua/);
-  no('fogon', { x: 4, y: 4 }, /borde/);
+  // Donde hay, o va a haber, un pueblo.
+  no('fogon', SITIOS.find((q) => q.id === 'trinidad' || q.clase === 'pueblo')!.pos, /papeles/);
   no('fogon', { x: CASAS[0].x + 100, y: CASAS[0].y }, /casa ajena/);
   no('fogon', { x: 470, y: 640 }, /casa ajena/);
   no('fogon', { x: 1330, y: 420 }, /casa ajena/);

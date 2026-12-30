@@ -4,6 +4,7 @@ import { P } from '../../src/arte/paleta.ts';
 import { ARTICULOS, type Articulo } from '../../src/sim/tipos.ts';
 import { CASAS_Y_OBRAS } from './casas.ts';
 import { COSAS } from './cosas.ts';
+import { DEL_PAIS } from './pais.ts';
 import { PELAJES, palo, parte, pol, tenir, volumen, type Pt } from './objetos.ts';
 
 export type Extra = { nombre: string; dibujar: () => Lienzo };
@@ -531,6 +532,11 @@ const ITEMS: Record<Articulo | 'carnePasada', () => Lienzo> = {
     '................', '.......ll.......', '.......Gg.......', '.......Gg.......', '......HGGg......', '....GHHGGGGg....', '...GHHGGGGGGg...', '...GHGGGGGGGg...',
     '...hhhhhhhhhh...', '...KJjJJjJJjj...', '...JjJJjJJjJj...', '...KJjJJjJJjh...', '....JjJJjJjh....', '.....hhhhhh.....', '................', '................',
   ], COL),
+  // La montura criolla: cojinillo de oveja sobre los bastos, mandil colorado, cincha y estribo.
+  recado: patron([
+    '................', '................', '...ll...........', '..lMMm......ll..', '..lMMWWWWWWlMMm.', '..WWWWWwWWWWMMm.', '.WWwWWWWWWwWWWw.', '.wWWWwWWwWWWWww.',
+    '.RRwwkRRwwkwwRr.', '.RRRRRtmRRRRRRr.', '..rrrrtmrrrrrr..', '..MMm.tm...MMm..', '......Pp........', '.....P..q.......', '.....PPPq.......', '................',
+  ], COL),
   // Collar de oro con una piedra colorada.
   alhaja: patron([
     '................', '................', '....YY....YY....', '...Y..Y..Y..f...', '...f...YY...f...', '...Y........f...', '....f......f....', '.....Y....f.....',
@@ -584,6 +590,7 @@ const EFECTOS: Record<string, () => Lienzo> = {
 };
 
 export const EXTRAS: Extra[] = [
+  ...DEL_PAIS,
   ...CASAS_Y_OBRAS,
   ...COSAS,
   ...VIBORAS,

@@ -2,7 +2,7 @@
 import { cartel } from './avisos.ts';
 import { andarHacia, rutaVacia, type Ruta } from './camino.ts';
 import { rancho } from './casas.ts';
-import { bool, entero, num, propio, punto, uno } from './guardado.ts';
+import { bool, coordenada, entero, num, propio, uno } from './guardado.ts';
 import { dist } from './lugares.ts';
 import type { Punto } from './mapa.ts';
 import { DESGASTE, DUENO, RADIO, TOPES } from './numeros.ts';
@@ -105,8 +105,9 @@ export function validarVisita(dato: unknown, m: Mundo): void {
   const t = propio(dato, 'tierra');
   m.tierra = { visto: num(propio(t, 'visto'), 0, m.minuto, 0), arreglada: bool(propio(t, 'arreglada')), negada: bool(propio(t, 'negada')) };
   const v = propio(dato, 'visita');
-  const pos = punto(propio(v, 'pos'), { x: -1, y: -1 }, choque(m));
-  m.visita = propio(v, 'tipo') === 'dueno' && pos.x >= 0
+  const leido = coordenada(propio(v, 'pos'));
+  const pos = leido && choque(m)(leido.x, leido.y) ? leido : null;
+  m.visita = propio(v, 'tipo') === 'dueno' && pos
     ? { tipo: 'dueno', pos, estado: uno(propio(v, 'estado'), ['viene', 'espera', 'seVa'] as const, 'espera'), pide: entero(propio(v, 'pide'), 0, TOPES.plata, DUENO.pide) }
     : null;
 }

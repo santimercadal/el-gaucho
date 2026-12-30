@@ -1,11 +1,13 @@
 /** Lo que se levanta en el campo: dónde entra, ponerle materiales, trabajarlo, el desgaste y lo que hace cada obra. */
 import { cartel } from './avisos.ts';
 import { dar, gastar, tiene } from './bolsa.ts';
-import { bolsa as leerBolsa, entero, lista, num, propio, uno } from './guardado.ts';
+import { bolsa as leerBolsa, coordenada, entero, lista, num, propio, uno } from './guardado.ts';
 import { llueve } from './clima.ts';
 import { sacarHoja } from './cueros.ts';
-import { bajoTecho, cercaDeFogon, dist, indiceDe, techoPropio } from './lugares.ts';
-import { ARROYO, CAMINOS, CASAS, INICIO, MUNDO_AL, MUNDO_AN, OBJETOS, adentroDe, distancia, libre, orillaAgua, orillaCamino, type Caja, type Objeto, type Punto, type Tipo } from './mapa.ts';
+import { bajoTecho, cercaDeFogon, dist, techoPropio } from './lugares.ts';
+import { CASAS, INICIO, OBJETOS, TIPOS, adentroDe, libre, orillaAgua, orillaCamino, type Caja, type Punto, type Tipo } from './mapa.ts';
+import { sitiosCerca } from './sitios.ts';
+import { cercanos } from './zonas.ts';
 import { dejarEn, hacerLugar, montonDe, soltarContenido } from './montones.ts';
 import { CAMA, CUERO, DESGASTE, DORMIR, FUEGO, MONTON, OBRAS, RADIO, TOPES, VENDIMIA } from './numeros.ts';
 import { avanceDe, sumarTrabajo } from './tala.ts';
@@ -23,8 +25,7 @@ export const DESGASTA: readonly ClaseObra[] = ['enramada', 'rancho', 'pozo', 'co
 const REPARAR_DESDE = 80;
 const COSECHA = { segundos: 10, madura: 36 * MINUTOS_DIA, espera: 2 * MINUTOS_DIA, damajuanas: 2 };
 
-const TODOS = [...new Set(OBJETOS.map((o) => o.tipo))] as Tipo[];
-const cercanos = indiceDe(TODOS);
+const TODOS = Object.keys(TIPOS) as Tipo[];
 
 const costo = (c: ClaseObra): [Articulo, number][] => Object.entries(OBRAS[c].cuesta) as [Articulo, number][];
 /** Lo que todavía no se puso. Vacío: ya se puede trabajar. */
@@ -81,32 +82,26 @@ function estorbo(m: Mundo, clase: ClaseObra, pos: Punto, obras: readonly Obra[])
     return null;
   }
   const c = caja(PLANTA[clase], pos, MARGEN);
-  if (c.x0 < 8 || c.y0 < 28 || c.x1 > MUNDO_AN - 8 || c.y1 > MUNDO_AL - 4) return 'Muy al borde del pago.';
   if (DE_OTROS.some((q) => aCaja(planta, q) <= LEJOS_DE_OTROS)) return 'Muy cerca de casa ajena.';
+  // Vale también para el pueblo que todavía no se fundó: si no, un día le aparece encima.
+  if (sitiosCerca(pos.x, pos.y).some((q) => Math.hypot(q.pos.x - pos.x, q.pos.y - pos.y) < q.radio + 60)) return 'Esa tierra ya tiene papeles.';
   if (obras.some((o) => !OBRAS[o.clase].adentro && !fuegoBajoEnramada(clase, o.clase) && seCruzan(c, caja(PLANTA[o.clase], o.pos)))) return 'Muy encima de otra cosa tuya.';
   // El fuego bajo la enramada no va encima de un horcón.
   if (obras.some((o) => fuegoBajoEnramada(clase, o.clase) && seCruzan(planta, caja(PLANTA[o.clase], o.pos)) && !dentro(caja({ x0: -22, x1: 22, y0: -26, y1: -6 }, clase === 'fogon' ? o.pos : pos), clase === 'fogon' ? pos : o.pos))) return 'El fuego va entre los horcones.';
   if (dentro(c, INICIO)) return 'Ahí no: es paso de todos.';
-  const faltan = new Set<Objeto>(m.arboles.filter((a) => a.estado === 'tocon').map((a) => OBJETOS[a.objeto]!));
-  // El agua y el camino se miran punto por punto solo si andan cerca (el ruido les corre el borde unos pocos píxeles).
-  const medio = { x: (c.x0 + c.x1) / 2, y: (c.y0 + c.y1) / 2 };
-  const radio = Math.hypot(c.x1 - c.x0, c.y1 - c.y0) / 2;
-  const hayAgua = distancia(ARROYO, medio.x, medio.y) < radio + 60;
-  const hayCamino = CAMINOS.some((l) => distancia(l, medio.x, medio.y) < radio + 24);
+  const faltan = new Set(m.arboles.filter((a) => a.estado === 'tocon').map((a) => a.objeto));
   // Los pies miden 10×5: con muestras cada 8 y cada 4 no se escapa nada.
   for (let y = c.y0; ; y = Math.min(c.y1, y + 4)) {
     for (let x = c.x0; ; x = Math.min(c.x1, x + 8)) {
-      if (hayAgua && orillaAgua(x, y) < 20) return 'Muy cerca del agua.';
-      if (hayCamino && orillaCamino(x, y) < 0) return 'Tiene que ser sobre el pasto.';
+      if (orillaAgua(x, y) < 20) return 'Muy cerca del agua.';
+      if (orillaCamino(x, y) < 0) return 'Tiene que ser sobre el pasto.';
       if (!libre(x, y, faltan)) return 'Hay algo en el medio.';
       if (x === c.x1) break;
     }
     if (y === c.y1) break;
   }
-  for (let x = planta.x0; x <= planta.x1 + 63; x += 64)
-    for (let y = planta.y0; y <= planta.y1 + 63; y += 64)
-      for (const i of cercanos({ x: Math.min(x, planta.x1), y: Math.min(y, planta.y1) }))
-        if (dentro(planta, OBJETOS[i]!) && !faltan.has(OBJETOS[i]!)) return 'Hay algo en el medio.';
+  const medio = { x: (planta.x0 + planta.x1) / 2, y: (planta.y0 + planta.y1) / 2 };
+  if (cercanos(medio, Math.max(planta.x1 - planta.x0, planta.y1 - planta.y0) / 2, TODOS).some((q) => dentro(planta, q) && !faltan.has(q.id))) return 'Hay algo en el medio.';
   return null;
 }
 
@@ -392,8 +387,9 @@ export function validarObras(dato: unknown, m: Mundo): void {
     const clase = uno(propio(d, 'clase'), CLASES_OBRA, 'rancho');
     if (propio(d, 'clase') !== clase) continue;
     const id = entero(propio(d, 'id'), 1, 1e9, 0);
-    const pos = ajustar(clase, { x: num(propio(propio(d, 'pos'), 'x'), 0, MUNDO_AN, -1), y: num(propio(propio(d, 'pos'), 'y'), 0, MUNDO_AL, -1) });
-    if (!id || m.obras.some((o) => o.id === id) || estorbo(m, clase, pos, m.obras)) continue;
+    const leido = coordenada(propio(d, 'pos'));
+    const pos = leido && ajustar(clase, leido);
+    if (!id || !pos || m.obras.some((o) => o.id === id) || estorbo(m, clase, pos, m.obras)) continue;
     const o = obraNueva(id, clase, pos);
     for (const [a, n] of costo(clase)) {
       const puesto = entero(propio(propio(d, 'puesto'), a), 1, n, 0);

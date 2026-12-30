@@ -8,7 +8,7 @@ export const NOMBRE_ARTICULO: Record<Articulo, string> = {
   facon: 'Facón', lazo: 'Lazo', chifle: 'Chifle', carneCruda: 'Carne cruda', carneAsada: 'Carne asada',
   galleta: 'Galleta', cuero: 'Cuero', cueroMarcado: 'Cuero marcado', yuyos: 'Yuyos',
   hacha: 'Hacha', palo: 'Palo', vara: 'Vara', lena: 'Leña', paja: 'Paja', corteza: 'Corteza', cueroSeco: 'Cuero seco',
-  cueroSecoMarcado: 'Seco marcado', suela: 'Suela', sarmiento: 'Sarmiento', damajuana: 'Damajuana', alhaja: 'Alhaja',
+  cueroSecoMarcado: 'Seco marcado', suela: 'Suela', sarmiento: 'Sarmiento', damajuana: 'Damajuana', alhaja: 'Alhaja', recado: 'Recado',
 };
 export const esComida = (a: Articulo): boolean => a === 'carneCruda' || a === 'carneAsada' || a === 'galleta';
 export const esCueroFresco = (a: Articulo): boolean => a === 'cuero' || a === 'cueroMarcado';

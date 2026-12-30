@@ -18,11 +18,11 @@ export const PASOS = { flojo: 0.8, agachado: 0.55, pesoLibre: 30, porKilo: 0.02,
 export const COMIDA = { carneAsada: 45, carneCruda: 20, galleta: 15, trago: 30, beber: 35, sorbos: 4, /** Lo que suma comer al lado de la mesa. */ mesa: 5 };
 /** Kilos. */
 export const PESO = { facon: 0.5, lazo: 1.5, chifle: 1, carneCruda: 3, carneAsada: 2.5, galleta: 0.2, cuero: 12, cueroMarcado: 12, yuyos: 0.1,
-  hacha: 2, palo: 8, vara: 3, lena: 4, paja: 2, corteza: 1, cueroSeco: 7, cueroSecoMarcado: 7, suela: 5, sarmiento: 0.2, damajuana: 20, alhaja: 0.5 };
+  hacha: 2, palo: 8, vara: 3, lena: 4, paja: 2, corteza: 1, cueroSeco: 7, cueroSecoMarcado: 7, suela: 5, sarmiento: 0.2, damajuana: 20, alhaja: 0.5, recado: 14 };
 /** Minutos de juego hasta que se pasa la carne, desde que se obtuvo. */
 export const CARNE = { cruda: 1440, crudaVerano: 720, asada: 2880, enferma: 0.5 };
 export const TOPES = { bultos: 24, cantidad: 99, sabidos: 120, largoTema: 40, tumbas: 6, plata: 99999, viboras: 8,
-  arboles: 200, obras: 40, montones: 60, cortados: 80, hechos: 60,
+  caballos: 24, tomados: 120, sitios: 200, vacas: 40, arboles: 200, obras: 40, montones: 60, cortados: 80, hechos: 60,
   /** Kilos que se pueden juntar de un muerto. */
   peso: 50 };
 
@@ -52,7 +52,7 @@ export const CLIMA = {
 
 export const ROPA = {
   /** Puntos de agua por segundo. */
-  lluvia: 0.8, tormenta: 1.4, paso: 45,
+  lluvia: 0.8, tormenta: 1.4, paso: 45, nado: 160,
   sol: 0.2, sombra: 0.05, fogon: 0.8, colgada: 2,
   /** El poncho protege lo de abajo hasta juntar este agua: un minuto de lluvia. */
   poncho: 48,
@@ -87,10 +87,12 @@ export const VACA = {
   andar: 9, seguir: 44, huir: 70, tirar: 30, querencia: 24, susto: 3,
   /** Segundos entre tirones (mínimo y azar) y lo que duran. */
   cadaTiron: 4, azarTiron: 6, tiron: 1.3,
+  /** Más lejos que esto de quien juega, no se mueven. */ lejos: 1400,
 };
 export const FAENA = { segundos: 12, carne: 6, porCorte: 0.25, calidadMinima: 0.25, pudre: 1440, osamenta: 4320 };
 
 export const PEON = {
+  /** Más lejos que esto de quien juega, no se mueven. */ dejan: 2300,
   ronda: 28, sospecha: 24, persigue: 56, recarga: 30,
   verDia: 140, verNoche: 70, agachado: 24, pegado: 20,
   /** Coseno de la mitad del cono. */
@@ -121,7 +123,7 @@ export const CARNEADAS = { probabilidad: 0.85, desde: 480, hasta: 720, segundos:
 /** En reales. compra: lo que paga el pulpero; venta: lo que cobra. */
 export const PRECIOS = {
   compra: { cuero: 8, cueroMarcado: 4, cueroSeco: 14, cueroSecoMarcado: 7, suela: 24, damajuana: 18, alhaja: 15 },
-  venta: { galleta: 1, yuyos: 3, lazo: 8, facon: 10, hacha: 12 },
+  venta: { galleta: 1, yuyos: 3, lazo: 8, facon: 10, hacha: 12, recado: 14 },
 };
 
 /** --- Etapa 3: el rancho y el oficio --- */
@@ -171,7 +173,7 @@ export const RECETAS = { lazo: { suela: 1 }, botas: { suela: 1 } } as const;
 export const MONTON = { radio: 22, arcon: 200, estante: 100, suelo: 14, pila: 400, /** Del escondite: a cuánto hay que cavar. */ cavar: 14, cavarMinutos: 20 };
 
 /** --- Etapa 3: el pago --- */
-export const PERRO = { radio: 30, /** A cuánto se abre su panel, cada cuánto ladra y hasta dónde busca un montón. */ cerca: 20, cadaLadrido: 8, come: 100, /** Veces que hay que darle de comer, una por día. */ confianza: 3, huye: 60, andar: 40, seguir: 62, oye: 170, hambre: 2880, seVa: 7200, cuida: 0.2 };
+export const PERRO = { radio: 30, /** A cuánto se abre su panel, cada cuánto ladra y hasta dónde busca un montón. */ cerca: 20, cadaLadrido: 8, come: 100, /** Veces que hay que darle de comer, una por día. */ confianza: 3, huye: 60, andar: 40, seguir: 62, /** Atrás del caballo; y a cuánto reaparece si quedó cortado. */ corre: 210, aparece: 520, oye: 170, hambre: 2880, seVa: 7200, cuida: 0.2 };
 export const VENDIMIA = { desdeMes: 1, hastaMes: 3, desde: 8, hasta: 18, golpes: 8, canastos: 3, pisadas: 12, periodo: 1.1, franja: [0.32, 0.68], espera: 4320, damajuanas: [2, 5], sarmientos: 3, radio: 26 };
 export const VINO = { calor: 25, sueno: -12, borracho: 150, tope: 600, /** Las que se rompen si te hieren. */ rotas: 1,
   /** Salud perdida de golpe que las rompe; radianes que se tuerce el rumbo; lo que se achica la franja del lazo por lado. */ golpe: 5, tuerce: 0.5, franja: 0.08 };
@@ -184,3 +186,57 @@ export const LUZ = { /** Cuánto se corre si vas agachado, y fama por enterrar u
 export const DUENO = { aparece: 8640, vuelve: 17280, pide: 30, rompe: 45 };
 export const BAILE = { fuego: 120, desde: 19, minutos: 360, damajuanas: 1, carne: 4, trato: 10, fama: 10, pelea: 0.35 };
 export const MINGA = { amigos: 2, carne: 4, minutos: 480 };
+
+/** --- Etapa 4: el caballo y el país --- */
+export const CABALLO = {
+  /** Veces la velocidad de a pie. paso: sin fondo, o redomón recién domado cuesta arriba. */
+  trote: 2, galope: 2.9, paso: 1.05, monte: 0.45, nado: 0.6, vado: 0.7,
+  /** Segundos de 100 a 0 de aire al galope, y de 0 a 100 al trote y parado. */
+  galopa: 26, resuella: 55, descansa: 22, /** Con menos aire que esto no arranca a galopar. */ minimoAire: 12,
+  /** Segundos de 100 a 0 de fondo al trote; galopando y nadando se va tantas veces más rápido; en pelo, un poco más. */
+  aguanta: 420, exige: 2.6, pelo: 1.25, /** Segundos de 0 a 100 suelto o parado, y con vos arriba quieto. */ repone: 260, reponeMontado: 700,
+  cansado: 18,
+  montar: 28, silbido: 460, seguir: 170, lejos: 34, /** Más lejos que esto, el que te sigue se queda. */ pierde: 900,
+  carga: 40, bultos: 8, recado: 14,
+  /** Bagual: a cuánto dispara de a pie, agachado y a caballo; velocidad y cuánto corre. */
+  huye: 125, huyeAgachado: 46, huyeMontado: 104, dispara: 150, susto: 3.2,
+  enlazar: 78, enlazarMontado: 96, largo: 130,
+  /** Jineteada: período del pulso, franja buena, aciertos que pide un bagual y uno redomón, fallas que se aguantan. */
+  pulso: 0.95, franja: [0.3, 0.7], aciertos: 8, aciertosRedomon: 4, fallas: 3, caida: 12, tiempo: 1.9,
+  /** Mansedumbre al domarlo, segundos de andarlo para sumar 100, y chance de corcovear al montar un redomón recién hecho. */
+  domado: 40, amansa: 520, corcovea: 0.55,
+  /** Chance por noche de que te lleven uno que quedó solo en el campo. */
+  roban: 0.07, precio: [18, 34], cambio: 4, venta: 0.6, robado: { buscado: 25, fama: 8 },
+};
+export const RIO = {
+  /** Lo que sube o baja por minuto de juego. */
+  chica: { lluvia: 0.3, tormenta: 0.62, baja: 0.11 }, grande: { lluvia: 0.07, tormenta: 0.16, baja: 0.018 },
+  /** Desde acá el paso está cerrado. */
+  cierra: 55, /** Medio ancho del agua que ya es río grande. */ ancho: 27, /** Salud por segundo que saca el agua a quien se queda sin fuerzas o lo agarra la creciente. */ arrastra: 7,
+};
+export const FAUNA = { /** Lado del cuadrado que tiene, o no, una tropa. */ bloque: 1700, vacas: 0.34, baguales: 0.15, bichos: 0.3, aparece: 1250, olvida: 1900, vuelve: 17280, nandu: 120, huye: 120 };
+export const CARTA = { cuadro: 2048, ve: 1500, cuenta: 9000 };
+
+/** --- Etapa 4: la gente de los sitios y del camino --- */
+/** Distancias en píxeles. reconoce: con este buscado, un soldado a `alarma` te da la voz de alto. */
+export const PAISANOS = { aparece: 1100, seVa: 1500, mira: 90, reconoce: 60, alarma: 140, /** Hasta dónde se cuenta que un caballo está ahí, y que vieron el robo. */ caballo: 200, testigo: 260 };
+/** olvida: puntos por día que vuelven a cero. trato: lo que suma cada compra o venta, hasta topeTrato. */
+export const RENOMBRE = { niega: -60, frio: -20, amigo: 25, olvida: 1, trato: 1, topeTrato: 30, caballo: 3, rumbos: 1, paces: 10, robo: -40, marca: -3, robado: -8 };
+/** En reales, antes de lo que cambie el sitio y el renombre. caro: cuánto varía de un sitio a otro, para cada lado. */
+export const TRATOS = {
+  caro: 0.15, /** Lo que pesa el renombre: 100 puntos son este tanto. */ renombre: 0.2,
+  /** Cerca de Montevideo el cuero se paga hasta esto de más, y se apaga a tantos píxeles. */ puerto: 0.5, lejos: 48000,
+  chifle: 3, herrero: { compra: { alhaja: 12, facon: 4, hacha: 5 }, venta: { facon: 9, hacha: 11 } },
+  toldos: { compra: { damajuana: 26, cueroSeco: 10 }, venta: { lazo: 6, yuyos: 2, recado: 12 } },
+  /** Lo más caro que paga alguien por un caballo tuyo: menos que lo más barato que te venden. */ topeCompra: 16,
+};
+export const CRUCE = {
+  /** Segundos de viaje por camino entre uno y otro (mínimo y máximo); a campo traviesa cuentan la mitad. Da menos de ocho por hora. */
+  cada: [470, 640], campo: 0.5,
+  /** Aparece entre estos píxeles, fuera de la vista. */
+  desde: 420, hasta: 560, alcance: 60, llega: 44, andar: 50,
+  /** La partida corre parecido a tu trote; después de `aguante` segundos afloja y a los `tope` abandona. */
+  persigue: 132, cansada: 112, aguante: 20, tope: 40, pierde: 520,
+  /** Segundos que esperan una respuesta, salud que saca una pelea y la que siempre queda. */
+  paciencia: 30, pelea: 22, piso: 6,
+};

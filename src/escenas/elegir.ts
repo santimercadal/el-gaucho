@@ -1,9 +1,12 @@
 /** Qué hace cada botón de cada panel. Sin Phaser: así se prueba que ninguno quede sin respuesta. */
 import { respuesta } from '../sim/charla.ts';
 import { limpiarNombre } from '../sim/guardado.ts';
-import type { ClaseObra, Mundo, Pedido, PrendaCuerpo, Receta } from '../sim/tipos.ts';
+import { respuestaDe } from '../sim/charla-pais.ts';
+import type { Articulo, ClaseObra, Mundo, Pedido, PrendaCuerpo, Receta } from '../sim/tipos.ts';
 import { obraCercana } from './mundo-vista.ts';
+import { reales } from './paneles-comun.ts';
 import { LADO_MARCA } from './paneles-etapa3.ts';
+import { elCruce, forastero, miCaballo } from './paneles-etapa4.ts';
 import type { Estado } from './paneles.ts';
 
 export type Respuesta =
@@ -180,5 +183,96 @@ export function responder(m: Mundo, e: Estado, id: string): Respuesta | null {
       if (clase !== 'g') return null;
       return pedir({ tipo: 'regalar', quien: e.quien, bulto: Number(dato) }, (ok, dicho) => (ok ? volver(dicho || '«Gracias.»') : panel({ ...e, mensaje: dicho || NO })));
     }
+    case 'caballo': return delCaballo(m, e, id);
+    case 'bautizarCaballo': {
+      if (id === 'despues' || !miCaballo(m, e.caballo)) return CERRAR;
+      if (id !== 'nombrar') return null;
+      const nombre = limpiarNombre(e.nombre);
+      if (!nombre) return panel({ ...e, mensaje: 'Escribile un nombre.' });
+      return pedir({ tipo: 'nombrarCaballo', caballo: e.caballo, nombre }, (ok, dicho) => (ok ? CERRAR : panel({ ...e, mensaje: dicho || NO })));
+    }
+    case 'gente': return deLaGente(m, e, id);
+    case 'cruce': {
+      const [que, articulo] = dato.split(':') as [Extract<Pedido, { tipo: 'cruce' }>['que'], Articulo?];
+      if (clase !== 'q') return null;
+      if (!elCruce(m)) return CERRAR;
+      return pedir({ tipo: 'cruce', que, ...(articulo ? { articulo } : {}) }, (ok, dicho) => {
+        const texto = queDecir(ok, dicho);
+        // Si ya no espera, se cierra; lo que haya dicho se lee antes.
+        return m.cruce?.estado === 'espera' || texto ? panel({ ...e, mensaje: texto }) : CERRAR;
+      });
+    }
   }
+}
+
+function delCaballo(m: Mundo, e: Estado & { tipo: 'caballo' }, id: string): Respuesta | null {
+  if (!miCaballo(m, e.caballo)) return CERRAR;
+  const [clase, dato] = id.split(':');
+  const caballo = e.caballo;
+  // Si mientras tanto se perdió, no hay más que mirar.
+  const quedarse = (cambio: Partial<Estado & { tipo: 'caballo' }>): Respuesta => (miCaballo(m, caballo) ? panel({ ...e, ...cambio }) : CERRAR);
+  const decir = (ok: boolean, dicho: string): Respuesta => quedarse({ soltando: false, mensaje: queDecir(ok, dicho) });
+  if (id === 'carga') return panel({ ...e, vista: 'carga', lado: 'cargar', mensaje: '' }, true);
+  if (id === 'volver') return panel({ ...e, vista: 'caballo', mensaje: '' }, true);
+  if (id === 'lado') return panel({ ...e, lado: e.lado === 'cargar' ? 'descargar' : 'cargar', mensaje: '' }, true);
+  if (id === 'nombre') return panel({ tipo: 'bautizarCaballo', caballo, nombre: miCaballo(m, caballo)!.nombre, mensaje: '' }, true);
+  if (id === 'soltar') return panel({ ...e, soltando: true, mensaje: '' }, true);
+  if (id === 'no') return panel({ ...e, soltando: false, mensaje: '' }, true);
+  if (id === 'soltar-si') return pedir({ tipo: 'caballo', caballo, que: 'soltar' }, (ok, dicho) => (ok ? CERRAR : decir(ok, dicho)));
+  if (id === 'seguir' || id === 'quedarse') return pedir({ tipo: 'caballo', caballo, que: id }, (ok, dicho) => (ok ? CERRAR : decir(ok, dicho)));
+  if (id === 'ensillar' || id === 'desensillar') return pedir({ tipo: 'caballo', caballo, que: id }, decir);
+  if (clase === 'c') return pedir({ tipo: 'cargar', caballo, bulto: Number(dato) }, decir);
+  if (clase === 'd') return pedir({ tipo: 'descargar', caballo, bulto: Number(dato) }, decir);
+  return null;
+}
+
+function deLaGente(m: Mundo, e: Estado & { tipo: 'gente' }, id: string): Respuesta | null {
+  if (!forastero(m, e.quien)) return CERRAR;
+  const [clase, ...resto] = id.split(':');
+  const dato = resto.join(':');
+  const quien = e.quien;
+  const a = (vista: (Estado & { tipo: 'gente' })['vista']): Respuesta => panel({ tipo: 'gente', quien, vista, paginas: null, pagina: 0, mensaje: '' }, true);
+  if (id === 'chau') return CERRAR;
+  if (id === 'ver-vender') return a('vender');
+  if (id === 'ver-comprar') return a('comprar');
+  if (id === 'ver-caballos') return a('caballos');
+  if (id === 'volver') return a('charla');
+  if (id === 'no') return a('caballos');
+  if (id === 'seguir') {
+    const otra = e.pagina + 1 < (e.paginas?.length ?? 0);
+    return panel(otra ? { ...e, pagina: e.pagina + 1 } : { ...e, paginas: null, pagina: 0 });
+  }
+  if (clase === 't') {
+    // La respuesta se arma antes de preguntar: después, lo contado puede cambiar el texto.
+    const paginas = juntar(respuestaDe(m, quien, dato));
+    // Lo que avise la simulación queda dicho al volver de las páginas.
+    return pedir({ tipo: 'preguntarA', quien, tema: dato }, (ok, dicho) =>
+      panel(ok && paginas.length ? { ...e, paginas, pagina: 0, mensaje: dicho } : { ...e, mensaje: queDecir(ok, dicho) }));
+  }
+  const tratar = (pedido: Pedido): Respuesta => {
+    const plata = m.jugador.plata;
+    return pedir(pedido, (ok, dicho) => {
+      const diferencia = m.jugador.plata - plata;
+      const cuenta = !ok || !diferencia ? '' : diferencia > 0 ? `Cobraste ${reales(diferencia)}.` : `Pagaste ${reales(-diferencia)}.`;
+      return panel({ ...e, vendiendo: undefined, mensaje: [dicho, cuenta].filter(Boolean).join(' ') || (ok ? 'Trato hecho.' : NO) });
+    });
+  };
+  if (clase === 'v') return tratar({ tipo: 'venderA', quien, bulto: Number(dato) });
+  if (clase === 'c') return tratar({ tipo: 'comprarA', quien, articulo: dato as Articulo });
+  if (id === 'cambiar') return tratar({ tipo: 'cambiarCaballo', quien });
+  if (id === 'comprar-caballo') return tratar({ tipo: 'comprarCaballo', quien });
+  if (clase === 'vc') return panel({ ...e, vendiendo: Number(dato), mensaje: '' }, true);
+  if (id === 'vender-si' && e.vendiendo !== undefined) return tratar({ tipo: 'venderCaballo', quien, caballo: e.vendiendo });
+  return null;
+}
+
+/** Lo que alguien contesta, en las menos pantallas posibles: una frase suelta no pide una tecla para ella sola. */
+export function juntar(frases: readonly string[], largo = 230): string[] {
+  const r: string[] = [];
+  for (const f of frases) {
+    const ultima = r.at(-1);
+    if (ultima !== undefined && ultima.length + 1 + f.length <= largo) r[r.length - 1] = `${ultima} ${f}`;
+    else r.push(f);
+  }
+  return r;
 }

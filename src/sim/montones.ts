@@ -1,9 +1,9 @@
 /** Las cosas en el mundo: lo tirado, las pilas, arcones, estantes y lo enterrado. */
 import { avisar, cartel } from './avisos.ts';
 import { esCarne, tiene, traspasar } from './bolsa.ts';
-import { bolsa as leerBolsa, entero, lista, num, propio, uno } from './guardado.ts';
+import { bolsa as leerBolsa, coordenada, entero, lista, num, propio, uno } from './guardado.ts';
 import { dist, techoPropio } from './lugares.ts';
-import { CASAS, MUNDO_AL, MUNDO_AN, type Punto } from './mapa.ts';
+import { CASAS, type Punto } from './mapa.ts';
 import { CARNE, MONTON, TOPES } from './numeros.ts';
 import type { Articulo, Bulto, Monton, Mundo, Obra } from './tipos.ts';
 import { choque, hecha, lugarLibre } from './vivo.ts';
@@ -204,19 +204,18 @@ export function validarMontones(dato: unknown, m: Mundo): void {
     let clase = uno(propio(d, 'clase'), ['suelo', 'pila', 'escondite', 'arcon', 'estante'] as const, 'suelo');
     const casa = CASAS.find((c) => c.id === propio(d, 'casa'))?.id ?? null;
     const obra = m.obras.find((o) => o.id === propio(d, 'obra') && hecha(o) && (o.clase === 'arcon' || o.clase === 'estante'));
-    let x = num(propio(propio(d, 'pos'), 'x'), 0, MUNDO_AN, -1);
-    let y = num(propio(propio(d, 'pos'), 'y'), 0, MUNDO_AL, -1);
+    let pos = coordenada(propio(d, 'pos'));
     if (casa) {
       if (m.montones.some((q) => q.casa === casa)) continue;
       clase = 'arcon';
     } else if (obra && (clase === 'arcon' || clase === 'estante')) {
       if (m.montones.some((q) => q.obra === obra.id)) continue;
       clase = obra.clase as 'arcon' | 'estante';
-      ({ x, y } = obra.pos);
+      pos = { ...obra.pos };
     } else if (clase === 'arcon' || clase === 'estante') clase = 'suelo';
-    if (x < 0 || y < 0) continue;
+    if (!pos) continue;
     const q: Monton = {
-      id, clase, pos: { x, y }, bolsa: leerBolsa(propio(d, 'bolsa'), m.minuto), plata: entero(propio(d, 'plata'), 0, TOPES.plata, 0),
+      id, clase, pos, bolsa: leerBolsa(propio(d, 'bolsa'), m.minuto), plata: entero(propio(d, 'plata'), 0, TOPES.plata, 0),
       obra: !casa && obra && (clase === 'arcon' || clase === 'estante') ? obra.id : null, casa, desde: num(propio(d, 'desde'), 0, m.minuto, 0),
     };
     if (clase === 'pila') q.bolsa = q.bolsa.filter((b) => esCuero(b.articulo));

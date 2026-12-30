@@ -37,5 +37,5 @@ export default defineConfig({
   // Desarrollo y build usan el mismo Phaser recortado: lo que se prueba es lo que sale.
   resolve: { alias: { 'motor-phaser': fileURLToPath(new URL('./src/plataforma/motor.cjs', import.meta.url)) } },
   optimizeDeps: { include: ['motor-phaser'], rolldownOptions: { plugins: [podarPhaser()] } },
-  build: { modulePreload: { polyfill: false }, chunkSizeWarningLimit: 900 },
+  build: { modulePreload: { polyfill: false }, chunkSizeWarningLimit: 1200 },
 });

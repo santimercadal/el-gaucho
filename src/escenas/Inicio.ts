@@ -3,15 +3,16 @@ import motor from 'motor-phaser';
 import { conectarTeclado } from '../plataforma/entrada.ts';
 import { medirPantalla } from '../plataforma/pantalla.ts';
 import { abrirCopia, bajarCopia, guardarPartida } from '../plataforma/partida.ts';
-import { INICIO, MUNDO_AL, MUNDO_AN, TROZO } from '../sim/mapa.ts';
+import { INICIO } from '../sim/mapa.ts';
 import { MESES, fechaDe } from '../sim/tiempo.ts';
 import type { Mundo } from '../sim/tipos.ts';
-import { TROZOS, claveSuelo } from './Carga.ts';
 import type { Panel } from './paneles.ts';
 import { Ventana } from './Ventana.ts';
+import { Suelo } from './Zonas.ts';
 
 export class Inicio extends motor.Scene {
   private ventana!: Ventana;
+  private suelo!: Suelo;
   private confirma: 'nueva' | 'copia' | null = null;
   /** La partida del archivo recién abierto, todavía sin aceptar. */
   private copia: Mundo | null = null;
@@ -25,7 +26,7 @@ export class Inicio extends motor.Scene {
     this.confirma = this.copia = null;
     this.mensaje = '';
     this.cameras.main.setRoundPixels(true);
-    for (const { cx, cy } of TROZOS) this.add.image(cx * TROZO, cy * TROZO, claveSuelo(cx, cy)).setOrigin(0);
+    this.suelo = new Suelo(this);
     const tactil = window.matchMedia('(pointer: coarse)').matches;
     const css = (): number => medirPantalla(this.game.canvas.parentElement!).zoom / (window.devicePixelRatio || 1);
     this.ventana = new Ventana(this, () => (tactil ? Math.max(20, Math.ceil(40 / css())) : 20));
@@ -33,8 +34,7 @@ export class Inicio extends motor.Scene {
     const enfocar = (): void => {
       const { width: an, height: al } = this.scale;
       const centro = this.actual()?.jugador.pos ?? INICIO;
-      const eje = (v: number, vista: number, mundo: number): number => Math.round(Math.max(0, Math.min(mundo - vista, v - vista / 2)));
-      this.cameras.main.setScroll(eje(centro.x, an, MUNDO_AN), eje(centro.y, al, MUNDO_AL));
+      this.cameras.main.setScroll(Math.round(centro.x - an / 2), Math.round(centro.y - al / 2));
     };
     const redibujar = (): void => { enfocar(); this.ventana.redibujar(); };
     const teclado = conectarTeclado((a) => {
@@ -55,6 +55,12 @@ export class Inicio extends motor.Scene {
     });
     enfocar();
     this.ventana.mostrar(this.panel(), true);
+  }
+
+  update(): void {
+    const { scrollX, scrollY } = this.cameras.main;
+    const m = this.actual();
+    this.suelo.actualizar({ x: scrollX, y: scrollY, an: this.scale.width, al: this.scale.height }, m ? fechaDe(m.minuto).anio : 1797);
   }
 
   private actual(): Mundo | null {

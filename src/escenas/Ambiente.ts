@@ -3,19 +3,21 @@ import { Lienzo } from '../arte/lienzo.ts';
 import { P } from '../arte/paleta.ts';
 import { movimientoReducido } from '../plataforma/partida.ts';
 import { llueve } from '../sim/clima.ts';
-import { FOGONES } from '../sim/lugares.ts';
 import type { Punto } from '../sim/mapa.ts';
 import { fecha } from '../sim/mundo.ts';
 import type { Mundo } from '../sim/tipos.ts';
 import { SOBRE_NOCHE } from './Actores.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
 import { rgb, texto, textura } from './dibujo.ts';
+import type { Fijas } from './Zonas.ts';
 import { ALFA_NOCHE, escalonNoche, franjasDeNoche } from './logica.ts';
 
 const NOCHE = 5e5;
 type Gota = { img: Phaser.GameObjects.Image; x: number; y: number };
 type Efecto = { img: Phaser.GameObjects.Image | Phaser.GameObjects.BitmapText; queda: number; total: number; sube: number; y: number; x?: number; corre?: number };
 const ASTILLA = 'astilla';
+/** Un fuego que no se ve pero alumbra el borde de la pantalla. */
+const cercaDe = (p: Punto, sx: number, sy: number, an: number, al: number): boolean => p.x > sx - 80 && p.x < sx + an + 80 && p.y > sy - 80 && p.y < sy + al + 90;
 
 export class Ambiente {
   private escena: Phaser.Scene;
@@ -72,8 +74,8 @@ export class Ambiente {
   }
 
   /** Antes de que la yarará muerda, el pajonal se sacude. Sin movimiento, se marca con un signo. */
-  moverPasto(donde: Punto, matas: Phaser.GameObjects.Image[]): void {
-    const img = matas.find((i) => Math.abs(i.x - donde.x) < 14 && Math.abs(i.y - donde.y) < 14);
+  moverPasto(donde: Punto, fijas: Fijas): void {
+    const img = [...fijas.de('pajonal')].find((p) => Math.abs(p.x - donde.x) < 14 && Math.abs(p.y - donde.y) < 14)?.img;
     if (this.reducido || !img) {
       this.efecto('signo-alerta', donde.x, donde.y - 30, 1100, 0);
       return;
@@ -105,10 +107,10 @@ export class Ambiente {
     this.efectos.push({ img, queda: 1400, total: 1400, sube: 14, y: Math.round(y) });
   }
 
-  actualizar(m: Mundo, ms: number): void {
+  actualizar(m: Mundo, ms: number, fijas: Fijas): void {
     const { width: an, height: al } = this.escena.scale;
     const cam = this.escena.cameras.main;
-    this.velar(m, escalonNoche(fecha(m).luz), cam.scrollX, cam.scrollY, an, al);
+    this.velar(m, fijas, escalonNoche(fecha(m).luz), cam.scrollX, cam.scrollY, an, al);
     this.llover(m, ms, an, al);
 
     // Relámpago suave, espaciado y nunca repetido; con movimiento reducido no hay.
@@ -147,16 +149,16 @@ export class Ambiente {
     }
   }
 
-  private velar(m: Mundo, escalon: number, sx: number, sy: number, an: number, al: number): void {
+  private velar(m: Mundo, fijas: Fijas, escalon: number, sx: number, sy: number, an: number, al: number): void {
     const nublado = m.clima === 'despejado' ? 0 : m.clima === 'nublado' ? 0.1 : m.clima === 'lluvia' ? 0.16 : 0.24;
     // Tus fogones alumbran como los demás mientras tengan leña.
-    const propios = escalon ? m.obras.filter((o) => o.clase === 'fogon' && o.avance >= 1 && o.hasta > m.minuto) : [];
-    const clave = `${escalon},${m.clima},${an},${al},${escalon ? `${sx},${sy},${propios.map((o) => o.id)}` : ''}`;
+    const fogones: Punto[] = escalon ? [...[...fijas.de('fogon')].filter((p) => p.img.visible || cercaDe(p, sx, sy, an, al)), ...m.obras.filter((o) => o.clase === 'fogon' && o.avance >= 1 && o.hasta > m.minuto).map((o) => o.pos)] : [];
+    const clave = `${escalon},${m.clima},${an},${al},${escalon ? `${sx},${sy},${fogones.map((f) => `${f.x}:${f.y}`)}` : ''}`;
     if (clave === this.claveVelo) return;
     this.claveVelo = clave;
     const g = this.velo.clear();
     if (nublado) g.fillStyle(rgb(P.piedraSombra), nublado).fillRect(0, 0, an, al);
-    const fuegos = [...FOGONES, ...propios.map((o) => o.pos)].map((f) => ({ x: Math.round(f.x) - sx, y: Math.round(f.y) - 10 - sy }));
+    const fuegos = fogones.map((f) => ({ x: Math.round(f.x) - sx, y: Math.round(f.y) - 10 - sy }));
     for (const f of franjasDeNoche(an, al, fuegos, ALFA_NOCHE[escalon]!)) g.fillStyle(rgb(P.linea), f.alfa).fillRect(f.x, f.y, f.an, f.al);
   }
 

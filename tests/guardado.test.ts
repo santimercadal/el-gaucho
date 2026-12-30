@@ -32,7 +32,7 @@ function sano(m: Mundo): void {
 }
 
 test('sin partida o con basura que no es una partida, no hay partida', () => {
-  for (const d of [null, undefined, 0, 'x', [], {}, { version: 4 }, { version: '3' }, NaN, () => 0]) assert.equal(validarMundo(d), null);
+  for (const d of [null, undefined, 0, 'x', [], {}, { version: 5 }, { version: '3' }, NaN, () => 0]) assert.equal(validarMundo(d), null);
   for (const texto of [null, '', '{', 'null', '[1,2]', '"hola"', `{"version":2,"x":"${'a'.repeat(TOPE)}"}`]) assert.equal(cargar(memoria(texto)), null);
   assert.equal(cargar(), null); // en Node no hay localStorage utilizable
 });
@@ -60,6 +60,8 @@ test('ida y vuelta con todo adentro', () => {
   m.peones[1]!.estado = 'busca';
   const disco = memoria();
   assert.equal(guardar(m, disco), true);
+  // Lo que nace con la zona no se guarda: vuelve solo al acercarse.
+  Object.assign(m, { caballos: m.caballos.filter((c) => c.id >= 0), bichos: [], gente: [], cruce: null });
   assert.deepEqual(cargar(disco), m);
   assert.deepEqual([cargar(disco)!.tumbas[0]!.minuto, cargar(disco)!.tumbas[0]!.enterrada, cargar(disco)!.tumbas[0]!.tela], [300, false, 3]);
   // Los avisos pendientes no van.

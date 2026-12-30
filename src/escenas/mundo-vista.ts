@@ -1,4 +1,5 @@
 /** Cómo se traduce el estado del Mundo a cuadros, figuras y rótulos. Sin Phaser. */
+import { montado, nombreCaballo } from '../sim/caballos.ts';
 import { LIMITES, type Aspecto, type Figura } from '../arte/personaje.ts';
 import { nombreDe } from '../sim/charla.ts';
 import { haciaDonde } from '../sim/lugares.ts';
@@ -23,7 +24,7 @@ export function figuraDe(m: Mundo, arma: Figura['arma'] = 'nada'): Figura {
   return {
     puesta: Object.fromEntries(PRENDAS_CUERPO.map((p) => [p, j.ropa[p].donde === 'puesta'])) as Figura['puesta'],
     mojado: mojado(m),
-    postura: m.muerte || j.durmiendo ? 'acostado' : j.agachado ? 'agachado' : 'parado',
+    postura: m.muerte || j.durmiendo ? 'acostado' : montado(m) ? 'montado' : j.agachado ? 'agachado' : 'parado',
     arma: m.muerte ? 'nada' : arma,
   };
 }
@@ -111,6 +112,20 @@ export function rotuloAccion(m: Mundo, a: AccionPosible, apuntando: boolean): st
     case 'convidarPerro': return 'Convidar carne al perro';
     case 'verVisita': return 'Atender al hombre del papel';
     case 'verPelea': return 'Meterte en la pelea';
+    case 'enlazarCaballo': return apuntando ? 'Soltá en la franja clara' : 'Mantené: enlazar al bagual';
+    case 'sujetarCaballo': return 'Mantené: sujetar';
+    case 'soltarCaballo': return 'Soltar al bagual';
+    case 'montar': {
+      const c = m.caballos.find((q) => q.id === a.caballo);
+      return !c ? 'Montar' : c.dueno === 'ajeno' ? 'Llevarte el caballo ajeno' : c.estado === 'enlazado' ? 'Montar para domarlo' : `Montar ${nombreCaballo(c)}`;
+    }
+    case 'bajarse': return 'Bajarte';
+    case 'jineteada': return 'Aguantá: apretá en la franja clara';
+    case 'hablarCon': {
+      const g = m.gente.find((q) => q.quien === a.quien);
+      return g ? `Hablar con ${g.nombre}` : 'Hablar';
+    }
+    case 'verCruce': return m.cruce ? `Hablar con ${m.cruce.nombre.replace(/^El /, 'el ')}` : 'Hablar';
   }
 }
 
@@ -227,6 +242,7 @@ export function ayudaDeSabina(tactil: boolean): string[] {
     tactil ? 'Para andar, apoyá el pulgar a la izquierda y arrastralo.' : 'Para andar: las flechas o WASD. Para agacharte, Shift o Q.',
     tactil ? 'El botón de la mano hace lo que dice el cartel: hablar, beber, enlazar.' : 'Con E o espacio hacés lo que dice el cartel: hablar, beber, enlazar.',
     tactil ? 'El de la bolsa guarda comida y ropa, y ahí está Construir.' : 'Con B abrís tu bolsa: comida y ropa. Con C, lo que podés construir.',
+    ...(tactil ? [] : ['Este país es grande para andarlo a pie. Conseguite un caballo. Con M ves el mapa.']),
   ];
 }
 

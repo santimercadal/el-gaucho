@@ -65,7 +65,7 @@ export class Criaturas {
     this.globo(donde, '¡Guau!');
   }
 
-  private globo(donde: Punto, dicho: string): void {
+  globo(donde: Punto, dicho: string): void {
     const an = Math.ceil(medidor(this.escena)(dicho)) + 8;
     const x = Math.round(donde.x - an / 2);
     const y = Math.round(donde.y) - 34;
@@ -74,7 +74,7 @@ export class Criaturas {
     this.globos.push({ piezas: [g, texto(this.escena, x + 4, y, dicho, P.linea).setDepth(SOBRE_NOCHE + 3)], queda: LADRIDO });
   }
 
-  actualizar(m: Mundo, ms: number, reloj: number, reducido: boolean, vacas: Phaser.GameObjects.Image[]): void {
+  actualizar(m: Mundo, ms: number, reloj: number, reducido: boolean, vacas: ReadonlyMap<number, Phaser.GameObjects.Image>): void {
     this.perroAlDia(m, ms);
     for (const a of this.ajenos) {
       if (!a.ladra) continue;
@@ -169,7 +169,7 @@ export class Criaturas {
     if (!reducido) img.y -= Math.round(Math.abs(lado) / 3);
   }
 
-  private marcasAlDia(m: Mundo, vacas: Phaser.GameObjects.Image[]): void {
+  private marcasAlDia(m: Mundo, vacas: ReadonlyMap<number, Phaser.GameObjects.Image>): void {
     const clave = m.marca?.join() ?? '';
     if (clave && clave !== this.claveMarca) {
       this.claveMarca = clave;
@@ -179,8 +179,8 @@ export class Criaturas {
       textura(this.escena, MARCA_CHICA, l);
     }
     let n = 0;
-    if (clave) m.vacas.forEach((v, i) => {
-      if (!v.mia || v.estado === 'muerta' || v.estado === 'osamenta' || !vacas[i]?.visible) return;
+    if (clave) m.vacas.forEach((v) => {
+      if (!v.mia || v.estado === 'muerta' || v.estado === 'osamenta' || !vacas.get(v.id)?.visible) return;
       const img = (this.marcas[n] ??= this.escena.add.image(0, 0, MARCA_CHICA).setOrigin(0));
       const vx = Math.round(v.pos.x);
       const vy = Math.round(v.pos.y);

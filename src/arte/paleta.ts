@@ -13,6 +13,14 @@ export const P = {
   hueso: c(0xf4ecd8), piedra: c(0x9a9490), piedraLuz: c(0xbdb7ad), piedraSombra: c(0x6e6a70),
   fuego: c(0xe8682c), fuegoLuz: c(0xf9b43c), fuegoBlanco: c(0xfdeb9c), brasa: c(0xa8322a),
   rojo: c(0xb03a35), rojoSombra: c(0x7e2934), azul: c(0x3f5c8c), rosado: c(0xd99a8c), flor: c(0xf1d14e), florVioleta: c(0x9a6fb0),
+  // El país: arena de la costa, mar abierto y la flor del ceibo.
+  arena: c(0xe0cb94), arenaLuz: c(0xeeddab), arenaSombra: c(0xc4a975), marHondo: c(0x32617f), rojoLuz: c(0xd4533f),
+  // Tejas de las capillas e iglesias.
+  teja: c(0xb4603f), tejaLuz: c(0xd28358), tejaSombra: c(0x87432f),
+  // El mapa de papel: papel viejo, tinta sepia y la azul de los ríos.
+  papel: c(0xe3d2a8), papelLuz: c(0xecdfbb), papelSombra: c(0xcfb888), papelHondo: c(0xab925f),
+  papelMar: c(0xd3d0ad),
+  tinta: c(0x4b3424), tintaSuave: c(0x84663f), tintaAzul: c(0x4a6b7a), tintaAzulSuave: c(0x8fa49c),
   // Grises neutros: la ropa colgada se dibuja así y la escena la tiñe.
   gris: c(0xd6d6d6), grisLuz: c(0xf2f2f2), grisSombra: c(0xaaaaaa),
 } as const;

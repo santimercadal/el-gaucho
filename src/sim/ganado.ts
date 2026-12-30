@@ -5,6 +5,7 @@ import { andarHacia, rutaVacia, type Choque, type Ruta } from './camino.ts';
 import { VACAS_INICIALES, type Punto } from './mapa.ts';
 import { dist } from './lugares.ts';
 import { FAENA, LAZO, VACA } from './numeros.ts';
+import { tomar } from './fauna.ts';
 import { azar } from './tiempo.ts';
 import type { Mundo, Vaca } from './tipos.ts';
 import { choqueVaca } from './vivo.ts';
@@ -13,11 +14,14 @@ export const vacasNuevas = (): Vaca[] => VACAS_INICIALES.map((v, id) => ({
   id, variante: v.variante, pos: { x: v.x, y: v.y }, espejo: v.espejo, paso: 0, estado: 'suelta', conDueno: v.conDueno, faena: 0, cortes: 0, desde: 0, mia: false, casa: null,
 }));
 
+/** Las que no son del pago llevan un número desde acá. */
+export const DE_LEJOS = 1000;
+
 type Animo = { rumbo: Punto; resto: number; espera: number; susto: number; tiron: number; proxTiron: number; andado: number; ruta: Ruta };
 const animos = new WeakMap<Vaca, Animo>();
 function animo(v: Vaca): Animo {
   let a = animos.get(v);
-  if (!a) animos.set(v, (a = { rumbo: { x: 0, y: 0 }, resto: 0, espera: 1 + v.id, susto: 0, tiron: 0, proxTiron: VACA.cadaTiron, andado: 0, ruta: rutaVacia() }));
+  if (!a) animos.set(v, (a = { rumbo: { x: 0, y: 0 }, resto: 0, espera: 1 + (Math.abs(v.id) % 11), susto: 0, tiron: 0, proxTiron: VACA.cadaTiron, andado: 0, ruta: rutaVacia() }));
   return a;
 }
 const PATAS = [1, 0, 2, 0] as const;
@@ -30,6 +34,8 @@ export function asustar(v: Vaca): void {
 }
 
 export function enlazar(m: Mundo, v: Vaca): void {
+  // Una de zona pasa a guardarse con la partida.
+  if (v.id < 0) { tomar(m, v.id); v.id = DE_LEJOS + m.serie++; }
   v.estado = 'enlazada';
   const a = animo(v);
   a.tiron = 0;
@@ -50,15 +56,23 @@ function empujar(v: Vaca, dir: Punto, velocidad: number, dt: number, jugador: Pu
 export function moverGanado(m: Mundo, dt: number, sujetada: boolean): void {
   const { pos } = m.jugador;
   const libreVaca = choqueVaca(m);
+  const sobran: Vaca[] = [];
+  const arriba = m.caballos.some((c) => c.estado === 'montado');
   for (const v of m.vacas) {
     const a = animo(v);
-    const nacio = VACAS_INICIALES[v.id % VACAS_INICIALES.length]!;
-    const casa = v.casa ?? nacio;
+    // La de zona, o la tuya que vino de lejos, no tiene lugar de nacimiento en el pago.
+    const nacio = VACAS_INICIALES[v.id];
+    const casa = v.casa ?? nacio ?? v.pos;
+    if (v.estado !== 'enlazada' && dist(v.pos, pos) > VACA.lejos) {
+      if (v.estado === 'asustada') v.estado = 'suelta';
+      if (v.estado !== 'muerta' && v.estado !== 'osamenta') continue;
+    }
     const antes = { x: v.pos.x, y: v.pos.y };
     if (v.estado === 'muerta') {
       if (m.minuto - v.desde >= FAENA.pudre) { v.estado = 'osamenta'; v.desde = m.minuto; }
     } else if (v.estado === 'osamenta') {
-      if (m.minuto - v.desde >= FAENA.osamenta && dist(pos, nacio) > 300) {
+      if (m.minuto - v.desde >= FAENA.osamenta && (!nacio ? dist(pos, v.pos) > 700 : dist(pos, nacio) > 300)) {
+        if (!nacio) { sobran.push(v); continue; }
         Object.assign(v, { pos: { x: nacio.x, y: nacio.y }, estado: 'suelta', faena: 0, cortes: 0, desde: 0, mia: false, casa: null, conDueno: nacio.conDueno });
         continue;
       }
@@ -73,11 +87,12 @@ export function moverGanado(m: Mundo, dt: number, sujetada: boolean): void {
       if (a.proxTiron <= 0 && a.tiron <= 0) {
         a.tiron = VACA.tiron;
         a.proxTiron = VACA.cadaTiron + azar(m) * VACA.azarTiron;
-        cartel(m, 'La vaca tira: ¡aguantá!');
+        if (!arriba) cartel(m, 'La vaca tira: ¡aguantá!');
       }
       if (a.tiron > 0) {
         a.tiron -= dt;
-        if (!sujetada) empujar(v, { x: (v.pos.x - pos.x) / (d || 1), y: (v.pos.y - pos.y) / (d || 1) }, VACA.tirar, dt, pos, libreVaca);
+        // Con el lazo a la cincha, aguanta el caballo.
+        if (!sujetada && !arriba) empujar(v, { x: (v.pos.x - pos.x) / (d || 1), y: (v.pos.y - pos.y) / (d || 1) }, VACA.tirar, dt, pos, libreVaca);
       } else if (d > LAZO.sigue) andarHacia(v.pos, pos, VACA.seguir, dt, a.ruta, libreVaca);
     } else if (v.estado === 'asustada') {
       a.susto -= dt;
@@ -109,6 +124,7 @@ export function moverGanado(m: Mundo, dt: number, sujetada: boolean): void {
     a.andado = andado ? a.andado + andado : 0;
     v.paso = andado ? PATAS[Math.floor(a.andado / 4) % PATAS.length]! : 0;
   }
+  if (sobran.length) m.vacas = m.vacas.filter((v) => !sobran.includes(v));
 }
 
 /** Termina la faena: carne, cuero y queda la osamenta. */

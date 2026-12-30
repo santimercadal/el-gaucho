@@ -4,12 +4,13 @@ import { dar, tiene } from './bolsa.ts';
 import { danar } from './cuerpo.ts';
 import { entero, lista, num, propio, uno } from './guardado.ts';
 import { dist, indiceDe, cortado, pajonalEn } from './lugares.ts';
-import { OBJETOS, adentroDe, type Punto } from './mapa.ts';
+import { adentroDe, objeto as elObjeto, type Punto } from './mapa.ts';
 import { dejarEn } from './montones.ts';
 import { PAJA, TALA, TOPES } from './numeros.ts';
 import { pisaObra, ranchoDe } from './obras.ts';
 import { azar } from './tiempo.ts';
 import type { AccionPosible, Arbol, Articulo, Bulto, Mundo, Tarea } from './tipos.ts';
+import { ULTIMO_ID } from './zonas.ts';
 import { cambioEn, choque, lugarLibre, sacarDeEncima } from './vivo.ts';
 
 /** Con la yarará más cerca que esto, va primero ella que la paja. */
@@ -17,7 +18,7 @@ const OJO_VIBORA = 30;
 type Especie = keyof typeof TALA.golpes;
 const ESPECIES = Object.keys(TALA.golpes) as Especie[];
 const arbolesCerca = indiceDe(ESPECIES);
-const especie = (objeto: number): Especie | undefined => ESPECIES.find((e) => e === OBJETOS[objeto]?.tipo);
+const especie = (objeto: number): Especie | undefined => ESPECIES.find((e) => e === elObjeto(objeto)?.tipo);
 
 /** El rato que se lleva en un trabajo sostenido (hachazo, paja, arreglo, cosecha). No se guarda. */
 const trabajos = new WeakMap<Mundo, { clave: string; t: number }>();
@@ -44,7 +45,7 @@ function arbolAMano(m: Mundo): number {
   let mejor = -1;
   let cerca = TALA.radio;
   for (const i of arbolesCerca(p)) {
-    const d = dist(OBJETOS[i]!, p);
+    const d = dist(elObjeto(i)!, p);
     if (d > cerca) continue;
     const a = arbolDe(m, i);
     if (a && a.estado !== 'herido') continue;
@@ -76,7 +77,7 @@ export function talar(m: Mundo, objeto: number, dt: number): boolean {
   let a = arbolDe(m, objeto);
   if (a && a.estado !== 'herido') return true;
   if (!sumarTrabajo(m, 'talar', objeto, dt, TALA.golpe)) return false;
-  const donde = OBJETOS[objeto]!;
+  const donde = elObjeto(objeto)!;
   if (!a) {
     if (m.arboles.length >= TOPES.arboles) olvidarUno(m);
     m.arboles.push((a = { objeto, golpes: 0, estado: 'herido', cae: 0, lado: 1, desde: 0 }));
@@ -99,11 +100,12 @@ function olvidarUno(m: Mundo): void {
   if (i < 0) i = m.arboles.findIndex((a) => a.estado === 'tocon');
   if (i < 0) return;
   const [a] = m.arboles.splice(i, 1);
-  if (a!.estado === 'tocon') { cambioEn(m, OBJETOS[a!.objeto]!, 30); sacarDeEncima(m); }
+  const arbol = elObjeto(a!.objeto);
+  if (a!.estado === 'tocon' && arbol) { cambioEn(m, arbol, 30); sacarDeEncima(m); }
 }
 
 function caer(m: Mundo, a: Arbol): void {
-  const arbol = OBJETOS[a.objeto]!;
+  const arbol = elObjeto(a.objeto)!;
   const j = m.jugador;
   const adelante = (j.pos.x - arbol.x) * a.lado;
   if (adelante >= 0 && adelante <= TALA.largo && Math.abs(j.pos.y - arbol.y) <= TALA.ancho) {
@@ -135,7 +137,7 @@ export function moverArboles(m: Mundo, dt: number): void {
 }
 
 export function cortarPaja(m: Mundo, objeto: number, dt: number): boolean {
-  if (OBJETOS[objeto]?.tipo !== 'pajonal' || cortado(m, objeto)) return true;
+  if (elObjeto(objeto)?.tipo !== 'pajonal' || cortado(m, objeto)) return true;
   if (!sumarTrabajo(m, 'paja', objeto, dt, PAJA.segundos)) return false;
   m.cortados = m.cortados.filter((c) => c.objeto !== objeto);
   m.cortados.push({ objeto, desde: m.minuto });
@@ -158,7 +160,9 @@ export function correrMonte(m: Mundo): void {
   for (let i = m.arboles.length - 1; i >= 0; i--) {
     const a = m.arboles[i]!;
     if (a.estado !== 'tocon' || m.minuto - a.desde < TALA.vuelve) continue;
-    const arbol = OBJETOS[a.objeto]!;
+    const arbol = elObjeto(a.objeto);
+    // Se fundó un pueblo encima: ese árbol no vuelve más.
+    if (!arbol) { m.arboles.splice(i, 1); continue; }
     if (ocupado(m, arbol)) continue;
     m.arboles.splice(i, 1);
     cambioEn(m, arbol, 30);
@@ -180,7 +184,7 @@ export function heredarMonte(m: Mundo): void {
 export function validarMonte(dato: unknown, m: Mundo): void {
   m.arboles = [];
   for (const d of lista(propio(dato, 'arboles'), TOPES.arboles)) {
-    const objeto = entero(propio(d, 'objeto'), 0, OBJETOS.length - 1, -1);
+    const objeto = entero(propio(d, 'objeto'), 0, ULTIMO_ID, -1);
     const de = especie(objeto);
     if (!de || arbolDe(m, objeto)) continue;
     const estado = uno(propio(d, 'estado'), ['herido', 'cayendo', 'tocon'] as const, 'herido');
@@ -191,7 +195,7 @@ export function validarMonte(dato: unknown, m: Mundo): void {
   }
   m.cortados = [];
   for (const d of lista(propio(dato, 'cortados'), TOPES.cortados)) {
-    const objeto = entero(propio(d, 'objeto'), 0, OBJETOS.length - 1, -1);
-    if (OBJETOS[objeto]?.tipo === 'pajonal' && !m.cortados.some((c) => c.objeto === objeto)) m.cortados.push({ objeto, desde: num(propio(d, 'desde'), 0, m.minuto, 0) });
+    const objeto = entero(propio(d, 'objeto'), 0, ULTIMO_ID, -1);
+    if (elObjeto(objeto)?.tipo === 'pajonal' && !m.cortados.some((c) => c.objeto === objeto)) m.cortados.push({ objeto, desde: num(propio(d, 'desde'), 0, m.minuto, 0) });
   }
 }

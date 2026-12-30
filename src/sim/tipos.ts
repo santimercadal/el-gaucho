@@ -1,6 +1,7 @@
 /** Contrato de la simulación. Las escenas leen el Mundo y mandan órdenes; nunca lo modifican. */
 import type { Aspecto, Vista } from '../arte/personaje.ts';
 import type { IdCasa, Punto } from './mapa.ts';
+import type { OficioSitio } from './sitios.ts';
 
 /** Prendas que se sacan por separado. 'torso' es el poncho, la camisa o el chaleco del Aspecto. */
 export const PRENDAS_CUERPO = ['sombrero', 'torso', 'panuelo', 'chiripa', 'botas'] as const;
@@ -9,7 +10,7 @@ export type PrendaCuerpo = (typeof PRENDAS_CUERPO)[number];
 export type EstadoPrenda = { donde: 'puesta' | 'colgada' | 'guardada' | 'perdida'; agua: number; lugar: Punto | null };
 
 export const ARTICULOS = ['facon', 'lazo', 'chifle', 'carneCruda', 'carneAsada', 'galleta', 'cuero', 'cueroMarcado', 'yuyos',
-  'hacha', 'palo', 'vara', 'lena', 'paja', 'corteza', 'cueroSeco', 'cueroSecoMarcado', 'suela', 'sarmiento', 'damajuana', 'alhaja'] as const;
+  'hacha', 'palo', 'vara', 'lena', 'paja', 'corteza', 'cueroSeco', 'cueroSecoMarcado', 'suela', 'sarmiento', 'damajuana', 'alhaja', 'recado'] as const;
 export type Articulo = (typeof ARTICULOS)[number];
 /** nacio: minuto de juego en que se obtuvo; decide si la carne se pasó. calidad 0 a 1, para cueros. */
 export type Bulto = { articulo: Articulo; cantidad: number; nacio: number; calidad: number };
@@ -17,7 +18,7 @@ export type Bulto = { articulo: Articulo; cantidad: number; nacio: number; calid
 /** Todo de 0 a 100, y 100 es estar bien. */
 export type Cuerpo = { salud: number; comida: number; agua: number; sueno: number; calor: number };
 export type Mal = 'veneno' | 'sangrado' | 'empacho' | 'enfriado' | 'borracho';
-export type Causa = 'hambre' | 'sed' | 'frio' | 'veneno' | 'bala' | 'sangrado' | 'empacho' | 'enfriado' | 'arbol';
+export type Causa = 'hambre' | 'sed' | 'frio' | 'veneno' | 'bala' | 'sangrado' | 'empacho' | 'enfriado' | 'arbol' | 'caida' | 'ahogado';
 
 export type Mirada = { vista: Vista; espejo: boolean; paso: 0 | 1 | 2 };
 
@@ -26,6 +27,46 @@ export type Jugador = {
   cuerpo: Cuerpo; males: Partial<Record<Mal, number>>;
   ropa: Record<PrendaCuerpo, EstadoPrenda>;
   bolsa: Bulto[]; plata: number; chifle: number;
+};
+
+export const PELAJES = ['zaino', 'alazán', 'bayo', 'gateado', 'lobuno', 'tordillo', 'moro', 'rosillo', 'overo', 'tobiano'] as const;
+/**
+ * suelto: bagual o ajeno, pasta. enlazado: con tu lazo. asustado: dispara. montado: lo tenés abajo.
+ * sigue: va atrás tuyo. queda: te espera donde lo dejaste (casa).
+ */
+export type EstadoCaballo = 'suelto' | 'enlazado' | 'asustado' | 'montado' | 'sigue' | 'queda';
+export type Caballo = {
+  /** Positivo: guardado con la partida. Negativo: nació con la zona y se olvida al alejarse. */
+  id: number;
+  /** Índice en PELAJES. */
+  pelaje: number; nombre: string; pos: Punto; mirada: Mirada; estado: EstadoCaballo;
+  /** nadie: bagual. ajeno: tiene dueño. */
+  dueno: 'mio' | 'ajeno' | 'nadie';
+  /** Se lo sacaste a alguien: la partida lo reconoce. */
+  robado: boolean;
+  /** 0 a 100. Bagual hasta que se doma; redomón hasta 100; después, manso. */
+  mansedumbre: number;
+  /** 0 a 100. aire: el galope lo gasta y vuelve enseguida. fondo: el cansancio de verdad, vuelve pastando. */
+  aire: number; fondo: number;
+  /** 0,9 a 1,12: multiplica la velocidad. */
+  ligereza: number;
+  /** Con apero puesto. Sin apero se monta en pelo: no lleva carga y cansa más. */
+  recado: boolean; carga: Bulto[]; casa: Punto;
+};
+/** Animal del campo que solo está y dispara. No se guarda. */
+export type Bicho = { id: number; clase: 'nandu' | 'venado'; pos: Punto; espejo: boolean; paso: 0 | 1 | 2; corre: boolean };
+/** Gente de un sitio, armada con su semilla. No se guarda. quien: 'idDelSitio:n'. */
+export type Forastero = { quien: string; sitio: string; oficio: OficioSitio; nombre: string; aspecto: Aspecto; pos: Punto; mirada: Mirada };
+/** Alguien que se cruza en el camino. Uno por vez. */
+export type ClaseCruce = 'tropero' | 'chasque' | 'mercachifle' | 'familia' | 'matrero' | 'partida' | 'charruas';
+export type Cruce = {
+  clase: ClaseCruce; nombre: string; pos: Punto; rumbo: Punto; mirada: Mirada; aspecto: Aspecto; pelaje: number;
+  /** viene: anda por el camino. espera: está parado con vos. seVa. persigue: la partida que te quiere agarrar. */
+  estado: 'viene' | 'espera' | 'seVa' | 'persigue';
+  /** Cuántos van, contando al que habla. */
+  cuantos: number;
+  /** Lo que piden, en reales, o 0. */
+  pide: number; hasta: number;
 };
 
 export type EstadoVaca = 'suelta' | 'enlazada' | 'asustada' | 'muerta' | 'osamenta';
@@ -57,7 +98,7 @@ export type Tumba = { pos: Punto; nombre: string; minuto: number; enterrada: boo
   /** Ya te vieron sacándole algo: la fama no baja dos veces por el mismo muerto. */
   saqueoVisto?: boolean };
 
-/** Árbol del mapa tocado por el hacha. objeto: índice en OBJETOS. cae: segundos desde el crujido; lado: para dónde cae. desde: minuto en que quedó el tocón. */
+/** Árbol del mapa tocado por el hacha. objeto: su id (ver zonas.ts). cae: segundos desde el crujido; lado: para dónde cae. desde: minuto en que quedó el tocón. */
 export type Arbol = { objeto: number; golpes: number; estado: 'herido' | 'cayendo' | 'tocon'; cae: number; lado: 1 | -1; desde: number };
 
 export const CLASES_OBRA = ['enramada', 'rancho', 'fogon', 'pozo', 'corral', 'estaqueadero', 'noque', 'parral', 'catre', 'arcon', 'estante', 'mesa', 'percha'] as const;
@@ -131,7 +172,7 @@ export type Mundo = {
   muerte: { causa: Causa; minuto: number } | null;
 
   arboles: Arbol[]; obras: Obra[]; montones: Monton[];
-  /** Minuto en que se cortó cada pajonal, por índice en OBJETOS. */
+  /** Minuto en que se cortó cada pajonal, por su id. */
   cortados: { objeto: number; desde: number }[];
   /** Próximo id para obras y montones. */
   serie: number;
@@ -152,24 +193,43 @@ export type Mundo = {
   falta: Partial<Record<Articulo | 'plata', number>>;
   /** Minuto de la última noche en que te pudieron robar. */
   ronda: number;
+
+  caballos: Caballo[]; bichos: Bicho[]; gente: Forastero[]; cruce: Cruce | null;
+  /** Animales de zona que ya no están: se los llevaron o los carnearon. Vuelven con el tiempo. */
+  tomados: { id: number; desde: number }[];
+  /** Cuánto creció el agua, de 0 a 100: arroyos y ríos grandes. */
+  crecida: { chica: number; grande: number };
+  /** Lo andado o contado del mapa: un bit por cuadrado, ver carta.ts. */
+  visto: number[];
+  /** Sitios que conocés, por id. */
+  sabe: string[];
+  /** Cómo te tienen en cada sitio, de -100 a 100. Solo los que cambiaron. */
+  renombre: Record<string, number>;
 };
 
 /** Lo que el jugador hace en este cuadro. accion se mantiene apretada en enlazar, carnear y sujetar. */
-export type Orden = { dir: Punto; accion: boolean; agachado: boolean };
+export type Orden = { dir: Punto; accion: boolean; /** Montado es galope. */ agachado: boolean };
 
 export type AccionPosible =
   | { tipo: 'hablar'; quien: QuienVecino } | { tipo: 'enlazar'; vaca: number; punteria: number } | { tipo: 'soltar'; vaca: number } | { tipo: 'sujetar'; vaca: number }
   | { tipo: 'carnear'; vaca: number; avance: number } | { tipo: 'ayudar'; avance: number } | { tipo: 'tomarAgua' } | { tipo: 'asar' }
   | { tipo: 'dormir' } | { tipo: 'matarVibora'; vibora: number } | { tipo: 'recoger'; tumba: number }
   | { tipo: 'enterrar'; tumba: number; avance: number }
-  /** Se mantiene apretado. id: árbol o pajonal (índice en OBJETOS), obra, o vaca en marcar. */
+  /** Se mantiene apretado. id: árbol o pajonal (su id), obra, o vaca en marcar. */
   | { tipo: 'trabajar'; tarea: Tarea; id: number; avance: number }
   /** A compás: apretar cuando pulso está en la franja del medio. */
   | { tipo: 'compas'; tarea: 'cortar' | 'pisar'; pulso: number; avance: number }
   | { tipo: 'canasto'; que: 'levantar' | 'volcar' }
   /** Los abre la escena. */
   | { tipo: 'verMonton'; monton: number } | { tipo: 'verObra'; obra: number } | { tipo: 'verPerro' } | { tipo: 'verVisita' } | { tipo: 'verPelea' }
-  | { tipo: 'convidarPerro' };
+  | { tipo: 'convidarPerro' }
+  /** Caballo. enlazar, sujetar y soltar valen también para un caballo: ahí viene caballo en vez de vaca. */
+  | { tipo: 'enlazarCaballo'; caballo: number; punteria: number } | { tipo: 'sujetarCaballo'; caballo: number } | { tipo: 'soltarCaballo'; caballo: number }
+  | { tipo: 'montar'; caballo: number } | { tipo: 'bajarse' }
+  /** Corcovea: se aprieta a compás, como en la vendimia. fallas: cuántas van; con la última, al suelo. */
+  | { tipo: 'jineteada'; caballo: number; pulso: number; avance: number; fallas: number }
+  /** Los abre la escena. */
+  | { tipo: 'hablarCon'; quien: string } | { tipo: 'verCruce' };
 export type Tarea = 'talar' | 'paja' | 'levantar' | 'reparar' | 'marcar' | 'cosechar' | 'cavarLuz';
 
 /** Pedidos desde los paneles. Devuelven false si no se puede. */
@@ -189,11 +249,22 @@ export type Pedido =
   | { tipo: 'llamarGente'; obra: number } | { tipo: 'baile'; obra: number } | { tipo: 'pelea'; que: 'separar' | 'dejar' }
   | { tipo: 'marca'; dibujo: number[] } | { tipo: 'nombrarPerro'; nombre: string } | { tipo: 'perro'; que: 'seguir' | 'quedarse' }
   | { tipo: 'sumarseVendimia' } | { tipo: 'cobrarVino' } | { tipo: 'tomarVino' } | { tipo: 'regalar'; quien: QuienVecino; bulto: number }
-  | { tipo: 'visita'; que: 'pagar' | 'hablar' | 'negarse' };
+  | { tipo: 'visita'; que: 'pagar' | 'hablar' | 'negarse' }
+  /** Caballo. montar: sube al más cercano tuyo, o se baja. Si no hay ninguno al lado, silba. */
+  | { tipo: 'montar' } | { tipo: 'tomarCaballo'; caballo: number } | { tipo: 'nombrarCaballo'; caballo: number; nombre: string }
+  | { tipo: 'caballo'; caballo: number; que: 'seguir' | 'quedarse' | 'soltar' | 'ensillar' | 'desensillar' }
+  | { tipo: 'cargar'; caballo: number; bulto: number } | { tipo: 'descargar'; caballo: number; bulto: number }
+  /** País: gente de los sitios y del camino. */
+  | { tipo: 'preguntarA'; quien: string; tema: string } | { tipo: 'venderA'; quien: string; bulto: number } | { tipo: 'comprarA'; quien: string; articulo: Articulo }
+  | { tipo: 'cambiarCaballo'; quien: string } | { tipo: 'comprarCaballo'; quien: string } | { tipo: 'venderCaballo'; quien: string; caballo: number }
+  | { tipo: 'cruce'; que: 'hablar' | 'pagar' | 'negarse' | 'comprar' | 'seguir'; articulo?: Articulo };
 export type Receta = 'lazo' | 'botas';
 
 /** Cosas que pasaron en este cuadro: la escena las muestra y después las olvida. */
 export type Aviso =
   | { tipo: 'cartel'; texto: string } | { tipo: 'grito'; donde: Punto; /** Vacío: lo que grite un peón, según el caso. */ texto: string } | { tipo: 'disparo'; desde: Punto; hasta: Punto; acerto: boolean }
   | { tipo: 'pastoSeMueve'; donde: Punto } | { tipo: 'picadura' } | { tipo: 'herida' } | { tipo: 'consiguio'; articulo: Articulo; cantidad: number } | { tipo: 'murio' }
-  | { tipo: 'golpe'; donde: Punto } | { tipo: 'cruje'; objeto: number } | { tipo: 'cayo'; objeto: number } | { tipo: 'ladrido'; donde: Punto } | { tipo: 'rompio'; donde: Punto };
+  | { tipo: 'golpe'; donde: Punto } | { tipo: 'cruje'; objeto: number } | { tipo: 'cayo'; objeto: number } | { tipo: 'ladrido'; donde: Punto } | { tipo: 'rompio'; donde: Punto }
+  | { tipo: 'relincho'; donde: Punto } | { tipo: 'corcovo'; donde: Punto } | { tipo: 'chapuzon'; donde: Punto }
+  /** Se entró a un sitio o se descubrió uno. */
+  | { tipo: 'llegada'; sitio: string };

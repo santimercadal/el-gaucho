@@ -1,7 +1,8 @@
 /** Cada prenda guarda su agua: se moja con la lluvia y el paso, y se seca al sol o al fogón. */
 import { llueve } from './clima.ts';
 import { cartel } from './avisos.ts';
-import { PASO, RADIO_PASO, terreno } from './mapa.ts';
+import { terreno } from './mapa.ts';
+import { montado, nadando } from './caballos.ts';
 import { cercaDeFogon, perchaEn, resguardo } from './lugares.ts';
 import { ROPA } from './numeros.ts';
 import { fecha } from './tiempo.ts';
@@ -19,8 +20,9 @@ export function mojarYSecar(m: Mundo, dt: number): void {
   const { jugador: j } = m;
   const lluvia = llueve(m.clima) ? (m.clima === 'tormenta' ? ROPA.tormenta : ROPA.lluvia) : 0;
   const sol = m.clima === 'despejado' && fecha(m).luz > 0.5 ? ROPA.sol : ROPA.sombra;
-  // El paso es un redondel chico: el terreno se calcula solo cerca.
-  const vadeando = Math.hypot(j.pos.x - PASO.x, j.pos.y - PASO.y) <= RADIO_PASO && terreno(j.pos.x, j.pos.y) === 'paso';
+  // A caballo el vado se cruza seco; a nado se moja todo.
+  const nada = nadando(j.pos);
+  const vadeando = !nada && !montado(m) && terreno(j.pos.x, j.pos.y) === 'paso';
   const conPoncho = m.aspecto.prenda === 0 && j.ropa.torso.donde === 'puesta' && j.ropa.torso.agua < ROPA.poncho;
   for (const p of PRENDAS_CUERPO) {
     const e = j.ropa[p];
@@ -28,6 +30,7 @@ export function mojarYSecar(m: Mundo, dt: number): void {
     const donde = e.donde === 'puesta' ? j.pos : e.lugar ?? j.pos;
     let agua = 0;
     if (lluvia && !(conPoncho && e.donde === 'puesta' && (p === 'panuelo' || p === 'chiripa'))) agua += lluvia * (1 - resguardo(m, donde)) * dt;
+    if (e.donde === 'puesta' && nada && p !== 'sombrero') agua += ROPA.nado * dt;
     if (e.donde === 'puesta' && vadeando && (p === 'botas' || p === 'chiripa')) agua += ROPA.paso * dt;
     if (!agua) {
       const fuego = cercaDeFogon(m, donde);
