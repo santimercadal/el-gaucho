@@ -1,5 +1,6 @@
 /** Qué hay en cada punto del suelo: agua, vado, camino o pasto. Lo usan el dibujo, los choques y lo que se siembra. */
 import { ruido } from '../arte/lienzo.ts';
+import { enMuelle } from './traza.ts';
 import { AGUAS, CAMINOS_PAGO, CAMINOS_REALES, COSTA, PASO, PASOS_RIO, enTierra, tierraEn, type Paso, type Punto, type Tierra, type Tramo } from './pais.ts';
 
 export const RADIO_PASO = 34;
@@ -86,13 +87,13 @@ const torcidoY = (x: number, y: number): number => y + (ruido(x, y, 40, 8) - 0.5
 export const cercaDeAgua = (x: number, y: number): boolean => en(HONDAS, x, y).length > 0 || en(BAJAS, x, y).length > 0 || en(BORDE, x, y).length > 0 || aCosta(x, y) < 0;
 /** Costa y agua que no se cruza a pie. Negativo adentro del agua, positivo en tierra. */
 export function orillaHonda(x: number, y: number): number {
-  if (!cercaDeAgua(x, y)) return LEJOS;
+  if (!cercaDeAgua(x, y) || enMuelle(x, y)) return LEJOS;
   const a = torcidoX(x, y);
   const b = torcidoY(x, y);
   return Math.min(alBorde(en(HONDAS, x, y), a, b), aCosta(a, b));
 }
 export function orillaAgua(x: number, y: number): number {
-  if (!cercaDeAgua(x, y)) return LEJOS;
+  if (!cercaDeAgua(x, y) || enMuelle(x, y)) return LEJOS;
   const a = torcidoX(x, y);
   const b = torcidoY(x, y);
   return Math.min(alBorde(en(HONDAS, x, y), a, b), alBorde(en(BAJAS, x, y), a, b), aCosta(a, b));

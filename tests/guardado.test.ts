@@ -32,7 +32,7 @@ function sano(m: Mundo): void {
 }
 
 test('sin partida o con basura que no es una partida, no hay partida', () => {
-  for (const d of [null, undefined, 0, 'x', [], {}, { version: 8 }, { version: '3' }, NaN, () => 0]) assert.equal(validarMundo(d), null);
+  for (const d of [null, undefined, 0, 'x', [], {}, { version: 9 }, { version: '3' }, NaN, () => 0]) assert.equal(validarMundo(d), null);
   for (const texto of [null, '', '{', 'null', '[1,2]', '"hola"', `{"version":2,"x":"${'a'.repeat(TOPE)}"}`]) assert.equal(cargar(memoria(texto)), null);
   assert.equal(cargar(), null); // en Node no hay localStorage utilizable
 });

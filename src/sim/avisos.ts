@@ -11,4 +11,6 @@ export function avisar(m: Mundo, aviso: Aviso): void {
   const lista = avisosDe(m);
   if (lista.length < 40) lista.push(aviso);
 }
+/** «1 real», «8 reales». */
+export const reales = (n: number): string => `${n} ${n === 1 ? 'real' : 'reales'}`;
 export const cartel = (m: Mundo, texto: string): void => avisar(m, { tipo: 'cartel', texto });

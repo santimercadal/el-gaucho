@@ -16,6 +16,9 @@ import { azar } from './tiempo.ts';
 import { pedidoFaenas } from './faenas.ts';
 import { pedidoFamilia } from './familia.ts';
 import { atenderSabina, hayQueTapar, paraSabina, pedidoSalud, tapar, yuyosEquivocados } from './salud.ts';
+import { pedidoBandos } from './bandos.ts';
+import { pedidoCabildo } from './cabildo.ts';
+import { pedidoCiudad } from './ciudad.ts';
 import { pedidoSeguidores } from './seguidores.ts';
 import { pedidoViaje } from './viaje.ts';
 import { PRENDAS_CUERPO, type Articulo, type Mundo, type Pedido, type QuienVecino } from './tipos.ts';
@@ -178,6 +181,6 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
       return true;
     }
     default:
-      return pedidoOficio(m, p) ?? pedidoPago(m, p) ?? pedidoViaje(m, p) ?? pedidoSalud(m, p) ?? pedidoFaenas(m, p) ?? pedidoFamilia(m, p) ?? pedidoPulperia(m, p) ?? pedidoSeguidores(m, p) ?? pedidoSaberes(m, p) ?? false;
+      return pedidoOficio(m, p) ?? pedidoPago(m, p) ?? pedidoViaje(m, p) ?? pedidoSalud(m, p) ?? pedidoFaenas(m, p) ?? pedidoFamilia(m, p) ?? pedidoPulperia(m, p) ?? pedidoSeguidores(m, p) ?? pedidoSaberes(m, p) ?? pedidoCiudad(m, p) ?? pedidoCabildo(m, p) ?? pedidoBandos(m, p) ?? false;
   }
 }

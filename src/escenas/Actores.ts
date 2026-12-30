@@ -3,6 +3,7 @@ import { GENTE } from '../arte/gente.ts';
 import { MOJADO, P, TELAS } from '../arte/paleta.ts';
 import { ACOSTADO_AL, ACOSTADO_APOYO, CUADRO_AL, CUADRO_AN, PIES, type Aspecto, type Figura } from '../arte/personaje.ts';
 import { montado } from '../sim/caballos.ts';
+import { techoCiudad } from '../sim/ciudad-techo.ts';
 import { CARNEADA, type Punto } from '../sim/mapa.ts';
 import { juntado } from '../sim/salud.ts';
 import { aspectoDeHoy } from '../sim/familia.ts';
@@ -42,6 +43,8 @@ export class Actores {
   /** Dónde va sentado quien juega, o null si está a pie. */
   asiento: Montado | null = null;
   private vestido = new Map<string, string>();
+  /** El bulto o los baldes de la changa. */
+  private carga: Phaser.GameObjects.Image;
 
   constructor(escena: Phaser.Scene, m: Mundo) {
     this.escena = escena;
@@ -69,6 +72,7 @@ export class Actores {
     this.cuerda = escena.add.graphics();
     this.lapida = texto(escena, 0, 0, '', P.hueso).setDepth(SOBRE_NOCHE).setVisible(false);
     this.yo = this.persona(this.vestir(figuraDe(m)));
+    this.carga = escena.add.image(0, 0, OBJETOS_ATLAS, 'carga-bulto').setVisible(false);
   }
 
   private persona(clave: string): Persona {
@@ -80,12 +84,26 @@ export class Actores {
   /** La textura de quien juega se redibuja solo si cambió la figura. */
   private vestir(figura: Figura): string {
     const clave = `yo-${figura.postura}-${figura.arma}`;
-    const sello = `${claveFigura(figura)}-${this.aspecto.pelo}`;
+    const sello = `${claveFigura(figura)}-${this.aspecto.pelo}-${this.aspecto.prenda}${this.aspecto.tela}`;
     if (this.vestido.get(clave) !== sello) {
       texturaFigura(this.escena, clave, this.aspecto, figura);
       this.vestido.set(clave, sello);
     }
     return clave;
+  }
+
+  /** Lo que se acarrea: el bulto va al hombro; los baldes, a los lados, y de costado se ve uno. */
+  private cargar(m: Mundo, x: number, y: number, espejo: boolean, parado: boolean): void {
+    const c = m.ciudad.changa;
+    const lleva = !!c?.lleva && c.clase !== 'faroles' && parado;
+    this.carga.setVisible(lleva);
+    if (!lleva) return;
+    const { vista } = m.jugador.mirada;
+    if (c.clase === 'bultos') {
+      const lado = vista === 'costado' ? (espejo ? 8 : -8) : vista === 'frente' ? -11 : 11;
+      this.carga.setFrame('carga-bulto').setPosition(x + lado, y - 11).setOrigin(0.5, 1).setDepth(vista === 'costado' ? y + 0.1 : y + 0.3);
+    } else if (vista === 'costado') this.carga.setFrame('carga-balde').setPosition(x, y - 1).setOrigin(0.5, 1).setDepth(y + 0.3);
+    else this.carga.setFrame('carga-agua').setPosition(x, y + 1).setOrigin(0.5, 1).setDepth(vista === 'frente' ? y + 0.1 : y + 0.3);
   }
 
   private ubicar(p: Persona, x: number, y: number, profundidad = y): void {
@@ -135,6 +153,9 @@ export class Actores {
       this.ubicar(this.yo, x, y, y + 0.2);
     }
     this.yo.sombra.setVisible(!acostado && !asiento);
+    // Durmiendo en el cuarto o la casa se está adentro: no se ve.
+    this.yo.img.setVisible(!techoCiudad(m));
+    this.cargar(m, x, y, espejo, !acostado && !asiento);
     this.tropilla.actualizar(m, ms, vista);
 
     for (const [id, img] of this.vacas) if (!m.vacas.some((v) => v.id === id)) { img.destroy(); this.vacas.delete(id); }

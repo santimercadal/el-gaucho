@@ -13,6 +13,9 @@ import { CERRAR, NO, panel, pedir, queDecir, type Respuesta } from './elegir-com
 import { alMostrador, deCobrador, deLibreta, deMesa, dePinas, deTragos } from './elegir-etapa6.ts';
 import { aTuGente, eligeTuGente, proponerle } from './elegir-gente.ts';
 import { deSaberes, pedirLeccion } from './elegir-etapa7.ts';
+import { desdeCharlaBandos, eligeBandos } from './elegir-bandos.ts';
+import { desdeCharlaCabildo, eligeCabildo } from './elegir-cabildo.ts';
+import { desdeCharlaCiudad, eligeCiudad } from './elegir-ciudad.ts';
 import type { Estado } from './paneles.ts';
 
 export type { Respuesta };
@@ -225,7 +228,10 @@ export function responder(m: Mundo, e: Estado, id: string): Respuesta | null {
       return pedir({ tipo: 'nombrarCaballo', caballo: e.caballo, nombre }, (ok, dicho) => (ok ? CERRAR : panel({ ...e, mensaje: dicho || NO })));
     }
     case 'gente': return deLaGente(m, e, id);
-    case 'tuGente': return eligeTuGente(m, e, id);
+    case 'tuGente': return id === 'bando' ? panel({ tipo: 'bando', vista: 'bando', mensaje: '' }, true) : eligeTuGente(m, e, id);
+    case 'guardia': case 'ciudad': return eligeCiudad(m, e, id);
+    case 'cabildo': case 'preso': return eligeCabildo(m, e, id);
+    case 'bando': return eligeBandos(m, e, id);
     case 'cruce': {
       const [que, articulo] = dato.split(':') as [Extract<Pedido, { tipo: 'cruce' }>['que'], Articulo?];
       if (clase !== 'q') return null;
@@ -277,6 +283,9 @@ function deLaGente(m: Mundo, e: Estado & { tipo: 'gente' }, id: string): Respues
   if (id === 'tragos' || id === 'libreta') return alMostrador(id, quien);
   if (id === 'fiado') return panel({ ...e, fiado: !e.fiado, mensaje: '' });
   if (clase === 'c' && e.fiado) return pedir({ tipo: 'fiar', articulo: dato as Articulo }, (ok, dicho) => panel({ ...e, mensaje: queDecir(ok, dicho, 'Anotado.') }));
+  if (id.startsWith('ciudad-')) return desdeCharlaCiudad(m, quien, id);
+  if (id.startsWith('cabildo-')) return desdeCharlaCabildo(m, quien, id);
+  if (id.startsWith('bandos-')) return desdeCharlaBandos(m, quien, id);
   if (clase === 'f') return alTrabajo(e, quien, dato);
   if (id === 'vacuna') return pedir({ tipo: 'vacunarse' }, (ok, dicho) => panel({ ...e, mensaje: queDecir(ok, dicho) }));
   if (id === 'ver-vender') return a('vender');

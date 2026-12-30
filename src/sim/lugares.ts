@@ -3,6 +3,7 @@ import { CUADRO_INICIAL, type Cuadro } from './andar.ts';
 import { CASAS, OBJETOS, PUESTOS, adentroDe, orillaAgua, type Punto, type Tipo } from './mapa.ts';
 import { cercanos } from './zonas.ts';
 import { puede } from './destrezas.ts';
+import { techoCiudad } from './ciudad-techo.ts';
 import { DESTREZA } from './numeros-gente.ts';
 import { DESGASTE, PAJA, RADIO } from './numeros.ts';
 import type { Mirada, Mundo, Obra } from './tipos.ts';
@@ -16,7 +17,7 @@ export const POZOS: Punto[] = delPago('pozo');
 export const PAJONALES: Punto[] = delPago('pajonal');
 
 /** Los ids de los objetos de esos tipos que hay alrededor (hasta 64 px). */
-export const indiceDe = (tipos: readonly Tipo[]) => (p: Punto): number[] => cercanos(p, 64, tipos).map((o) => o.id);
+export function indiceDe(tipos: readonly Tipo[]): (p: Punto) => number[] { return (p) => cercanos(p, 64, tipos).map((o) => o.id); }
 
 /** Un fuego prendido: los del mapa arden siempre, el tuyo mientras tenga leña. */
 export const cercaDeFogon = (m: Mundo, p: Punto, radio = RADIO.fogon): boolean =>
@@ -32,6 +33,7 @@ export function aRefugio(m: Mundo, p: Punto): boolean {
 }
 /** Cuánto resguarda el techo que hay ahí: 0 nada, 0,5 un techo tuyo que gotea, 1 entero. */
 export function resguardo(m: Mundo, p: Punto): number {
+  if (techoCiudad(m) && dist(p, m.jugador.pos) <= RADIO.techo) return 1;
   if (dist(p, PUESTOS.curandera) <= RADIO.techo || CASAS.some((c) => adentroDe(c, p))) return 1;
   const techo = techoPropio(m, p);
   if (!techo && m.jugador.durmiendo && aRefugio(m, p)) return 1;

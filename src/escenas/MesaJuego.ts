@@ -1,4 +1,5 @@
 /** La mesa de juego a pantalla completa: truco, conga y taba. Muestra de a uno lo que pasó, pide el turno de los demás y manda lo que se elige. */
+import { reales } from '../sim/avisos.ts';
 import { cuadroNaipe, hojaDeNaipes, type Talle } from '../arte/naipes.ts';
 import { P } from '../arte/paleta.ts';
 import type { Accion } from '../plataforma/entrada.ts';
@@ -348,7 +349,7 @@ export class MesaJuego {
         else { g.fillStyle(rgb(P.fuegoLuz)); for (let d = 1; d < 6; d++) g.fillRect(x + d, y + 6 - d, 1, 1); }
       }
     }
-    const va = q.apuesta.clase === 'caballo' ? 'Va el caballo' : q.apuesta.clase === 'palabra' ? `De palabra: ${q.vale}` : `Van ${q.vale} reales`;
+    const va = q.apuesta.clase === 'caballo' ? 'Va el caballo' : q.apuesta.clase === 'palabra' ? `De palabra: ${q.vale}` : `Van ${reales(q.vale)}`;
     this.escribir(r.x + 4, r.y + 46, this.cortar(va, r.an - 8), P.calHonda);
   }
 
@@ -371,7 +372,7 @@ export class MesaJuego {
     this.poner(this.escena.add.image(k.cancha.x, k.cancha.y, OBJETOS_ATLAS, 'cancha-taba').setOrigin(0).setScale(2));
     if (this.cayo) this.poner(this.escena.add.image(k.cancha.x + 14 + k.cancha.an - 60, k.cancha.y + 46, OBJETOS_ATLAS, `taba-${this.cayo}`).setOrigin(0.5, 1).setScale(2));
     k.asientos.forEach((a) => this.rotulo(a.nombre.x, a.nombre.y + (a.retrato.escala === 2 ? 13 : 11), `${q.partida.suertes[a.silla]} de ${q.partida.tiros[a.silla]}`, P.calSombra));
-    this.rotulo(k.pulso.x, k.pulso.y - 13, `Tenés ${this.m.jugador.plata} reales. Van ${q.vale} por tiro.`, P.pajaLuz);
+    this.rotulo(k.pulso.x, k.pulso.y - 13, `Tenés ${reales(this.m.jugador.plata)}. Van ${q.vale} por tiro.`, P.pajaLuz);
     if (this.pulso !== null) { this.marca = this.grafico(); this.pintarPulso(); }
   }
   private pintarPulso(): void {

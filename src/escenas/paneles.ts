@@ -1,7 +1,13 @@
 /** Qué dice y qué ofrece cada panel, a partir del Mundo. Sin Phaser. */
+import type { EstadoBando } from '../sim/tipos-bandos.ts';
+import type { EstadoCabildo } from '../sim/tipos-cabildo.ts';
+import type { EstadoCiudad } from '../sim/tipos-ciudad.ts';
+import { deCabildo } from './paneles-cabildo.ts';
+import { deCiudad } from './paneles-ciudad.ts';
 import { PRENDAS } from '../arte/personaje.ts';
 import { fraseMuerte, nombreDe, saludo, temas } from '../sim/charla.ts';
 import { PASOS, PRECIOS, ROPA, TOPES } from '../sim/numeros.ts';
+import { deBandos } from './paneles-bandos.ts';
 import { sucesores } from '../sim/familia.ts';
 import { deTuGente } from './paneles-gente.ts';
 import { botonEnsena } from './elegir-etapa7.ts';
@@ -75,7 +81,8 @@ export type Estado =
   /** Los que te siguen. quien: el que se está mirando. */
   /** rama: la que se está mirando. */
   | { tipo: 'saberes'; rama?: string; mensaje: string }
-  | { tipo: 'tuGente'; vista: 'gente' | 'mandar' | 'caballos' | 'repartir' | 'despedir'; quien?: string; mensaje: string };
+  | { tipo: 'tuGente'; vista: 'gente' | 'mandar' | 'caballos' | 'repartir' | 'despedir'; quien?: string; mensaje: string }
+  | EstadoCiudad | EstadoCabildo | EstadoBando;
 
 export function nombrePrenda(m: Mundo, p: PrendaCuerpo): string {
   const a = m.aspecto;
@@ -360,5 +367,8 @@ export function armar(m: Mundo, e: Estado): Panel {
     case 'cobrador': return cobrador(m, e);
     case 'pinas': return pinas(m, e);
     case 'tuGente': return deTuGente(m, e);
+    case 'guardia': case 'ciudad': return deCiudad(m, e);
+    case 'cabildo': case 'preso': return deCabildo(m, e);
+    case 'bando': return deBandos(m, e);
   }
 }

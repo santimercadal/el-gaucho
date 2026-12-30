@@ -1,6 +1,6 @@
 /** Las casas: la gente y el perro de las ajenas, lo que les saques, y lo que te saquen de la tuya. */
 import { cuidaLaCasa } from './familia.ts';
-import { avisar, cartel } from './avisos.ts';
+import { avisar, cartel, reales } from './avisos.ts';
 import { entero, num, propio } from './guardado.ts';
 import { dist } from './lugares.ts';
 import { CASAS, PUESTOS, adentroDe, type IdCasa, type Punto } from './mapa.ts';
@@ -146,7 +146,7 @@ export function avisarFalta(m: Mundo): void {
   if (!claves.length) return;
   const casa = rancho(m);
   if (casa && dist(casa.pos, m.jugador.pos) > 160) return;
-  const que = claves.map((k) => (k === 'plata' ? `${m.falta[k]} reales` : `${m.falta[k]} de ${NOMBRES[k] ?? k}`));
+  const que = claves.map((k) => (k === 'plata' ? `${reales(m.falta[k]!)}` : `${m.falta[k]} de ${NOMBRES[k] ?? k}`));
   cartel(m, `Te robaron. Falta: ${que.slice(0, 4).join(', ')}${que.length > 4 ? ' y más' : ''}.`);
   m.falta = {};
 }

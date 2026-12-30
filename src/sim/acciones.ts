@@ -1,4 +1,6 @@
 /** El botón de acción: qué haría ahora, y hacerlo. */
+import { accionCabildo } from './cabildo.ts';
+import { accionCiudad, tocarChanga } from './ciudad.ts';
 import { cartel } from './avisos.ts';
 import { agregar, pasada, tiene } from './bolsa.ts';
 import { accionBagual, accionDoma, accionEnlazado, accionMontar, accionSoltar, alcanceLazo, montado, tirarLazo, tocarCaballo } from './caballos.ts';
@@ -87,6 +89,8 @@ export function accionPosible(m: Mundo): AccionPosible | null {
   if (cuerpo >= 0) return { tipo: 'enterrar', tumba: cuerpo, avance: g.sosten?.tipo === 'enterrar' && g.sosten.tumba === cuerpo ? g.sosten.t / ENTIERRO.segundos : 0 };
   if (m.carneada.activa && !m.carneada.ayudaste && dist(CARNEADA, j.pos) <= RADIO.ayudar) return { tipo: 'ayudar', avance: m.carneada.avance };
   if (delPago) return delPago;
+  const urbana = accionCiudad(m) ?? accionCabildo(m);
+  if (urbana) return urbana;
   const vecino = masCerca(m.vecinos.filter((v) => v.presente), m, RADIO.hablar);
   if (vecino) return { tipo: 'hablar', quien: vecino.quien };
   const mesa = accionMesa(m);
@@ -179,6 +183,7 @@ export function actuar(m: Mundo, orden: Orden, dt: number): boolean {
       case 'dormir': m.jugador.durmiendo = true; cartel(m, 'A dormir.'); break;
       case 'trabajar': g.sosten = { tipo: 'trabajar', tarea: posible.tarea, id: posible.id }; break;
       case 'juntar': juntarYuyo(m, posible); break;
+      case 'changa': tocarChanga(m); break;
       case 'compas': case 'canasto': case 'convidarPerro': tocarPago(m, posible); break;
       // Los paneles los abre la escena.
       default: break;

@@ -1,5 +1,7 @@
 /** El dueño de la tierra: cae con un papel cuando ya hay rancho. */
 import { cartel } from './avisos.ts';
+import { cuelaPapel, papelDe } from './cabildo-papeles.ts';
+import { PARTIDA } from './numeros-cabildo.ts';
 import { andarHacia, rutaVacia, type Ruta } from './camino.ts';
 import { rancho } from './casas.ts';
 import { labia } from './destrezas.ts';
@@ -30,6 +32,20 @@ function negar(m: Mundo, texto: string): void {
   cartel(m, texto);
 }
 
+/** Con título no hay quien te corra. Uno falso puede no colar: entonces hay denuncia. true: el asunto ya se resolvió. */
+function mostrarTitulo(m: Mundo): boolean {
+  if (!papelDe(m, 'titulo')) return false;
+  if (cuelaPapel(m, 'titulo')) {
+    Object.assign(m.tierra, { arreglada: true, negada: false, visto: m.minuto });
+    cartel(m, 'Vino el del papel. En las casas le mostraron el título y se fue masticando.');
+  } else {
+    m.cabildo.multa = Math.min(TOPES.plata, m.cabildo.multa + PARTIDA.titulo);
+    m.buscado = Math.min(100, m.buscado + PARTIDA.titulo);
+    negar(m, '«Este título es falso, y lo voy a denunciar al Cabildo.»');
+  }
+  return true;
+}
+
 export function correrVisita(m: Mundo): void {
   const casa = rancho(m);
   if (!casa) { m.visita = null; return; }
@@ -41,6 +57,7 @@ export function correrVisita(m: Mundo): void {
   }
   if (t.arreglada) return;
   if (!t.visto) { t.visto = m.minuto; return; }
+  if (m.minuto - t.visto >= (t.negada ? DUENO.vuelve : DUENO.aparece) && mostrarTitulo(m)) return;
   if (t.negada) {
     if (m.minuto - t.visto < DUENO.vuelve) return;
     for (const o of m.obras) if (hecha(o) && (o.clase === 'rancho' || o.clase === 'enramada')) o.estado = Math.max(DESGASTE.minimo, o.estado - DUENO.rompe);

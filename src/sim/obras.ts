@@ -7,6 +7,7 @@ import { sacarHoja } from './cueros.ts';
 import { puede } from './destrezas.ts';
 import { DESTREZA } from './numeros-gente.ts';
 import { bajoTecho, cercaDeFogon, dist, techoPropio } from './lugares.ts';
+import { techoCiudad } from './ciudad-techo.ts';
 import { CASAS, INICIO, OBJETOS, TIPOS, adentroDe, libre, orillaAgua, orillaCamino, type Caja, type Punto, type Tipo } from './mapa.ts';
 import { sitiosCerca } from './sitios.ts';
 import { cercanos } from './zonas.ts';
@@ -233,7 +234,8 @@ export function fabricar(m: Mundo, que: Receta): boolean {
 /** Cuánto rinde el sueño donde se está: catre, dos cueros secos guardados, o nada. */
 export function cama(m: Mundo): number {
   const rancho = m.obras.find((o) => o.clase === 'rancho' && hecha(o) && adentroDe(o.pos, m.jugador.pos));
-  if (!rancho) return 1;
+  // En el cuarto y en la casa de Montevideo hay cama.
+  if (!rancho) return techoCiudad(m) ? CAMA.catre : 1;
   if (m.obras.some((o) => o.clase === 'catre' && hecha(o) && adentroDe(rancho.pos, o.pos))) return CAMA.catre;
   let cueros = 0;
   for (const q of m.montones) {

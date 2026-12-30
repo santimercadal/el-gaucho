@@ -52,7 +52,7 @@ export function nombreCon(con: string): string {
 /** id: 'pago' o el del pueblo. */
 export type LugarMesa = { id: string; pos: Punto };
 export const MESAS: readonly LugarMesa[] = [{ id: 'pago', pos: MESA_PAGO },
-  ...SITIOS.filter((s) => s.clase === 'pueblo').flatMap((s) => {
+  ...SITIOS.filter((s) => s.clase === 'pueblo' || s.clase === 'ciudad').flatMap((s) => {
     const p = s.objetos.find((o) => o.tipo === 'mesita');
     return p ? [{ id: s.id, pos: { x: p.x, y: p.y } }] : [];
   })];

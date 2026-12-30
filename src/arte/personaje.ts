@@ -34,6 +34,8 @@ export type Figura = {
   postura: 'parado' | 'agachado' | 'acostado' | 'montado';
   /** El hacha, levantada o en el golpe. */
   arma: 'nada' | 'facon' | 'trabuco' | 'hachaAlta' | 'hachaBaja';
+  /** La cinta del bando en el sombrero o la vincha: índice de TELAS. */
+  divisa?: number;
 };
 const COMO_SIEMPRE: Figura = { puesta: { sombrero: true, torso: true, panuelo: true, chiripa: true, botas: true }, mojado: 0, postura: 'parado', arma: 'nada' };
 /** Acostado (dormido o muerto) usa un cuadro apaisado: de perfil, boca arriba, cabeza a la izquierda. */
@@ -375,6 +377,11 @@ function parado(a: Aspecto, vista: Vista, paso: 0 | 1 | 2, figura: Figura): Lien
   const pollera = a.prenda === 3;
   const { agua, piel, pelo, somb, tela, guarda, pan, chir, botaSombra, base } = ropero(a, figura);
   const colSomb: Colores = { O: P.linea, W: somb.base, w: somb.sombra, L: somb.luz, V: pan.base };
+  // La divisa: la cinta del sombrero y el gorro pasa a ser del color del bando; en la vincha, la fila de abajo.
+  const cinta = figura.divisa === undefined ? undefined : tono(TELAS, figura.divisa);
+  // Sobre un fondo del mismo color va un tono más claro, para que no se pierda.
+  const color = cinta && (mojado ? agua(figura.divisa === a.colorSombrero ? cinta.luz : cinta.base) : figura.divisa === a.colorSombrero ? cinta.luz : cinta.base);
+  if (color !== undefined) colSomb.V = color;
   const m = vista !== 'costado';
   const sube = paso === 0 ? 0 : -1;
   const arriba = (montado ? 2 : 3) + sube + (agachado ? 5 : 0); // fila 0 de la figura
@@ -483,7 +490,10 @@ function parado(a: Aspecto, vista: Vista, paso: 0 | 1 | 2, figura: Figura): Lien
   }
   const sombrero = puesta.sombrero ? a.sombrero : 0;
   if (sombrero === 1) sello(l, m ? PANZA_F : PANZA_C, arriba, colSomb, m, inclina);
-  if (sombrero === 2) sello(l, vista === 'frente' ? VINCHA_F : vista === 'costado' ? VINCHA_C : VINCHA_E, arriba + 6, colSomb, m, inclina);
+  if (sombrero === 2) {
+    const vincha = vista === 'frente' ? VINCHA_F : vista === 'costado' ? VINCHA_C : VINCHA_E;
+    sello(l, color === undefined ? vincha : vincha.map((f, j) => (j === 1 ? f.replaceAll('w', 'V') : f)), arriba + 6, color === undefined ? colSomb : { ...colSomb, V: color }, m, inclina);
+  }
   if (sombrero === 3) sello(l, m ? MANGA_F : MANGA_C, arriba + 1, colSomb, m, inclina);
   if (sombrero === 4) sello(l, vista === 'frente' ? PANUELO_F : vista === 'costado' ? PANUELO_C : PANUELO_E, arriba + 1, { ...colSomb, H: pelo.base, S: piel.base }, m, inclina);
 

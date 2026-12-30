@@ -6,6 +6,7 @@ import { azar, ruido } from '../arte/lienzo.ts';
 import { TIPOS, type Objeto, type Tipo } from './cosas.ts';
 import { PAIS, type Punto } from './pais.ts';
 import { abierto, objetoDeSitio, sitiosCerca } from './sitios.ts';
+import { enCiudad, enCiudadela } from './traza.ts';
 import { RADIO_PASO, hondoEnPaso, orillaAgua, orillaCamino, orillaCosta, pasoEn, tierraAhi } from './terreno.ts';
 
 export const TROZO = 512;
@@ -26,7 +27,7 @@ const deZona = (zx: number, zy: number): number => (zy - ZY0) * ZAN + zx - ZX0;
 let pago: readonly Objeto[] = [];
 export function registrarPago(l: readonly Objeto[]): void { pago = l; limpiarZonas(); }
 /** Años en que se funda o se deja algún lugar. */
-const CAMBIOS = [1801, 1805, 1809, 1817, 1821, 1832];
+const CAMBIOS = [1801, 1804, 1805, 1809, 1812, 1817, 1821, 1832];
 /** El último año en que cambió el mapa: con el mismo, el suelo es el mismo. */
 export const epocaDe = (a: number): number => CAMBIOS.reduce((u, q) => (q <= a ? q : u), 1797);
 let anio = 1797;
@@ -51,7 +52,7 @@ type Brote = { x: number; y: number; tipo: Tipo; fuerza: number };
 function brote(cx: number, cy: number): Brote | null {
   const x = cx * CX + 3 + Math.floor(azar(cx, cy, 801) * (CX - 6));
   const y = cy * CY + 2 + Math.floor(azar(cx, cy, 802) * (CY - 4));
-  if (enPago(x, y)) return null;
+  if (enPago(x, y) || enCiudad(x, y) || enCiudadela(x, y)) return null;
   const agua = orillaAgua(x, y);
   if (agua < 8 || orillaCamino(x, y) < 14) return null;
   const vado = pasoEn(x, y);
@@ -156,7 +157,7 @@ export function objetosDeZona(zx: number, zy: number): readonly Objeto[] {
   l = sembrar(zx, zy);
   const adentro = (o: Objeto): boolean => Math.floor(o.x / TROZO) === zx && Math.floor(o.y / TROZO) === zy;
   if (zx >= 0 && zy >= 0 && zx < PAGO_AN / TROZO && zy < PAGO_AL / TROZO) for (const o of pago) if (!o.fuera && adentro(o)) l.push(o);
-  for (const s of sitiosCerca((zx + 0.5) * TROZO, (zy + 0.5) * TROZO)) if (abierto(s, anio)) for (const o of s.objetos) if (adentro(o)) l.push(o);
+  for (const s of sitiosCerca((zx + 0.5) * TROZO, (zy + 0.5) * TROZO)) if (abierto(s, anio)) for (const o of s.objetos) if (adentro(o) && anio >= (o.desde ?? 0) && anio < (o.hasta ?? 9999)) l.push(o);
   zonas.set(k, l);
   for (const o of l) {
     const c = claveCelda(Math.floor(o.x / CELDA), Math.floor(o.y / CELDA));
@@ -183,14 +184,14 @@ export function cercanos(p: Punto, radio: number, tipos: readonly Tipo[]): Objet
       for (const o of apoyos.get(claveCelda(cx, cy)) ?? []) if (tipos.includes(o.tipo) && Math.abs(o.x - p.x) <= radio && Math.abs(o.y - p.y) <= radio) r.push(o);
   return r;
 }
-/** Lo que frena dentro de una celda de 64. La base más ancha mide 64 de medio ancho. */
+/** Lo que frena dentro de una celda de 64. La base más ancha, la del Cabildo, mide 98 de medio ancho. */
 export function frenosEn(cx: number, cy: number): readonly Objeto[] {
   const k = claveCelda(cx, cy);
   let l = frenos.get(k);
   if (l) return l;
   const x0 = cx * CELDA;
   const y0 = cy * CELDA;
-  asegurar(x0 - 70, y0 - 10, x0 + CELDA + 70, y0 + CELDA + 50);
+  asegurar(x0 - 104, y0 - 10, x0 + CELDA + 104, y0 + CELDA + 50);
   const r: Objeto[] = [];
   for (let j = cy; j <= cy + 1; j++) for (let i = cx - 2; i <= cx + 2; i++) for (const o of apoyos.get(claveCelda(i, j)) ?? []) {
     const b = TIPOS[o.tipo].base;

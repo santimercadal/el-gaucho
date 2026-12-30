@@ -1,5 +1,5 @@
 /** La luz mala: aparece de noche, se corre, se apaga y deja un lugar para cavar. */
-import { cartel } from './avisos.ts';
+import { cartel, reales } from './avisos.ts';
 import { coordenada, num, propio, uno } from './guardado.ts';
 import { cercaDeFogon, dist } from './lugares.ts';
 import { LUZ, TOPES } from './numeros.ts';
@@ -72,7 +72,7 @@ export function cavarLuz(m: Mundo, dt: number): boolean {
     const [min, max] = LUZ.plata as [number, number];
     const plata = min + Math.floor(azar(m) * (max - min + 1));
     m.jugador.plata = Math.min(TOPES.plata, m.jugador.plata + plata);
-    cartel(m, `Había plata enterrada: ${plata} reales.`);
+    cartel(m, `Había plata enterrada: ${reales(plata)}.`);
   } else if (suerte < conPlata + conHueso) {
     m.fama = Math.min(100, m.fama + LUZ.fama);
     cartel(m, 'Un hueso de cristiano. Lo enterraste como se debe.');

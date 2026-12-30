@@ -5,6 +5,9 @@ import type { OficioSitio } from './sitios.ts';
 import type { Conga } from './conga.ts';
 import type { Taba } from './taba.ts';
 import type { Truco } from './truco.ts';
+import type { AccionCiudad, Ciudad, PedidoCiudad } from './tipos-ciudad.ts';
+import type { AccionCabildo, Cabildo, PedidoCabildo } from './tipos-cabildo.ts';
+import type { Bandos, PedidoBando } from './tipos-bandos.ts';
 import type { JugadaConga, JugadaTaba, JugadaTruco } from './tipos-juegos.ts';
 
 /** Prendas que se sacan por separado. 'torso' es el poncho, la camisa o el chaleco del Aspecto. */
@@ -337,6 +340,8 @@ export type Mundo = {
   companeros: Companero[];
   /** minuto: desde cuándo se espera un reparto. plata: con la que te quedaste. dio: la última vez que repartiste, o -1. */
   reparto: { minuto: number; plata: number; dio: number };
+
+  ciudad: Ciudad; cabildo: Cabildo; bandos: Bandos;
 };
 
 /** Lo que el jugador hace en este cuadro. accion se mantiene apretada en enlazar, carnear y sujetar. */
@@ -367,7 +372,9 @@ export type AccionPosible =
   | { tipo: 'faena'; rotulo: string; avance: number; pulso: number | null; franja: [number, number] }
   /** Los abre la escena. */
   | { tipo: 'verPersona'; persona: number } | { tipo: 'verHijo'; hijo: number }
-  | { tipo: 'verMesa'; lugar: string } | { tipo: 'verCobrador' } | { tipo: 'verCompanero'; quien: string };
+  | { tipo: 'verMesa'; lugar: string } | { tipo: 'verCobrador' } | { tipo: 'verCompanero'; quien: string }
+  /** Etapa 8. */
+  | AccionCiudad | AccionCabildo;
 export type Tarea = 'talar' | 'paja' | 'levantar' | 'reparar' | 'marcar' | 'cosechar' | 'cavarLuz';
 
 /** Pedidos desde los paneles. Devuelven false si no se puede. */
@@ -413,7 +420,9 @@ export type Pedido =
   | { tipo: 'aprenderDe'; quien: string }
   /** Etapa 7: tu gente. caballo: uno de los tuyos, para darle. cuanto: reales entre todos los que estén. */
   | { tipo: 'proponer'; quien: string } | { tipo: 'mandar'; quien: string; que: 'sigue' | 'rancho' | 'lena' | 'animales' | 'pregunta' }
-  | { tipo: 'cumplir'; quien: string; caballo?: number } | { tipo: 'repartir'; cuanto: number } | { tipo: 'despedir'; quien: string } | { tipo: 'curarA'; quien: string };
+  | { tipo: 'cumplir'; quien: string; caballo?: number } | { tipo: 'repartir'; cuanto: number } | { tipo: 'despedir'; quien: string } | { tipo: 'curarA'; quien: string }
+  /** Etapa 8. */
+  | PedidoCiudad | PedidoCabildo | PedidoBando;
 /** Quién sigue: 'nadie' es alguien que no te conocía. */
 export type Sucesor = 'nadie' | 'pareja' | number | `companero:${string}`;
 export type Receta = 'lazo' | 'botas' | 'charque' | 'panuelo' | 'poncho';

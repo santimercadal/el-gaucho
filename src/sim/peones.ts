@@ -19,6 +19,7 @@ export const peonesNuevos = (): Peon[] => RONDAS.map((r, id) => ({ id, pos: { x:
 const TAPAN: Partial<Record<Tipo, [number, number]>> = {
   pulperia: [58, 30], rancho: [42, 26], ombu: [28, 20], tala: [14, 14], espinillo: [11, 12], carreta: [34, 14], sauce: [16, 16], coronilla: [15, 14], lagar: [21, 14],
   ceibo: [15, 14], roca: [24, 14], capilla: [40, 30], iglesia: [64, 40], azotea: [52, 30], toldo: [26, 16], horno: [13, 10], muralla: [32, 14], porton: [48, 16], garita: [13, 12],
+  muro: [12, 32], casona: [52, 30], alto: [52, 60], matriz: [80, 60], cabildo: [98, 50], fuerte: [82, 40], comedias: [60, 40], barraca: [68, 34], tendal: [20, 10],
 };
 const QUE_TAPA = Object.keys(TAPAN) as Tipo[];
 const CELDA = 64;
@@ -32,7 +33,7 @@ function paredesEn(cx: number, cy: number): readonly Pared[] {
   let l = paredes.get(k);
   if (l) return l;
   const medio = { x: (cx + 0.5) * CELDA, y: (cy + 0.5) * CELDA };
-  l = cercanos(medio, 100, QUE_TAPA).flatMap((o) => {
+  l = cercanos(medio, 134, QUE_TAPA).flatMap((o) => {
     const t = TAPAN[o.tipo]!;
     const r = { x0: o.x - t[0], x1: o.x + t[0], y0: o.y - t[1], y1: o.y, id: o.id };
     return r.x1 > cx * CELDA && r.x0 < (cx + 1) * CELDA && r.y1 > cy * CELDA && r.y0 < (cy + 1) * CELDA ? [r] : [];

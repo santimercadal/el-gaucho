@@ -4,6 +4,7 @@ import { CUADRO_AL, CUADRO_AN, MONTADO, PIES, type Aspecto } from '../arte/perso
 import { puestosDe } from '../sim/faenas.ts';
 import { aspectoDeHoy, enAncas, talleDe } from '../sim/familia.ts';
 import type { Punto } from '../sim/mapa.ts';
+import { paseantes } from '../sim/paseantes.ts';
 import { CORRAL } from '../sim/numeros-faenas.ts';
 import type { Mirada, Mundo } from '../sim/tipos.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
@@ -23,6 +24,7 @@ export class Vida {
   /** Lo de la faena se dibuja con las mismas imágenes de siempre: se piden y se guardan. */
   private piezas: Imagen[] = [];
   private gente = new Map<string, Quien>();
+  private antes: Punto = { x: -1e9, y: 0 };
 
   constructor(escena: Phaser.Scene) {
     this.escena = escena;
@@ -38,6 +40,17 @@ export class Vida {
       const k = `persona-${p.id}`;
       presentes.add(k);
       this.poner(k, 'adulto', aspectoDeHoy(p.aspecto, p.nacio, m.minuto), p.pos, p.mirada);
+    }
+    // Los paseantes salen y se van fuera de cuadro; si el lugar recién se abre, ya están.
+    const corrida = Math.abs(vista.x - this.antes.x) > 200 || Math.abs(vista.y - this.antes.y) > 200;
+    this.antes = { x: vista.x, y: vista.y };
+    for (const p of paseantes(m)) {
+      if (!ve(p.pos)) continue;
+      const estaba = this.gente.has(p.id);
+      const borde = p.pos.x < vista.x || p.pos.x > vista.x + vista.an || p.pos.y < vista.y + 4 || p.pos.y - 34 > vista.y + vista.al;
+      if (!estaba && !(p.anda && (borde || corrida))) continue;
+      presentes.add(p.id);
+      this.poner(p.id, p.guri ? 'guri' : 'adulto', p.aspecto, p.pos, p.mirada);
     }
     const atras = asiento && enAncas(m);
     for (const h of m.hijos) {

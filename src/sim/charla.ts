@@ -3,6 +3,7 @@
  * Para variar se usa el día y la hora. Los ids de tema no se repiten entre personas,
  * así alcanza con mirar m.sabidos para saber si ya se preguntó.
  */
+import { reales } from './avisos.ts';
 import { ARROYO, CARNEADA, CASAS, distancia, OBJETOS, PASO, PUESTOS, type Punto } from './mapa.ts';
 import { DUENO, TRATO, VENDIMIA } from './numeros.ts';
 import { fechaDe, MINUTOS_DIA, type Fecha } from './tiempo.ts';
@@ -1053,9 +1054,9 @@ function rumores(m: Mundo): string[] {
 export function fraseVisita(m: Mundo): string {
   if (m.tierra.negada) return 'Ya hablamos. Esta vez vine acompañado.';
   const pide = m.visita?.pide ?? DUENO.pide;
-  if (m.fama >= 30) return `Me hablan bien de usted. Igual, el campo tiene dueño: ${pide} reales.`;
-  if (m.fama <= -30) return `Así que este es el rancho. El campo tiene dueño. ${pide} reales, y rápido.`;
-  return `Buenas. Este campo tiene dueño, y acá dice que no es usted. Son ${pide} reales.`;
+  if (m.fama >= 30) return `Me hablan bien de usted. Igual, el campo tiene dueño: ${reales(pide)}.`;
+  if (m.fama <= -30) return `Así que este es el rancho. El campo tiene dueño. ${reales(pide)}, y rápido.`;
+  return `Buenas. Este campo tiene dueño, y acá dice que no es usted. Son ${reales(pide)}.`;
 }
 
 /** Cómo viene la pelea del baile. */

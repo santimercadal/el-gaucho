@@ -4,6 +4,7 @@ import { Lienzo, SOMBRA, azar } from '../../src/arte/lienzo.ts';
 import { P } from '../../src/arte/paleta.ts';
 import { TIPOS, type Tipo } from '../../src/sim/mapa.ts';
 import { guaco, marcela } from './etapa5.ts';
+import * as CIUDAD from './ciudad.ts';
 import { azotea, capilla, cardo, ceibo, garita, horno, iglesia, junco, muralla, palmera, porton, roca as afloramiento, toldo } from './pais.ts';
 
 export type Pt = [number, number];
@@ -935,9 +936,10 @@ const DIBUJOS: Record<Tipo, (l: Lienzo, variante: number, paso?: number) => void
   pulperia, rancho, ombu, tala, espinillo, mata, pajonal, piedra, fogon, palenque, carreta, corral, pozo, estaqueado, barril, vaca, caballo, sauce, coronilla, parra, lagar,
   ceibo, palmera, roca: afloramiento, junco, cardo, capilla, iglesia, azotea, toldo, horno, muralla, porton, garita,
   marcela, guaco, mesita,
+  ...CIUDAD,
 };
 /** Cuántas variantes tiene cada tipo. */
-export const VARIANTES = (tipo: Tipo): number => (tipo === 'lagar' || tipo === 'mesita' ? 1 : tipo === 'parra' ? 4 : tipo === 'vaca' || tipo === 'corral' || tipo === 'fogon' ? 3 : 2);
+export const VARIANTES = (tipo: Tipo): number => (tipo === 'lagar' || tipo === 'mesita' || tipo === 'muro' || tipo === 'fuerte' || tipo === 'comedias' ? 1 : tipo === 'casona' ? 4 : tipo === 'cabildo' || tipo === 'tendal' ? 3 : tipo === 'mastil' ? 6 : tipo === 'parra' ? 4 : tipo === 'vaca' || tipo === 'corral' || tipo === 'fogon' ? 3 : 2);
 
 /** paso: cuadro de caminata (1 o 2), solo para la vaca. */
 export function dibujarObjeto(tipo: Tipo, variante: number, paso: 0 | 1 | 2 = 0): Lienzo {

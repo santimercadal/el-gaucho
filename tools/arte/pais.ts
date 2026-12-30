@@ -8,7 +8,7 @@ import { brizna, copa, dibujarObjeto, palo, parte, pol, tenir, volumen, type Pt 
 import type { Extra } from './extras.ts';
 
 /** Recorre lo ya pintado de una pieza. */
-function sobre(t: Lienzo, fn: (x: number, y: number, q: number) => void): void {
+export function sobre(t: Lienzo, fn: (x: number, y: number, q: number) => void): void {
   for (let y = 0; y < t.al; y++)
     for (let x = 0; x < t.an; x++) {
       const q = t.leer(x, y);
@@ -230,7 +230,7 @@ export function cardo(l: Lienzo, v: number): void {
 // ───────────────────────── Capilla, iglesia y azotea ─────────────────────────
 
 /** Pared encalada de frente, con sombra al costado derecho, zócalo y revoque saltado. */
-function encalado(t: Lienzo, x0: number, y0: number, x1: number, y1: number, saltado: Pt[] = [], base: number = P.cal): void {
+export function encalado(t: Lienzo, x0: number, y0: number, x1: number, y1: number, saltado: Pt[] = [], base: number = P.cal): void {
   const [luz, sombra] = base === P.cal ? [P.hueso, P.calSombra] : [P.tierraLuz, P.tierraSombra];
   t.rect(x0, y0, x1 - x0, y1 - y0, base);
   t.rect(x0, y0, 2, y1 - y0, luz);
@@ -247,7 +247,7 @@ function encalado(t: Lienzo, x0: number, y0: number, x1: number, y1: number, sal
   for (let x = x0 + 2; x < x1 - 6; x += 3) if (azar(x, y1, 231) < 0.45) t.rect(x, y1 - 7 - (azar(x, y1, 232) < 0.3 ? 1 : 0), 2, 1, sombra);
 }
 /** Faldón de tejas: canales verticales y hiladas. */
-function tejas(t: Lienzo, pts: Pt[], sombra: boolean): void {
+export function tejas(t: Lienzo, pts: Pt[], sombra: boolean): void {
   const m = new Lienzo(t.an, t.al);
   pol(m, pts, 1);
   sobre(m, (x, y) => {
@@ -261,11 +261,11 @@ function tejas(t: Lienzo, pts: Pt[], sombra: boolean): void {
   });
 }
 /** Vano de medio punto. */
-function arco(t: Lienzo, x: number, y: number, an: number, al: number, color: number): void {
+export function arco(t: Lienzo, x: number, y: number, an: number, al: number, color: number): void {
   t.elipse(x, y, an, an, color);
   t.rect(x, y + (an >> 1), an, al - (an >> 1), color);
 }
-function portada(l: Lienzo, x: number, y: number, an: number, al: number): void {
+export function portada(l: Lienzo, x: number, y: number, an: number, al: number): void {
   parte(l, (t) => { arco(t, x - 3, y - 3, an + 6, al + 3, P.piedraLuz); t.rect(x + an + 1, y + (an >> 1), 2, al - (an >> 1), P.piedra); });
   parte(l, (t) => {
     arco(t, x, y, an, al, P.madera);
@@ -279,7 +279,7 @@ function portada(l: Lienzo, x: number, y: number, an: number, al: number): void 
   });
   parte(l, (t) => { t.rect(x - 4, y + al, an + 8, 3, P.piedra); t.rect(x - 4, y + al, an + 8, 1, P.piedraLuz); });
 }
-function campana(t: Lienzo, x: number, y: number): void {
+export function campana(t: Lienzo, x: number, y: number): void {
   t.rect(x + 2, y, 2, 2, P.maderaSombra);
   pol(t, [[x + 1, y + 2], [x + 5, y + 2], [x + 6, y + 8], [x + 7, y + 10], [x - 1, y + 10], [x, y + 8]], P.paja);
   t.rect(x + 1, y + 3, 2, 5, P.pajaLuz);
@@ -287,7 +287,7 @@ function campana(t: Lienzo, x: number, y: number): void {
   t.rect(x - 1, y + 9, 8, 1, P.pajaSombra);
   t.rect(x + 2, y + 10, 2, 2, P.pajaHonda);
 }
-function cruz(l: Lienzo, x: number, y: number, al: number): void {
+export function cruz(l: Lienzo, x: number, y: number, al: number): void {
   parte(l, (t) => {
     t.rect(x - 1, y, 2, al, P.madera);
     t.rect(x - 4, y + 3, 8, 2, P.madera);
@@ -296,7 +296,7 @@ function cruz(l: Lienzo, x: number, y: number, al: number): void {
   });
 }
 /** Ventana con reja de hierro, poyo y dintel. */
-function reja(l: Lienzo, x: number, y: number, an: number, al: number): void {
+export function reja(l: Lienzo, x: number, y: number, an: number, al: number): void {
   parte(l, (t) => { t.rect(x - 2, y - 2, an + 4, al + 4, P.maderaLuz); t.rect(x, y, an, al, P.maderaHonda); });
   parte(l, (t) => {
     for (let i = x + 1; i < x + an; i += 3) { t.rect(i, y - 2, 1, al + 4, P.piedraSombra); t.punto(i, y - 2, P.piedraLuz); }
@@ -306,7 +306,7 @@ function reja(l: Lienzo, x: number, y: number, an: number, al: number): void {
   parte(l, (t) => { t.rect(x - 3, y + al + 2, an + 6, 3, P.piedraLuz); t.rect(x - 3, y + al + 4, an + 6, 1, P.piedra); });
 }
 /** Cornisa: listel saliente con su sombra abajo. */
-function cornisa(l: Lienzo, x0: number, x1: number, y: number): void {
+export function cornisa(l: Lienzo, x0: number, x1: number, y: number): void {
   parte(l, (t) => { t.rect(x0, y, x1 - x0, 4, P.cal); t.rect(x0, y, x1 - x0, 1, P.hueso); t.rect(x0, y + 3, x1 - x0, 1, P.calHonda); });
   for (let x = x0 + 1; x < x1 - 1; x++) tenir(l, x, y + 5, P.calHonda);
 }

@@ -109,7 +109,7 @@ test('todos los que pueden venir tienen cara, saberes y algo que quieren', () =>
   const vistos = new Set<string>();
   for (const s of SITIOS) s.gente.forEach((g, n) => {
     const f = fichaDe(`${s.id}:${n}`);
-    if (!f) { assert.ok(['pulpero', 'cura', 'herrero', 'posta', 'cacique', 'estanciera'].includes(g.oficio)); return; }
+    if (!f) { assert.ok(s.id === 'intramuros' || ['pulpero', 'cura', 'herrero', 'posta', 'cacique', 'estanciera'].includes(g.oficio)); return; }
     vistos.add(f.quiere);
     assert.ok(f.quiere !== 'caballo' || f.caballo < 0, 'no pide lo que ya tiene');
     assert.ok(retratoDe(`${s.id}:${n}`).nombre);

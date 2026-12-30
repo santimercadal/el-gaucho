@@ -7,6 +7,7 @@ import { P } from './paleta.ts';
 import { TIPOS } from '../sim/cosas.ts';
 import { CASAS, OBJETOS, PASO, RADIO_PASO, espesura, orillaAgua, orillaCamino } from '../sim/mapa.ts';
 import { CAMINOS_REALES, PASOS_RIO, enMapa, type Paso } from '../sim/pais.ts';
+import { CALLES, FILAS, MUELLE, MURO_X, PLAZA, PORTONES, enCiudad, enCiudadela, enMuelle } from '../sim/traza.ts';
 import { SITIOS, abierto, type Sitio } from '../sim/sitios.ts';
 import { LEJOS, hondoEnPaso, orillaCosta, orillaHonda, tierraAhi } from '../sim/terreno.ts';
 
@@ -176,6 +177,75 @@ function puntoDelCamino(x: number, y: number, hasta: number): [number, number] |
   return r;
 }
 
+// ───────────────────────── Montevideo adentro de los muros ─────────────────────────
+
+const manchaCalle = manchas(34, 131);
+/** Sillares del cordón de la vereda: lajas de 14 con la junta oscura. */
+function vereda(u: number, v: number, alto: number): number {
+  if (v === alto - 1) return P.piedraSombra;
+  const largo = 14;
+  const k = ((u % largo) + largo) % largo;
+  if (k === 0) return P.piedraSombra;
+  if (v === 0 || k === 1) return P.hueso;
+  return azar(Math.floor(u / largo), v >> 1, 132) < 0.18 ? P.piedra : P.piedraLuz;
+}
+/** Empedrado de canto rodado: piedras de 6×4 trabadas, gastadas donde pasa la carreta. */
+function empedrado(x: number, y: number): number {
+  const fila = Math.floor(y / 4);
+  const a = x + (fila & 1) * 3;
+  const col = Math.floor(a / 6);
+  const [u, v] = [((a % 6) + 6) % 6, ((y % 4) + 4) % 4];
+  if (azar(col, fila, 133) < 0.1 + Math.max(0, manchaCalle(x, y) - 0.55) * 4) return azar(x >> 1, y >> 1, 134) < 0.12 ? P.tierraSombra : P.tierra;
+  if (v === 3 || u === 5) return P.tierraSombra;
+  if (v === 0 && u < 4) return P.piedraLuz;
+  return azar(col, fila, 135) < 0.3 ? P.piedraSombra : P.piedra;
+}
+const tierraCalle = (x: number, y: number): number => (azar(x >> 1, y, 136) < 0.035 ? P.tierraSombra : manchaCalle(x, y) > 0.6 ? P.tierraLuz : P.tierra);
+/** El tablado del muelle: tablas atravesadas, con el borde y los pilotes. */
+function tablado(x: number, y: number): number {
+  const [u, v] = [x - MUELLE.x0, y - MUELLE.y0];
+  const an = MUELLE.x1 - MUELLE.x0;
+  if (v === 0 || u === 0 || u === an - 1) return P.maderaHonda;
+  if ((u < 4 || u > an - 5) && v % 36 < 5) return v % 36 === 0 ? P.maderaLuz : P.maderaSombra;
+  const k = v % 6;
+  if (k === 5) return P.maderaHonda;
+  const tabla = Math.floor(v / 6);
+  if (azar(tabla, u >> 3, 137) < 0.06) return P.maderaSombra;
+  return k === 0 ? P.maderaLuz : azar(tabla, 1, 138) < 0.35 ? P.maderaSombra : P.madera;
+}
+/** Las calles, la plaza y las veredas. 0: ahí el suelo es el de siempre. */
+function pisoDeCiudad(x: number, y: number, dm: number): number {
+  if (enMuelle(x, y)) return tablado(x, y);
+  if (enCiudadela(x, y)) return x > 9142 && x < 9406 && y > 37112 && y < 37334 ? (manchaCalle(x, y) > 0.7 ? 0 : tierraCalle(x, y)) : 0;
+  if (!enCiudad(x, y) || dm < 26) return 0;
+  const primera = FILAS[0], ultima = FILAS[FILAS.length - 1]!;
+  if (x > 9096 || x < 8158 || y > ultima + 40 || y < primera - 84) {
+    // Junto al muro y en la punta: pasto pelado por el uso.
+    return manchaCalle(x, y) > 0.52 + (y > ultima + 40 ? 0.1 : 0) ? 0 : tierraCalle(x, y);
+  }
+  if (y < primera - 34) return tierraCalle(x, y);
+  const { x0, y0, x1, y1 } = PLAZA;
+  const plaza = x >= x0 && x < x1 && y >= y0 && y < y1;
+  if (plaza) {
+    // Vereda alrededor y dos sendas cruzadas; el resto, tierra apisonada.
+    const borde = Math.min(x - x0, x1 - 1 - x);
+    if (y - y0 < 9) return vereda(x, y - y0, 9);
+    if (borde < 8) return borde === 7 || y % 14 === 0 ? P.piedraSombra : borde === 0 ? P.hueso : P.piedraLuz;
+    const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2 + 8];
+    const d = Math.abs(Math.abs(x - cx) * ((y1 - y0) / (x1 - x0)) - Math.abs(y - cy));
+    if (d < 7 || Math.hypot((x - cx) / 1.5, y - cy) < 26) return empedrado(x, y);
+    return tierraCalle(x, y);
+  }
+  const calle = CALLES.reduce((d, c) => Math.min(d, Math.abs(x + 0.5 - c)), 999);
+  if (calle < 16) return calle < 11 && calle > 9.4 ? P.tierraSombra : empedrado(x, y);
+  let fila = 0;
+  for (const f of FILAS) if (y >= f) fila = f;
+  const v = y - fila;
+  if (calle < 23) return v >= 9 && v < 46 ? empedrado(x, y) : calle > 22 || y % 14 === 0 ? P.piedraSombra : P.piedraLuz;
+  if (v < 9) return vereda(x, v, 9);
+  return v < 52 ? (Math.abs(v - 24) < 1 || Math.abs(v - 38) < 1 ? P.tierraSombra : empedrado(x, y)) : tierraCalle(x, y);
+}
+
 const PORTON = SITIOS.find((s) => s.id === 'montevideo')!.pos;
 const huellasDe = new Map<string, Huella[]>();
 /** Lo que se pisa en un lugar: alrededor de cada cosa, la plaza y las sendas. */
@@ -185,8 +255,16 @@ function huellas(s: Sitio): Huella[] {
   r = [];
   const { x, y } = s.pos;
   const senda = (ax: number, ay: number, bx: number, by: number, ancho: number): void => { r!.push({ x: ax, y: ay, bx, by, rx: ancho, ry: ancho }); };
-  const centro: [number, number] = s.clase === 'pueblo' ? [x, y + 40] : s.clase === 'toldos' ? [x, y + 50] : [x + 20, y + 34];
-  if (s.id === 'montevideo') r.push({ x, y: y + 80, rx: 130, ry: 110, plaza: true }, { x: x + 250, y: y + 214, rx: 90, ry: 42 });
+  const centro: [number, number] = s.id === 'montevideo' ? [x + 170, y + 390] : s.clase === 'pueblo' ? [x, y + 40] : s.clase === 'toldos' ? [x, y + 50] : [x + 20, y + 34];
+  if (s.id === 'intramuros') { huellasDe.set(s.id, r); return r; }
+  if (s.id === 'montevideo') {
+    // La explanada de los portones y la calle ancha que los junta con el camino.
+    for (const p of PORTONES) r.push({ x: MURO_X + 40, y: (p.y0 + p.y1) / 2, rx: 74, ry: 50 });
+    senda(MURO_X + 60, 37012, x, y, 24);
+    senda(MURO_X + 60, 37417, x + 150, y + 400, 20);
+    senda(x + 150, y + 400, x, y, 18);
+    senda(MURO_X + 60, 37012, x + 200, y + 370, 16);
+  }
   else if (s.clase === 'pueblo') r.push({ x, y: y + 44, rx: s.radio > 450 ? 190 : 140, ry: s.radio > 450 ? 112 : 84, plaza: true });
   else r.push({ x: centro[0], y: centro[1], rx: s.clase === 'toldos' ? 110 : 78, ry: s.clase === 'toldos' ? 56 : 34 });
   for (const o of s.objetos) {
@@ -198,7 +276,7 @@ function huellas(s: Sitio): Huella[] {
   if (s.id !== 'montevideo') {
     const c = puntoDelCamino(centro[0], centro[1], 700);
     if (c) senda(centro[0], centro[1], c[0], c[1], s.clase === 'pueblo' ? 14 : 9);
-  } else senda(x, y, x, y + 300, 22);
+  }
   huellasDe.set(s.id, r);
   return r;
 }
@@ -421,6 +499,7 @@ export function dibujarSuelo(x0: number, y0: number, an: number, al: number, ani
       const dCosta = orillaCosta(bx + B / 2, by + B / 2);
       const hayCosta = dCosta > -140 && dCosta < PLAYA_MAX + 45;
       const marAdentro = dCosta <= -140;
+      const urbano = enCiudad(bx + B / 2, by + B / 2) || enMuelle(bx + B / 2, by + B / 2) || enCiudad(bx - 1, by + B / 2) || enCiudadela(bx + B / 2, by + B / 2);
       // Es bilineal por celdas de 512: con las esquinas de un bloque alineado sale exacto.
       const t00 = tierraAhi(bx, by), t10 = tierraAhi(bx + B, by), t01 = tierraAhi(bx, by + B), t11 = tierraAhi(bx + B, by + B);
       const haySierra = Math.max(t00.sierra, t10.sierra, t01.sierra, t11.sierra) > 0.04;
@@ -519,6 +598,7 @@ export function dibujarSuelo(x0: number, y0: number, an: number, al: number, ani
               }
             }
           }
+          if (urbano) { const piso = pisoDeCiudad(x, y, dm); if (piso) { q = piso; pasto[i] = 0; } }
           px[i] = q;
         }
     }

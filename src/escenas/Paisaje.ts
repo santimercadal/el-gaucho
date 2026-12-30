@@ -1,6 +1,9 @@
 /** Lo que cambia sobre el pago: el monte talado, las casas, las obras y los montones. Solo mira el Mundo. */
 import motor from 'motor-phaser';
 import { P } from '../arte/paleta.ts';
+import { banderaEn } from '../sim/bandos.ts';
+import { farolPrendido, puertaCerrada } from '../sim/ciudad.ts';
+import { FAROLES, portonEn } from '../sim/traza.ts';
 import { cortado } from '../sim/lugares.ts';
 import { CASAS, adentroDe, objeto, type Punto } from '../sim/mapa.ts';
 import type { ClaseObra, Mundo } from '../sim/tipos.ts';
@@ -89,6 +92,15 @@ export class Paisaje {
     const { piezas } = this.fijas;
     const ahora = new Map<number, { cuadro: string; tiembla: boolean }>();
     if (!conUva(m)) for (const p of this.fijas.de('parra')) ahora.set(p.id, { cuadro: `parra-${p.objeto.variante + 2}`, tiembla: false });
+    for (const p of this.fijas.de('puerta')) {
+      const cual = portonEn(p.x, p.y - 8);
+      if (cual) ahora.set(p.id, { cuadro: `puerta-${puertaCerrada(m, cual) ? 1 : 0}`, tiembla: false });
+    }
+    for (const p of this.fijas.de('mastil')) ahora.set(p.id, { cuadro: `mastil-${banderaEn(m.minuto)}`, tiembla: false });
+    for (const p of this.fijas.de('farol')) {
+      const i = FAROLES.findIndex((f) => f.x === p.x && f.y === p.y);
+      if (i >= 0 && farolPrendido(m, i)) ahora.set(p.id, { cuadro: 'farol-1', tiembla: false });
+    }
     for (const c of m.cortados) if (piezas.has(c.objeto) && cortado(m, c.objeto)) ahora.set(c.objeto, { cuadro: 'pajonal-cortado', tiembla: false });
     for (const a of m.arboles) {
       const p = piezas.get(a.objeto);

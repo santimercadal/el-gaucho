@@ -18,7 +18,7 @@ export const esCuero = (a: Articulo): boolean => esCueroFresco(a) || a === 'cuer
 export const conCalidad = (a: Articulo): boolean => esCuero(a) || a === 'suela' || a === 'damajuana';
 
 export const kilos = (k: number): string => `${(Math.round(k * 10) / 10).toString().replace('.', ',')} kg`;
-export const reales = (n: number): string => `${n} ${n === 1 ? 'real' : 'reales'}`;
+export { reales } from '../sim/avisos.ts';
 export const icono = (b: Bulto, minuto: number): string => `item-${pasada(b, minuto) ? 'carnePasada' : b.articulo}`;
 export const mensaje = (texto: string): Parrafo[] => (texto ? [{ texto, tono: 'alerta' }] : []);
 export const mayuscula = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);

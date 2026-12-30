@@ -1,0 +1,146 @@
+/** Los portones y las peñas: quién pasa, qué dice la guardia y qué le pasa al que se cuela. */
+import { esDeLosQueMandan, sitiada } from './bandos.ts';
+import { multaEnGuardia, papeleta, prender } from './cabildo.ts';
+import { cartel } from './avisos.ts';
+import { montado } from './caballos.ts';
+import { anotarPortones, cajasDeCiudad, type EstadoPortones } from './ciudad-cajas.ts';
+import { labia } from './destrezas.ts';
+import { joaoAtrapado } from './ciudad-joao.ts';
+import { vestidoDeCiudad } from './ciudad-vida.ts';
+import { CONTRABANDO, GUARDIA, PENA, PORTON } from './numeros-ciudad.ts';
+import { MINUTOS_DIA, azar, fecha } from './tiempo.ts';
+import type { Mundo } from './tipos.ts';
+import { MURO_X, PENAS, PORTONES, type IdPorton } from './traza.ts';
+import { cambioEn } from './vivo.ts';
+
+/** ¿Es la hora en que las hojas están cerradas? De noche, y todo el tiempo durante los sitios. */
+export const trancado = (m: Mundo): boolean => { const { hora } = fecha(m); return hora >= PORTON.cierra || hora < PORTON.abre || sitiada(m.minuto); };
+/** ¿Están cerradas las hojas de ese portón? Lo mira el dibujo. */
+export const puertaCerrada = (m: Mundo, _cual: IdPorton): boolean => trancado(m);
+
+const vive = (m: Mundo): boolean => m.ciudad.casa || (!!m.ciudad.cuarto && m.ciudad.cuarto.hasta > m.minuto);
+/** ¿La guardia te deja pasar de día sin pararte? */
+export const tienePaso = (m: Mundo): boolean =>
+  m.ciudad.pase > m.minuto || (m.buscado < GUARDIA.reconoce && (esDeLosQueMandan(m) || (!m.cabildo.multa && (vive(m) || papeleta(m) === 'buena'))));
+
+/** De día y sin paso solo se frena al que viene de afuera. */
+const estadoDe = (m: Mundo): EstadoPortones => (trancado(m) ? 'trancado' : !tienePaso(m) && m.jugador.pos.x > MURO_X ? 'afuera' : 'abierto');
+
+const huecos = new WeakMap<Mundo, string>();
+/** Avisa a los choques cuando cambia algo en los portones: el estado, o que quien juega salió del hueco. */
+export function actualizarPortones(m: Mundo): void {
+  const cambio = anotarPortones(m, estadoDe(m));
+  const clave = cajasDeCiudad(m).map((c) => c.y0).join();
+  if (!cambio && huecos.get(m) === clave) return;
+  huecos.set(m, clave);
+  for (const p of PORTONES) cambioEn(m, { x: MURO_X, y: (p.y0 + p.y1) / 2 }, 60);
+}
+
+const hoy = (m: Mundo): number => Math.floor(m.minuto / MINUTOS_DIA);
+/** Con el permiso de hoy. */
+const pasar = (m: Mundo): void => { m.ciudad.pase = (hoy(m) + 1) * MINUTOS_DIA; };
+
+/** Si te andan buscando, la guardia te puede reconocer. true: te reconoció y ahí terminó la charla. */
+function reconocido(m: Mundo): boolean {
+  if (m.buscado < GUARDIA.reconoce) return false;
+  const chance = GUARDIA.base + (m.buscado - GUARDIA.reconoce) * GUARDIA.porPunto - (vestidoDeCiudad(m) ? 0.15 : 0);
+  if (azar(m) >= chance) return false;
+  m.ciudad.negado = hoy(m);
+  cartel(m, prender(m, 'sinPapeles') ? '«¡Vos sos el que andan buscando! Caminá.»' : '«Esa cara la tengo en un papel. Mandate mudar antes que llame.»');
+  return true;
+}
+
+export type Paso = 'papel' | 'pagar' | 'labia' | 'multa';
+/** Pedirle paso a la guardia, con el portón abierto. */
+export function pedirPaso(m: Mundo, como: Paso): boolean {
+  const no = (texto: string): boolean => { cartel(m, texto); return false; };
+  if (!PORTONES.some((p) => Math.abs(m.jugador.pos.x - MURO_X) <= 14 + PORTON.cerca && m.jugador.pos.y > p.y0 - PORTON.cerca && m.jugador.pos.y < p.y1 + PORTON.cerca)) return no('La guardia está en el portón.');
+  if (trancado(m)) return no(sitiada(m.minuto) ? '«Con el sitio puesto no entra ni el Espíritu Santo.»' : '«Cerrado hasta las seis. Orden es orden.»');
+  if (m.ciudad.negado === hoy(m)) return no('«Ya te dije que no. Volvé otro día.»');
+  if (como === 'pagar' && m.jugador.plata < GUARDIA.peaje) return no('No tenés ni para eso.');
+  if (como === 'papel' && !papeleta(m)) return no('No tenés papeleta que mostrar.');
+  // Con una multa anotada, o se paga o hay que tener mucha labia.
+  const multa = m.cabildo.multa ? multaEnGuardia(m) : 0;
+  if (multa && (como === 'papel' || como === 'pagar')) return no('«Eso está muy bien. ¿Y la multa?»');
+  if (como === 'multa' && !multa) return no('No debés ninguna multa.');
+  if (como === 'multa' && m.jugador.plata < multa) return no('No te alcanza para la multa.');
+  if (reconocido(m)) return false;
+  if (como === 'papel') {
+    if (papeleta(m) === 'falsa' && azar(m) >= GUARDIA.falso + m.yo.sabe['mañas'] * GUARDIA.mañas) {
+      m.ciudad.negado = hoy(m);
+      return no(prender(m, 'papelFalso') ? '«Esto lo firmó tu abuela. Preso.»' : '«Esta firma no es de nadie. Guardala antes que me enoje.»');
+    }
+    cartel(m, '«Está en orden. Pasá.»');
+  } else if (como === 'multa') {
+    m.jugador.plata -= multa;
+    m.cabildo.multa = 0;
+    cartel(m, '«Tachado. Pasá, que ya no figurás.»');
+  } else if (como === 'pagar') {
+    m.jugador.plata -= GUARDIA.peaje;
+    cartel(m, '«Para la vela de la garita. Pasá, y no te vi.»');
+  } else {
+    const chance = GUARDIA.labia + labia(m) + m.yo.sabe.palabra * GUARDIA.palabra + (vestidoDeCiudad(m) ? GUARDIA.ropa : 0);
+    if (azar(m) >= chance) { m.ciudad.negado = hoy(m); return no('«Lindo cuento. No. Por hoy, no.»'); }
+    cartel(m, '«Bueno, bueno. Pasá, que me vas a secar el oído.»');
+  }
+  pasar(m);
+  actualizarPortones(m);
+  return true;
+}
+
+/** Los fardos sin papeles se pierden si la guardia mete la mano. */
+function revisar(m: Mundo): void {
+  const f = m.ciudad.fardos;
+  if (!Object.keys(f).length) return;
+  if (azar(m) >= CONTRABANDO.revisa - (vestidoDeCiudad(m) ? CONTRABANDO.ropa : 0) - m.yo.sabe['mañas'] * CONTRABANDO.mañas) return;
+  m.ciudad.fardos = {};
+  cartel(m, '«¿Y esto sin sello? Queda acá, decomisado.» Perdiste los fardos.');
+}
+
+/** Devuelve a quien se colaba al lado del muro del que venía. */
+function rechazar(m: Mundo, desdeAfuera: boolean): void {
+  const p = { x: MURO_X + (desdeAfuera ? 30 : -30), y: m.jugador.pos.y };
+  m.jugador.pos = p;
+  const c = montado(m);
+  if (c) c.pos = { ...p };
+}
+
+/** Cuándo lo echaron de las peñas por última vez. Mientras sigue empujando se lo vuelve a echar, sin más vueltas. */
+const echados = new WeakMap<Mundo, number>();
+function colarse(m: Mundo, entra: boolean): void {
+  const noche = trancado(m);
+  const joao = m.ciudad.joao.huye;
+  // De día, salir no lo pregunta nadie y quien tiene paso entra como quiere.
+  if (!noche && !joao && (!entra || tienePaso(m))) { if (entra) pasar(m); return; }
+  if (!joao && m.minuto - (echados.get(m) ?? -Infinity) < PENA.empuja) { echados.set(m, m.minuto); rechazar(m, entra); return; }
+  const agachado = m.jugador.agachado && !montado(m);
+  const chance = !noche ? PENA.dia : joao ? (agachado ? PENA.joaoAgachado : PENA.joaoParado) : agachado ? PENA.agachado : PENA.parado;
+  if (azar(m) >= chance) {
+    cartel(m, 'Pasaste por las peñas sin que te vieran.');
+    if (entra) pasar(m);
+    return;
+  }
+  rechazar(m, entra);
+  if (joao) { joaoAtrapado(m); return; }
+  // La primera vez te echan. El que insiste el mismo día, o el que ya buscan, va adentro.
+  const falta = m.buscado >= GUARDIA.reconoce || (!papeleta(m) && m.ciudad.negado === hoy(m));
+  m.ciudad.negado = hoy(m);
+  echados.set(m, m.minuto);
+  cartel(m, falta && prender(m, 'sinPapeles') ? '«¡Alto ahí! Al calabozo, por colarte.»' : '«¡Quién vive! Por las piedras no, paisano. Volvé por donde viniste.»');
+}
+
+type Antes = { quien: Mundo['jugador']; x: number; y: number };
+const antes = new WeakMap<Mundo, Antes>();
+/** Cada cuadro: si se cruzó la línea del muro, por las peñas o por un portón. */
+export function cruzarMuro(m: Mundo): void {
+  const { pos } = m.jugador;
+  const a = antes.get(m);
+  antes.set(m, { quien: m.jugador, x: pos.x, y: pos.y });
+  // Un salto (heredar, cargar) no es un cruce.
+  if (!a || a.quien !== m.jugador || Math.abs(pos.x - a.x) > 24 || (a.x > MURO_X) === (pos.x > MURO_X)) return;
+  const entra = a.x > MURO_X;
+  if (pos.y > PENAS.y0 - 4 && pos.y <= PENAS.y1) {
+    colarse(m, entra);
+    antes.set(m, { quien: m.jugador, x: m.jugador.pos.x, y: m.jugador.pos.y });
+  } else if (PORTONES.some((p) => pos.y > p.y0 && pos.y < p.y1 + 6)) revisar(m);
+}

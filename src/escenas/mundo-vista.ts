@@ -1,4 +1,5 @@
 /** Cómo se traduce el estado del Mundo a cuadros, figuras y rótulos. Sin Phaser. */
+import { divisaDe } from '../sim/bandos-base.ts';
 import { montado, nombreCaballo } from '../sim/caballos.ts';
 import { LIMITES, type Aspecto, type Figura } from '../arte/personaje.ts';
 import { nombreDe } from '../sim/charla.ts';
@@ -27,11 +28,12 @@ export function figuraDe(m: Mundo, arma: Figura['arma'] = 'nada'): Figura {
     mojado: mojado(m),
     postura: m.muerte || j.durmiendo ? 'acostado' : montado(m) ? 'montado' : j.agachado ? 'agachado' : 'parado',
     arma: m.muerte ? 'nada' : arma,
+    ...(m.bandos.mio ? { divisa: divisaDe(m) } : {}),
   };
 }
 
 export const claveFigura = (f: Figura): string =>
-  `${PRENDAS_CUERPO.map((p) => (f.puesta[p] ? 1 : 0)).join('')}-${f.mojado}-${f.postura}-${f.arma}`;
+  `${PRENDAS_CUERPO.map((p) => (f.puesta[p] ? 1 : 0)).join('')}-${f.mojado}-${f.postura}-${f.arma}${f.divisa === undefined ? '' : `-${f.divisa}`}`;
 
 export const cuadroVaca = (v: Vaca): string =>
   v.estado === 'muerta' ? `vaca-caida-${v.variante}` : v.estado === 'osamenta' ? `osamenta-${v.id % 2}` : `vaca-${v.variante}${v.paso ? `-${v.paso}` : ''}`;
@@ -113,6 +115,10 @@ export function rotuloAccion(m: Mundo, a: AccionPosible, apuntando: boolean): st
     case 'verPerro': return `Ver a ${m.perro.nombre || 'tu perro'}`;
     case 'convidarPerro': return 'Convidar carne al perro';
     case 'verVisita': return 'Atender al hombre del papel';
+    case 'verGuardia': return 'Hablar con la guardia del portón';
+    case 'changa': return a.rotulo;
+    case 'verCuarto': return m.ciudad.casa ? 'Entrar a tu casa' : 'Entrar a tu cuarto';
+    case 'verCabildo': return a.donde;
     case 'verPelea': return 'Meterte en la pelea';
     case 'verMesa': return 'Arrimarte a la mesa';
     case 'verCobrador': return 'Atender a quien viene a cobrar';

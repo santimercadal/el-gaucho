@@ -397,6 +397,7 @@ export class Campo extends motor.Scene {
     if (e.tipo === 'bautizar') this.ponerCampo('Nombre del perro', e.nombre);
     else if (e.tipo === 'bautizarCaballo') this.ponerCampo('Nombre del caballo', e.nombre);
     else if (e.tipo === 'hijo' && e.nombrando) this.ponerCampo('Nombre del hijo o la hija', e.nombre);
+    else if (e.tipo === 'bando' && e.vista === 'levantar') this.ponerCampo('Nombre de tu bando', e.nombre ?? '');
     else this.sacarCampo();
     // Lo que cambió con un pedido (males, barras, ropa puesta) se ve también detrás del panel.
     this.mostrarMundo(0, accionPosible(this.mundo), false);
@@ -405,7 +406,7 @@ export class Campo extends motor.Scene {
   private ponerCampo(rotulo: string, nombre: string): void {
     this.escrito ??= new CampoTexto(this.game.canvas, rotulo, LARGO_NOMBRE, nombre, limpiarNombre, {
       cambia: (s) => {
-        if (this.estado?.tipo !== 'bautizar' && this.estado?.tipo !== 'bautizarCaballo' && this.estado?.tipo !== 'hijo') return;
+        if (this.estado?.tipo !== 'bautizar' && this.estado?.tipo !== 'bautizarCaballo' && this.estado?.tipo !== 'hijo' && this.estado?.tipo !== 'bando') return;
         this.estado = { ...this.estado, nombre: s, mensaje: '' };
         this.refrescar();
       },
@@ -525,6 +526,7 @@ export class Campo extends motor.Scene {
     this.reloj += ms;
     if (m.mesa && !m.muerte) return this.abrirMesa();
     if (m.pinas && !m.muerte) return this.abrir({ tipo: 'pinas', mensaje: '' });
+    if (m.cabildo.preso && !m.muerte) return this.abrir({ tipo: 'preso', vista: 'preso', mensaje: '' });
     if (m.muerte) {
       this.muerto += ms;
       if (this.muerto > 1600) return this.abrir({ tipo: 'muerte' });
@@ -561,6 +563,9 @@ export class Campo extends motor.Scene {
     if (nueva && posible?.tipo === 'verCompanero') return this.abrir({ tipo: 'tuGente', vista: 'gente', quien: posible.quien, mensaje: '' });
     if (nueva && posible?.tipo === 'verCobrador') return this.abrir({ tipo: 'cobrador', vista: 'habla', mensaje: '' });
     if (nueva && posible?.tipo === 'hablarCon') return this.abrir({ tipo: 'gente', quien: posible.quien, vista: 'charla', paginas: null, pagina: 0, mensaje: '' });
+    if (nueva && posible?.tipo === 'verGuardia') return this.abrir({ tipo: 'guardia', mensaje: '' });
+    if (nueva && posible?.tipo === 'verCuarto') return this.abrir({ tipo: 'ciudad', vista: 'cuarto', mensaje: '' });
+    if (nueva && posible?.tipo === 'verCabildo') return this.abrir({ tipo: 'cabildo', vista: 'mesa', mensaje: '' });
     if (nueva && posible?.tipo === 'verCruce') return this.abrir({ tipo: 'cruce', mensaje: '' });
     if (nueva && posible?.tipo === 'verPersona') return this.abrir({ tipo: 'persona', persona: posible.persona, paginas: null, pagina: 0, mensaje: '' });
     if (nueva && posible?.tipo === 'verHijo') return this.abrir({ tipo: 'hijo', hijo: posible.hijo, paginas: null, pagina: 0, mensaje: '', nombre: '' });

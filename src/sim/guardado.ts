@@ -11,6 +11,9 @@ import { validarPago } from './pago.ts';
 import { validarPulperia } from './pulperia.ts';
 import { PAIS } from './pais.ts';
 import { DE_LEJOS } from './ganado.ts';
+import { validarBandos } from './bandos.ts';
+import { validarCabildo } from './cabildo.ts';
+import { validarCiudad } from './ciudad.ts';
 import { validarSalud } from './salud.ts';
 import { validarSeguidores } from './seguidores.ts';
 import { terreno } from './terreno.ts';
@@ -38,7 +41,7 @@ export function limpiarNombre(s: string): string {
     .normalize('NFC')
     .replace(/[’‘´`]/g, "'")
     .replace(/\s+/g, ' ')
-    .replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ' ]/g, '')
+    .replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜãõÃÕâêôçÇ' ]/g, '')
     .replace(/ {2,}/g, ' ')
     .trim()
     .slice(0, LARGO_NOMBRE)
@@ -101,7 +104,7 @@ const VIBORA: Vibora['estado'][] = ['quieta', 'alerta', 'ataca', 'huye', 'muerta
 export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
   try {
     const version = propio(dato, 'version');
-    if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7) return null;
+    if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8) return null;
     const m = crearMundo(semilla, nombreDe(propio(dato, 'nombre')), aspectoDe(propio(dato, 'aspecto')));
     if (version === 1) return m;
 
@@ -213,6 +216,9 @@ export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
     // La gente antes que la mesa: quien va con vos se sienta donde te arrimás.
     validarSeguidores(dato, m);
     validarPulperia(dato, m);
+    validarCiudad(dato, m);
+    validarCabildo(dato, m);
+    validarBandos(dato, m);
     if (m.muerte) j.cuerpo.salud = 0;
     else if (j.cuerpo.salud === 0) j.cuerpo.salud = 1;
     return m;
@@ -223,8 +229,8 @@ export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
 
 /** La partida como texto, para guardarla o llevársela. null si no se puede. */
 export function aTexto(m: Mundo): string | null {
-  const sano = validarMundo({ version: 7, ...m });
-  const texto = sano && JSON.stringify({ version: 7, ...sano });
+  const sano = validarMundo({ version: 8, ...m });
+  const texto = sano && JSON.stringify({ version: 8, ...sano });
   return texto && texto.length <= TOPE ? texto : null;
 }
 

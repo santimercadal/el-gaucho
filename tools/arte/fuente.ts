@@ -17,6 +17,12 @@ export function hacerFuente(): { hoja: Lienzo; xml: string } {
   const virgulilla = (col: number[], y: number): void => { col[0]! |= 2 << y; col[1]! |= 1 << y; col[2]! |= 1 << y; col[2]! |= 2 << y; col[3]! |= 2 << y; col[4]! |= 1 << y; };
   suma('ñ', 'n', (col, y) => virgulilla(col, y));
   suma('Ñ', 'N', (col, y) => virgulilla(col, y - 0));
+  // Los nombres portugueses.
+  for (const [a, b] of [['ã', 'a'], ['õ', 'o'], ['Ã', 'A'], ['Õ', 'O']] as const) suma(a, b, virgulilla);
+  const gorro = (col: number[], y: number): void => { col[1]! |= 2 << y; col[2]! |= 1 << y; col[3]! |= 2 << y; };
+  for (const [a, b] of [['â', 'a'], ['ê', 'e'], ['ô', 'o']] as const) suma(a, b, gorro);
+  const cola = (col: number[]): void => { col[2]! |= 1 << 10; col[1]! |= 1 << 11; };
+  suma('ç', 'c', cola); suma('Ç', 'C', cola);
   const dieresis = (col: number[], y: number): void => { col[1]! |= 1 << y; col[3]! |= 1 << y; };
   suma('ü', 'u', dieresis); suma('Ü', 'U', dieresis);
   const vuelta = (h: number): number => { let r = 0; for (let k = 0; k < 7; k++) if (h & (1 << k)) r |= 1 << (6 - k); return r; };

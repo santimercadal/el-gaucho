@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { inflateSync } from 'node:zlib';
 import { ACOSTADO_AL, ACOSTADO_AN, ACOSTADO_APOYO } from '../src/arte/personaje.ts';
@@ -90,6 +90,9 @@ const ETAPA_3: [string[], number, number][] = [
   [['luz-1', 'luz-2'], 16, 16],
   [['canasto-lleno'], 16, 14],
   [['guitarra'], 12, 20],
+  [['carga-bulto'], 18, 13],
+  [['carga-agua'], 32, 19],
+  [['carga-balde'], 10, 16],
   [['icono-borracho', 'signo-nota'], 9, 9],
 ];
 // La luz no lleva contorno: es un resplandor.
@@ -171,4 +174,15 @@ test('la fuente tiene todo lo que escribe un texto en rioplatense y entra en su 
   const pedidas = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÁÉÍÓÚáéíóúÑñÜü0123456789 ¿¡!?,.;:()-—"\'/+×%';
   assert.deepEqual([...pedidas].filter((ch) => !letras.has(ch.codePointAt(0)!)), []);
   for (const [cod, [x, y, an, al]] of letras) assert.ok(x! + an! <= 128 && y! + al! <= 128, `${String.fromCodePoint(cod)} fuera de la hoja`);
+});
+
+// Una letra que la fuente no tiene no da error: desaparece («Joo»).
+test('la letra del juego tiene todo lo que se escribe en el juego', () => {
+  const tiene = new Set([...readFileSync('public/arte/fuente.xml', 'utf8').matchAll(/<char id="(\d+)"/g)].map((q) => String.fromCharCode(Number(q[1]))));
+  for (const carpeta of ['src/sim', 'src/escenas', 'src/plataforma'])
+    for (const f of readdirSync(carpeta).filter((n) => n.endsWith('.ts'))) {
+      const texto = readFileSync(`${carpeta}/${f}`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*/g, '');
+      // En guardado.ts, estos tres se nombran para limpiarlos de lo que se escribe.
+      for (const c of new Set(texto)) assert.ok(tiene.has(c) || /\s/.test(c) || (f === 'guardado.ts' && '\u2018\u2019\u00b4'.includes(c)), `${carpeta}/${f} usa «${c}» y la fuente no lo tiene`);
+    }
 });

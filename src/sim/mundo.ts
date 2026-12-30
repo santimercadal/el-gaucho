@@ -18,6 +18,9 @@ import { correrOficio, heredarOficio, moverOficio, oficioNuevo } from './oficio.
 import { correrPago, heredarPago, moverPago, pagoNuevo, torcer } from './pago.ts';
 import { moverPeones, peonesNuevos } from './peones.ts';
 import { correrPulperia, heredarPulperia, moverPulperia, pulperiaNueva, trasPulperia } from './pulperia.ts';
+import { bandosNuevo, correrBandos, heredarBandos, moverBandos, trasBandos } from './bandos.ts';
+import { cabildoNuevo, correrCabildo, heredarCabildo, moverCabildo, trasCabildo } from './cabildo.ts';
+import { ciudadNuevo, correrCiudad, heredarCiudad, lastreCiudad, moverCiudad, trasCiudad } from './ciudad.ts';
 import { mojarYSecar } from './ropa.ts';
 import { correrSeguidores, heredarSeguidores, moverSeguidores, seguidoresNuevos, trasSeguidores, tuGente } from './seguidores.ts';
 import { correrSalud, dejarPasar, heredarSalud, moverSalud, saludNueva } from './salud.ts';
@@ -58,6 +61,7 @@ export function crearMundo(semilla: number, nombre: string, aspecto: Aspecto): M
     buscado: 0, fama: 0, sabidos: [], carneada: { activa: false, avance: 0, ayudaste: false },
     vida: vidaNueva(7 * 60), muerte: null, ...oficioNuevo(), ...pagoNuevo(), ...viajeNuevo(),
     ...saludNueva(), ...faenasNuevas(), ...familiaNueva(), ...pulperiaNueva(), ...seguidoresNuevos(),
+    ...ciudadNuevo(), ...cabildoNuevo(), ...bandosNuevo(),
   };
   anioDelMapa(fecha(m).anio);
   prepararCaminos();
@@ -114,6 +118,9 @@ export function heredar(m: Mundo, nombre: string, aspecto: Aspecto, quien: Suces
   heredarFaenas(m);
   heredarPulperia(m, !!sigue);
   heredarSeguidores(m, sigue?.quien ?? null);
+  heredarCiudad(m, !!sigue);
+  heredarCabildo(m, !!sigue);
+  heredarBandos(m, !!sigue);
   // Al final: devuelve a quien sigue lo que conserva de trato, renombre y mapa.
   heredarFamilia(m, sigue);
   anioDelMapa(fecha(m).anio);
@@ -139,7 +146,7 @@ export function pedir(m: Mundo, pedido: Pedido): boolean {
   if (hecho && (pedido.tipo === 'esconder' || pedido.tipo === 'cavar')) pasarMinutos(m, MONTON.cavarMinutos);
   if (hecho && pedido.tipo === 'llamarGente') pasarMinutos(m, MINGA.minutos);
   if (hecho && pedido.tipo === 'pasarEstacion') dejarPasar(m, pasarMinutos);
-  if (hecho) { trasPulperia(m, pedido, pasarMinutos); trasSeguidores(m, pedido, pasarMinutos); }
+  if (hecho) { trasPulperia(m, pedido, pasarMinutos); trasSeguidores(m, pedido, pasarMinutos); trasCiudad(m, pedido, pasarMinutos); trasCabildo(m, pedido, pasarMinutos); trasBandos(m, pedido, pasarMinutos); }
   return hecho;
 }
 
@@ -165,6 +172,9 @@ function pasarTiempo(m: Mundo, largo: number, andando: boolean): void {
   correrFamilia(m, antes);
   correrPulperia(m, antes);
   correrSeguidores(m, antes);
+  correrCiudad(m, antes);
+  correrCabildo(m, antes);
+  correrBandos(m, antes);
 }
 
 const pasos = new WeakMap<Mundo, Cuadro>();
@@ -182,6 +192,7 @@ function velocidad(m: Mundo): number {
   let v = 1;
   if (Math.min(c.comida, c.agua, c.sueno, c.calor, c.salud) < NECESIDAD.aviso) v *= PASOS.flojo;
   if (m.jugador.agachado) v *= PASOS.agachado;
+  v *= lastreCiudad(m);
   v *= Math.max(PASOS.minimo, 1 - Math.max(0, peso(m) - PASOS.pesoLibre) * PASOS.porKilo);
   return v;
 }
@@ -208,8 +219,10 @@ export function avanzar(m: Mundo, orden: Orden, dt: number): Aviso[] {
   return avisosDe(m).splice(0);
 }
 
-function simular(m: Mundo, orden: Orden, dt: number): void {
+function simular(m: Mundo, pedida: Orden, dt: number): void {
   const j = m.jugador;
+  // Preso no se camina ni se toca nada: lo que se haga adentro va por el panel.
+  const orden: Orden = m.cabildo.preso ? { dir: { x: 0, y: 0 }, accion: false, agachado: false } : pedida;
   cupo.busquedas = 1;
   prepararMapa(m);
   const { x, y } = orden.dir;
@@ -267,5 +280,8 @@ function simular(m: Mundo, orden: Orden, dt: number): void {
   moverFamilia(m, dt);
   moverPulperia(m, dt);
   moverSeguidores(m, dt);
+  moverCiudad(m, dt);
+  moverCabildo(m, dt);
+  moverBandos(m, dt);
   atender(m);
 }

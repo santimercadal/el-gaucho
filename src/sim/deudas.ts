@@ -1,6 +1,6 @@
 /** La libreta: lo que se debe, lo que te deben, y quién sale a cobrarlo. Ver docs/gente-y-ciudad.md. */
 import type { Aspecto } from '../arte/personaje.ts';
-import { avisar, cartel } from './avisos.ts';
+import { avisar, cartel, reales } from './avisos.ts';
 import { dar, gastar } from './bolsa.ts';
 import { andarHacia, rutaVacia, type Ruta } from './camino.ts';
 import { montado, nombreCaballo } from './caballos.ts';
@@ -116,7 +116,7 @@ function pagar(m: Mundo, con: string, que: 'plata' | 'trabajo' | number): boolea
   }
   const cobroMal = apuro(m, d) === 2;
   d.cuanto -= vale;
-  if (d.cuanto > 0) { darAire(m, d, FIADO.mucha); cartel(m, `Quedan ${d.cuanto} reales. Algo es algo.`); if (m.cobrador?.con === con) irse(m); return true; }
+  if (d.cuanto > 0) { darAire(m, d, FIADO.mucha); cartel(m, `Quedan ${reales(d.cuanto)}. Algo es algo.`); if (m.cobrador?.con === con) irse(m); return true; }
   saldar(m, con);
   if (elParroquiano(con)) quererMas(m, con, cobroMal ? 1 : 6);
   else quererPulpero(m, con, cobroMal ? 1 : 3);
@@ -328,7 +328,7 @@ function conDeudor(m: Mundo, quien: string, que: 'cobrar' | 'perdonar' | 'pelear
   if (que === 'cobrar') {
     const van = cobrarDe(m, quien, q.cuanto);
     if (!van) return no(m, '«Hoy no traje. Mañana, sin falta.»');
-    cartel(m, m.deben.includes(q) ? `Te dio ${van} reales. Quedan ${q.cuanto}.` : `Te pagó los ${van} reales.`);
+    cartel(m, m.deben.includes(q) ? `Te dio ${reales(van)}. Quedan ${q.cuanto}.` : `Te pagó ${reales(van)}.`);
     return true;
   }
   if (que !== 'pelear') return false;
@@ -344,7 +344,7 @@ export function trasPinasCobro(m: Mundo, quien: string, gano: boolean | null): v
   fama(m, -PINAS.fama);
   const van = cobrarDe(m, quien, TOPES.plata);
   m.deben = m.deben.filter((x) => x.quien !== quien);
-  cartel(m, van ? `Le sacaste ${van} reales. Lo demás, dalo por cobrado.` : 'No tenía nada encima. Por lo menos quedó claro.');
+  cartel(m, van ? `Le sacaste ${reales(van)}. Lo demás, dalo por cobrado.` : 'No tenía nada encima. Por lo menos quedó claro.');
 }
 
 /** Fiar del mostrador: lo mismo que se compra, a la libreta. */

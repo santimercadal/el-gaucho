@@ -111,7 +111,7 @@ export class Mapa {
     ocupado.push(cartel(ayuda, izquierda ? an - BORDE - 15 - Math.ceil(medir(ayuda)) : BORDE + 5, al - BORDE - 20));
 
     // Los nombres: primero los pueblos; el que no entra sin pisar a otro no se escribe.
-    const sitios = SITIOS.filter((s) => sabe.has(s.id) && abierto(s, anio) && (this.zoom || s.clase === 'pueblo'))
+    const sitios = SITIOS.filter((s) => sabe.has(s.id) && abierto(s, anio) && s.clase !== 'ciudad' && (this.zoom || s.clase === 'pueblo'))
       .sort((a, b) => Number(b.clase === 'pueblo') - Number(a.clase === 'pueblo'))
       .map((s) => ({ nombre: s.nombre, x: Math.round((s.pos.x - x0) / escala), y: Math.round((s.pos.y - y0) / escala) }));
     if (this.zoom) sitios.unshift({ nombre: 'Tu pago', x: Math.round((1024 - x0) / escala), y: Math.round((700 - y0) / escala) });

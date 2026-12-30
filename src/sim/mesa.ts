@@ -1,5 +1,5 @@
 /** La mesa de la pulpería: junta un juego con el mundo. Quién se sienta, qué se apuesta, el reloj, y quién paga. */
-import { cartel } from './avisos.ts';
+import { cartel, reales } from './avisos.ts';
 import { aQuienConga, congaNueva, jugarConga, validarConga } from './conga.ts';
 import { decideConga } from './conga-rival.ts';
 import { montado } from './caballos.ts';
@@ -103,7 +103,7 @@ function perderPlata(m: Mundo, con: string, cuanto: number): void {
   const van = Math.min(m.jugador.plata, cuanto);
   m.jugador.plata -= van;
   conocido(m, con).plata += van;
-  if (van < cuanto) { deber(m, con, cuanto - van, 'juego'); cartel(m, `Quedaste debiendo ${cuanto - van} reales. La deuda de juego es la peor.`); }
+  if (van < cuanto) { deber(m, con, cuanto - van, 'juego'); cartel(m, `Quedaste debiendo ${reales(cuanto - van)}. La deuda de juego es la peor.`); }
 }
 function ganarDe(m: Mundo, id: string, cuanto: number): number {
   // Directo de su tirador: lo que ya te debía de antes se sigue debiendo.
@@ -134,7 +134,7 @@ function liquidar(m: Mundo, gano: boolean): void {
     return;
   }
   const gana = q.juego === 'conga' && q.partida.gana > 0 ? q.sillas[q.partida.gana]! : rivales[0]!;
-  if (a.clase === 'palabra') { deber(m, gana, a.cuanto, 'juego'); cartel(m, `Le quedás debiendo ${a.cuanto} reales a ${elParroquiano(gana)!.nombre}.`); }
+  if (a.clase === 'palabra') { deber(m, gana, a.cuanto, 'juego'); cartel(m, `Le quedás debiendo ${reales(a.cuanto)} a ${elParroquiano(gana)!.nombre}.`); }
   else if (a.clase === 'caballo') {
     const c = m.caballos.find((x) => x.id === a.caballo && x.dueno === 'mio');
     if (c) { m.caballos = m.caballos.filter((x) => x !== c); cartel(m, `${elParroquiano(gana)!.nombre} se llevó ${c.nombre ? 'a ' + c.nombre : 'el caballo'}.`); } else deber(m, gana, a.cuanto, 'juego');
@@ -206,7 +206,7 @@ function hacer(m: Mundo, silla: number, jugada: JugadaTruco | JugadaConga | Juga
         ganarDe(m, tramposo, q.vale * MESA.devuelve);
         quererMas(m, tramposo, -20);
         if (silla === 0) { m.fama = Math.min(100, m.fama + 2); aprendeVos(m, 'mañas', 3); }
-        cartel(m, `La taba tenía plomo. ${elParroquiano(tramposo)!.nombre} devuelve ${q.vale * MESA.devuelve} reales y mira para otro lado.`);
+        cartel(m, `La taba tenía plomo. ${elParroquiano(tramposo)!.nombre} devuelve ${reales(q.vale * MESA.devuelve)} y mira para otro lado.`);
       } else if (silla === 0 && tramposo) { quererMas(m, tramposo, MESA.ofende); cartel(m, 'No le encontraste nada raro.'); }
     }
   }

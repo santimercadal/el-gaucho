@@ -90,6 +90,6 @@ export function deTuGente(m: Mundo, e: De<'tuGente'>): Panel {
   return {
     titulo: 'Tu gente', cerrar: true, parrafos: [...parrafos, ...mensaje(e.mensaje)],
     lista: van.map((q) => ({ id: `c:${q.id}`, rotulo: nombreDeCompanero(q.id), detalle: herido(m, q) ? `herid${oa(q.id)}` : HACE[q.hace].toLowerCase(), destacado: herido(m, q) || q.avisado || q.hambre > 0 })),
-    pie: [...(van.some((q) => cerca(m, q)) ? [{ id: 'repartir', rotulo: 'Repartir plata' }] : []), { id: 'familia', rotulo: 'La familia' }],
+    pie: [...(van.some((q) => cerca(m, q)) ? [{ id: 'repartir', rotulo: 'Repartir plata' }] : []), { id: 'bando', rotulo: 'Tu bando' }, { id: 'familia', rotulo: 'La familia' }],
   };
 }

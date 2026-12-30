@@ -1,4 +1,5 @@
 /** Lo que se lee en la mesa de juego: qué botones hay, qué está pasando y cómo se cuenta cada jugada. Sin Phaser. */
+import { reales } from '../sim/avisos.ts';
 import { jugadasDeConga, mejorJuego } from '../sim/conga.ts';
 import { sucesosMesa, turnoDe, type SucesoMesa } from '../sim/mesa.ts';
 import { TRAGO } from '../sim/numeros-pulperia.ts';
@@ -159,8 +160,8 @@ export function contar(q: Mesa, s: SucesoMesa, hablo: number): Escena {
   const dice = (silla: number, texto: string, nota: string | undefined, ms: number): Escena => ({ ...(hablo === silla ? {} : { globo: { silla, texto } }), nota, ms });
   if (s.de === 'mesa') {
     if (s.que.tipo === 'paga') {
-      const perdido = { plata: `Dejaste ${-s.que.cuanto} reales en la mesa.`, palabra: `Quedás debiendo ${-s.que.cuanto} reales, de palabra.`, caballo: 'Perdiste el caballo.', bulto: 'Lo que pusiste se queda en la mesa.' }[q.apuesta.clase];
-      return { nota: s.que.cuanto >= 0 ? `Te llevás ${s.que.cuanto} reales.` : perdido, ms: LENTO };
+      const perdido = { plata: `Dejaste ${reales(-s.que.cuanto)} en la mesa.`, palabra: `Quedás debiendo ${reales(-s.que.cuanto)}, de palabra.`, caballo: 'Perdiste el caballo.', bulto: 'Lo que pusiste se queda en la mesa.' }[q.apuesta.clase];
+      return { nota: s.que.cuanto >= 0 ? `Te llevás ${reales(s.que.cuanto)}.` : perdido, ms: LENTO };
     }
     const { silla, frase, gesto } = s.que;
     return { ...(frase ? { globo: { silla, texto: frase } } : {}), ...(gesto ? { gesto: { silla, texto: `${n(silla)} ${GESTOS[gesto]}.` } } : {}), ms: frase ? NORMAL : gesto ? 700 : 0 };

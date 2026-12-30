@@ -10,6 +10,8 @@ import { SOBRE_NOCHE } from './Actores.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
 import { rgb, texto, textura } from './dibujo.ts';
 import type { Fijas } from './Zonas.ts';
+import { farolPrendido } from '../sim/ciudad.ts';
+import { FAROLES } from '../sim/traza.ts';
 import { ALFA_NOCHE, escalonNoche, franjasDeNoche } from './logica.ts';
 
 const NOCHE = 5e5;
@@ -18,6 +20,9 @@ type Efecto = { img: Phaser.GameObjects.Image | Phaser.GameObjects.BitmapText; q
 const ASTILLA = 'astilla';
 /** Un fuego que no se ve pero alumbra el borde de la pantalla. */
 const cercaDe = (p: Punto, sx: number, sy: number, an: number, al: number): boolean => p.x > sx - 80 && p.x < sx + an + 80 && p.y > sy - 80 && p.y < sy + al + 90;
+
+/** La luz del farol sale del vidrio, 30 px más arriba que la del fogón. */
+const farolesPrendidos = (m: Mundo): Punto[] => FAROLES.flatMap((f, i) => (farolPrendido(m, i) ? [{ x: f.x, y: f.y - 30 }] : []));
 
 export class Ambiente {
   private escena: Phaser.Scene;
@@ -152,7 +157,7 @@ export class Ambiente {
   private velar(m: Mundo, fijas: Fijas, escalon: number, sx: number, sy: number, an: number, al: number): void {
     const nublado = m.clima === 'despejado' ? 0 : m.clima === 'nublado' ? 0.1 : m.clima === 'lluvia' ? 0.16 : 0.24;
     // Tus fogones alumbran como los demás mientras tengan leña.
-    const fogones: Punto[] = escalon ? [...[...fijas.de('fogon')].filter((p) => p.img.visible || cercaDe(p, sx, sy, an, al)), ...m.obras.filter((o) => o.clase === 'fogon' && o.avance >= 1 && o.hasta > m.minuto).map((o) => o.pos)] : [];
+    const fogones: Punto[] = escalon ? [...[...fijas.de('fogon')].filter((p) => p.img.visible || cercaDe(p, sx, sy, an, al)), ...m.obras.filter((o) => o.clase === 'fogon' && o.avance >= 1 && o.hasta > m.minuto).map((o) => o.pos), ...farolesPrendidos(m)] : [];
     const clave = `${escalon},${m.clima},${an},${al},${escalon ? `${sx},${sy},${fogones.map((f) => `${f.x}:${f.y}`)}` : ''}`;
     if (clave === this.claveVelo) return;
     this.claveVelo = clave;

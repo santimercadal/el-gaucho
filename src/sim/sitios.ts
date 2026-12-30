@@ -6,16 +6,19 @@ import { azar } from '../arte/lienzo.ts';
 import { TIPOS, type Objeto, type Tipo } from './cosas.ts';
 import { CAMINOS_REALES, PAIS, POR_KM, PUEBLOS, elPueblo, enMapa, type Punto } from './pais.ts';
 import { orillaAgua, orillaCamino, orillaHonda, tierraAhi } from './terreno.ts';
+import { CENTRO_CIUDAD, CIUDADANOS, MURO_X, TRAZA, enCiudad } from './traza.ts';
 
-export type ClaseSitio = 'pueblo' | 'posta' | 'estancia' | 'toldos';
-export const OFICIOS = ['posta', 'pulpero', 'puestero', 'estanciera', 'cacique', 'baqueana', 'cura', 'soldado', 'vecina', 'vecino', 'herrero'] as const;
+export type ClaseSitio = 'pueblo' | 'posta' | 'estancia' | 'toldos' | 'ciudad';
+export const OFICIOS = ['posta', 'pulpero', 'puestero', 'estanciera', 'cacique', 'baqueana', 'cura', 'soldado', 'vecina', 'vecino', 'herrero',
+  // Los de adentro de los muros.
+  'alcalde', 'escribano', 'letrado', 'barraquero', 'patrona', 'capataz', 'aguatero', 'lavandera', 'marinero', 'comica', 'tendera', 'farolero', 'oficial'] as const;
 export type OficioSitio = (typeof OFICIOS)[number];
 export type Puesto = { oficio: OficioSitio; dx: number; dy: number };
 export type Sitio = {
   id: string; clase: ClaseSitio; nombre: string; pos: Punto; desde: number; hasta?: number;
   /** Lo que ocupa: ahí no crece monte. */
   radio: number;
-  objetos: Objeto[]; gente: Puesto[];
+  objetos: (Objeto & { desde?: number; hasta?: number })[]; gente: Puesto[];
   /** Caballos atados, como corrimiento desde el centro. */
   caballos: Punto[];
 };
@@ -38,7 +41,7 @@ function enSeco(p: Punto, radio: number): Punto | null {
 }
 const enFirme = (tipo: Tipo, x: number, y: number): boolean => {
   const [medio, alto] = TIPOS[tipo].base ?? [6, 6];
-  return [-medio, 0, medio].every((u) => [0, -alto / 2, -alto].every((v) => orillaAgua(x + u, y + v) >= 6 && (orillaCamino(x + u, y + v) >= 1 || tipo === 'muralla' || tipo === 'porton')));
+  return [-medio, 0, medio].every((u) => [0, -alto / 2, -alto].every((v) => orillaAgua(x + u, y + v) >= 6 && (orillaCamino(x + u, y + v) >= 1 || tipo === 'muralla')));
 };
 /** Lo que ocupa cada cosa con su gente alrededor, desde el pie: medio ancho, para arriba y para abajo. */
 const HOLGURA = { mesita: [66, 44, 30], pulperia: [96, 100, 50] } as const;
@@ -88,19 +91,17 @@ function pueblo(id: string, talle: 1 | 2 | 3): { piezas: Pieza[]; gente: Puesto[
   if (talle > 1) gente.push({ oficio: 'soldado', dx: 60, dy: -84 });
   return { piezas, gente, radio: talle === 1 ? 430 : 560, caballos: [{ x: 174, y: -42 }, { x: 226, y: -40 }] };
 }
-/** Montevideo es plaza amurallada: del lado de tierra se llega hasta el portón de San Pedro. */
+/** Extramuros: del lado de tierra, frente al portón de San Pedro. Lo de adentro está en traza.ts. */
 function montevideo(): { piezas: Pieza[]; gente: Puesto[]; radio: number; caballos: Punto[] } {
-  const piezas: Pieza[] = [['porton', 0, -40]];
-  for (let i = 1; i <= 9; i++) for (const lado of [-1, 1]) piezas.push(['muralla', lado * (16 + i * 64), -40, i % 2]);
-  piezas.push(['garita', -86, -2], ['garita', 86, -2, 0, true], ['pulperia', 250, 190], ['palenque', 262, 222], ['pozo', -170, 150], ['ombu', -330, 260], ['carreta', -210, 250], ['carreta', -90, 300, 0, true],
-    ['rancho', -420, 140], ['rancho', -470, 330, 1], ['azotea', 420, 150], ['rancho', 420, 330, 1, true], ['azotea', 120, 380], ['rancho', -240, 430], ['horno', 340, 300], ['barril', 330, 194], ['barril', 344, 200], ['fogon', -120, 210], ['mesita', 184, 262]);
-  return { piezas, radio: 640, caballos: [{ x: 238, y: 238 }, { x: 290, y: 240 }], gente: [
-    { oficio: 'soldado', dx: -34, dy: -14 }, { oficio: 'soldado', dx: 34, dy: -14 }, { oficio: 'pulpero', dx: 250, dy: 198 }, { oficio: 'vecina', dx: -190, dy: 168 }, { oficio: 'vecino', dx: -140, dy: 232 }, { oficio: 'herrero', dx: 366, dy: 312 }] };
+  const piezas: Pieza[] = [['pulperia', 230, 330], ['palenque', 242, 362], ['pozo', -30, 300], ['ombu', 380, 470], ['carreta', -90, 250], ['carreta', 128, 606, 0, true],
+    ['rancho', 420, 200], ['rancho', 470, 390, 1], ['azotea', 230, 860], ['rancho', 260, 640, 1, true], ['azotea', 330, 90], ['rancho', 60, 960], ['horno', 330, 520], ['barril', 310, 334], ['barril', 324, 340], ['fogon', 40, 380], ['mesita', 160, 420]];
+  return { piezas, radio: 660, caballos: [{ x: 218, y: 378 }, { x: 270, y: 380 }], gente: [
+    { oficio: 'soldado', dx: MURO_X - 9378 + 62, dy: 36990 - 36625 }, { oficio: 'soldado', dx: MURO_X - 9378 + 62, dy: 37400 - 36625 }, { oficio: 'pulpero', dx: 230, dy: 338 }, { oficio: 'vecina', dx: -50, dy: 322 }, { oficio: 'vecino', dx: 70, dy: 404 }, { oficio: 'herrero', dx: 356, dy: 532 }] };
 }
 for (const p of PUEBLOS) {
   const { piezas, gente, radio, caballos } = p.id === 'montevideo' ? montevideo() : pueblo(p.id, p.talle);
   // La plaza va al costado del camino, no encima.
-  const pos = enSeco(p.id === 'montevideo' ? p.pos : { x: p.pos.x, y: p.pos.y }, radio * 0.6) ?? p.pos;
+  const pos = p.id === 'montevideo' ? p.pos : enSeco(p.pos, radio * 0.6) ?? p.pos;
   const de = piezas.findIndex(([tipo]) => tipo === 'pulperia');
   const [, px, py] = piezas[de]!;
   // El palenque, los barriles, el pulpero, los caballos y la mesa se mudan con ella.
@@ -176,19 +177,28 @@ const DUENOS = ['de los Viana', 'de Ramallo', 'del Rincón', 'de la Viuda', 'de 
   [['toldo', 0, 0], ['toldo', -120, 10, 1], ['toldo', 126, 4, 1, true], ['toldo', -60, -90, 0, true], ['toldo', 80, -96], ['toldo', 200, 80, 0, true], ['fogon', 20, 84], ['fogon', -110, 70], ['estaqueado', 150, 110], ['estaqueado', -170, 50], ['estaqueado', 60, 150]]);
 });
 
+// ---------- Montevideo adentro de los muros. Va último: los números de los demás no cambian ----------
+{
+  const pos = CENTRO_CIUDAD;
+  sitios.push({ id: 'intramuros', clase: 'ciudad', nombre: 'Montevideo, intramuros', pos, desde: 1726, radio: 560, caballos: [],
+    objetos: TRAZA.map(({ tipo, x, y, variante = 0, espejo = false, desde, hasta }, i) => ({ id: PRIMER_ID + sitios.length * 256 + i, tipo, x, y, variante, espejo, ...(desde ? { desde } : {}), ...(hasta ? { hasta } : {}) })),
+    gente: CIUDADANOS.map((c) => ({ oficio: c.oficio, dx: c.x - pos.x, dy: c.y - pos.y })) });
+}
+
 export const SITIOS: readonly Sitio[] = sitios;
+export const CIUDAD = sitios[sitios.length - 1]!;
 export const elSitio = (id: string): Sitio | undefined => sitios.find((s) => s.id === id);
 export const abierto = (s: Sitio, anio: number): boolean => anio >= s.desde && (s.hasta === undefined || anio < s.hasta);
 
 const LADO = 2048;
 const mapa = new Map<string, Sitio[]>();
 for (const s of sitios)
-  for (let i = Math.floor((s.pos.x - 700) / LADO); i <= Math.floor((s.pos.x + 700) / LADO); i++)
-    for (let j = Math.floor((s.pos.y - 700) / LADO); j <= Math.floor((s.pos.y + 700) / LADO); j++) (mapa.get(`${i},${j}`) ?? mapa.set(`${i},${j}`, []).get(`${i},${j}`)!).push(s);
-/** Los lugares que pueden tocar ese punto (hasta 700 px de su centro). */
+  for (let i = Math.floor((s.pos.x - 1100) / LADO); i <= Math.floor((s.pos.x + 1100) / LADO); i++)
+    for (let j = Math.floor((s.pos.y - 1100) / LADO); j <= Math.floor((s.pos.y + 1100) / LADO); j++) (mapa.get(`${i},${j}`) ?? mapa.set(`${i},${j}`, []).get(`${i},${j}`)!).push(s);
+/** Los lugares que pueden tocar ese punto (hasta 1100 px de su centro). */
 export const sitiosCerca = (x: number, y: number): readonly Sitio[] => mapa.get(`${Math.floor(x / LADO)},${Math.floor(y / LADO)}`) ?? [];
 /** El lugar en el que se está, si ya existe. */
-export const sitioEn = (p: Punto, anio: number): Sitio | null => sitiosCerca(p.x, p.y).find((s) => abierto(s, anio) && Math.hypot(s.pos.x - p.x, s.pos.y - p.y) < s.radio) ?? null;
+export const sitioEn = (p: Punto, anio: number): Sitio | null => enCiudad(p.x, p.y) ? CIUDAD : sitiosCerca(p.x, p.y).find((s) => s !== CIUDAD && abierto(s, anio) && Math.hypot(s.pos.x - p.x, s.pos.y - p.y) < s.radio) ?? null;
 const objetos = new Map(sitios.flatMap((s) => s.objetos.map((o) => [o.id, o] as const)));
 export const objetoDeSitio = (id: number): Objeto | undefined => objetos.get(id);
 

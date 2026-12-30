@@ -1,11 +1,14 @@
 /** Los que se cruzan en el camino: uno por vez. Lo que dicen y ofrecen está en charla-pais.ts. */
 import { CUADRO_INICIAL, elegirCuadro } from './andar.ts';
-import { avisar, cartel } from './avisos.ts';
+import { avisar, cartel, reales } from './avisos.ts';
 import { dar, gastar, tiene } from './bolsa.ts';
+import { laPartidaEs } from './bandos-base.ts';
+import { cuelaPapel, prender, seLoLlevan } from './cabildo.ts';
+import { PARTIDA } from './numeros-cabildo.ts';
 import { montado, nombreCaballo } from './caballos.ts';
 import { andarHacia } from './camino.ts';
 import { contar } from './carta.ts';
-import { BOLICHE_COMPRA, DATO, MARCADOS, cargos, cuerpoDe, detalleDe, multa, persona, precioBoliche, precioMercachifle, vistaCruce, type Origen } from './charla-pais.ts';
+import { BOLICHE_COMPRA, DATO, MARCADOS, cargos, cuerpoDe, detalleDe, loQueCobra, multa, persona, precioBoliche, precioMercachifle, vistaCruce, type Origen } from './charla-pais.ts';
 import { danar } from './cuerpo.ts';
 import { aprendeVos, labia, puede, regateo } from './destrezas.ts';
 import { DESTREZA } from './numeros-gente.ts';
@@ -162,7 +165,7 @@ export function moverCruce(m: Mundo, dt: number): void {
       irse(c);
     } else if (d <= CRUCE.llega) {
       esperar(m, c);
-      if (c.clase === 'partida') avisar(m, { tipo: 'grito', donde: { ...c.pos }, texto: '¡Alto ahí!' });
+      if (c.clase === 'partida') { avisar(m, { tipo: 'grito', donde: { ...c.pos }, texto: '¡Alto ahí!' }); mirarPapeleta(m); }
       else cartel(m, c.clase === 'matrero' ? `${c.nombre} te corta el paso.` : c.clase === 'charruas' ? `${c.nombre} levanta la mano: quieren tratar.` : `${c.nombre} te saluda.`);
     } else if (m.minuto > c.hasta || d > 900) irse(c);
   } else if (c.estado === 'espera') {
@@ -227,8 +230,11 @@ const fama = (m: Mundo, cuanto: number): void => { m.fama = Math.max(-100, Math.
 function cobrar(m: Mundo, c: Cruce): void {
   const det = detalleDe(c);
   const k = cargos(m);
-  const debe = Math.ceil(multa(m) * det.factor);
+  const debe = loQueCobra(m, det.factor);
   const alcanza = m.jugador.plata >= debe;
+  const queda = alcanza ? 0 : Math.min(TOPES.plata, debe - m.jugador.plata);
+  const preso = seLoLlevan(m, { alcanza, alcanzado: det.alcanzado, cueros: k.cueros, debe: queda, enemiga: laPartidaEs(m) === 'enemiga' });
+  m.cabildo.multa = queda;
   perder(m, debe);
   const sinMarca = (b: { articulo: (typeof MARCADOS)[number] }): boolean => !MARCADOS.includes(b.articulo);
   m.jugador.bolsa = m.jugador.bolsa.filter(sinMarca);
@@ -242,6 +248,15 @@ function cobrar(m: Mundo, c: Cruce): void {
   m.buscado = Math.max(0, m.buscado - (alcanza ? 60 : 30));
   det.final = [alcanza ? '«Cuentas claras. Y la próxima, con los papeles en regla.»' : '«No alcanza. Nos llevamos lo que hay y la deuda queda anotada.»'];
   cartel(m, det.final[0]!);
+  if (preso) prender(m, preso);
+}
+
+/** La partida mira la papeleta apenas te para. Una falsa que no cuela es para adentro. */
+function mirarPapeleta(m: Mundo): void {
+  if (laPartidaEs(m) === 'tuya' || cuelaPapel(m, 'papeleta')) return;
+  m.cabildo.multa = Math.min(TOPES.plata, m.cabildo.multa + PARTIDA.falso);
+  cartel(m, '«Esta firma la hizo un zapatero.» La papeleta era falsa.');
+  prender(m, 'papelFalso');
 }
 
 /** Corta y a la vista: nunca deja a nadie muerto. */
@@ -274,7 +289,11 @@ export function pedidoCruce(m: Mundo, p: Pedido): boolean | null {
   if (dist(c.pos, j.pos) > CRUCE.alcance) return no('Quedó lejos para conversar.');
   // Solo vale lo que el panel ofrece en este momento.
   if (!vistaCruce(m)?.opciones.some((o) => o.que === p.que && o.articulo === p.articulo)) return false;
-  if (c.estado === 'viene') esperar(m, c);
+  if (c.estado === 'viene') {
+    esperar(m, c);
+    if (c.clase === 'partida') mirarPapeleta(m);
+    if (m.cruce !== c) return true;
+  }
   const det = detalleDe(c);
   const saber = (): void => {
     const nuevos = contar(m, c.pos);
@@ -295,7 +314,7 @@ export function pedidoCruce(m: Mundo, p: Pedido): boolean | null {
         const paga = arriba ? c.pide : Math.ceil(c.pide / 2);
         ganar(m, paga);
         fama(m, 2);
-        det.final = [`Juntaron la tropa entre gritos. «Tomá tus ${paga} reales, que te los ganaste.»`];
+        det.final = [`Juntaron la tropa entre gritos. «Tomá tus ${reales(paga)}, que te los ganaste.»`];
         return true;
       }
     case 'chasque':

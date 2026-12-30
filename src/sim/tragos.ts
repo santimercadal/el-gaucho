@@ -1,5 +1,5 @@
 /** La caña y lo demás: por vaso, convidar una vuelta, la mona y la resaca. Tomar no es obligación y nadie te apura. */
-import { avisar, cartel } from './avisos.ts';
+import { avisar, cartel, reales } from './avisos.ts';
 import { montado } from './caballos.ts';
 import { dejar } from './mesa.ts';
 import { contar } from './carta.ts';
@@ -137,7 +137,7 @@ export function trasTrago(m: Mundo, pasar: (m: Mundo, minutos: number) => void):
   if (m.jugador.plata > 3 && !bajoTecho(m, m.jugador.pos) && azar(m) < MONA.robo) {
     const falta = Math.ceil(m.jugador.plata * MONA.parte);
     m.jugador.plata -= falta;
-    males.push(`te faltan ${falta} reales`);
+    males.push(`te faltan ${reales(falta)}`);
   }
   avisar(m, { tipo: 'herida' });
   cartel(m, males.length ? `Te despertaste tirado. ${males.join(', y ').replace(/^t/, 'T')}.` : 'Te despertaste tirado, con pasto en la oreja.');

@@ -35,7 +35,7 @@ La cuarta fuerza son **los orientales**: Artigas y, después, Lavalleja, Rivera 
 | 1809 | El 24 de abril se funda la Villa de San Fernando de la Florida. |
 | 1811 | Grito de Asencio (27 o 28 de febrero, según la fuente). Artigas gana en Las Piedras el 18 de mayo. Sitio de Montevideo. En octubre, el Éxodo: buena parte del pueblo sigue a Artigas. |
 | 1813 | Instrucciones del Año XIII: independencia, federalismo. |
-| 1815 | Victoria oriental en Guayabos (10 de febrero). Reglamento de Tierras (10 de setiembre). |
+| 1815 | Victoria oriental en Guayabos (10 de enero). Reglamento de Tierras (10 de setiembre). |
 | 1816-1817 | Invasión portuguesa. Lecor ocupa Montevideo el 20 de enero de 1817. |
 | 1820 | Derrota de Tacuarembó. Artigas se exilia en Paraguay. |
 | 1821 | La Banda Oriental pasa a ser la Provincia Cisplatina. |

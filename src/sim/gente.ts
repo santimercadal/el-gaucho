@@ -119,6 +119,8 @@ export function accionGente(m: Mundo): AccionPosible | null {
   let mejor: Forastero | null = null;
   let d: number = RADIO.hablar;
   for (const g of m.gente) {
+    // João, mientras viene atrás tuyo, no se para a charlar.
+    if (g.quien === 'joao') continue;
     const e = dist(g.pos, m.jugador.pos);
     if (e <= d) { mejor = g; d = e; }
   }

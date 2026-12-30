@@ -2,10 +2,12 @@
 import type { Aspecto } from '../arte/personaje.ts';
 import { azar as deCelda } from '../arte/lienzo.ts';
 import { elegirCuadro } from './andar.ts';
-import { cartel } from './avisos.ts';
+import { cartel, reales } from './avisos.ts';
 import { gastar, pasada } from './bolsa.ts';
 import { nombreCaballo } from './caballos.ts';
+import { noTeSigue } from './charla-bandos.ts';
 import { andarHacia, rutaVacia } from './camino.ts';
+import { BANDO } from './numeros-bandos.ts';
 import { contar } from './carta.ts';
 import { rancho } from './casas.ts';
 import { renombreDe, semillaDe } from './charla-pais.ts';
@@ -32,7 +34,7 @@ const activo = (c: Companero): boolean => c.hace !== 'falta' && c.hace !== 'seFu
 /** Los que hoy son de los tuyos. */
 export const tuGente = (m: Mundo): Companero[] => m.companeros.filter(activo);
 export const companero = (m: Mundo, id: string): Companero | undefined => m.companeros.find((c) => c.id === id && activo(c));
-export const cupoDeGente = (m: Mundo): number => SIGUEN.cupo + (puede(m, 'mandar') ? SIGUEN.mandar : 0);
+export const cupoDeGente = (m: Mundo): number => SIGUEN.cupo + (puede(m, 'mandar') ? SIGUEN.mandar : 0) + (m.bandos.mio?.cual === 'propio' ? BANDO.cupoPropio : 0);
 const enElRancho = (c: Companero): boolean => c.hace === 'rancho' || c.hace === 'lena' || c.hace === 'animales';
 export const herido = (m: Mundo, c: Companero): boolean => c.herido > m.minuto;
 /** Con vos y a un paso, sentados a la mesa o de pie. */
@@ -51,6 +53,8 @@ export function porQueNo(m: Mundo, id: string): string | null {
   if (antes?.hace === 'falta') return 'Ya no está.';
   if (antes && m.minuto - antes.desde < SIGUEN.vuelve) return '«Con vos ya anduve. Dejame pensarlo un par de años.»';
   if (m.deudas.some((d) => d.con === id || d.clase === 'juego')) return '«Primero pagá lo que debés del juego. Después hablamos de ir a algún lado.»';
+  const bando = noTeSigue(m, id);
+  if (bando) return bando;
   if (m.fama < SIGUEN.fama) return '«Escuché cosas de vos. Ninguna me dio ganas de ensillar.»';
   const pide = SIGUEN.aprecio - (puede(m, 'labia') ? SIGUEN.labia : 0);
   const quiere = elParroquiano(id) ? conocido(m, id).aprecio : renombreDe(m, id.split(':')[0]!);
@@ -90,7 +94,7 @@ function irse(m: Mundo, c: Companero): void {
   dolido(m, c.id, bronca ? -40 : -12);
   if (bronca) m.fama = Math.max(-100, m.fama - 4);
   sientenLaFalta(m, c, bronca ? -6 : -3);
-  cartel(m, lleva ? `${nombre} se fue enojad${oa(c.id)}, y con ${lleva} reales del arcón.` : bronca ? `${nombre} se fue sin saludar.` : `${nombre} se fue. Dejó el mate lavado.`);
+  cartel(m, lleva ? `${nombre} se fue enojad${oa(c.id)}, y con ${reales(lleva)} del arcón.` : bronca ? `${nombre} se fue sin saludar.` : `${nombre} se fue. Dejó el mate lavado.`);
   apuntar(m, `${nombre} se fue de tu lado.`);
 }
 /** De dónde vino, te miran distinto. */
@@ -468,6 +472,7 @@ export function heredarSeguidores(m: Mundo, quien: Sucesor | null): void {
 export function validarSeguidores(dato: unknown, m: Mundo): void {
   m.companeros = [];
   let van = 0;
+  const conBando = propio(propio(propio(dato, 'bandos'), 'mio'), 'cual') === 'propio' ? BANDO.cupoPropio : 0;
   for (const d of lista(propio(dato, 'companeros'), SIGUEN.tope)) {
     const id = propio(d, 'id');
     if (typeof id !== 'string' || id.length > 40 || !fichaDe(id) || m.companeros.some((c) => c.id === id)) continue;
@@ -477,7 +482,7 @@ export function validarSeguidores(dato: unknown, m: Mundo): void {
       hambre: entero(propio(d, 'hambre'), 0, 99, 0), avisado: bool(propio(d, 'avisado')), herido: num(propio(d, 'herido'), 0, m.minuto + HERIDA.dura, 0),
       caballo: entero(propio(d, 'caballo'), -1, 9, -1), pos: coordenada(propio(d, 'pos')) ?? null, mirada: mirada(propio(d, 'mirada')),
     };
-    if (activo(c) && ++van > SIGUEN.cupo + SIGUEN.mandar) c.hace = 'seFue';
+    if (activo(c) && ++van > SIGUEN.cupo + SIGUEN.mandar + conBando) c.hace = 'seFue';
     if (!activo(c) || c.hace === 'pregunta') c.pos = null;
     m.companeros.push(c);
   }

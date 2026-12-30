@@ -37,5 +37,8 @@ export const ENSENA: { minutos: number; rinde: number; lealtad: number; vecinos:
     estanciera: { saber: 'campo', hasta: 85 }, cacique: { saber: 'caballo', hasta: 90 }, baqueana: { saber: 'monte', hasta: 90 },
     cura: { saber: 'palabra', hasta: 80 }, soldado: { saber: 'pelea', hasta: 80 }, vecina: { saber: 'manos', hasta: 65 },
     vecino: { saber: 'mañas', hasta: 55 }, herrero: { saber: 'manos', hasta: 85 },
+    alcalde: { saber: 'palabra', hasta: 75 }, escribano: { saber: 'mañas', hasta: 85 }, letrado: { saber: 'palabra', hasta: 95 }, barraquero: { saber: 'palabra', hasta: 70 },
+    patrona: { saber: 'manos', hasta: 60 }, capataz: { saber: 'manos', hasta: 75 }, aguatero: { saber: 'mañas', hasta: 50 }, lavandera: { saber: 'manos', hasta: 65 },
+    marinero: { saber: 'mañas', hasta: 75 }, comica: { saber: 'mañas', hasta: 90 }, tendera: { saber: 'palabra', hasta: 65 }, farolero: { saber: 'monte', hasta: 40 }, oficial: { saber: 'pelea', hasta: 90 },
   },
 };
