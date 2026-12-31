@@ -120,7 +120,7 @@ El truco es el uruguayo, con muestra, piezas y flor. Se juega en pulperías y fo
 9. **Las campañas** ([detalle](etapa-9.md)): los ingleses en Montevideo, el Éxodo, el reparto de tierras, los Treinta y Tres y las Misiones. Campamentos con sargento, guardia y leva. Diez batallas con su fecha: a la lanza, a pie, con la caballada o con los heridos. Caer preso y escaparse.
 10. **El alambrado** ([detalle](etapa-10.md)): dejar correr los años hasta 1872 y seguir con un nieto, el viejo a la puerta y el libro «Lo que quedó». Potreros con porteras, la cuadrilla de alambradores, el mayordomo que reclama la tierra, los toros ingleses, los rancheríos y la partida de Latorre.
 11. **Correcciones históricas** del alambrado (hecha): fechas, mestizaje y precios de la mestiza en [etapa-10.md](etapa-10.md).
-12. Conga en los boliches, con apuestas y reglas de cada mesa.
+12. **Conga en los boliches** (hecha): apuestas, comodines y reglas de cada mesa, en [etapa-6.md](etapa-6.md).
 13. Apostar el inventario y endeudarse: plata negativa y efectivo a la vez, y decidir si pagar.
 14. Rumores de la deuda por pueblos y caminos.
 15. Monedas visibles; mate con caldera al fuego.

@@ -11,13 +11,14 @@ const PALETA = new Set<number>([0, SOMBRA, ...Object.values(P), ...[...PIELES, .
 const fueraDePaleta = (l: Lienzo): number[] => [...l.px].filter((q) => !PALETA.has(q));
 const TALLES: Talle[] = ['grande', 'chica'];
 const TODOS = Array.from({ length: 40 }, (_, i) => i);
+const COMODIN = 41;
 const clave = (l: Lienzo): string => l.px.join();
 
 test('los naipes miden lo suyo, usan la paleta, llenan el cartón y son todos distintos', () => {
   assert.deepEqual(MEDIDAS, { grande: { an: 40, al: 60 }, chica: { an: 20, al: 30 } });
   for (const talle of TALLES) {
     const { an, al } = MEDIDAS[talle];
-    const cartas = [...TODOS.map((n) => dibujarNaipe(n, talle)), dibujarDorso(talle)];
+    const cartas = [...TODOS.map((n) => dibujarNaipe(n, talle)), dibujarDorso(talle), dibujarNaipe(COMODIN, talle)];
     for (const l of cartas) {
       assert.deepEqual([l.an, l.al], [an, al]);
       assert.deepEqual(fueraDePaleta(l), []);
@@ -30,16 +31,16 @@ test('los naipes miden lo suyo, usan la paleta, llenan el cartón y son todos di
           else assert.notEqual(l.leer(x, y), 0);
         }
     }
-    assert.equal(new Set(cartas.map(clave)).size, 41);
+    assert.equal(new Set(cartas.map(clave)).size, 42);
   }
 });
 
-test('la hoja trae los 40 y el dorso, cada uno en su casillero y sin pisarse', () => {
+test('la hoja trae los 40, el dorso y los comodines, cada uno en su casillero y sin pisarse', () => {
   for (const talle of TALLES) {
     const h = hojaDeNaipes(talle);
     const { an, al } = MEDIDAS[talle];
     assert.deepEqual([h.an, h.al], [an * 10, al * 5]);
-    for (const n of [...TODOS, 'dorso' as const]) {
+    for (const n of [...TODOS, 'dorso' as const, COMODIN, 42]) {
       const q = cuadroNaipe(n, talle);
       const sola = n === 'dorso' ? dibujarDorso(talle) : dibujarNaipe(n, talle);
       const recorte = new Lienzo(q.an, q.al);

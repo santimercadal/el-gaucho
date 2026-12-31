@@ -2,7 +2,7 @@
  * La baraja española del juego, dibujada por código: 40 naipes y el dorso, en grande (la mano propia)
  * y en chica (lo jugado en la mesa). Puro: se usa en Node y en el navegador.
  */
-import { numeroDe, paloDe, type Naipe, type Palo } from '../sim/naipes.ts';
+import { esComodin, numeroDe, paloDe, type Naipe, type Palo } from '../sim/naipes.ts';
 import { Lienzo } from './lienzo.ts';
 import { P, PELOS, PIELES } from './paleta.ts';
 
@@ -598,13 +598,14 @@ export const PINTAS: Record<Palo, number> = { oro: 0, copa: 1, espada: 2, basto:
 const CORTES: number[][] = [[], [24], [20, 28], [18, 24, 30]];
 
 /** Número, y marco con su pinta. Se arma la mitad de arriba a la izquierda y la otra es la misma girada. */
-function marco(l: Lienzo, palo: Palo, n: number): void {
+function marco(l: Lienzo, palo: Palo | null, n: number): void {
   const t = new Lienzo(l.an, l.al);
-  const desde = anchoNumero(n) + 5;
+  const desde = palo ? anchoNumero(n) + 5 : 12;
   t.rect(desde, 3, 37 - desde, 1, P.tintaSuave);
-  for (const x of CORTES[PINTAS[palo]]!) t.rect(x, 3, 3, 1, P.hueso);
+  if (palo) for (const x of CORTES[PINTAS[palo]]!) t.rect(x, 3, 3, 1, P.hueso);
   t.rect(3, 12, 1, 45, P.tintaSuave);
-  numero(t, n, 3, 3);
+  if (palo) numero(t, n, 3, 3);
+  else estampar(t, ESTRELLA, 3, 3);
   for (let y = 0; y < t.al; y++)
     for (let x = 0; x < t.an; x++) {
       const q = t.leer(x, y);
@@ -612,6 +613,35 @@ function marco(l: Lienzo, palo: Palo, n: number): void {
       l.punto(x, y, q);
       l.punto(l.an - 1 - x, l.al - 1 - y, q);
     }
+}
+
+const ESTRELLA = ['...r...', '..rRr..', 'rrRqRrr', '.rRqRr.', '..rRr..', '.rRrRr.', '.rr.rr.'];
+/** El bufón del comodín, por la mitad: del otro lado el gorro es azul. */
+const OTRO_LADO = { R: 'B', r: 'b', q: 'A' };
+/** La cara no cambia de color de un lado al otro. */
+const DE_BUFON: Colores = { ...COMUNES, '1': P.rojoSombra, '2': P.rojoLuz };
+const BUFON = [
+  '...........kk', '..........kYf', '..........kyY', '...........kk', '...........kR', '..........kRq', '...kkk....kRR',
+  '..kRRRkk..kRR', '.kRqqRRRkkRRR', '.kRqkkRRRRRRR', 'kRqk..krRRRRR', 'kRk....krrRRR', '.k.....krrrRR', 'kYk....kYYYYY',
+  'kyk....kyzyzy', '.k.....kHslll', '.......kHslll', '.......kslkkl', '.......kslWkl', '.......kdslsl', '.......kd2sss',
+  '........kdks1', '........kdd11', '.........kdss', '..........kkd', '......kkkkkdd', '....kkRRkWkkk', '...kRRRkWWWkW',
+  '..kRRqkWWwkWW', '..kRqRRkWwkWw', '..kRRRRRkkRkk', '..krRRRRRRRRY', '..krrRRRRRRRR', '..kkkkkkkkkkk',
+];
+const BUFON_CHICO = [
+  '......kk', '.....kYf', '......kk', '......kR', '.kkk..kR', 'kRRRkkRR', 'kRkRRRRR', 'kYkrRRRR', '.k.kYYYY', '...kslll', '...kslkl', '...kdsll', '....kds1', '.....kkk',
+];
+function comodin(talle: Talle): Lienzo {
+  const { an, al } = MEDIDAS[talle];
+  const l = carton(an, al);
+  if (talle === 'grande') {
+    marco(l, null, 0);
+    estampar(l, espejar(BUFON, OTRO_LADO), 7, 13, DE_BUFON);
+  } else {
+    estampar(l, ESTRELLA, 2, 2);
+    estampar(l, espejar(BUFON_CHICO, OTRO_LADO), 2, 11, DE_BUFON);
+    l.rect(2, 27, 16, 1, P.tintaSuave);
+  }
+  return l;
 }
 
 function grande(palo: Palo, n: number): Lienzo {
@@ -637,6 +667,7 @@ function chica(palo: Palo, n: number): Lienzo {
 }
 
 export function dibujarNaipe(naipe: Naipe, talle: Talle): Lienzo {
+  if (esComodin(naipe)) return comodin(talle);
   const palo = paloDe(naipe);
   const n = numeroDe(naipe);
   return talle === 'grande' ? grande(palo, n) : chica(palo, n);
@@ -672,7 +703,9 @@ export function dibujarDorso(talle: Talle): Lienzo {
 }
 
 const COLUMNAS = 10;
-/** Dónde está cada naipe en la hoja: diez por fila, y el dorso en el casillero 41. */
+/** Los 40, el dorso y los dos comodines. */
+export const CASILLEROS = 43;
+/** Dónde está cada naipe en la hoja: diez por fila; el dorso en el casillero 40 y los comodines detrás. */
 export function cuadroNaipe(naipe: Naipe | 'dorso', talle: Talle): { x: number; y: number; al: number; an: number } {
   const i = naipe === 'dorso' ? 40 : naipe;
   const { an, al } = MEDIDAS[talle];
@@ -682,7 +715,7 @@ export function cuadroNaipe(naipe: Naipe | 'dorso', talle: Talle): { x: number; 
 export function hojaDeNaipes(talle: Talle): Lienzo {
   const { an, al } = MEDIDAS[talle];
   const l = new Lienzo(an * COLUMNAS, al * 5);
-  for (let i = 0; i <= 40; i++) {
+  for (let i = 0; i < CASILLEROS; i++) {
     const q = cuadroNaipe(i === 40 ? 'dorso' : i, talle);
     l.pegar(i === 40 ? dibujarDorso(talle) : dibujarNaipe(i, talle), q.x, q.y);
   }

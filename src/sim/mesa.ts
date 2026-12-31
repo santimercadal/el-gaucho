@@ -1,6 +1,6 @@
 /** La mesa de la pulpería: junta un juego con el mundo. Quién se sienta, qué se apuesta, el reloj, y quién paga. */
 import { cartel, reales } from './avisos.ts';
-import { aQuienConga, congaNueva, jugarConga, validarConga } from './conga.ts';
+import { aQuienConga, congaNueva, jugarConga, reglasConga, validarConga } from './conga.ts';
 import { decideConga } from './conga-rival.ts';
 import { montado } from './caballos.ts';
 import { anotarQueDebe, credito, debeJuego, deber, valeEnPago } from './deudas.ts';
@@ -87,7 +87,7 @@ export function sentarse(m: Mundo, p: Extract<Pedido, { tipo: 'sentarse' }>): bo
   const semilla = Math.floor(azar(m) * 0xffffffff);
   const comun = { lugar: donde.id, sillas: ['', ...con], apuesta: { ...a, cuanto: vale }, vale, pozo: 0, fin: null };
   if (p.juego === 'truco') m.mesa = { ...comun, juego: 'truco', partida: trucoNuevo({ sillas: n as 2 | 4 | 6, hasta: p.hasta === 40 ? 40 : 30, semilla, cara: cara(m) }) };
-  else if (p.juego === 'conga') m.mesa = { ...comun, juego: 'conga', partida: congaNueva({ sillas: n as 2 | 3 | 4, hasta: 100, semilla }) };
+  else if (p.juego === 'conga') m.mesa = { ...comun, juego: 'conga', partida: congaNueva({ sillas: n as 2 | 3 | 4, semilla, ...reglasConga(donde.id) }) };
   else {
     const duena = con.findIndex((id) => elParroquiano(id)!.manera.trampa > 0.3) + 1;
     m.mesa = { ...comun, juego: 'taba', partida: tabaNueva({ sillas: n as 2 | 3 | 4, semilla, cargada: duena > 0, duena: duena || -1 }) };

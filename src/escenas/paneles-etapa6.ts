@@ -3,6 +3,7 @@ import { nombreCaballo } from '../sim/caballos.ts';
 import { apuro, aMano, aspectoCobrador, credito, debeJuego, nombreCobrador, pulperoCerca, valeEnPago } from '../sim/deudas.ts';
 import { dist } from '../sim/lugares.ts';
 import { seNiega, valeApuesta } from '../sim/mesa.ts';
+import { reglasConga } from '../sim/conga.ts';
 import { RADIO } from '../sim/numeros.ts';
 import { FIADO, MESA, MONA, PINAS, TRAGO } from '../sim/numeros-pulperia.ts';
 import { aspectoParroquiano, conocido, elParroquiano, nombreCon, presentes } from '../sim/parroquia.ts';
@@ -194,10 +195,11 @@ export const REGLAS: Record<Juego, readonly string[]> = {
   conga: [
     'De dos a cuatro, siete cartas. En tu turno levantás del mazo o del pozo y tirás una.',
     'Juegos: tres o cuatro del mismo número, o escalera de tres o más del mismo palo. Después del 7 viene el 10.',
-    'Cortás con todo ligado, y restás 10, o con lo suelto sumando 5 o menos.',
-    'Cada uno suma lo que le quedó suelto. Las figuras valen 10; las demás, su número.',
-    'El que llega a 100 sale. Una vez puede reengancharse, pagando otra apuesta.',
-    'Conga es una escalera de siete del mismo palo: gana la partida. Si sale, se habla un mes.',
+    'El comodín hace de cualquier carta, uno por juego. Suelto, cuesta 25.',
+    'Cortás con lo suelto sumando 5 o menos. Hay mesas donde solo se corta en cero. Cortar en cero resta 10.',
+    'Cada uno suma lo que le quedó suelto. El 10 vale 8, el 11 vale 9 y el 12 vale 10. Las demás, su número.',
+    'El que llega a la meta sale. Una vez puede reengancharse, pagando otra apuesta.',
+    'Conga es una escalera de siete del mismo palo: gana la partida. Con comodín no vale: se corta en cero y se sigue.',
   ],
   taba: [
     'Se tira por turnos a una raya. Suerte, ganás. Culo, perdés. De costado, se repite. Pinino, vale doble.',
@@ -206,6 +208,12 @@ export const REGLAS: Record<Juego, readonly string[]> = {
     'La plata va en el suelo, tiro por tiro, y te levantás cuando querés.',
   ],
 };
+/** Lo que se avisa antes de sentarse a la conga. */
+export function deEstaMesa(lugar: string): string {
+  const r = reglasConga(lugar);
+  return `Acá se juega a ${r.hasta}, ${r.corte ? `se corta con ${r.corte} o menos` : 'se corta solo en cero'} y el mazo lleva ${r.comodines === 1 ? 'un comodín' : 'dos comodines'}.`;
+}
+const avisoConga = (lugar: string, juego: Juego): { texto: string }[] => (juego === 'conga' ? [{ texto: deEstaMesa(lugar) }] : []);
 const JUEGOS: readonly Juego[] = ['truco', 'conga', 'taba'];
 const elegirJuego = (activo = true): Opcion[] => JUEGOS.map((j) => ({ id: `j:${j}`, rotulo: NOMBRE_JUEGO[j], tenue: !activo }));
 
@@ -244,7 +252,7 @@ function reglas(e: De<'mesa'>): Panel {
   const i = Math.max(0, Math.min(hojas.length - 1, e.pagina));
   return {
     titulo: `${NOMBRE_JUEGO[e.juego]}: cómo se juega`,
-    parrafos: [{ texto: hojas[i]! }, { texto: `${i + 1} de ${hojas.length}`, tono: 'tenue' }],
+    parrafos: [{ texto: hojas[i]! }, ...avisoConga(e.lugar, e.juego), { texto: `${i + 1} de ${hojas.length}`, tono: 'tenue' }],
     lista: [],
     pie: [{ id: 'antes', rotulo: 'Antes', activo: i > 0 }, { id: 'sigue', rotulo: 'Seguir', activo: i < hojas.length - 1 }, VOLVER],
     cerrar: true,
@@ -265,6 +273,7 @@ function quienes(m: Mundo, e: De<'mesa'>, juego: Juego): Panel {
     titulo: `${NOMBRE_JUEGO[juego]}: ¿con quiénes?`,
     parrafos: [
       { texto: juego === 'truco' ? 'Van uno, tres o cinco más. Se reparten: en contra, con vos, en contra.' : 'Van de uno a tres más.', tono: 'tenue' },
+      ...avisoConga(e.lugar, juego),
       ...mensaje(e.mensaje),
     ],
     lista, pie: [{ id: 'apostar', rotulo: 'Apostar', activo: seArma(juego, con.length) }, VOLVER], cerrar: true,
@@ -304,6 +313,7 @@ function apuesta(m: Mundo, e: De<'mesa'>, juego: Juego): Panel {
     parrafos: [
       { texto: !seArma(juego, con.length) ? 'Alguno se levantó. Volvé a armar la mesa.' : lista.length ? `Contra ${enFrase(con.filter((_, i) => juego !== 'truco' || i % 2 === 0).map(nombreCon))}.`
         : 'No tenés nada que poner. Ni la palabra te toman.' },
+      ...avisoConga(e.lugar, juego),
       ...mensaje(e.mensaje),
     ],
     lista, pie: [...(juego === 'truco' ? [{ id: 'hasta', rotulo: `A ${e.hasta}` }] : []), VOLVER], cerrar: true,

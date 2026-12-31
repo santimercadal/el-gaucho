@@ -32,9 +32,18 @@ Las reglas son las de [truco-uruguayo.md](truco-uruguayo.md), confirmadas: no se
 - **Se acuerdan.** Si te pescan mintiendo, por unas manos te quieren más.
 - **Señas**, de a cuatro y de a seis: el compañero hace la suya, vos hacés la tuya, verdadera o falsa, y los rivales las pueden pescar.
 
-### Conga **[a confirmar]**
+### Conga
 
-Baraja de 40, de dos a cuatro jugadores, siete cartas. En el turno se levanta del mazo o del pozo y se tira una. Juegos: tres o cuatro del mismo número, o escalera de tres o más del mismo palo (después del 7 viene el 10). Se corta con todo ligado (menos 10 puntos) o con lo suelto sumando 5 o menos. Las cartas valen su número y las figuras 10. Los demás suman lo que les quedó suelto. **Conga** es una escalera de siete del mismo palo: gana la partida. A 100, quien se pasa puede reengancharse una vez, con el puntaje del más alto que sigue, pagando otra apuesta.
+Reglas dadas por Santiago. Baraja de 40 más comodines, de dos a cuatro jugadores, siete cartas. En el turno se levanta del mazo o del pozo y se tira una.
+
+- **Juegos:** tres o cuatro del mismo número, o escalera de tres o más del mismo palo (después del 7 viene el 10).
+- **Valores:** del 1 al 7, su número; el 10 vale 8, el 11 vale 9 y el 12 vale 10.
+- **Cortar:** con 5 o menos sueltos. Cortar en cero resta 10. Los demás suman lo que les quedó suelto.
+- **Conga:** escalera de siete del mismo palo. Termina la partida. Con comodín no vale ni termina: es un corte en cero.
+- **Cada mesa** (`reglasConga(lugar)`): a 50 o a 100, corte con 5 o solo en cero, uno o dos comodines. Se avisa antes de sentarse y en «Cómo se juega». El pago juega a 100, con 5 y un comodín.
+- **Reenganche:** quien llega a la meta puede volver una vez, con el puntaje del más alto que sigue, pagando otra apuesta.
+- **[a confirmar]:** el comodín suelto cuesta 25, y va uno solo por juego.
+- El comodín es de juego: en la época no existía en estas barajas **[a verificar]**.
 
 ### Taba
 

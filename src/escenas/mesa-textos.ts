@@ -134,7 +134,7 @@ export function queDecidir(q: Mesa, modo: Modo): string {
     const c = q.partida;
     if (s !== 0) return `Le toca a ${corto(q, s)}.`;
     if (c.fase === 'muestra') return 'Se cuenta lo suelto.';
-    if (c.fase === 'reenganche') return 'Te pasaste de 100. Podés volver a entrar una vez, pagando.';
+    if (c.fase === 'reenganche') return `Llegaste a ${c.hasta}. Podés volver a entrar una vez, pagando.`;
     if (c.fase === 'levantar') return 'Levantá del mazo o del pozo.';
     if (modo === 'cortar') return 'Tocá la carta que dejás boca abajo.';
     return jugadasDeConga(c, 0).some((j) => j.tipo === 'cortar') ? 'Tirá una carta, o cortá.' : 'Tirá una carta.';

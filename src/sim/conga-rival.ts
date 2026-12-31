@@ -1,6 +1,6 @@
 /** Cómo juega un rival a la conga. Mira solo lo que ve su silla: sus cartas, el pozo y lo que cada uno levantó y tiró. */
-import { aQuienConga, esConga, jugadasDeConga, mejorJuego, type Conga } from './conga.ts';
-import { lugarDe, paloDe, tirar, type Naipe } from './naipes.ts';
+import { COMODIN_SUELTO, aQuienConga, esConga, jugadasDeConga, mejorJuego, type Conga } from './conga.ts';
+import { esComodin, lugarDe, paloDe, tirar, type Naipe } from './naipes.ts';
 import type { Gesto, JugadaConga, Manera } from './tipos-juegos.ts';
 
 const FRASES = {
@@ -18,6 +18,7 @@ const MALAS: Gesto[] = ['rasca', 'traga', 'tamborilea'];
 
 /** Las que completarían juego con dos sueltas y todavía pueden salir. */
 function salidas(a: Naipe, b: Naipe, vivas: ReadonlySet<Naipe>): number {
+  if (esComodin(a) || esComodin(b)) return 0;
   if (lugarDe(a) === lugarDe(b)) return [0, 10, 20, 30].filter((p) => vivas.has(p + lugarDe(a))).length;
   if (paloDe(a) !== paloDe(b)) return 0;
   const [x, y] = a < b ? [a, b] : [b, a];
@@ -31,10 +32,11 @@ function valor(mano: readonly Naipe[], vivas: ReadonlySet<Naipe>, ojo: number): 
   const { sueltas, suma } = mejorJuego(mano);
   let futuro = 0;
   for (const a of sueltas) futuro += Math.max(0, ...sueltas.map((b) => (a === b ? 0 : salidas(a, b, vivas))));
-  return ojo * futuro - suma;
+  // El comodín se guarda aunque esté suelto: con cualquier par hace juego.
+  return ojo * futuro - suma + mano.filter(esComodin).length * COMODIN_SUELTO * 1.4;
 }
 
-const parecidas = (a: Naipe, b: Naipe): boolean => lugarDe(a) === lugarDe(b) || (paloDe(a) === paloDe(b) && Math.abs(a - b) <= 2);
+const parecidas = (a: Naipe, b: Naipe): boolean => !esComodin(a) && !esComodin(b) && (lugarDe(a) === lugarDe(b) || (paloDe(a) === paloDe(b) && Math.abs(a - b) <= 2));
 
 export function decideConga(c: Conga, silla: number, manera: Manera): { jugada: JugadaConga; gesto: Gesto | null; frase: string } {
   // La suerte del rival sale de lo que está a la vista, así que la misma mesa decide lo mismo.
@@ -61,7 +63,7 @@ export function decideConga(c: Conga, silla: number, manera: Manera): { jugada: 
   if (c.fase === 'muestra') return sale({ tipo: 'seguir' }, dice('seguir', 0.3));
   if (c.fase === 'reenganche') {
     const con = Math.max(0, ...c.puntos.filter((p, i) => !c.afuera[i] && p < c.hasta));
-    const quiere = al() < (con <= 75 ? 0.6 + 0.4 * manera.quiere : 0.5 * manera.quiere);
+    const quiere = al() < (con <= c.hasta * 0.75 ? 0.6 + 0.4 * manera.quiere : 0.5 * manera.quiere);
     return sale({ tipo: 'reenganchar', quiere }, dice(quiere ? 'si' : 'no'));
   }
 

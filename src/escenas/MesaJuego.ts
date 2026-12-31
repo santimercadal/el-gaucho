@@ -1,6 +1,6 @@
 /** La mesa de juego a pantalla completa: truco, conga y taba. Muestra de a uno lo que pasó, pide el turno de los demás y manda lo que se elige. */
 import { reales } from '../sim/avisos.ts';
-import { cuadroNaipe, hojaDeNaipes, type Talle } from '../arte/naipes.ts';
+import { CASILLEROS, cuadroNaipe, hojaDeNaipes, type Talle } from '../arte/naipes.ts';
 import { P } from '../arte/paleta.ts';
 import type { Accion } from '../plataforma/entrada.ts';
 import { sucesosMesa, turnoDe } from '../sim/mesa.ts';
@@ -68,7 +68,7 @@ export class MesaJuego {
     const clave = `naipes-${talle}`;
     if (this.escena.textures.exists(clave)) return;
     const t = textura(this.escena, clave, hojaDeNaipes(talle));
-    for (let i = 0; i <= 40; i++) {
+    for (let i = 0; i < CASILLEROS; i++) {
       const q = cuadroNaipe(i === 40 ? 'dorso' : i, talle);
       t.add(`${i}`, 0, q.x, q.y, q.an, q.al);
     }
@@ -365,7 +365,8 @@ export class MesaJuego {
     const arriba = c.pozo.at(-1);
     if (arriba !== undefined) this.naipe(k.pozo.x, k.pozo.y, arriba, 'grande');
     else this.borde(k.pozo, P.maderaSombra);
-    this.rotulo(k.nota.x, k.nota.y + 28, `Vos: ${c.puntos[0]} · suelto ${sueltoDe(q)} · van ${q.vale}${q.pozo ? ` + ${q.pozo}` : ''}`, P.pajaLuz);
+    this.rotulo(k.nota.x, k.nota.y + 28, `Vos: ${c.puntos[0]} · suelto ${sueltoDe(q)}`, P.pajaLuz);
+    this.rotulo(k.nota.x, k.nota.y - 13, `Van ${q.vale}${q.pozo ? ` + ${q.pozo}` : ''}, a ${c.hasta}`, P.calSombra);
   }
 
   private cancha(q: Mesa & { juego: 'taba' }, k: MedidasMesa): void {

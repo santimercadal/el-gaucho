@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { decideConga } from '../src/sim/conga-rival.ts';
-import { aQuienConga, congaNueva, esConga, jugadasDeConga, jugarConga, mejorJuego, TOPE_TURNOS, validarConga, valorDe, type Conga } from '../src/sim/conga.ts';
-import { lugarDe, mezclar, naipe, paloDe, tirar, type Naipe } from '../src/sim/naipes.ts';
+import { aQuienConga, COMODIN_SUELTO, congaNueva, esConga, jugadasDeConga, jugarConga, mejorJuego, reglasConga, TOPE_TURNOS, validarConga, valorDe, type Conga, type ReglasConga } from '../src/sim/conga.ts';
+import { COMODINES, esComodin, lugarDe, mezclar, naipe, paloDe, tirar, type Naipe } from '../src/sim/naipes.ts';
+import { MESAS } from '../src/sim/parroquia.ts';
 import type { JugadaConga, Manera, SucesoConga } from '../src/sim/tipos-juegos.ts';
 
+const [J, K] = COMODINES as [Naipe, Naipe];
 const PERMITIDOS = /^[a-zA-ZáéíóúüñÁÉÍÓÚÜÑ0-9 ¿¡!?,.;:()\-—"']*$/;
 const maneraDe = (juega: number): Manera => ({ miente: 0.3, quiere: 0.5, juega, gestos: 0.8, trampa: 0 });
 const e = (n: number): Naipe => naipe('espada', n);
@@ -13,9 +15,9 @@ const b = (n: number): Naipe => naipe('basto', n);
 const c = (n: number): Naipe => naipe('copa', n);
 
 /** Una mano armada a medida: le toca a la silla 0 tirar, con las 8 que se piden. */
-function armada(manos: Naipe[][], puntos?: number[]): Conga {
-  const g = congaNueva({ sillas: manos.length as 2, hasta: 100, semilla: 7 });
-  const resto = Array.from({ length: 40 }, (_, i) => i).filter((n) => !manos.flat().includes(n));
+function armada(manos: Naipe[][], puntos?: number[], reglas: Partial<ReglasConga> = {}): Conga {
+  const g = congaNueva({ sillas: manos.length as 2, semilla: 7, ...reglas });
+  const resto = [...g.mazo, ...g.pozo, ...g.manos.flat()].filter((n) => !manos.flat().includes(n));
   g.manos = manos.map((m) => [...m]);
   g.pozo = resto.splice(0, 1);
   g.mazo = resto;
@@ -30,19 +32,63 @@ const FEA = [e(12), o(11), b(10), c(6), e(7), o(4), b(2)];
 const OTRA = [e(11), o(12), b(11), c(4), e(5), o(2), b(7)];
 
 test('mejorJuego: lo básico', () => {
+  assert.deepEqual([1, 7, 10, 11, 12].map((n) => valorDe(o(n))), [1, 7, 8, 9, 10]);
   assert.equal(mejorJuego([e(6), e(7), e(10), o(1), b(1), c(1), c(12)]).suma, 10);
   assert.equal(mejorJuego([e(1), e(2), e(3), e(4), o(4), b(4), c(12)]).suma, 10);
   assert.equal(mejorJuego([e(1), o(2), b(3)]).suma, 6);
-  assert.equal(mejorJuego([e(12), o(11), b(10)]).suma, 0 + 30);
+  assert.equal(mejorJuego([e(12), o(11), b(10)]).suma, 10 + 9 + 8);
   assert.equal(mejorJuego([]).suma, 0);
   assert.equal(esConga([o(4), o(5), o(6), o(7), o(10), o(11), o(12)]), true);
   assert.equal(esConga([o(4), o(5), o(6), o(7), o(10), o(11), b(12)]), false);
+});
+
+test('el comodín: uno por juego, tapa cualquier hueco y suelto cuesta caro', () => {
+  assert.deepEqual(mejorJuego([e(4), J, e(6)]).juegos, [[e(4), J, e(6)]]);
+  assert.deepEqual(mejorJuego([e(11), e(12), J]).juegos, [[J, e(11), e(12)]]);
+  assert.deepEqual(mejorJuego([o(5), J, b(5), c(5)]).juegos, [[b(5), o(5), c(5), J]]);
+  assert.equal(mejorJuego([o(5), J, K]).suma, 5 + 2 * COMODIN_SUELTO);
+  assert.equal(mejorJuego([o(5), b(5), J, K, c(1), c(2)]).suma, 0);
+  assert.equal(mejorJuego([J, o(1), b(7)]).suma, COMODIN_SUELTO + 8);
+});
+
+test('la conga con comodín no vale ni termina: se corta en cero y se sigue', () => {
+  const mano = [o(1), o(2), o(3), J, o(5), o(6), o(7)];
+  assert.equal(esConga(mano), false);
+  const g = armada([[...mano, c(12)], FEA], [30, 0]);
+  const sucesos = jugarConga(g, 0, { tipo: 'cortar', naipe: c(12) });
+  assert.deepEqual(sucesos[0], { tipo: 'corta', silla: 0, conga: false });
+  assert.deepEqual([g.puntos[0], g.gana, g.fase], [20, -1, 'muestra']);
+});
+
+test('cada mesa con lo suyo: meta, corte en cero y comodines', () => {
+  const casi = [e(1), e(2), e(3), o(5), b(5), c(5), c(4), c(12)];
+  assert.ok(jugadasDeConga(armada([casi, FEA]), 0).some((j) => j.tipo === 'cortar'));
+  assert.ok(!jugadasDeConga(armada([casi, FEA], undefined, { corte: 0 }), 0).some((j) => j.tipo === 'cortar'));
+  const g = armada([[e(1), e(2), e(3), e(4), o(5), b(5), c(5), c(12)], FEA], [0, 20], { corte: 0, hasta: 50 });
+  jugarConga(g, 0, { tipo: 'cortar', naipe: c(12) });
+  assert.deepEqual([g.fase, g.pendientes], ['reenganche', [1]]);
+  assert.ok(validarConga(g));
+  const todas = MESAS.map((q) => reglasConga(q.id));
+  assert.deepEqual(reglasConga('pago'), { hasta: 100, corte: 5, comodines: 1 });
+  for (const [k, valores] of [['hasta', [50, 100]], ['corte', [0, 5]], ['comodines', [1, 2]]] as const) for (const v of valores) assert.ok(todas.some((r) => r[k] === v), `${k} ${v}`);
+});
+
+test('una partida guardada antes de los comodines se termina de jugar', () => {
+  const g = congaNueva({ sillas: 3, semilla: 4, comodines: 0 });
+  const { corte: _c, comodines: _k, ...vieja } = structuredClone(g);
+  assert.deepEqual(validarConga(vieja), g);
 });
 
 /** Prueba todas las formas: juegos válidos, disjuntos, y lo demás suelto. */
 function bruta(cartas: Naipe[]): number {
   const esJuego = (l: Naipe[]): boolean => {
     if (l.length < 3) return false;
+    const con = l.filter(esComodin).length;
+    if (con > 1) return false;
+    if (con) {
+      const van = l.filter((x) => !esComodin(x));
+      return Array.from({ length: 40 }, (_, i) => i).some((x) => !van.includes(x) && esJuego([...van, x]));
+    }
     if (l.every((x) => lugarDe(x) === lugarDe(l[0]!))) return l.length <= 4;
     const o2 = [...l].sort((x, y) => x - y);
     return o2.every((x, i) => paloDe(x) === paloDe(o2[0]!) && (!i || x === o2[i - 1]! + 1));
@@ -68,7 +114,7 @@ test('mejorJuego contra la fuerza bruta', () => {
     [mazo, semilla] = mezclar(semilla);
     // La mitad de las veces, cartas de pocos palos y números, para que haya juegos que se pisan.
     if (i % 2) mazo = mazo.filter((n) => paloDe(n) !== 'copa' && lugarDe(n) < 5);
-    const cartas = mazo.slice(0, 1 + (i % 8));
+    const cartas = [...COMODINES.slice(0, i % 3), ...mazo].slice(0, 1 + (i % 8));
     const r = mejorJuego(cartas);
     assert.equal(r.suma, bruta(cartas), cartas.join(','));
     assert.equal(r.suma, r.sueltas.reduce((t, n) => t + valorDe(n), 0));
@@ -80,7 +126,7 @@ test('mejorJuego contra la fuerza bruta', () => {
 test('levantar, tirar y no devolver lo que sacaste del pozo', () => {
   const g = congaNueva({ sillas: 3, hasta: 100, semilla: 11 });
   const s = aQuienConga(g);
-  assert.deepEqual([g.manos.map((m) => m.length), g.pozo.length, g.mazo.length], [[7, 7, 7], 1, 18]);
+  assert.deepEqual([g.manos.map((m) => m.length), g.pozo.length, g.mazo.length], [[7, 7, 7], 1, 19]);
   const antes = JSON.stringify(g);
   const arriba = g.pozo[0]!;
   assert.deepEqual(jugarConga(g, (s + 1) % 3, { tipo: 'levantar', de: 'mazo' }), []);
@@ -101,7 +147,7 @@ test('el mazo se rehace con el pozo menos la de arriba', () => {
   const arriba = g.pozo.at(-1)!;
   jugarConga(g, aQuienConga(g), { tipo: 'levantar', de: 'mazo' });
   assert.deepEqual(g.pozo, [arriba]);
-  assert.equal(g.mazo.length, 24);
+  assert.equal(g.mazo.length, 25);
   assert.ok(validarConga(g));
 });
 
@@ -164,8 +210,8 @@ test('a 100: reenganche una sola vez, con el más alto de los que siguen', () =>
 
 function invariantes(g: Conga): void {
   const todas = [...g.mazo, ...g.pozo, ...g.manos.flat()];
-  assert.equal(todas.length, 40);
-  assert.equal(new Set(todas).size, 40);
+  assert.equal(todas.length, 40 + g.comodines);
+  assert.equal(new Set(todas).size, 40 + g.comodines);
 }
 
 test('partidas al azar: terminan, sin repetir cartas, y lo guardado se abre igual', () => {
@@ -173,7 +219,7 @@ test('partidas al azar: terminan, sin repetir cartas, y lo guardado se abre igua
   let jugadas = 0;
   let porCorte = 0;
   for (let p = 0; p < 90; p++) {
-    const g = congaNueva({ sillas: (2 + (p % 3)) as 2, hasta: 100, semilla: p });
+    const g = congaNueva({ sillas: (2 + (p % 3)) as 2, semilla: p, hasta: p % 2 ? 50 : 100, corte: p % 5 ? 5 : 0, comodines: p % 4 > 1 ? 2 : 1 });
     const copia = structuredClone(g);
     const hechas: [number, JugadaConga][] = [];
     for (let n = 0; aQuienConga(g) >= 0; n++) {
@@ -208,6 +254,8 @@ test('validar no confía en nada', () => {
   const malos: unknown[] = [undefined, null, -5, 1.5, 1e12, NaN, 'x', [], {}, [99], [[1, 1]], true];
   for (const k of Object.keys(g)) {
     for (const v of malos) {
+      // Sin estas dos se lee como una partida de antes, que tiene menos cartas o el mismo corte.
+      if (v === undefined && (k === 'corte' || k === 'comodines')) continue;
       const roto = { ...structuredClone(g), [k]: v };
       const r = validarConga(roto);
       if (r) assert.deepEqual(r, roto, `${k}=${JSON.stringify(v)}`);
@@ -230,7 +278,7 @@ test('el rival no mira lo que no puede ver, contesta rápido y habla con la fuen
   let van = 0;
   const frases = new Set<string>();
   for (let p = 0; p < 12; p++) {
-    const g = congaNueva({ sillas: (2 + (p % 3)) as 2, hasta: 100, semilla: 500 + p });
+    const g = congaNueva({ sillas: (2 + (p % 3)) as 2, semilla: 500 + p, comodines: p % 2 ? 1 : 2 });
     for (let n = 0; aQuienConga(g) >= 0; n++) {
       const s = aQuienConga(g);
       const manera = maneraDe((p % 5) / 4);
@@ -262,7 +310,7 @@ test('el que juega bien le gana al que juega mal', () => {
   let gano = 0;
   const partidas = 200;
   for (let p = 0; p < partidas; p++) {
-    const g = congaNueva({ sillas: 2, hasta: 100, semilla: 9000 + p });
+    const g = congaNueva({ sillas: 2, semilla: 9000 + p, comodines: p % 4 > 1 ? 2 : 1 });
     const bueno = p % 2;
     while (aQuienConga(g) >= 0) {
       const s = aQuienConga(g);

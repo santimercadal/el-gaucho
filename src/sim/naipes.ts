@@ -9,7 +9,10 @@ export const paloDe = (n: Naipe): Palo => PALOS[Math.floor(n / 10)]!;
 export const numeroDe = (n: Naipe): number => NUMEROS[n % 10]!;
 /** Lugar en la escalera, de 0 a 9: después del 7 viene el 10. */
 export const lugarDe = (n: Naipe): number => n % 10;
-export const nombreNaipe = (n: Naipe): string => `${numeroDe(n)} de ${paloDe(n)}`;
+/** Los comodines van aparte de los 40: 41 y 42. El 40 es el casillero del dorso en la hoja de dibujos. */
+export const COMODINES: readonly Naipe[] = [41, 42];
+export const esComodin = (n: Naipe): boolean => n > 40;
+export const nombreNaipe = (n: Naipe): string => esComodin(n) ? 'comodín' : `${numeroDe(n)} de ${paloDe(n)}`;
 export const esNaipe = (v: unknown): v is Naipe => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < 40;
 
 /** Un número de 0 a 1 y la semilla que sigue. */
