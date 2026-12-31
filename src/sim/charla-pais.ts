@@ -28,6 +28,7 @@ import { CABALLO, CARTA, PAISANOS, PRECIOS, RENOMBRE, RIO, TRATOS } from './nume
 import { SITIOS, abierto, elSitio, nombreSitio, type ClaseSitio, type OficioSitio, type Sitio } from './sitios.ts';
 import { CIUDADANOS } from './traza.ts';
 import { fechaDe, mes, type Fecha } from './tiempo.ts';
+import { cuentoDeuda, dichoSitio } from './voces.ts';
 import { PELAJES, type Articulo, type Caballo, type Cruce, type Forastero, type Mundo, type Pedido } from './tipos.ts';
 
 // ---------- La gente ----------
@@ -208,6 +209,8 @@ export function saludoDe(m: Mundo, quien: string): string {
   if (c.caballo?.robado) return c.elegir(['Lindo animal. Se parece mucho al de un conocido.', 'Ese caballo tiene una marca que no es tuya. Yo solo digo.']);
   if (c.buscado && g.oficio === 'alcalde') return c.elegir(['Su nombre lo tengo escrito, y no en la lista de invitados. Si quiere arreglarlo, pida audiencia.', 'Hay que tener cara para venir acá con lo que se dice de usted.']);
   if (c.buscado) return c.elegir(['Te andan buscando. Yo no te vi, y menos si me preguntan fuerte.', 'Hablá bajo, que tenés la partida pisando el rastro.']);
+  const deuda = dichoSitio(m, g);
+  if (deuda) return deuda;
   if (g.oficio === 'cacique') return c.amigo ? 'Volviste. Hay lugar junto al fuego.' : c.noche ? 'De noche llega el amigo o el que se perdió. Vamos viendo cuál sos.' : 'Este es nuestro campo. Decí a qué venís.';
   if (c.amigo) return c.elegir([`¡${m.nombre}! Arrimate, que hay agua caliente.`, `Mirá quién vino: ${m.nombre}. Se te extrañaba, poco.`, 'Pasá nomás, que ya sos de la casa.']);
   if (c.tormenta) return 'Con este temporal andás afuera. Vos estás mal de la cabeza.';
@@ -287,7 +290,7 @@ export function respuestaDe(m: Mundo, quien: string, tema: string): string[] {
       const extra = c.noche ? 'Pero de noche no salgas sin conocer: el campo de noche es todo igual.' : c.creciente ? 'Ojo, que el agua está alta.' : c.buscado ? 'Y por los pueblos, yo que vos no pasaba.' : 'Si te perdés, el caballo sabe volver. A su casa, no a la tuya.';
       return [g.oficio === 'baqueana' ? 'Mirá, que lo dibujo en la tierra.' : c.elegir(['Te digo lo que hay.', 'Anotá, si sabés.']), lista, extra];
     }
-    case 'noticias': return [...noticiasEn(m.minuto, de).map((q) => contarComo(q.dicho, semillaDe(quien))), c.elegir(['Eso es lo que llega. Lo que pasa de veras, vaya uno a saber.', 'Me lo contó un chasque, que se lo contó otro. Restale la mitad.', c.lluvia ? 'Con esta agua las noticias vienen atrasadas.' : 'Las noticias andan a caballo, y el caballo se cansa.'])];
+    case 'noticias': return [...noticiasEn(m.minuto, de).map((q) => contarComo(q.dicho, semillaDe(quien))), ...(s?.clase === 'toldos' ? [] : [cuentoDeuda(m, de) ?? []].flat()), c.elegir(['Eso es lo que llega. Lo que pasa de veras, vaya uno a saber.', 'Me lo contó un chasque, que se lo contó otro. Restale la mitad.', c.lluvia ? 'Con esta agua las noticias vienen atrasadas.' : 'Las noticias andan a caballo, y el caballo se cansa.'])];
     case 'paso': {
       const p = PASOS_RIO.reduce((a, b) => (dist(b.pos, de) < dist(a.pos, de) ? b : a));
       const donde = `El más cercano que conozco es ${p.nombre}, para el ${haciaDonde(de, p.pos)}, ${cuanto(de, p.pos)}.`;

@@ -23,6 +23,13 @@ export const FIADO = {
   trabajo: 14, minutos: 480, /** Lo que cuesta decir que no se paga. */ niega: { fama: -5, trato: -25 }, /** Lo que cuesta hacerse el distraído. */ falta: { fama: -2, trato: -6 }, desde: 7, hasta: 20,
   /** Lo que vale un animal para saldar. */ caballo: 40, vaca: 22,
 };
+/** La voz de una deuda vencida. */
+export const VOZ = {
+  /** Píxeles: lo que se sabe enseguida, lo que avanza por día, y lo más lejos que llega por cada real. */ pago: 2500, anda: 9000, porReal: 900,
+  /** Cuánto más rápido corre si dijiste que no pagabas. */ niega: 2,
+  /** De 0 a 1: quiénes lo gritan, quiénes lo dicen al saludar (hasta), y de los del camino, cuántos. */ grita: 0.35, dice: 0.75, camino: 0.6,
+  /** Píxeles a los que se oye. Minutos entre un grito y otro, y entre una mirada y otra. */ oye: 110, calla: 200, mira: 2,
+};
 export const PINAS = {
   /** Lo que saca un golpe que entra, uno cambiado y uno atajado. */ entra: 24, cambia: 12, azar: 8,
   /** De que muestre lo que de verdad va a hacer; el vino lo tapa. */ avisa: 0.8, mareo: 0.45,

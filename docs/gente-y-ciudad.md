@@ -73,7 +73,7 @@ El pulpero anota en la libreta. En el truco, si perdés y no tenés, quedás deb
 | Te hacés el distraído | Te caga a piñas. Las piñas lastiman y voltean, no matan: te despertás en el suelo y se cobró con lo que tenías |
 | Seguís | Viene con otros, te busca en el rancho o se queda con un animal |
 
-- **La deuda de juego es la peor vista.** Nadie más se sienta a jugar con vos hasta que pagues.
+- **La deuda de juego es la peor vista.** Donde se sabe, nadie se sienta a jugar con vos hasta que pagues.
 - **También te deben a vos,** y sos vos el que decide si cobra, perdona o pega.
 - **Se paga con lo que haya:** plata, cueros, vino, días de trabajo.
 

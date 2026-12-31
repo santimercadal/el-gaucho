@@ -6,6 +6,7 @@ import { ENSENA } from './numeros-gente.ts';
 import { cartel } from './avisos.ts';
 import { validarParroquia } from './parroquia.ts';
 import { golpear, validarPinas, volteado } from './pinas.ts';
+import { moverVoces } from './voces.ts';
 import type { AccionPosible, Mundo, Pedido } from './tipos.ts';
 import { convidar, correrTragos, tomarTrago, tirado, tragosNuevos, trasTrago, validarTragos } from './tragos.ts';
 
@@ -19,6 +20,7 @@ export const accionPulperia = (m: Mundo): AccionPosible | null => accionCobrador
 export function moverPulperia(m: Mundo, dt: number): void {
   moverMesa(m);
   if (!m.pinas) moverDeudas(m, dt);
+  moverVoces(m);
 }
 export function correrPulperia(m: Mundo, antes: number): void {
   correrTragos(m, antes);

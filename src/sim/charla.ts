@@ -10,6 +10,7 @@ import { DUENO, TRATO, VENDIMIA } from './numeros.ts';
 import { otraGente } from './epoca.ts';
 import { fechaDe, MINUTOS_DIA, type Fecha } from './tiempo.ts';
 import type { Causa, Mundo, QuienVecino, Tumba } from './tipos.ts';
+import { cuentoDeuda, dichoVecino } from './voces.ts';
 
 /** Estados de quien juega que la gente nota, del más urgente al menos. */
 type Estado = 'veneno' | 'herida' | 'mojado' | 'buscado' | 'desvestido' | 'noche' | 'lluvia' | 'famaBuena' | 'famaMala';
@@ -1072,7 +1073,8 @@ const RUMORES: Record<Mundo['hechos'][number]['que'], string> = {
 /** Lo último que se anda contando de vos. */
 function rumores(m: Mundo): string[] {
   const nuevos = [...new Set([...m.hechos].reverse().map((h) => h.que))].slice(0, 2);
-  return nuevos.map((q) => RUMORES[q]);
+  const deuda = cuentoDeuda(m, PUESTOS.paisano);
+  return [...nuevos.map((q) => RUMORES[q]), ...(deuda ? [deuda] : [])];
 }
 
 /** Lo que dice el del papel al llegar. */
@@ -1171,7 +1173,12 @@ export function saludo(m: Mundo, quien: QuienVecino): string {
   if (m.baile?.invitados.includes(quien)) return tratosDe(quien).baile.replace('{n}', () => m.nombre);
   const porTrato = saludoTrato(m, quien);
   // Lo urgente le gana al cariño, no al enojo.
-  if (porTrato && (m.trato[quien] < 0 || !c.estados.some((e) => URGENTES.includes(e)))) return porTrato;
+  const apurado = c.estados.some((e) => URGENTES.includes(e));
+  if (porTrato && m.trato[quien] < 0) return porTrato;
+  const agradece = m.minuto - (m.regalos[quien] ?? -RECIEN) < RECIEN;
+  const deuda = apurado || agradece ? null : dichoVecino(m, quien);
+  if (deuda) return deuda;
+  if (porTrato && !apurado) return porTrato;
   if (conoce(m, quien)) {
     const ultima = m.minuto - m.vida.nacio < DUELO ? m.tumbas.at(-1) : undefined;
     // Después de dejar correr los años, la última cruz ya es vieja: de esa nadie da el pésame.

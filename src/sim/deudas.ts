@@ -22,6 +22,7 @@ import { seVende } from './alambre-traza.ts';
 import { azar, fechaDe } from './tiempo.ts';
 import type { AccionPosible, Articulo, Deuda, Mirada, Mundo, Pedido } from './tipos.ts';
 import { choque, lugarLibre } from './vivo.ts';
+import { seSabe } from './voces.ts';
 import { valorPorRaza } from './razas-zona.ts';
 
 const no = (m: Mundo, texto: string): false => { cartel(m, texto); return false; };
@@ -54,9 +55,11 @@ export function apuro(m: Mundo, d: Deuda): 0 | 1 | 2 {
 /** Lo que se debe en total. Se muestra en negativo, al lado de la plata que se lleva encima. */
 export const debeEnTotal = (m: Mundo): number => m.deudas.reduce((s, d) => s + d.cuanto, 0);
 export const deudaDeJuego = (m: Mundo): number => m.deudas.reduce((s, d) => s + (d.clase === 'juego' ? d.cuanto : 0), 0);
-/** Lo que todavía te fían. 0 si estás atrasado, aunque sea con otro: se cuentan todo. */
+/** Atrasado, y acá ya se sabe. Con quien le debés, siempre. */
+export const malaPaga = (m: Mundo, con: string): boolean => m.deudas.some((d) => apuro(m, d) > 0 && (d.con === con || seSabe(m, d)));
+/** Lo que todavía te fían. 0 si estás atrasado, aunque sea con otro, donde ya llegó el cuento. */
 export function credito(m: Mundo, con: string): number {
-  if (m.deudas.some((d) => apuro(m, d) > 0)) return 0;
+  if (malaPaga(m, con)) return 0;
   if (elParroquiano(con)) return Math.max(0, Math.round(10 + conocido(m, con).aprecio * 0.2 + m.fama * FIADO.fama) - deudaDeJuego(m));
   const trato = con === 'pulpero' ? m.trato.pulpero : renombreDe(m, con.split(':')[0]!);
   if (trato <= TRATO.putea) return 0;
@@ -133,6 +136,7 @@ function pagar(m: Mundo, con: string, que: 'plata' | 'mitad' | 'trabajo' | 'nada
     gastar(m, que);
   }
   const cobroMal = apuro(m, d) === 2;
+  const corria = seSabe(m, d);
   d.cuanto -= vale;
   // Algo puso: ya no es que no quiere pagar.
   delete d.niega;
@@ -140,7 +144,7 @@ function pagar(m: Mundo, con: string, que: 'plata' | 'mitad' | 'trabajo' | 'nada
   saldar(m, con);
   if (elParroquiano(con)) quererMas(m, con, cobroMal ? 1 : 6);
   else quererPulpero(m, con, cobroMal ? 1 : 3);
-  cartel(m, 'Cuentas claras. No debés nada.');
+  cartel(m, m.deudas.length ? 'Cuentas claras con esta. Quedan otras.' : corria ? 'Cuentas claras. Ya no tienen de qué hablar.' : 'Cuentas claras. No debés nada.');
   return true;
 }
 
@@ -374,7 +378,7 @@ function fiar(m: Mundo, articulo: Articulo): boolean {
   const p = pulperoCerca(m);
   const precio = (PRECIOS.venta as Partial<Record<Articulo, number>>)[articulo];
   if (!p || !precio || !seVende(articulo, fechaDe(m.minuto).anio)) return false;
-  if (credito(m, p.con) < precio) return no(m, m.deudas.some((d) => apuro(m, d) > 0) ? '«Primero lo que debe.»' : '«Hasta ahí no llega mi confianza.»');
+  if (credito(m, p.con) < precio) return no(m, malaPaga(m, p.con) ? '«Primero lo que debe.»' : '«Hasta ahí no llega mi confianza.»');
   if (!dar(m, articulo, 1)) return no(m, 'No entra más en la bolsa.');
   deber(m, p.con, precio, 'fiado');
   avisar(m, { tipo: 'consiguio', articulo, cantidad: 1 });

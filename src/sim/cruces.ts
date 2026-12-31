@@ -28,6 +28,7 @@ import { alPararLaLeva, llevarPorLeva, pedidoLeva } from './tropa-leva.ts';
 import { MINUTOS_POR_SEGUNDO, azar, fechaDe } from './tiempo.ts';
 import { PELAJES, type AccionPosible, type ClaseCruce, type Cruce, type Mundo, type Pedido } from './tipos.ts';
 import { choque, lugarLibre } from './vivo.ts';
+import { gritoCruce } from './voces.ts';
 import { cercanos } from './zonas.ts';
 
 const NORTE = enMapa(-56, -32.8).y;
@@ -173,6 +174,8 @@ export function moverCruce(m: Mundo, dt: number): void {
       irse(c);
     } else if (d <= CRUCE.llega) {
       esperar(m, c);
+      const voz = gritoCruce(m, c);
+      if (voz) avisar(m, { tipo: 'grito', donde: { ...c.pos }, texto: voz });
       if (c.clase === 'partida') { avisar(m, { tipo: 'grito', donde: { ...c.pos }, texto: '¡Alto ahí!' }); mirarPapeleta(m); }
       else cartel(m, c.clase === 'matrero' ? `${c.nombre} te corta el paso.` : c.clase === 'charruas' ? `${c.nombre} levanta la mano: quieren tratar.` : `${c.nombre} te saluda.`);
     } else if (m.minuto > c.hasta || d > 900) irse(c);

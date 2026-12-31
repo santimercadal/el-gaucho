@@ -18,6 +18,7 @@ import { ARTICULOS, type AccionPosible, type Apuesta, type Articulo, type Bulto,
 import type { Gesto, JugadaConga, JugadaTaba, JugadaTruco, SucesoConga, SucesoTaba, SucesoTruco } from './tipos-juegos.ts';
 import { aQuien, jugarTruco, trucoNuevo, validarTruco } from './truco.ts';
 import { decideTruco } from './truco-rival.ts';
+import { seSabe } from './voces.ts';
 
 /** Lo que la pantalla muestra de a uno, en orden. */
 export type SucesoMesa = { de: 'truco'; que: SucesoTruco } | { de: 'conga'; que: SucesoConga } | { de: 'taba'; que: SucesoTaba }
@@ -45,7 +46,7 @@ export function accionMesa(m: Mundo): AccionPosible | null {
   return q && presentes(m, q.id).length ? { tipo: 'verMesa', lugar: q.id } : null;
 }
 /** Debe de juego y ya se le pasó la hora, o dijo que no paga. */
-export const noPagaElJuego = (m: Mundo): boolean => m.deudas.some((d) => d.clase === 'juego' && apuro(m, d) > 0);
+export const noPagaElJuego = (m: Mundo): boolean => m.deudas.some((d) => d.clase === 'juego' && apuro(m, d) > 0 && seSabe(m, d));
 /** Lo que vale una cosa arriba de la mesa, por unidad: lo que daría un pulpero, o la mitad de lo que la cobra. */
 export const valeEnMesa = (b: Pick<Bulto, 'articulo' | 'calidad'>): number =>
   valeEnPago(b.articulo, b.calidad) || Math.floor(((PRECIOS.venta as Partial<Record<Articulo, number>>)[b.articulo] ?? 0) / 2);

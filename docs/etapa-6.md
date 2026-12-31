@@ -73,6 +73,17 @@ Un vaso abriga, suelta la lengua (la gente cuenta un rumor de más) y acerca. De
 
 Como en [gente-y-ciudad.md](gente-y-ciudad.md): recién, atrasada, mucha, distraído, seguís. Se paga con plata, cueros, vino o días de trabajo. La deuda de juego es la peor vista: vencida o negada, nadie más se sienta con vos. También te deben: cobrar, perdonar o pegar.
 
+**Hasta dónde se sabe (etapa 14).** Una deuda atrasada corre de boca en boca, desde donde se debe hacia afuera:
+
+- **En el pago,** enseguida. Después avanza unos 37 km por día; el doble si dijiste que no pagabas.
+- **Cuanto más se debe, más lejos llega.** Veinte reales no pasan de los pueblos cercanos; cien cruzan el país. Son datos de juego.
+- **Te lo dicen:** a los gritos al pasar, al saludarte, o cuando preguntás qué se cuenta. También troperos, chasques y mercachifles por el camino. Cada persona grita una vez por día, como mucho. Quien te aprecia avisa de otra manera, y el cura cita el Padrenuestro.
+- **Donde se sabe,** no te fían, y si es de juego no se sientan con vos. Adonde no llegó, sí. A quien le debés no se le pasa en ningún lado.
+- **En los toldos** las cuentas de la pulpería no le importan a nadie.
+- **Al pagar se apaga** en el acto. Pagar una parte o conseguir plazo la calla hasta que vence otra vez.
+
+Está en `src/sim/voces.ts`. No se guarda nada nuevo: sale de la fecha de la deuda.
+
 **Las piñas** no matan. Son rondas cortas en las que se elige pegar, cubrirse o agarrar, y el otro muestra algo de lo que va a hacer. Quien pierde se despierta en el suelo, y la deuda se cobró con lo que tenía. Nunca contra chicos ni contra la familia.
 
 ## Cómo se juega
