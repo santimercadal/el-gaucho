@@ -16,6 +16,7 @@ import { CAMA, CUERO, DESGASTE, DORMIR, FUEGO, MANERAS, MONTON, OBRAS, RADIO, SU
 import { enElRancho, entreVarios } from './seguidores.ts';
 import { tierraAhi } from './terreno.ts';
 import { avanceDe, sumarTrabajo } from './tala.ts';
+import { VELAS } from './numeros-caza.ts';
 import { fabricarEnCasa } from './salud.ts';
 import { MINUTOS_DIA, fecha, fechaDe } from './tiempo.ts';
 import { CLASES_OBRA, MANERAS_RANCHO, type AccionPosible, type Articulo, type Bulto, type ClaseObra, type Manera, type Monton, type Mundo, type Obra, type Receta } from './tipos.ts';
@@ -256,14 +257,30 @@ function fabricarArma(m: Mundo, que: 'lanza' | 'boleadoras'): boolean {
   const no = (texto: string): boolean => { cartel(m, texto); return false; };
   const pide: Articulo = que === 'lanza' ? 'vara' : 'cueroSeco';
   if (!tiene(m, 'facon')) return no('Sin facón no se puede.');
-  const i = m.jugador.bolsa.findIndex((b) => b.articulo === pide);
-  if (i < 0) return no(que === 'lanza' ? 'Hace falta una vara.' : 'Hace falta un cuero seco.');
+  // El retobo sale igual de un cuero chico, que rinde menos en la pulpería.
+  const chico = que === 'boleadoras' ? m.jugador.bolsa.findIndex((b) => b.articulo === 'cueroChico') : -1;
+  const i = chico >= 0 ? chico : m.jugador.bolsa.findIndex((b) => b.articulo === pide);
+  if (i < 0) return no(que === 'lanza' ? 'Hace falta una vara.' : 'Hace falta un cuero chico o uno seco.');
+  const antes = m.jugador.bolsa.map((b) => ({ ...b }));
   gastar(m, i);
-  if (!dar(m, que, 1)) { dar(m, pide, 1); return no('No entra más en la bolsa.'); }
+  if (!dar(m, que, 1)) { m.jugador.bolsa = antes; return no('No entra más en la bolsa.'); }
   cartel(m, que === 'lanza' ? 'Le ataste media tijera de esquilar a la vara. Ya es una lanza.' : 'Retobaste tres piedras. Ya son boleadoras.');
   return true;
 }
+/** Grasa derretida en el fogón, y la mecha adentro. */
+function hacerVelas(m: Mundo): boolean {
+  const no = (texto: string): boolean => { cartel(m, texto); return false; };
+  const { bolsa } = m.jugador;
+  if (!cercaDeFogon(m, m.jugador.pos)) return no('La grasa se derrite al fuego: hace falta un fogón al lado.');
+  if (bolsa.reduce((s, b) => s + (b.articulo === 'grasa' ? b.cantidad : 0), 0) < VELAS.grasa) return no(`Hacen falta ${VELAS.grasa} de grasa.`);
+  const antes = bolsa.map((b) => ({ ...b }));
+  for (let n = 0; n < VELAS.grasa; n++) gastar(m, bolsa.findIndex((b) => b.articulo === 'grasa'));
+  if (!dar(m, 'vela', VELAS.salen)) { m.jugador.bolsa = antes; return no('No entra más en la bolsa.'); }
+  cartel(m, `Derretiste la grasa y sacaste ${VELAS.salen} velas.`);
+  return true;
+}
 export function fabricar(m: Mundo, que: Receta): boolean {
+  if (que === 'velas') return hacerVelas(m);
   if (que === 'lanza' || que === 'boleadoras') return fabricarArma(m, que);
   if (que === 'charque' || que === 'panuelo' || que === 'poncho') return fabricarEnCasa(m, que);
   if (que !== 'lazo' && que !== 'botas') return false;

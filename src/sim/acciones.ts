@@ -7,6 +7,7 @@ import { accionCiudad, tocarChanga } from './ciudad.ts';
 import { cartel } from './avisos.ts';
 import { agregar, pasada, tiene } from './bolsa.ts';
 import { accionBagual, accionDoma, accionEnlazado, accionMontar, accionSoltar, alcanceLazo, montado, tirarLazo, tocarCaballo } from './caballos.ts';
+import { accionCaza, cazar, conOvejaAjena } from './caza.ts';
 import { accionCruce } from './cruces.ts';
 import { accionFaena, faenar } from './faenas.ts';
 import { accionFamilia } from './familia.ts';
@@ -57,7 +58,7 @@ const vacaATiro = (m: Mundo): AccionPosible | null => {
 };
 /** Arriba del caballo se saluda y se enlaza; para lo demás hay que bajarse. */
 function accionMontado(m: Mundo): AccionPosible {
-  return accionCruce(m) ?? accionBagual(m) ?? vacaATiro(m) ?? accionCerca(m) ?? { tipo: 'bajarse' };
+  return accionCruce(m) ?? accionCaza(m) ?? accionBagual(m) ?? vacaATiro(m) ?? accionCerca(m) ?? { tipo: 'bajarse' };
 }
 
 export function accionPosible(m: Mundo): AccionPosible | null {
@@ -80,6 +81,8 @@ export function accionPosible(m: Mundo): AccionPosible | null {
   if (delPago?.tipo === 'trabajar' && delPago.tarea === 'marcar') return delPago;
   const res = tiene(m, 'facon') ? masCerca(m.vacas.filter(faenable), m, RADIO.carnear) : undefined;
   if (res) return { tipo: 'carnear', vaca: res.id, avance: res.faena };
+  const caza = accionCaza(m);
+  if (caza) return caza;
   const enlazada = m.vacas.find((v) => v.estado === 'enlazada');
   if (enlazada && tirando(enlazada)) return { tipo: 'sujetar', vaca: enlazada.id };
   const alLazo = accionEnlazado(m);
@@ -168,6 +171,7 @@ export function actuar(m: Mundo, orden: Orden, dt: number): boolean {
   if (posible?.tipo === 'faena') return faenar(m, orden, nueva, dt);
   if (posible?.tipo === 'gesta') return gestar(m, posible, orden, nueva, dt);
   if (!apretando || !posible) return false;
+  if (posible.tipo === 'cazar') return cazar(m, posible, nueva, dt);
 
   if (posible.tipo === 'sujetar' || posible.tipo === 'sujetarCaballo') { g.sujeta = true; return true; }
   if (nueva) {
@@ -243,5 +247,5 @@ function asar(m: Mundo): void {
 /** Con una vaca ajena encima: lazo o cuchillo. */
 export function robando(m: Mundo): boolean {
   const s = gesto(m).sosten;
-  return m.vacas.some((v) => v.conDueno && !v.mia && (v.estado === 'enlazada' || (s?.tipo === 'carnear' && s.vaca === v.id)));
+  return conOvejaAjena(m) || m.vacas.some((v) => v.conDueno && !v.mia && (v.estado === 'enlazada' || (s?.tipo === 'carnear' && s.vaca === v.id)));
 }

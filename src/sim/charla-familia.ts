@@ -205,6 +205,7 @@ export const PLANES_DICE: Record<Persona['plan'], { dice: [string, string, strin
 };
 
 export const CAUSAS_DICE: Record<Causa, string> = {
+  colmillo: 'Por un chancho cimarrón',
   hambre: 'De hambre', sed: 'De sed', frio: 'De frío', veneno: 'Por una víbora', bala: 'De un balazo', sangrado: 'Por una herida', empacho: 'Por algo que comió', enfriado: 'De un enfriamiento',
   arbol: 'Bajo un árbol', caida: 'De una caída', ahogado: 'En el agua', infeccion: 'De una herida infectada', descompostura: 'De una descompostura', pulmonia: 'De pulmonía', viruela: 'De viruela', coral: 'Por una coral', parto: 'En un parto', lanza: 'De un lanzazo', metralla: 'De un cañonazo',
 };

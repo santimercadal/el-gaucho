@@ -252,7 +252,8 @@ function velocidad(m: Mundo): number {
 function hayPeligro(m: Mundo): boolean {
   const { pos } = m.jugador;
   return m.peones.some((p) => (p.estado === 'persigue' || p.estado === 'apunta' || p.estado === 'sospecha') && dist(p.pos, pos) < 180)
-    || m.viboras.some((v) => (v.estado === 'alerta' || v.estado === 'ataca') && dist(v.pos, pos) < 40);
+    || m.viboras.some((v) => (v.estado === 'alerta' || v.estado === 'ataca') && dist(v.pos, pos) < 40)
+    || m.bichos.some((b) => b.humor && dist(b.pos, pos) < 150);
 }
 
 /** Lo que pasa a una hora fija, al cruzarla el reloj. */

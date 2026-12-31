@@ -133,7 +133,7 @@ function bolsa(m: Mundo, e: Estado & { tipo: 'bolsa' }): Panel {
     if (b.articulo === 'yuyos') pie.push({ id: 'yuyos', rotulo: 'Usar yuyos' });
     if (b.articulo === 'damajuana') pie.push({ id: 'vino', rotulo: 'Tomar vino' });
     if (b.articulo === 'yerba' || b.articulo === 'mate' || b.articulo === 'caldera') pie.push({ id: 'matear', rotulo: 'Hacer mate' });
-    if (b.articulo === 'suela') pie.push({ id: 'fabricar', rotulo: 'Fabricar' });
+    if (b.articulo === 'suela' || b.articulo === 'grasa' || b.articulo === 'cueroChico') pie.push({ id: 'fabricar', rotulo: 'Fabricar' });
     pie.push({ id: 'tirar', rotulo: e.tirando ? '¿Seguro? Tirar' : b.cantidad > 1 ? 'Tirar todo' : 'Tirar' });
   }
   if (b || enPlata) pie.push({ id: 'esconder', rotulo: 'Esconder', activo: tieneFacon(m) });
@@ -240,7 +240,7 @@ function trato(m: Mundo, e: Estado & { tipo: 'trato' }): Panel {
     parrafos: [
       fiado ? cuantoFia(m, 'pulpero') : { texto: enMano(m), tono: 'tenue' },
       ...(comprar ? [] : [{ texto: lista.length ? 'Paga por pieza según la calidad. Tocá una para venderla.'
-        : 'Compra cueros, suela, vino, lana, queso, charque y alhajas. No llevás nada de eso.' }]),
+        : 'Compra cueros, suela, vino, lana, queso, charque, alhajas, plumas, grasa y velas. No llevás nada de eso.' }]),
       ...mensaje(e.mensaje),
     ],
     lista,

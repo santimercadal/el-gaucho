@@ -583,6 +583,14 @@ const CARNEADOR: Persona = {
       ],
     },
     {
+      id: 'carneador-caza', pregunta: '¿Qué se caza por acá?',
+      dice: () => [
+        'Tatú y mulita, a mano y agachado: si te sienten, se entierran, y hay que cavar.',
+        'El peludo sale de noche. Con perro es otra cosa.',
+        'El chancho cimarrón no dispara: embiste. Corréte de costado y entrale cuando queda cansado.',
+      ],
+    },
+    {
       id: 'carneador-lazo', pregunta: '¿Cómo se usa el lazo?',
       dice: () => [
         'Revoleá sin apuro y soltá cuando sientas el peso justo. Ni antes por ansioso ni después.',
@@ -1241,7 +1249,7 @@ const MUERTES: Record<Causa, string> = {
   pulmonia: 'La fiebre le ganó los pulmones.',
   viruela: 'Se lo llevó la viruela.',
   coral: 'Murió por una víbora de coral que ni le dolió.',
-  parto: 'Murió de parto.', lanza: 'Murió de un lanzazo, en la pelea.', metralla: 'Murió de un cañonazo, en la pelea.',
+  parto: 'Murió de parto.', lanza: 'Murió de un lanzazo, en la pelea.', metralla: 'Murió de un cañonazo, en la pelea.', colmillo: 'Lo mató un chancho cimarrón.',
 };
 
 export const fraseMuerte = (causa: Causa): string => MUERTES[causa];

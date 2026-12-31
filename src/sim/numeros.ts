@@ -20,7 +20,7 @@ export const COMIDA = { carneAsada: 45, carneCruda: 20, galleta: 15, charque: 35
 /** Kilos. */
 export const PESO = { facon: 0.5, lazo: 1.5, chifle: 1, carneCruda: 3, carneAsada: 2.5, galleta: 0.2, cuero: 12, cueroMarcado: 12, yuyos: 0.1,
   hacha: 2, palo: 8, vara: 3, lena: 4, paja: 2, corteza: 1, cueroSeco: 7, cueroSecoMarcado: 7, suela: 5, sarmiento: 0.2, damajuana: 20, alhaja: 0.5, recado: 14,
-  charque: 1, pan: 0.4, leche: 1, queso: 1, lana: 2, marcela: 0.1, guaco: 0.1, lanza: 3, boleadoras: 1.5, tenaza: 1.5, yerba: 0.1, mate: 0.2, caldera: 1.2 };
+  charque: 1, pan: 0.4, leche: 1, queso: 1, lana: 2, marcela: 0.1, guaco: 0.1, lanza: 3, boleadoras: 1.5, tenaza: 1.5, yerba: 0.1, mate: 0.2, caldera: 1.2, pluma: 0.1, grasa: 1, cueroChico: 2, vela: 0.1 };
 /** Minutos de juego hasta que se pasa la carne, desde que se obtuvo. */
 export const CARNE = { cruda: 1440, crudaVerano: 720, asada: 2880, /** La leche no espera. */ leche: 1440, enferma: 0.5 };
 export const TOPES = { bultos: 24, cantidad: 99, sabidos: 120, largoTema: 40, tumbas: 6, /** Con las de la familia, después de dejar correr los años. */ cruces: 14, plata: 99999, viboras: 8,
@@ -129,7 +129,7 @@ export const CARNEADAS = { probabilidad: 0.85, desde: 480, hasta: 720, segundos:
 
 /** En reales. compra: lo que paga el pulpero; venta: lo que cobra. */
 export const PRECIOS = {
-  compra: { cuero: 8, cueroMarcado: 4, cueroSeco: 14, cueroSecoMarcado: 7, suela: 24, damajuana: 18, alhaja: 15, lana: 5, queso: 4, charque: 3 },
+  compra: { cuero: 8, cueroMarcado: 4, cueroSeco: 14, cueroSecoMarcado: 7, suela: 24, damajuana: 18, alhaja: 15, lana: 5, queso: 4, charque: 3, /** [a verificar] */ pluma: 2, grasa: 2, cueroChico: 3, vela: 2 },
   venta: { galleta: 1, yuyos: 3, lazo: 8, facon: 10, hacha: 12, recado: 14, boleadoras: 7, tenaza: 9, yerba: 1, mate: 2, caldera: 6 },
 };
 
@@ -193,7 +193,7 @@ export const MATE = {
   da: { agua: 25, calor: 25, sueno: 8, comida: 4 }, /** Lo que rinde con el agua hervida. */ quemado: 0.5, quiere: 3, niega: -25,
 };
 export const CAMA = { catre: 1.6, cueros: 1.2 };
-export const RECETAS = { lazo: { suela: 1 }, botas: { suela: 1 }, charque: { carneCruda: 1 }, panuelo: { lana: 1 }, poncho: { lana: 4 }, lanza: { vara: 1 }, boleadoras: { cueroSeco: 1 } } as const;
+export const RECETAS = { lazo: { suela: 1 }, botas: { suela: 1 }, charque: { carneCruda: 1 }, panuelo: { lana: 1 }, poncho: { lana: 4 }, lanza: { vara: 1 }, boleadoras: { cueroSeco: 1 }, velas: { grasa: 2 } } as const;
 /** arcon y estante: kilos que entran. suelo: a qué distancia se junta con lo que ya está tirado. */
 export const MONTON = { radio: 22, arcon: 200, estante: 100, suelo: 14, pila: 400, /** Del escondite: a cuánto hay que cavar. */ cavar: 14, cavarMinutos: 20 };
 
@@ -239,7 +239,7 @@ export const RIO = {
   /** Desde acá el paso está cerrado. */
   cierra: 55, /** Medio ancho del agua que ya es río grande. */ ancho: 27, /** Salud por segundo que saca el agua a quien se queda sin fuerzas o lo agarra la creciente. */ arrastra: 7,
 };
-export const FAUNA = { /** Lado del cuadrado que tiene, o no, una tropa. */ bloque: 1700, vacas: 0.34, baguales: 0.15, bichos: 0.3, aparece: 1250, olvida: 1900, vuelve: 17280, nandu: 120, huye: 120 };
+export const FAUNA = { /** Lado del cuadrado que tiene, o no, una tropa. */ bloque: 1700, vacas: 0.34, baguales: 0.15, bichos: 0.42, aparece: 1250, olvida: 1900, vuelve: 17280 };
 export const CARTA = { cuadro: 2048, ve: 1500, cuenta: 9000 };
 
 /** --- Etapa 4: la gente de los sitios y del camino --- */

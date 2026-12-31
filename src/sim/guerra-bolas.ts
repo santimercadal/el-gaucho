@@ -1,9 +1,11 @@
 /** Las boleadoras: se mantiene para revolear y se suelta cuando la distancia da. Sirven para jinetes, baguales, ñandúes y venados. */
 import { avisar, cartel } from './avisos.ts';
-import { dar, gastar, tiene } from './bolsa.ts';
+import { gastar, tiene } from './bolsa.ts';
 import { bolear, montado } from './caballos.ts';
 import { aprendeVos } from './destrezas.ts';
-import { tomar } from './fauna.ts';
+import { accionCaza, voltearBicho } from './caza.ts';
+import { encarar, seEntierra } from './fauna-bichos.ts';
+import { CHANCHO } from './numeros-caza.ts';
 import { cabeza, rato } from './guerra-rato.ts';
 import { dist } from './lugares.ts';
 import type { Punto } from './mapa.ts';
@@ -27,7 +29,9 @@ export function blancoEnCampo(m: Mundo): Blanco | null {
     const d = c.dueno === 'nadie' && (c.estado === 'suelto' || c.estado === 'asustado') && !boleado(c) ? dist(c.pos, j.pos) : Infinity;
     if (d < cerca && (d > alLazo || c.estado === 'asustado')) { cerca = d; mejor = { pos: c.pos, caballo: c }; }
   }
-  for (const b of m.bichos) { const d = dist(b.pos, j.pos); if (d < cerca) { cerca = d; mejor = { pos: b.pos, bicho: b }; } }
+  // Al que se agarra con la mano no se le tira, ni al que ya está en el suelo.
+  if (accionCaza(m)) return null;
+  for (const b of m.bichos) { const d = b.estado || seEntierra(b.clase) || b.clase === 'oveja' || b.humor === 'cansado' ? Infinity : dist(b.pos, j.pos); if (d < cerca) { cerca = d; mejor = { pos: b.pos, bicho: b }; } }
   return mejor;
 }
 const hasta = new WeakMap<Caballo, number>();
@@ -67,10 +71,10 @@ export function gestarBolas(m: Mundo, b: Blanco | null, aprieta: boolean, nueva:
   aprendeVos(m, 'lazo', BOLAS.saber);
   if (b.bicho) {
     const { bicho } = b;
-    tomar(m, bicho.id);
-    m.bichos = m.bichos.filter((q) => q !== bicho);
-    const cabe = dar(m, 'carneCruda', BOLAS.carne);
-    cartel(m, `Boleaste ${bicho.clase === 'nandu' ? 'un ñandú' : 'un venado'}. ${cabe ? 'Hay carne.' : 'La carne no te entró.'}`);
+    if (bicho.clase === 'chancho') { encarar(bicho, 'cansado', CHANCHO.boleado); cartel(m, 'Boleaste al chancho. Entrale antes de que se zafe.'); } else {
+      voltearBicho(m, bicho);
+      cartel(m, `Boleaste ${bicho.clase === 'nandu' ? 'un ñandú' : 'un venado'}. Está en el suelo: hay que carnearlo.`);
+    }
   } else if (b.caballo) {
     hasta.set(b.caballo, BOLAS.ata);
     bolear(b.caballo, BOLAS.ata);

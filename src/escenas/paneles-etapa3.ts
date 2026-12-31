@@ -230,16 +230,16 @@ export function marca(_m: Mundo, e: De<'marca'>): Panel {
   };
 }
 
-export const NOMBRE_RECETA: Record<Receta, string> = { lazo: 'Lazo', botas: 'Botas', charque: 'Charque', panuelo: 'Pañuelo', poncho: 'Poncho', lanza: 'Lanza', boleadoras: 'Boleadoras' };
+export const NOMBRE_RECETA: Record<Receta, string> = { lazo: 'Lazo', botas: 'Botas', charque: 'Charque', panuelo: 'Pañuelo', poncho: 'Poncho', lanza: 'Lanza', boleadoras: 'Boleadoras', velas: 'Velas' };
 const DE_QUE: Record<Receta, readonly [Articulo, string, number]> = {
-  lazo: ['suela', 'suela', 1], botas: ['suela', 'suela', 1], charque: ['carneCruda', 'carne cruda', 1], panuelo: ['lana', 'lana', 1], poncho: ['lana', 'lanas', 4], lanza: ['vara', 'vara', 1], boleadoras: ['cueroSeco', 'cuero seco', 1],
+  lazo: ['suela', 'suela', 1], botas: ['suela', 'suela', 1], charque: ['carneCruda', 'carne cruda', 1], panuelo: ['lana', 'lana', 1], poncho: ['lana', 'lanas', 4], lanza: ['vara', 'vara', 1], boleadoras: ['cueroSeco', 'cuero seco', 1], velas: ['grasa', 'grasas', 2],
 };
-const ICONO_RECETA: Record<Receta, string> = { lazo: 'item-lazo', botas: 'item-suela', charque: 'item-charque', panuelo: 'item-lana', poncho: 'item-lana', lanza: 'item-lanza', boleadoras: 'item-boleadoras' };
+const ICONO_RECETA: Record<Receta, string> = { lazo: 'item-lazo', botas: 'item-suela', charque: 'item-charque', panuelo: 'item-lana', poncho: 'item-lana', lanza: 'item-lanza', boleadoras: 'item-boleadoras', velas: 'item-vela' };
 export function fabricar(m: Mundo, e: De<'fabricar'>): Panel {
   return {
     titulo: 'Fabricar',
-    parrafos: [{ texto: 'Lazo y botas salen de la suela. El charque se seca en el estaqueadero, con sol. Lo tejido pide lana. La lanza, una vara y el facón a mano.' }, ...mensaje(e.mensaje)],
-    lista: (Object.keys(RECETAS) as Receta[]).map((r) => ({ id: `f:${r}`, icono: ICONO_RECETA[r], rotulo: NOMBRE_RECETA[r], detalle: `${DE_QUE[r][2]} ${DE_QUE[r][1]}`, tenue: llevas(m, DE_QUE[r][0]) < DE_QUE[r][2] })),
+    parrafos: [{ texto: 'Lazo y botas salen de la suela. El charque se seca en el estaqueadero, con sol. Lo tejido pide lana. La lanza, una vara y el facón a mano. Las boleadoras salen también de un cuero chico; las velas, al lado del fuego.' }, ...mensaje(e.mensaje)],
+    lista: (Object.keys(RECETAS) as Receta[]).map((r) => ({ id: `f:${r}`, icono: ICONO_RECETA[r], rotulo: NOMBRE_RECETA[r], detalle: `${DE_QUE[r][2]} ${DE_QUE[r][1]}`, tenue: llevas(m, DE_QUE[r][0]) < DE_QUE[r][2] && !(r === 'boleadoras' && llevas(m, 'cueroChico')) })),
     pie: [{ id: 'ver-bolsa', rotulo: 'Ver la bolsa' }], cerrar: true,
   };
 }

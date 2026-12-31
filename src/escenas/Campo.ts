@@ -691,6 +691,7 @@ export class Campo extends motor.Scene {
     const f = m.faena;
     if (a?.tipo === 'faena') return f && f.clase !== 'trigo' && f.paso !== 'enlazar' && f.paso !== 'arrinconar' && f.paso !== 'arrimar' ? f.bestias[f.hechos]?.pos ?? null : null;
     if (a?.tipo === 'carnear') return m.vacas.find((v) => v.estado === 'muerta' && Math.hypot(v.pos.x - m.jugador.pos.x, v.pos.y - m.jugador.pos.y) < 40)?.pos ?? null;
+    if (a?.tipo === 'cazar') return m.bichos.find((b) => b.id === a.bicho)?.pos ?? null;
     if (a?.tipo !== 'trabajar') return null;
     if (a.tarea === 'talar' || a.tarea === 'paja') return objeto(a.id) ?? null;
     if (a.tarea === 'marcar') return m.vacas.find((v) => v.id === a.id)?.pos ?? null;
@@ -834,7 +835,7 @@ export class Campo extends motor.Scene {
 
     this.avisarCaidas(g);
 
-    const avance = posible && (posible.tipo === 'carnear' || posible.tipo === 'ayudar' || posible.tipo === 'enterrar' || posible.tipo === 'trabajar') ? posible.avance : 0;
+    const avance = posible && (posible.tipo === 'carnear' || posible.tipo === 'cazar' || posible.tipo === 'ayudar' || posible.tipo === 'enterrar' || posible.tipo === 'trabajar') ? posible.avance : 0;
     if (avance > 0 && avance < 1) {
       caja(g, x - 17, y - 52, 34, 7, P.maderaHonda, P.linea);
       g.fillStyle(rgb(P.pajaLuz)).fillRect(x - 16, y - 51, Math.round(32 * avance), 5);

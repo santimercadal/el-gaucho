@@ -97,6 +97,26 @@ const CUERO_SECO = [
 ];
 const ITEMS: Record<Articulo | 'carnePasada', () => Lienzo> = {
   ...ITEMS5, ...ITEMS9, tenaza: itemTenaza,
+  // Pluma de ñandú: ancha, caída y con el cañón claro.
+  pluma: patron([
+    '................', '..........PpP...', '........PpPwPp..', '.......PpPwPPpq.', '......PpPwPPpqq.', '.....PpPWPPpqpq.', '.....pPwPPpqpq..', '....PpPwPpqpq...',
+    '....pPWPPpqq....', '....PPwPpqp.....', '....pWPpqq......', '....pwPqq.......', '....WPq.........', '...Ww...........', '..Ww............', '................',
+  ], COL),
+  // La grasa en rama, atada con un tiento.
+  grasa: patron([
+    '................', '................', '......kww.......', '....wwWWcwk.....', '...wWWcWWWcwk...', '..wWWWWccWWcwk..', '..wWcWWWWWcWwk..', '.TTTtTTTtTTTtTt.',
+    '..wWWWcWWWWcwk..', '..wcWWWWccWWwk..', '..kwWWcWWWcwkk..', '...kwwWWWcwwk...', '....kkwwwwkk....', '......kkkk......', '................', '................',
+  ], { ...COL, W: P.fuegoBlanco, c: P.hueso, w: P.calSombra, k: P.calHonda }),
+  // Un cuero de los chicos, estirado, con el pelo para arriba.
+  cueroChico: patron([
+    '................', '................', '...U.......U....', '...UT.....TU....', '....UTTTTTTt....', '...UTTlTTTTt....', '...UTlTTTlTt....', '...TTTTlTTTtt...',
+    '...UTTTTTTlTt...', '...UTlTTlTTTt...', '....TTTTTTTt....', '...UTTTttTTtt...', '...Tt......tt...', '..tt........t...', '................', '................',
+  ], COL),
+  // Vela de baño, gorda y despareja, con el sebo chorreado.
+  vela: patron([
+    '................', '.......F........', '......FF........', '......FcF.......', '.....FccF.......', '......FFf.......', '.......n........', '.....WWnWk......',
+    '.....WcWWk......', '.....WcWwk......', '.....WcWwkk.....', '....WWcWwWk.....', '....WWcWwWk.....', '....wWWWwwk.....', '.....kkkkk......', '................',
+  ], { ...COL, W: P.hueso, c: P.fuegoBlanco, w: P.calSombra, k: P.calHonda, F: P.flor, f: P.fuego }),
   // La bolsita de cuero abierta, con la yerba asomando.
   yerba: patron([
     '................', '......GHG.......', '....GHHGHGg.....', '...GHGHHGHGgg...', '...UGgGHGgGgt...', '..UUUTTgTTTttt..', '...UUTTTTTttt...', '....UTTTTttt....',

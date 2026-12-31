@@ -1,7 +1,8 @@
 /** Los animales del campo: tropas de vacas y baguales, y bichos que disparan. Nacen con la zona y se olvidan al alejarse. */
 import { azar as deCelda } from '../arte/lienzo.ts';
 import { caballoNuevo } from './caballos.ts';
-import { seguirRastro, sigilo } from './destrezas.ts';
+import { seguirRastro } from './destrezas.ts';
+import { moverBichos } from './fauna-bichos.ts';
 import { DESTREZA } from './numeros-gente.ts';
 import { dist } from './lugares.ts';
 import { PALENQUES, type Punto } from './mapa.ts';
@@ -10,8 +11,8 @@ import { PAIS } from './pais.ts';
 import { razaDeZona } from './razas-zona.ts';
 import { abierto, autoridad, sitiosCerca } from './sitios.ts';
 import { tierraAhi } from './terreno.ts';
-import { azar, fechaDe } from './tiempo.ts';
-import type { Bicho, Mundo } from './tipos.ts';
+import { fechaDe } from './tiempo.ts';
+import type { ClaseBicho, Mundo } from './tipos.ts';
 import { choqueVaca } from './vivo.ts';
 
 const B = FAUNA.bloque;
@@ -70,6 +71,17 @@ export function rastros(m: Mundo, radio: number): Rastro[] {
   return lista;
 }
 
+/** Desde cuántos andan juntos, y hasta cuántos más. */
+const CUANTOS: Record<ClaseBicho, readonly [number, number]> = { nandu: [2, 3], venado: [2, 3], tatu: [1, 2], mulita: [1, 3], peludo: [1, 2], chancho: [1, 3], oveja: [5, 5] };
+/** En el bañado, chanchos y venados; en el campo, lo demás. El peludo es de la noche y la mulita, del día. */
+function queBicho(m: Mundo, c: Punto, nace: number, cual: number): ClaseBicho {
+  if (tierraAhi(c.x, c.y).banado > 0.3) return cual < 0.5 ? 'chancho' : 'venado';
+  if (cual < 0.45) return nace < 0.45 ? 'venado' : 'nandu';
+  if (cual < 0.55) return 'chancho';
+  if (cual < 0.72) return 'oveja';
+  return cual < 0.84 ? 'tatu' : fechaDe(m.minuto).luz < 0.5 ? 'peludo' : 'mulita';
+}
+
 function poblar(m: Mundo, bx: number, by: number): void {
   const c = centro(bx, by);
   if (dist(c, m.jugador.pos) > FAUNA.aparece) return;
@@ -92,10 +104,11 @@ function poblar(m: Mundo, bx: number, by: number): void {
       m.caballos.push(caballoNuevo({ id, pos: p, semilla: deCelda(bx * 7 + i, by, 921), dueno: 'nadie', manso: 0 }));
     });
   } else if (anda === 'bichos') {
-    const clase = tierraAhi(c.x, c.y).banado > 0.3 || nace < 0.45 ? 'venado' : 'nandu';
-    lugares(m, c, 2 + Math.floor(nace * 3), 930).forEach((p, i) => {
+    const clase = queBicho(m, c, nace, deCelda(bx, by, 905));
+    lugares(m, c, CUANTOS[clase][0] + Math.floor(nace * CUANTOS[clase][1]), 930).forEach((p, i) => {
       const id = deBloque(bx, by, 20 + i);
-      if (p && !falta(m, id) && !m.bichos.some((v) => v.id === id)) m.bichos.push({ id, clase, pos: p, espejo: i % 2 === 0, paso: 0, corre: false });
+      if (!p || falta(m, id) || m.bichos.some((v) => v.id === id)) return;
+      m.bichos.push({ id, clase, pos: p, espejo: i % 2 === 0, paso: 0, corre: false, ...(clase === 'oveja' && nace < manda ? { conDueno: true } : {}) });
     });
   }
 }
@@ -120,10 +133,6 @@ function palenques(m: Mundo): void {
 
 type Ronda = { t: number; donde: Punto | null };
 const rondas = new WeakMap<Mundo, Ronda>();
-type Animo = { x: number; y: number; t: number; andado: number };
-const animos = new WeakMap<Bicho, Animo>();
-const PATAS = [1, 0, 2, 0] as const;
-
 export function moverFauna(m: Mundo, dt: number): void {
   let r = rondas.get(m);
   if (!r) rondas.set(m, (r = { t: 0, donde: null }));
@@ -142,33 +151,5 @@ export function moverFauna(m: Mundo, dt: number): void {
     const sueltos = [...m.vacas.filter((v) => !v.mia), ...m.caballos.filter((c) => c.dueno === 'nadie'), ...m.bichos];
     for (const q of sueltos) if (q.id < 0 && dist(q.pos, pos) <= DESTREZA.rastro) seguirRastro(m, Math.floor((-q.id - 1) / 32));
   }
-  const libre = choqueVaca(m);
-  const montado = m.caballos.some((c) => c.estado === 'montado');
-  for (const b of m.bichos) {
-    const d = dist(b.pos, pos);
-    if (d > 700) continue;
-    let a = animos.get(b);
-    if (!a) animos.set(b, (a = { x: 0, y: 0, t: 1 + (Math.abs(b.id) % 5), andado: 0 }));
-    a.t -= dt;
-    const huye = m.jugador.agachado && !montado ? FAUNA.huye * 0.5 * sigilo(m) : FAUNA.huye * (montado ? 1.4 : 1);
-    if (d < huye && (!b.corre || a.t <= 0)) {
-      const giro = (azar(m) - 0.5) * 0.9 + Math.atan2(b.pos.y - pos.y, b.pos.x - pos.x);
-      Object.assign(a, { x: Math.cos(giro), y: Math.sin(giro), t: 1.2 + azar(m) });
-      b.corre = true;
-    } else if (a.t <= 0) {
-      b.corre = false;
-      const anda = azar(m) < 0.4;
-      const giro = azar(m) * Math.PI * 2;
-      Object.assign(a, { x: anda ? Math.cos(giro) : 0, y: anda ? Math.sin(giro) * 0.6 : 0, t: 1 + azar(m) * 4 });
-    }
-    const v = b.corre ? FAUNA.nandu : 12;
-    const x = b.pos.x + a.x * v * dt;
-    const y = b.pos.y + a.y * v * dt;
-    if ((a.x || a.y) && libre(x, y)) {
-      b.pos = { x, y };
-      if (Math.abs(a.x) > 0.05) b.espejo = a.x < 0;
-      a.andado += v * dt;
-      b.paso = PATAS[Math.floor(a.andado / (b.corre ? 9 : 4)) % 4]!;
-    } else { b.paso = 0; if (a.x || a.y) a.t = Math.min(a.t, 0.1); }
-  }
+  moverBichos(m, dt);
 }

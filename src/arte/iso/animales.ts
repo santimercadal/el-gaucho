@@ -201,9 +201,10 @@ export function armarAnimal(m: Modelo, nombre: string): boolean {
       if (ajeno) perro(m, [P.linea, P.linea, P.lineaSuave, P.piedraSombra], BLANCO, como); else perro(m, BAYO, null, como);
       return true;
     }
-    case 'nandu': nandu(m, num(p[1])); return true;
-    case 'venado': venado(m, num(p[1])); return true;
-    case 'tatu': case 'mulita': case 'peludo': acorazado(m, p[0], num(p[1])); return true;
+    case 'nandu': if (p[1] === 'caido') m.en([0, 0, 3.6], CAIDO, () => m.en([0, 0, -11], matriz(0), () => nandu(m, 0))); else nandu(m, num(p[1])); return true;
+    case 'venado': if (p[1] === 'caido') m.en([0, 0, 3], CAIDO, () => m.en([0, 0, -9], matriz(0), () => venado(m, 0))); else venado(m, num(p[1])); return true;
+    // Panza arriba, que es como quedan.
+    case 'tatu': case 'mulita': case 'peludo': { const cual = p[0]; if (p[1] === 'caido') m.en([0, 0, 5.4], matriz(0, 0, Math.PI), () => acorazado(m, cual, 0)); else acorazado(m, cual, num(p[1])); return true; }
     case 'chancho': if (p[1] === 'caido') m.en([0, 0, 3.4], CAIDO, () => m.en([0, 0, -8], matriz(0), () => chancho(m, 0))); else chancho(m, num(p[1])); return true;
     case 'vibora': case 'coral': vibora(m, p[0] === 'coral', p.slice(1).join('-')); return true;
     default: return false;

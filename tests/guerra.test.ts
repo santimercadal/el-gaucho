@@ -203,19 +203,20 @@ test('la bala de cañón avisa dónde cae y da tiempo de correrse', () => {
   const c = entrarCon('cerrito', 0, 'pie');
   aLas(c.m, 8.2);
   solos(c);
-  let grito = 0;
-  let peor = Infinity;
+  // Puede haber dos balas en el aire: a cada una que pega le toca su propio grito.
+  const gritos: number[] = [];
+  const pegaron: number[] = [];
   for (let i = 0; i < 700; i++) {
     c.m.jugador.cuerpo.salud = 100;
     const t = i * 0.05;
     if (momento(c.m.minuto)?.fase !== 'frente') break;
     for (const a of avanzar(c.m, QUIETO, 0.05)) {
-      if (a.tipo === 'grito' && a.texto === charla.GRITOS.bala) grito = t;
-      if (a.tipo === 'cartel' && a.texto.startsWith('La bala picó')) peor = Math.min(peor, t - grito);
+      if (a.tipo === 'grito' && a.texto === charla.GRITOS.bala) gritos.push(t);
+      if (a.tipo === 'cartel' && a.texto.startsWith('La bala picó')) pegaron.push(t);
     }
   }
-  assert.ok(peor < Infinity, 'sin moverse, alguna pega');
-  assert.ok(peor >= CANON.aviso - 0.1, `${peor} s de aviso`);
+  assert.ok(pegaron.length, 'sin moverse, alguna pega');
+  for (const t of pegaron) assert.ok(gritos.some((g) => Math.abs(t - g - CANON.aviso) <= 0.1), `la de los ${t} s no avisó a tiempo`);
 });
 
 test('a caballo la lanza pega por lo rápido, y el que ibas a encontrar termina a pie o en el suelo', () => {
@@ -622,7 +623,7 @@ test('las boleadoras sirven para ñandúes, para baguales y para bajar a un jine
   assert.equal(rotulo(m), 'Revolear las boleadoras');
   const uno = bolear(m, () => { const b = m.bichos.find((q) => q.id === -77); if (b) b.pos = { ...pos }; });
   assert.ok(textos(uno).some((t) => t.startsWith('Boleaste un ñandú')), textos(uno).join(' | '));
-  assert.ok(tiene(m, 'carneCruda') && m.tomados.some((t) => t.id === -77));
+  assert.ok(m.bichos.some((b) => b.id === -77 && b.estado === 'caido') && m.tomados.some((t) => t.id === -77));
 
   // Un bagual, y arriba a domarlo.
   m.bichos = [];

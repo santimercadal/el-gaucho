@@ -38,7 +38,7 @@ export const TU_FACON = { alcance: 30, saca: 36, conLanza: 42, cada: 0.5 };
 export const BAJAR = { cuantos: 2, radio: 46, lento: 45, segundos: 2.2, aviso: 0.8 };
 export const BOLAS = {
   /** De cerca y de lejos, y segundos hasta el tiro más largo. */ min: 40, max: 180, sube: 1.3, /** Cuánto se puede errar. */ franja: 0.17,
-  pierde: 0.2, /** Segundos que queda atado un caballo. */ ata: 14, aturde: 2.6, carne: 3, saber: 1.2,
+  pierde: 0.2, /** Segundos que queda atado un caballo. */ ata: 14, aturde: 2.6, saber: 1.2,
 };
 export const VENDAR = { radio: 28, segundos: 1.6, carreta: 46 };
 export const CABALLADA = { radio: 54, /** Susto que mete cada cañonazo, y el que sube solo por segundo. */ canon: 34, sube: 1.6, avisa: 40, calma: 55, /** Partes de la pelea en que vienen a llevársela. */ vienen: [0.33, 0.52, 0.68] as const, roba: 3, espanta: 52, pide: [9, 14] as const };

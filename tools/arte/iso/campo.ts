@@ -569,6 +569,11 @@ export const vellon = sobre((m) => { m.juntas(() => { for (let i = 0; i < 8; i++
 export const canastoLleno = sobre((m) => { m.tronco({ rampa: [P.pajaHonda, P.pajaSombra, P.paja, P.pajaLuz], textura: ({ p }) => ((Math.floor(p[2]) + Math.floor((Math.atan2(p[1], p[0]) + 4) * 4)) % 2 ? -1 : 0) }, [0, -3, 0], 4.4, 6, 6, 12); m.juntas(() => { for (let i = 0; i < 12; i++) { const a = i * 2.4, r = Math.sqrt(i / 12) * 4.6; m.elipsoide(UVA, [Math.cos(a) * r, -3 + Math.sin(a) * r, 6.6 + (5 - r) * 0.4], [1.6, 1.6, 1.6]); } }); });
 export const damajuana = sobre((m) => { m.juntas(() => { m.elipsoide({ rampa: [P.pajaHonda, P.pajaSombra, P.paja, P.pajaLuz], textura: ({ p }) => (Math.floor(p[2] + 20) % 2 ? -1 : 0) }, [0, -2, 4], [4.2, 4.2, 4.4]); }); m.tronco(liso(P.hojaHonda, P.hojaSombra, P.hoja), [0, -2, 7], 2.6, 1, 4, 9); m.tronco(liso(P.maderaSombra, P.tierraLuz), [0, -2, 11], 1, 1, 1.4, 7); });
 export const tierraRemovida = sobre((m) => { for (let i = 0; i < 11; i++) m.elipsoide(liso(P.tierraHonda, P.tierraHonda, P.tierraSombra, P.tierra), [Math.cos(i * 2.4) * Math.sqrt(i) * 3.2, -4 + Math.sin(i * 2.4) * Math.sqrt(i) * 2.4, 0], [3, 2.6, 1.8]); });
+/** La boca de una cueva recién hecha, con la tierra tirada para atrás. */
+export const cueva = sobre((m) => {
+  for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 3 + Math.sqrt(i) * 1.5; m.elipsoide(liso(P.tierraHonda, P.tierraHonda, P.tierraSombra, P.tierra), [Math.cos(a) * r - 2, Math.sin(a) * r * 0.8 - 5, 0], [2.2, 2, 0.8 + (i % 3) * 0.5]); }
+  m.elipsoide(liso(P.linea, P.linea, P.linea), [1, -3, 1.2], [4.8, 4.2, 0.9]);
+});
 export const plantaObra = sobre((m) => { m.hueso(PALO(2), [0, -1, 0], [0, -1, 11], 1.3); m.hueso(liso(P.rojoSombra, P.rojo), [0, -1, 9], [4, 0, 7.6], 0.8, 0.5); });
 export const matePuerta = sobre((m) => { m.tronco(CORTEZA(3), [0, -3, 0], 4.6, 4.2, 6, 10); m.tronco(liso(P.madera, P.maderaLuz, P.tierraLuz), [0, -3, 6], 3.8, 3.8, 0.3, 10); caldera(m, [-0.6, -3.6, 6.2], 0.8); m.juntas(() => { m.elipsoide(liso(P.maderaHonda, P.maderaSombra, P.madera), [6, 2, 2.2], [2, 2, 2.2]); }); m.hueso(liso(P.piedra, P.piedraLuz), [6, 2, 4], [7.6, 1, 7], 0.5); });
 const caso = (m: Modelo, x: number, y: number, w: number, d: number, z: number): void => { for (const a of [x - w, x + w]) for (const b of [y - d, y + d]) m.caja(PALO(2), [a - 1, b - 1, 0], [a + 1, b + 1, z]); };

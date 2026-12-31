@@ -26,7 +26,7 @@ export type EstadoPrenda = { donde: 'puesta' | 'colgada' | 'guardada' | 'perdida
 
 export const ARTICULOS = ['facon', 'lazo', 'chifle', 'carneCruda', 'carneAsada', 'galleta', 'cuero', 'cueroMarcado', 'yuyos',
   'hacha', 'palo', 'vara', 'lena', 'paja', 'corteza', 'cueroSeco', 'cueroSecoMarcado', 'suela', 'sarmiento', 'damajuana', 'alhaja', 'recado',
-  'charque', 'pan', 'leche', 'queso', 'lana', 'marcela', 'guaco', 'lanza', 'boleadoras', 'tenaza', 'yerba', 'mate', 'caldera'] as const;
+  'charque', 'pan', 'leche', 'queso', 'lana', 'marcela', 'guaco', 'lanza', 'boleadoras', 'tenaza', 'yerba', 'mate', 'caldera', 'pluma', 'grasa', 'cueroChico', 'vela'] as const;
 export type Articulo = (typeof ARTICULOS)[number];
 /** nacio: minuto de juego en que se obtuvo; decide si la carne se pasó. calidad 0 a 1, para cueros. */
 export type Bulto = { articulo: Articulo; cantidad: number; nacio: number; calidad: number };
@@ -38,7 +38,7 @@ export type Mal = 'veneno' | 'sangrado' | 'empacho' | 'enfriado' | 'borracho'
   | MalHondo;
 export const MALES_HONDOS = ['infeccion', 'descompostura', 'pulmonia', 'viruela', 'coral'] as const;
 export type MalHondo = (typeof MALES_HONDOS)[number];
-export type Causa = 'hambre' | 'sed' | 'frio' | 'veneno' | 'bala' | 'sangrado' | 'empacho' | 'enfriado' | 'arbol' | 'caida' | 'ahogado' | MalHondo | 'parto' | 'lanza' | 'metralla';
+export type Causa = 'hambre' | 'sed' | 'frio' | 'veneno' | 'bala' | 'sangrado' | 'empacho' | 'enfriado' | 'arbol' | 'caida' | 'ahogado' | MalHondo | 'parto' | 'lanza' | 'metralla' | 'colmillo';
 
 export type Mirada = { vista: Vista; espejo: boolean; paso: 0 | 1 | 2 };
 
@@ -74,7 +74,12 @@ export type Caballo = {
   recado: boolean; carga: Bulto[]; casa: Punto;
 };
 /** Animal del campo que solo está y dispara. No se guarda. */
-export type Bicho = { id: number; clase: 'nandu' | 'venado'; pos: Punto; espejo: boolean; paso: 0 | 1 | 2; corre: boolean };
+export type ClaseBicho = 'nandu' | 'venado' | 'tatu' | 'mulita' | 'peludo' | 'chancho' | 'oveja';
+/** Nace con la zona y no se guarda. faena: lo que va de cavar o de carnear. golpes y humor, del chancho. */
+export type Bicho = {
+  id: number; clase: ClaseBicho; pos: Punto; espejo: boolean; paso: 0 | 1 | 2; corre: boolean;
+  estado?: 'cueva' | 'caido'; faena?: number; conDueno?: boolean; golpes?: number; humor?: 'bufa' | 'embiste' | 'cansado' | undefined;
+};
 /** Gente de un sitio, armada con su semilla. No se guarda. quien: 'idDelSitio:n'. */
 export type Forastero = { quien: string; sitio: string; oficio: OficioSitio; nombre: string; aspecto: Aspecto; pos: Punto; mirada: Mirada };
 /** Alguien que se cruza en el camino. Uno por vez. */
@@ -375,6 +380,7 @@ export type Orden = { dir: Punto; accion: boolean; /** Montado es galope. */ aga
 export type AccionPosible =
   | { tipo: 'hablar'; quien: QuienVecino } | { tipo: 'enlazar'; vaca: number; punteria: number } | { tipo: 'soltar'; vaca: number } | { tipo: 'sujetar'; vaca: number }
   | { tipo: 'carnear'; vaca: number; avance: number } | { tipo: 'ayudar'; avance: number } | { tipo: 'tomarAgua' } | { tipo: 'asar' }
+  | { tipo: 'cazar'; que: 'agarrar' | 'cavar' | 'herir' | 'carnear'; bicho: number; avance: number }
   | { tipo: 'dormir' } | { tipo: 'matarVibora'; vibora: number } | { tipo: 'recoger'; tumba: number }
   | { tipo: 'enterrar'; tumba: number; avance: number }
   /** Se mantiene apretado. id: árbol o pajonal (su id), obra, o vaca en marcar. */
@@ -455,7 +461,7 @@ export type Pedido =
   | PedidoCampana;
 /** Quién sigue: 'nadie' es alguien que no te conocía. */
 export type Sucesor = 'nadie' | 'pareja' | number | `companero:${string}`;
-export type Receta = 'lazo' | 'botas' | 'charque' | 'panuelo' | 'poncho' | 'lanza' | 'boleadoras';
+export type Receta = 'lazo' | 'botas' | 'charque' | 'panuelo' | 'poncho' | 'lanza' | 'boleadoras' | 'velas';
 
 /** Cosas que pasaron en este cuadro: la escena las muestra y después las olvida. */
 export type Aviso =

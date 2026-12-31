@@ -97,7 +97,7 @@ export function bolsa(v: unknown, ahora: number): Bulto[] {
   return r;
 }
 
-const CAUSAS: Causa[] = ['hambre', 'sed', 'frio', 'veneno', 'bala', 'sangrado', 'empacho', 'enfriado', 'arbol', 'caida', 'ahogado', ...MALES_HONDOS, 'parto', 'lanza', 'metralla'];
+const CAUSAS: Causa[] = ['hambre', 'sed', 'frio', 'veneno', 'bala', 'sangrado', 'empacho', 'enfriado', 'arbol', 'caida', 'ahogado', ...MALES_HONDOS, 'parto', 'lanza', 'metralla', 'colmillo'];
 const MAL: Mal[] = ['veneno', 'sangrado', 'empacho', 'enfriado', 'borracho', ...MALES_HONDOS];
 const VACA: EstadoVaca[] = ['suelta', 'enlazada', 'asustada', 'muerta', 'osamenta'];
 const PEON: EstadoPeon[] = ['ronda', 'sospecha', 'persigue', 'apunta', 'recarga', 'busca', 'vuelve'];

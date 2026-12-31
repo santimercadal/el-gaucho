@@ -13,11 +13,12 @@ import { PRENDAS_CUERPO, type AccionPosible, type Bestia, type ClaseObra, type M
 import { PLANTA } from '../sim/vivo.ts';
 import { cuadroVaca } from '../sim/razas-zona.ts';
 import { faltaFuego } from '../sim/marca.ts';
+import { EL_BICHO } from '../sim/caza.ts';
 import { nombreDeCompanero } from '../sim/charla-seguidores.ts';
 
 /** Lo que se tiene en la mano mientras se mantiene la acción. golpeando: el hacha acaba de pegar. */
 export function herramienta(a: AccionPosible | null, golpeando: boolean): Figura['arma'] {
-  if (a?.tipo === 'carnear') return 'facon';
+  if (a?.tipo === 'carnear' || (a?.tipo === 'cazar' && a.que !== 'agarrar')) return 'facon';
   if (a?.tipo !== 'trabajar') return 'nada';
   if (a.tarea === 'talar' || a.tarea === 'levantar' || a.tarea === 'reparar') return golpeando ? 'hachaBaja' : 'hachaAlta';
   return a.tarea === 'marcar' ? 'nada' : 'facon';
@@ -84,6 +85,11 @@ export function rotuloAccion(m: Mundo, a: AccionPosible, apuntando: boolean): st
     case 'soltar': return 'Soltar la vaca';
     case 'sujetar': return 'Mantené: sujetar';
     case 'carnear': return faltaFuego(m) ? 'Sin fogón no hay marca. Mantené: carnear' : 'Mantené: carnear';
+    case 'cazar': {
+      const b = m.bichos.find((q) => q.id === a.bicho), cual = b ? EL_BICHO[b.clase] : 'el bicho';
+      if (a.que === 'herir') return b?.humor === 'cansado' || !b?.humor ? '¡Entrale ahora!' : 'Clavar la lanza';
+      return a.que === 'agarrar' ? `Agarrar ${cual}` : a.que === 'cavar' ? `Mantené: cavar y sacar ${cual}` : `Mantené: carnear ${cual}${b?.conDueno ? ', que es de otro' : ''}`;
+    }
     case 'ayudar': return 'Mantené: ayudar';
     case 'tomarAgua': return 'Tomar agua';
     case 'asar': return 'Asar la carne';

@@ -60,7 +60,14 @@ export class Tropilla {
       if (b.clase !== 'yegua' || !ve(b.pos)) return;
       e.caballo(`faena-${i}`, { pelaje: (i * 3 + 1) % 10, montura: 'pelo', marcha: marchaDe('paso', b.paso, ms), nada: false }, b.pos, rumbos.seguirLado(`faena-${i}`, b.pos, b.espejo));
     });
-    for (const b of m.bichos) if (ve(b.pos)) e.bicho(`bicho-${b.id}`, `${b.clase}-${b.corre && !b.paso ? 1 : b.paso}`, b.pos, rumbos.seguirLado(`bicho-${b.id}`, b.pos, b.espejo));
+    for (const b of m.bichos) {
+      if (!ve(b.pos)) continue;
+      const k = `bicho-${b.id}`, rumbo = rumbos.seguirLado(k, b.pos, b.espejo);
+      if (b.estado === 'cueva') { e.cosa(k, 'cueva', b.pos); continue; }
+      // El chancho plantado escarba con la pata antes de embestir.
+      const paso = b.humor === 'bufa' ? Math.floor(ms / 140) % 2 : b.corre && !b.paso ? 1 : b.paso;
+      e.bicho(k, b.estado === 'caido' ? (b.clase === 'oveja' ? 'oveja-maneada' : `${b.clase}-caido`) : `${b.clase}-${paso}`, b.pos, b.humor === 'bufa' ? rumboHacia(m.jugador.pos.x - b.pos.x, m.jugador.pos.y - b.pos.y) : rumbo);
+    }
 
     for (const g of m.gente) if (ve(g.pos)) e.gente(g.quien, { aspecto: g.aspecto }, g.pos, rumbos.seguir(g.quien, g.pos, g.mirada), g.mirada.paso);
     // En la mesa, cada uno la mira.

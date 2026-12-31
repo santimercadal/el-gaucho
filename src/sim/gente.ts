@@ -15,7 +15,7 @@ import { noEstaEnLoSuyo } from './parroquia.ts';
 import { choque, lugarLibre } from './vivo.ts';
 
 // ---------- Renombre ----------
-function sumar(m: Mundo, sitio: string, delta: number): void {
+export function sumar(m: Mundo, sitio: string, delta: number): void {
   if (!elSitio(sitio)) return;
   const v = Math.max(-100, Math.min(100, renombreDe(m, sitio) + delta));
   if (v === 0) { delete m.renombre[sitio]; return; }
