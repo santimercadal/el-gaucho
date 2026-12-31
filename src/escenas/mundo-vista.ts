@@ -1,5 +1,8 @@
 /** Cómo se traduce el estado del Mundo a cuadros, figuras y rótulos. Sin Phaser. */
+import { apuntando } from '../sim/armas.ts';
+import { armaEnMano, hojaPara } from '../sim/armas-mano.ts';
 import { lanzaEnMano } from '../sim/guerra.ts';
+import { revoleo } from '../sim/guerra-bolas.ts';
 import { divisaDe } from '../sim/bandos-base.ts';
 import { montado, nombreCaballo } from '../sim/caballos.ts';
 import { LIMITES, type Aspecto, type Figura } from '../arte/personaje.ts';
@@ -9,7 +12,7 @@ import type { Caja, Punto } from '../sim/mapa.ts';
 import { mojado } from '../sim/mundo.ts';
 import { CUERO, PESO, VENDIMIA } from '../sim/numeros.ts';
 import { MINUTOS_DIA, fechaDe } from '../sim/tiempo.ts';
-import { PRENDAS_CUERPO, type AccionPosible, type Bestia, type ClaseObra, type Manera, type Monton, type Mundo, type Obra, type Perro, type Peon, type QuienVecino, type Tumba, type Vibora } from '../sim/tipos.ts';
+import { PRENDAS_CUERPO, type AccionPosible, type Arma, type Bestia, type ClaseObra, type Manera, type Monton, type Mundo, type Obra, type Perro, type Peon, type QuienVecino, type Tumba, type Vibora } from '../sim/tipos.ts';
 import { PLANTA } from '../sim/vivo.ts';
 import { cuadroVaca } from '../sim/razas-zona.ts';
 import { faltaFuego } from '../sim/marca.ts';
@@ -24,16 +27,26 @@ export function herramienta(a: AccionPosible | null, golpeando: boolean): Figura
   return a.tarea === 'marcar' || a.tarea === 'piedra' ? 'nada' : 'facon';
 }
 
-export function figuraDe(m: Mundo, arma: Figura['arma'] = 'nada'): Figura {
+/** Cómo se ve lo que se lleva en la mano: el arco tenso, la honda y las boleadoras de revoleo. */
+function enLaMano(m: Mundo, mano: Arma | null): Figura['arma'] {
+  if (revoleo(m) >= 0) return 'bolasGira';
+  if (!mano) return 'nada';
+  const estira = apuntando(m) !== null;
+  return mano === 'boleadoras' ? 'bolas' : mano === 'arco' ? (estira ? 'arcoTenso' : 'arco') : mano === 'honda' ? (estira ? 'hondaGira' : 'honda') : mano;
+}
+export function figuraDe(m: Mundo, arma: Figura['arma'] = 'nada', ms = 0): Figura {
   const j = m.jugador;
   // En el campo de batalla la lanza va a la vista.
   const lanza = arma === 'nada' && !m.muerte ? lanzaEnMano(m) : null;
+  const mano = armaEnMano(m);
+  const lleva = arma === 'nada' ? enLaMano(m, mano) : arma === 'facon' && (mano === 'caronero' || mano === 'sable') ? mano : arma;
   return {
     puesta: Object.fromEntries(PRENDAS_CUERPO.map((p) => [p, j.ropa[p].donde === 'puesta'])) as Figura['puesta'],
     mojado: mojado(m),
     postura: m.muerte || j.durmiendo ? 'acostado' : montado(m) ? 'montado' : j.agachado ? 'agachado' : 'parado',
-    arma: m.muerte ? 'nada' : lanza ? 'lanza' : arma,
+    arma: m.muerte ? 'nada' : lanza ? 'lanza' : lleva,
     ...(lanza === 'ristre' ? { enRistre: true } : {}),
+    ...(lleva === 'bolasGira' || lleva === 'hondaGira' ? { giro: Math.floor(ms / 90) % 4 } : {}),
     ...(m.bandos.mio ? { divisa: divisaDe(m) } : {}),
   };
 }
@@ -87,7 +100,7 @@ export function rotuloAccion(m: Mundo, a: AccionPosible, apuntando: boolean): st
     case 'carnear': return faltaFuego(m) ? 'Sin fogón no hay marca. Mantené: carnear' : 'Mantené: carnear';
     case 'cazar': {
       const b = m.bichos.find((q) => q.id === a.bicho), cual = b ? EL_BICHO[b.clase] : 'el bicho';
-      if (a.que === 'herir') return b?.humor === 'cansado' || !b?.humor ? '¡Entrale ahora!' : 'Clavar la lanza';
+      if (a.que === 'herir') return b?.humor === 'cansado' || !b?.humor ? '¡Entrale ahora!' : hojaPara(m, montado(m) !== null) === 'lanza' ? 'Clavar la lanza' : 'Tirarle un golpe';
       return a.que === 'agarrar' ? `Agarrar ${cual}` : a.que === 'cavar' ? `Mantené: cavar y sacar ${cual}` : `Mantené: carnear ${cual}${b?.conDueno ? ', que es de otro' : ''}`;
     }
     case 'ayudar': return 'Mantené: ayudar';

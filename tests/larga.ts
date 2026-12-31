@@ -9,7 +9,7 @@ import { PAIS } from '../src/sim/pais.ts';
 import { puedePlantar, terminar } from '../src/sim/obras.ts';
 import { accionPosible, avanzar, heredar, pedir } from '../src/sim/mundo.ts';
 import { MINUTOS_DIA, azar } from '../src/sim/tiempo.ts';
-import { ARTICULOS, CLASES_OBRA, PRENDAS_CUERPO, type Mundo, type Orden, type Pedido } from '../src/sim/tipos.ts';
+import { ARMAS, ARTICULOS, CLASES_OBRA, PRENDAS_CUERPO, type Mundo, type Orden, type Pedido } from '../src/sim/tipos.ts';
 import { choque, choqueVaca } from '../src/sim/vivo.ts';
 import { ir, prudente } from './bot.ts';
 import { nuevo } from './util.ts';
@@ -116,7 +116,7 @@ export function alAzar(semilla: number, dias: number, control: boolean): { m: Mu
         { tipo: 'plantar', obra: clase, pos: cerca }, { tipo: 'plantar', obra: clase, pos: cerca }, { tipo: 'poner', obra }, { tipo: 'desarmar', obra },
         { tipo: 'meter', monton, bulto }, { tipo: 'meter', monton, bulto: 'plata' }, { tipo: 'sacar', monton, que: al([0, 1, bulto, 'plata', 'todo'] as const) },
         { tipo: 'esconder', que: al([bulto, 'plata'] as const) }, { tipo: 'cavar' }, { tipo: 'cargarCuero', obra, bulto }, { tipo: 'sacarCueros', obra }, { tipo: 'echarLena', obra },
-        { tipo: 'fabricar', que: al(['lazo', 'botas', 'cuerda', 'tientos', 'hachaPiedra', 'lanza', 'boleadoras'] as const) }, { tipo: 'airear', monton },
+        { tipo: 'fabricar', que: al(['lazo', 'botas', 'cuerda', 'tientos', 'hachaPiedra', 'lanza', 'boleadoras', 'arco', 'flecha', 'honda', 'caronero'] as const) }, { tipo: 'empunar', arma: al([null, ...ARMAS]) }, { tipo: 'airear', monton },
       ]);
       if (pedido.tipo !== 'desarmar' || azar(dado) < 0.3) if (pedir(m, pedido)) vistos.add(pedido.tipo);
       // De vez en cuando una obra empezada queda hecha, como en una minga.
@@ -149,8 +149,8 @@ export function alAzar(semilla: number, dias: number, control: boolean): { m: Mu
       const disco = memoria();
       assert.ok(guardar(m, disco), 'no guardó');
       assert.ok(disco.valor!.length <= TOPE);
-      // Guardar y cargar no cambia nada de un mundo sano, salvo lo que nace con la zona, que vuelve solo.
-      assert.deepEqual(cargar(disco), { ...m, caballos: m.caballos.filter((c) => c.id >= 0), bichos: [], gente: [], cruce: null });
+      // Guardar y cargar no cambia nada de un mundo sano, salvo lo que nace con la zona, que vuelve solo, y que un muerto ya no está montado.
+      assert.deepEqual(cargar(disco), { ...m, caballos: m.caballos.filter((c) => c.id >= 0).map((c) => (m.muerte && c.estado === 'montado' ? { ...c, estado: 'queda' } : c)), bichos: [], gente: [], cruce: null });
       guardados++;
     }
     if (m.muerte) {

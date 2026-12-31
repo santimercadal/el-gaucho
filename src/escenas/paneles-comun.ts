@@ -12,6 +12,7 @@ export const NOMBRE_ARTICULO: Record<Articulo, string> = {
   hacha: 'Hacha', palo: 'Palo', vara: 'Vara', lena: 'Leña', paja: 'Paja', corteza: 'Corteza', cueroSeco: 'Cuero seco',
   cueroSecoMarcado: 'Seco marcado', suela: 'Suela', sarmiento: 'Sarmiento', damajuana: 'Damajuana', alhaja: 'Alhaja', recado: 'Recado',
   charque: 'Charque', pan: 'Pan', leche: 'Leche', queso: 'Queso', lana: 'Lana', marcela: 'Marcela', guaco: 'Guaco', lanza: 'Lanza', boleadoras: 'Boleadoras', tenaza: 'Tenaza', yerba: 'Yerba', mate: 'Mate y bombilla', caldera: 'Caldera', pluma: 'Pluma', grasa: 'Grasa', cueroChico: 'Cuero chico', vela: 'Vela', piedra: 'Piedra', cuerda: 'Cuerda', hachaPiedra: 'Hacha de piedra',
+  caronero: 'Facón caronero', sable: 'Sable', arco: 'Arco', flecha: 'Flecha', honda: 'Honda', trabuco: 'Trabuco', polvora: 'Pólvora y plomo',
 };
 export const esComida = (a: Articulo): boolean => a === 'carneCruda' || a === 'carneAsada' || a === 'galleta' || a === 'charque' || a === 'pan' || a === 'leche' || a === 'queso';
 export const esCueroFresco = (a: Articulo): boolean => a === 'cuero' || a === 'cueroMarcado';

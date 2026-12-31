@@ -16,7 +16,8 @@ import { botonEnsena } from './elegir-etapa7.ts';
 import { saberes } from './paneles-etapa7.ts';
 import { heredar, pasada, peso, precios } from '../sim/mundo.ts';
 import { MESES, MINUTOS_DIA, fecha, fechaDe } from '../sim/tiempo.ts';
-import { PRENDAS_CUERPO, type Articulo, type Bulto, type ClaseObra, type Manera, type Mesa, type Mundo, type PrendaCuerpo, type QuienVecino, type Receta, type Sucesor } from '../sim/tipos.ts';
+import { armaEnMano } from '../sim/armas-mano.ts';
+import { ARMAS, PRENDAS_CUERPO, type Articulo, type Bulto, type ClaseObra, type Manera, type Mesa, type Mundo, type PrendaCuerpo, type QuienVecino, type Receta, type Sucesor } from '../sim/tipos.ts';
 import type { Aspecto } from '../arte/personaje.ts';
 import { credito, debeEnTotal } from '../sim/deudas.ts';
 import { noPagaElJuego } from '../sim/mesa.ts';
@@ -143,6 +144,7 @@ function bolsa(m: Mundo, e: Estado & { tipo: 'bolsa' }): Panel {
     if (b.articulo === 'yuyos') hacer({ id: 'yuyos', rotulo: 'Usar yuyos' });
     if (b.articulo === 'damajuana') hacer({ id: 'vino', rotulo: 'Tomar vino' });
     if (b.articulo === 'yerba' || b.articulo === 'mate' || b.articulo === 'caldera') hacer({ id: 'matear', rotulo: 'Hacer mate' });
+    if ((ARMAS as readonly Articulo[]).includes(b.articulo)) hacer(armaEnMano(m) === b.articulo ? { id: 'guardar-arma', rotulo: 'Guardar (R)' } : { id: 'empunar', rotulo: 'A la mano (R)' });
     if (recetaCon(b.articulo)) hacer({ id: 'hacer-con', rotulo: 'Hacer algo' });
   }
   if (b || enPlata) hacer({ id: 'esconder', rotulo: 'Esconder', activo: tieneFacon(m) });
@@ -228,7 +230,7 @@ function charla(m: Mundo, e: Estado & { tipo: 'charla' }): Panel {
   };
 }
 
-const EN_VENTA: Articulo[] = ['galleta', 'yuyos', 'lazo', 'facon', 'hacha', 'recado', 'boleadoras', 'tenaza', 'yerba', 'mate', 'caldera'];
+const EN_VENTA: Articulo[] = ['galleta', 'yuyos', 'lazo', 'facon', 'hacha', 'recado', 'boleadoras', 'caronero', 'trabuco', 'polvora', 'tenaza', 'yerba', 'mate', 'caldera'];
 /** Lo que el pulpero compra de lo que llevás. */
 export const vendibles = (m: Mundo): { indice: number; bulto: Bulto }[] => {
   const compra = precios(m).compra;

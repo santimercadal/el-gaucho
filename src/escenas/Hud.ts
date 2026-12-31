@@ -1,5 +1,7 @@
 /** Barras, reloj, carteles, cartel de acción y botones. Se redibuja solo lo que cambia. */
 import { P } from '../arte/paleta.ts';
+import { cuantasTira } from '../sim/armas.ts';
+import { armaEnMano, esDeTiro } from '../sim/armas-mano.ts';
 import { montado } from '../sim/caballos.ts';
 import { CABALLO, NECESIDAD } from '../sim/numeros.ts';
 import { fecha } from '../sim/mundo.ts';
@@ -20,6 +22,8 @@ const FLETE = [['aire', 'icono-aire', P.pastoLuz, CABALLO.minimoAire], ['fondo',
 const CAMBIO_PLATA = 2200;
 /** Alto del renglón de la plata, con su aire. */
 const RENGLON_PLATA = 16;
+/** Y el del arma que se lleva en la mano, que muestra el ícono entero. */
+const RENGLON_ARMA = 23;
 /** La flecha del rumbo, para arriba y para arriba a la derecha: las otras seis salen girando estas dos. */
 const FLECHAS = [
   ['....f....', '...fff...', '..fffff..', '.fffffff.', '...fff...', '...fff...', '...fff...', '...fff...', '.........'],
@@ -52,6 +56,7 @@ export class Hud {
   private barras: Phaser.GameObjects.Graphics;
   private iconos: Phaser.GameObjects.Image[];
   private males: Cosa[] = [];
+  private arma: Cosa[] = [];
   private plata: Cosa[] = [];
   /** La última plata vista, y lo que cambió hace poco. */
   private tenia: number | null = null;
@@ -65,7 +70,7 @@ export class Hud {
   private carteles: Cosa[] = [];
   private accion: Cosa[] = [];
   private botones: Cosa[] = [];
-  private claves = { barras: '', flete: '-', reloj: '', accion: '-', botones: '', males: '-', plata: '', rumbo: '' };
+  private claves = { barras: '', flete: '-', reloj: '', accion: '-', botones: '', males: '-', plata: '', rumbo: '', arma: '-' };
   private sucio = true;
 
   constructor(escena: Phaser.Scene) {
@@ -91,7 +96,7 @@ export class Hud {
   acomodar(css: number, tactil: boolean): void {
     this.tactil = tactil;
     this.disposicion = disponer(this.escena.scale.width, this.escena.scale.height, css, tactil);
-    this.claves = { barras: '', flete: '-', reloj: '', accion: '-', botones: '', males: '-', plata: '', rumbo: '' };
+    this.claves = { barras: '', flete: '-', reloj: '', accion: '-', botones: '', males: '-', plata: '', rumbo: '', arma: '-' };
     this.sucio = true;
   }
 
@@ -149,12 +154,13 @@ export class Hud {
     const flete = montado(m);
     const alto = flete ? FLETE.length * 11 + 3 : 0;
     this.pintarFlete(flete);
-    const males = alto + Object.keys(m.jugador.males).join() + (m.buscado > 0 ? `|${Math.ceil(m.buscado / 20)}` : '');
+    const conArma = this.pintarArma(m, this.disposicion.barras.y + BARRAS.length * 11 + 2 + alto + RENGLON_PLATA) ? RENGLON_ARMA : 0;
+    const males = alto + conArma + Object.keys(m.jugador.males).join() + (m.buscado > 0 ? `|${Math.ceil(m.buscado / 20)}` : '');
     if (males === this.claves.males) return;
     this.claves.males = males;
     for (const o of this.males) o.destroy();
     this.males = [];
-    let y = this.disposicion.barras.y + BARRAS.length * 11 + 2 + alto + RENGLON_PLATA;
+    let y = this.disposicion.barras.y + BARRAS.length * 11 + 2 + alto + RENGLON_PLATA + conArma;
     for (const mal of Object.keys(m.jugador.males) as Mal[]) {
       const g = this.fijo(this.escena.add.graphics());
       caja(g, 3, y, Math.ceil(this.medir(MALES[mal])) + 18, 13, P.rojoSombra, P.linea);
@@ -176,6 +182,30 @@ export class Hud {
       for (let i = 0; i < 5; i++) caja(g, rx + an - 32 + i * 6, ry + 3, 5, 7, i < nivel ? P.flor : P.maderaHonda, P.linea);
       this.males.push(g, this.fijo(texto(this.escena, rx + 4, centradoY(ry, 13), 'Te buscan', P.hueso), 1));
     }
+  }
+
+  /** El arma en la mano, con lo que queda para tirar y la tecla que pasa a la otra. Devuelve si hay algo que mostrar. */
+  private pintarArma(m: Mundo, y: number): boolean {
+    const arma = armaEnMano(m);
+    const queda = !arma || !esDeTiro(arma) ? '' : arma === 'trabuco' ? `${m.armas.cargado ? 'cargado' : 'sin cargar'} · ${cuantasTira(m, arma)}` : `×${cuantasTira(m, arma)}`;
+    const clave = `${arma}|${queda}|${y}`;
+    if (clave === this.claves.arma) return !!arma;
+    this.claves.arma = clave;
+    for (const o of this.arma) o.destroy();
+    this.arma = [];
+    if (!arma) return false;
+    const g = this.fijo(this.escena.add.graphics());
+    const an = Math.ceil(this.medir(queda));
+    const x = 3 + 20 + (an ? an + 4 : 0);
+    caja(g, 3, y, x + (this.tactil ? 0 : 15) - 3, 20, P.maderaHonda, P.linea);
+    this.arma = [g, this.fijo(this.escena.add.image(5, y + 2, OBJETOS_ATLAS, `item-${arma}`).setOrigin(0), 1)];
+    const seca = esDeTiro(arma) && (arma === 'trabuco' ? !m.armas.cargado : !cuantasTira(m, arma));
+    if (queda) this.arma.push(this.fijo(texto(this.escena, 24, centradoY(y, 20), queda, seca ? P.rosado : P.hueso), 1));
+    if (!this.tactil) {
+      caja(g, x, y + 3, 12, 13, P.cal, P.linea);
+      this.arma.push(this.fijo(texto(this.escena, x + 3, centradoY(y + 3, 13), 'R', P.linea), 1));
+    }
+    return true;
   }
 
   /** La plata que se lleva y lo que se debe, debajo de las barras. Lo que entra o sale se muestra un momento al lado. */

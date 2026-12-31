@@ -1,4 +1,5 @@
 /** Las boleadoras: se mantiene para revolear y se suelta cuando la distancia da. Sirven para jinetes, baguales, ñandúes y venados. */
+import { armaEnMano } from './armas-mano.ts';
 import { avisar, cartel } from './avisos.ts';
 import { gastar, tiene } from './bolsa.ts';
 import { bolear, montado } from './caballos.ts';
@@ -21,7 +22,7 @@ export type Blanco = { pos: Punto; caballo?: Caballo; bicho?: Bicho; jinete?: So
 export function blancoEnCampo(m: Mundo): Blanco | null {
   const j = m.jugador;
   const arriba = montado(m);
-  if (!tiene(m, 'boleadoras') || (!arriba && !j.agachado) || m.caballos.some((c) => c.estado === 'enlazado') || m.vacas.some((v) => v.estado === 'enlazada')) return null;
+  if (!tiene(m, 'boleadoras') || (!arriba && !j.agachado && armaEnMano(m) !== 'boleadoras') || m.caballos.some((c) => c.estado === 'enlazado') || m.vacas.some((v) => v.estado === 'enlazada')) return null;
   const alLazo = tiene(m, 'lazo') ? (arriba ? CABALLO.enlazarMontado : CABALLO.enlazar) : 0;
   let mejor: Blanco | null = null;
   let cerca: number = BOLAS.max;
@@ -40,7 +41,8 @@ const boleado = (c: Caballo): boolean => (hasta.get(c) ?? 0) > 0;
 /** Hasta dónde llega el tiro con lo que se lleva revoleado. */
 const llega = (t: number): number => BOLAS.min + (BOLAS.max - BOLAS.min) * Math.min(1, t / BOLAS.sube);
 const justo = (t: number, d: number): boolean => Math.abs(llega(t) - Math.max(BOLAS.min, d)) <= BOLAS.max * BOLAS.franja;
-const revoleo = (m: Mundo): number => { const s = rato(m).sosten; return s?.clave === 'bolas' ? s.t : -1; };
+/** Segundos que van de revoleo, o -1. */
+export const revoleo = (m: Mundo): number => { const s = rato(m).sosten; return s?.clave === 'bolas' ? s.t : -1; };
 export function accionBolas(m: Mundo, b: Blanco | null): AccionCampana | null {
   const t = revoleo(m);
   if (!b && t < 0) return null;

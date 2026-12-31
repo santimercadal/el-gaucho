@@ -122,6 +122,15 @@ function gritar(m: Mundo, p: Peon): void {
   }
 }
 
+/** Un tiro en el campo se oye lejos: los que rondan se acercan a ver quién fue. */
+export function oirTiro(m: Mundo, radio: number): void {
+  for (const p of m.peones) {
+    if ((p.estado !== 'ronda' && p.estado !== 'vuelve') || dist(p.pos, m.jugador.pos) > radio) continue;
+    pasar(p, 'busca');
+    cabeza(p).visto = { ...m.jugador.pos };
+  }
+}
+
 function disparar(m: Mundo, p: Peon, andando: boolean): void {
   const { jugador: j } = m;
   let chance = Math.max(PEON.aciertoMin, Math.min(PEON.aciertoMax, 1 - dist(p.pos, j.pos) / PEON.lejos));

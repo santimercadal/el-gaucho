@@ -9,7 +9,7 @@ export const CAZA = {
   /** Lo que se achica el susto si vas agachado; los que se entierran ven poco y oyen todo. */ agachado: 0.5, callado: 0.36,
   /** Lo que corre asustado antes de enterrarse, y lo que tarda en volver a salir. */ cava: 2.4, sale: 25, lejos: 110,
   /** A cuánto lo acorrala el perro. */ perro: 62,
-  mano: 20, cueva: 34, facon: 28, lanza: 42,
+  mano: 20, cueva: 34,
   /** Probabilidad de que se zafe si se lo agarra corriendo. */ zafa: 0.4,
   /** Segundos de cuchillo por animal, y de cavar. */
   carnear: { nandu: 5, venado: 6, tatu: 3, mulita: 3, peludo: 3, chancho: 8, oveja: 6 } satisfies Record<ClaseBicho, number>, cavar: 4,
@@ -19,7 +19,7 @@ export const CAZA = {
 export const CHANCHO = {
   ve: 78, veAgachado: 44, bufa: 0.9, embiste: 1.3, corre: 140, choca: 13, cansado: 2.4, sigue: 150,
   /** Salud que saca; con las botas puestas, esta parte. */ saca: 16, botas: 0.7, sangra: 0.3,
-  /** Puntazos que aguanta, y lo que vale cada uno. Descuidado, el doble. */ aguanta: 3, facon: 1, lanza: 2, boleado: 7,
+  /** Lo que aguanta y lo que vale cada puntazo están en numeros-armas.ts. Descuidado, el doble. */ aguanta: 3, boleado: 7,
 };
 /** Lo que se saca de cada uno. [a verificar] */
 export const SACA: Record<ClaseBicho, Partial<Record<Articulo, number>>> = {

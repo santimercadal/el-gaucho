@@ -102,7 +102,7 @@ export class Actores {
   }
 
   private quienJuega(m: Mundo, ms: number, arma: Figura['arma'], hacia: Punto | null): void {
-    const j = m.jugador, figura = figuraDe(m, arma);
+    const j = m.jugador, figura = figuraDe(m, arma, ms);
     // Con los años salen canas.
     const quien = { aspecto: aspectoDeHoy(m.aspecto, m.yo.nacio, m.minuto), figura };
     const c = figura.postura === 'montado' ? montado(m) : null, acostado = figura.postura === 'acostado';

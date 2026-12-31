@@ -33,7 +33,8 @@ export const TU_LANZA = {
   /** Largo adelante y a los lados. */ largo: 42, ancho: 19, /** De esta velocidad para arriba sirve, y con esta va entera. */ desde: 55, entera: 175,
   saca: 34, porFuerza: 58, /** Después de un lanzazo hay que sacarla y volver a acomodarla. */ cada: 2.2, corto: 30, alcanceCorto: 38, ofrece: 240, /** Hasta acá del centro, en el entrevero, el botón es la lanza. */ campo: 460,
 };
-export const TU_FACON = { alcance: 30, saca: 36, conLanza: 42, cada: 0.5 };
+/** De a pie. Lo que alcanza y saca cada hoja, en numeros-armas.ts. */
+export const TU_FACON = { cada: 0.5 };
 /** Frenado a caballo entre varios. */
 export const BAJAR = { cuantos: 2, radio: 46, lento: 45, segundos: 2.2, aviso: 0.8 };
 export const BOLAS = {

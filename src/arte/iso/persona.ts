@@ -81,9 +81,14 @@ type Manos = { der: V3; izq: V3 };
 /** Dónde van las manos con cada arma, contando desde la cadera. La derecha es +y. */
 function manosCon(f: Figura): Manos | null {
   const montado = f.postura === 'montado', bajo = f.postura === 'agachado';
+  const libre: V3 = montado ? [5, -1.6, 1] : [0.8, -4.7, -0.6];
   switch (f.arma) {
-    case 'facon': return { der: [4.4, 4.4, 1.6], izq: [2.6, -4.6, 0.6] };
+    case 'caronero': case 'facon': return { der: [4.4, 4.4, 1.6], izq: [2.6, -4.6, 0.6] };
     case 'sable': return { der: [3.6, 5.2, 3.2], izq: montado ? [5, -1.6, 1] : [0.8, -4.7, -0.6] };
+    case 'arco': return { der: montado ? [5, 1.4, 1] : [0.8, 4.7, -0.6], izq: montado ? [4.8, -5.6, 4] : [3.6, -6.4, 1.6] };
+    case 'arcoTenso': return { der: [0.6, 3, 7], izq: [7.6, -2, 7] };
+    case 'honda': case 'bolas': return { der: [2.4, 5, 1], izq: libre };
+    case 'hondaGira': case 'bolasGira': return { der: [1.2, 4, 12.6], izq: libre };
     case 'trabuco': return { der: [2.4, 2.8, 1.4], izq: [5.4, 0.6, 1.8] };
     case 'fusil': return bajo ? { der: [2.8, 2.4, 4], izq: [6.6, 1, 4] } : { der: [3, 3, 0.4], izq: [3.9, -1.6, 4.6] };
     case 'hachaAlta': return { der: [1.4, 3, 8.4], izq: [2.4, 0.8, 7.4] };
@@ -93,11 +98,40 @@ function manosCon(f: Figura): Manos | null {
   }
 }
 /** El arma, contando desde la cadera. */
-function empunar(m: Modelo, f: Figura, { der: d }: Manos, alto: number): void {
+function empunar(m: Modelo, f: Figura, { der: d, izq: i }: Manos, alto: number): void {
   const montado = f.postura === 'montado', bajo = f.postura === 'agachado';
   if (f.arma === 'facon') {
     m.hueso(PALO, [d[0] - 0.8, d[1], d[2] - 0.2], [d[0] + 1, d[1], d[2] + 0.2], 0.7);
     m.hueso(HUESO, [d[0] + 1.6, d[1], d[2] + 0.4], [d[0] + 7, d[1] - 0.4, d[2] + 1.6], 0.75, 0.35);
+  } else if (f.arma === 'caronero') {
+    // El más largo de los facones: hoja de sable, con gavilán.
+    m.hueso(PALO, [d[0] - 1.4, d[1], d[2] - 0.4], [d[0] + 1, d[1], d[2] + 0.2], 0.75);
+    m.elipsoide(FIERRO, [d[0] + 1.5, d[1], d[2] + 0.4], [0.6, 0.7, 1.7]);
+    m.hueso(HUESO, [d[0] + 2, d[1], d[2] + 0.5], [d[0] + 12, d[1] - 0.8, d[2] + 3.4], 0.8, 0.35);
+  } else if (f.arma === 'arco' || f.arma === 'arcoTenso') {
+    const tenso = f.arma === 'arcoTenso', q = tenso ? 6.4 : 7.4, atras = tenso ? 2.4 : 1.4;
+    const arriba: V3 = [i[0] - atras, i[1], i[2] + q], abajo: V3 = [i[0] - atras, i[1], i[2] - q], cuerda: V3 = tenso ? d : [i[0] - atras, i[1], i[2]];
+    // Más claro que el chiripá y las botas: si no, de lejos no se ve.
+    m.juntas(() => {
+      m.hueso(CANA, i, [i[0] - atras * 0.35, i[1], i[2] + q * 0.6], 0.8, 0.65); m.hueso(CANA, [i[0] - atras * 0.35, i[1], i[2] + q * 0.6], arriba, 0.65, 0.5);
+      m.hueso(CANA, i, [i[0] - atras * 0.35, i[1], i[2] - q * 0.6], 0.8, 0.65); m.hueso(CANA, [i[0] - atras * 0.35, i[1], i[2] - q * 0.6], abajo, 0.65, 0.5);
+    });
+    m.hueso(HUESO, arriba, cuerda, 0.32);
+    m.hueso(HUESO, cuerda, abajo, 0.32);
+    if (tenso) { m.hueso(PALO, d, [i[0] + 3, i[1] - 1.4, i[2] + 0.4], 0.45); m.hueso(HUESO, [i[0] + 3, i[1] - 1.4, i[2] + 0.4], [i[0] + 5, i[1] - 2, i[2] + 0.4], 0.8, 0.3); }
+  } else if (f.arma === 'honda' || f.arma === 'bolas') {
+    const piedra = (p: V3): void => { m.hueso(PALO, d, p, 0.4); m.elipsoide(f.arma === 'honda' ? FIERRO : PALO, p, [1.4, 1.4, 1.4]); };
+    piedra([d[0] + 0.6, d[1] + 0.6, d[2] - 6.4]);
+    if (f.arma === 'bolas') { piedra([d[0] + 2.8, d[1] - 0.2, d[2] - 5.2]); piedra([d[0] - 1.8, d[1] + 0.8, d[2] - 4.6]); }
+  } else if (f.arma === 'hondaGira' || f.arma === 'bolasGira') {
+    const giro = ((f.giro ?? 0) * Math.PI) / 2 + 0.4, largo = f.arma === 'hondaGira' ? 7 : 8;
+    const suelta = (mas: number, alto: number): void => {
+      const p: V3 = [d[0] + Math.cos(giro + mas) * largo, d[1] + Math.sin(giro + mas) * largo, d[2] + alto];
+      m.hueso(PALO, [d[0], d[1], d[2] + 0.6], p, 0.4);
+      m.elipsoide(f.arma === 'hondaGira' ? FIERRO : PALO, p, [1.4, 1.4, 1.3]);
+    };
+    suelta(0, 2);
+    if (f.arma === 'bolasGira') { suelta(-0.45, 1.4); suelta(-0.9, 2.6); }
   } else if (f.arma === 'sable') {
     m.elipsoide(liso(P.pajaHonda, P.flor), [d[0], d[1], d[2] + 0.9], [1.5, 1.2, 0.6]);
     m.juntas(() => { m.hueso(HUESO, [d[0], d[1], d[2] + 1], [d[0] + 2.4, d[1] + 0.4, d[2] + 6], 0.6, 0.6); m.hueso(HUESO, [d[0] + 2.4, d[1] + 0.4, d[2] + 6], [d[0] + 2.8, d[1] + 0.6, d[2] + 10.4], 0.6, 0.35); });

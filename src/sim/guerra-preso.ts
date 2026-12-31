@@ -14,7 +14,7 @@ import { olvidarRato } from './guerra-rato.ts';
 import { apuntarHecho } from './hechos.ts';
 import { PRESO } from './numeros-guerra.ts';
 import { MINUTOS_DIA, azar, mesDe } from './tiempo.ts';
-import type { Mundo } from './tipos.ts';
+import { ARMAS, type Articulo, type Mundo } from './tipos.ts';
 import { choque, lugarLibre } from './vivo.ts';
 
 /** Lo último que pasó adentro: el panel lo muestra arriba. */
@@ -31,7 +31,7 @@ export function caerPreso(m: Mundo, { q, fase }: Momento, lado: 0 | 1): void {
   // El caballo y las armas se los quedan. Así era.
   const arriba = montado(m);
   if (arriba) m.caballos = m.caballos.filter((c) => c !== arriba);
-  m.jugador.bolsa = m.jugador.bolsa.filter((b) => b.articulo !== 'lanza' && b.articulo !== 'boleadoras' && b.articulo !== 'facon');
+  m.jugador.bolsa = m.jugador.bolsa.filter((b) => !(ARMAS as readonly Articulo[]).includes(b.articulo) && b.articulo !== 'flecha' && b.articulo !== 'polvora');
   for (const c of m.companeros) if (c.hace === 'sigue' && rancho(m)) { c.hace = 'rancho'; c.pos = null; }
   if (m.perro.estado === 'sigue') m.perro.estado = 'queda';
   Object.assign(m, { mesa: null, pinas: null, cruce: null, cobrador: null, faena: null });

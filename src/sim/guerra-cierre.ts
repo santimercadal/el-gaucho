@@ -1,4 +1,5 @@
 /** Presentarse, irse y la cuenta de cómo te fue. */
+import { hojaPara } from './armas-mano.ts';
 import { cartel } from './avisos.ts';
 import { enemigosDe } from './bandos-base.ts';
 import { tratarBando } from './bandos.ts';
@@ -54,7 +55,7 @@ export function presentarse(m: Mundo, k: Momento, lado: 0 | 1, papel: Papel): { 
   const no = porQueNoEntrar(m, k, lado) ?? (papelesDe(k.q.lados[lado]).includes(papel) ? porQueNoPapel(m, papel) : 'No guns for you.');
   if (no) return { ok: false, dicho: no };
   if (b.papel === papel) return { ok: false, dicho: '«Ya sé. Quedate donde estás.»' };
-  const presta = (papel === 'lanza' || (papel === 'pie' && !tiene(m, 'facon'))) && !tiene(m, 'lanza');
+  const presta = (papel === 'lanza' || (papel === 'pie' && !hojaPara(m, false))) && !tiene(m, 'lanza');
   if (presta && !dar(m, 'lanza', 1)) return { ok: false, dicho: 'No te entra la lanza en la bolsa. Dejá algo.' };
   const nuevo = b.lado === null;
   b.lado = lado;

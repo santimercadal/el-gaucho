@@ -4,7 +4,7 @@ import { limpiarNombre } from '../sim/guardado.ts';
 import { peso } from '../sim/mundo.ts';
 import { CUERO, DESGASTE, PASOS, RECETAS, loQuePide } from '../sim/numeros.ts';
 import { DESGASTA, daLaZona, falta } from '../sim/obras.ts';
-import { tiene, tieneFilo } from '../sim/bolsa.ts';
+import { tiene, tieneCuchillo, tieneFilo } from '../sim/bolsa.ts';
 import { alcanzaPara, ingredientes, pideDe, pideFilo } from '../sim/manos.ts';
 import { DE_DONDE, QUE_ES } from './para-que.ts';
 import { MINUTOS_DIA } from '../sim/tiempo.ts';
@@ -234,10 +234,12 @@ export function marca(_m: Mundo, e: De<'marca'>): Panel {
 
 export const NOMBRE_RECETA: Record<Receta, string> = {
   cuerda: 'Cuerda de paja', tientos: 'Cuerda de cuero', hachaPiedra: 'Hacha de piedra', lanza: 'Lanza', boleadoras: 'Boleadoras', velas: 'Velas',
+  arco: 'Arco', flecha: 'Flechas', honda: 'Honda', caronero: 'Facón caronero',
   lazo: 'Lazo', botas: 'Botas', charque: 'Charque', panuelo: 'Pañuelo', poncho: 'Poncho',
 };
 const ICONO_RECETA: Record<Receta, string> = {
   cuerda: 'item-cuerda', tientos: 'item-cuerda', hachaPiedra: 'item-hachaPiedra', lanza: 'item-lanza', boleadoras: 'item-boleadoras', velas: 'item-vela',
+  arco: 'item-arco', flecha: 'item-flecha', honda: 'item-honda', caronero: 'item-caronero',
   lazo: 'item-lazo', botas: 'item-suela', charque: 'item-charque', panuelo: 'item-lana', poncho: 'item-lana',
 };
 const TODAS = Object.keys(RECETAS) as Receta[];
@@ -252,7 +254,7 @@ export function fabricar(m: Mundo, e: De<'fabricar'>): Panel {
   const lleva = ingredientes(m, que);
   const pide = lleva.map((p) => ({ icono: `item-${p.de.find((a) => llevas(m, a)) ?? p.de[0]!}`, texto: `${nombre(p.de)}: ${Math.min(p.hay, 99)} de ${p.cuantos}`, falta: p.hay < p.cuantos }));
   const sinFilo = pideFilo(que) && !tieneFilo(m);
-  if (pideFilo(que)) pide.push({ icono: tiene(m, 'facon') ? 'item-facon' : 'item-piedra', texto: 'Facón o piedra, para cortar', falta: sinFilo });
+  if (pideFilo(que)) pide.push({ icono: tiene(m, 'facon') ? 'item-facon' : tiene(m, 'caronero') ? 'item-caronero' : 'item-piedra', texto: 'Facón o piedra, para cortar', falta: sinFilo });
   const falta = lleva.find((p) => p.hay < p.cuantos);
   const consejo = falta ? DE_DONDE[falta.de[0]!] : sinFilo ? DE_DONDE.piedra : undefined;
   return {
@@ -277,4 +279,4 @@ export function regalo(m: Mundo, e: De<'regalo'>): Panel {
 }
 
 /** ¿Se le puede ofrecer algo que no tiene? Para apagar botones. */
-export const tieneFacon = (m: Mundo): boolean => tiene(m, 'facon');
+export const tieneFacon = tieneCuchillo;

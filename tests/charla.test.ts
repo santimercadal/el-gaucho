@@ -1,3 +1,4 @@
+import { armasNuevas } from '../src/sim/armas.ts';
 import { mateNuevo } from '../src/sim/mate.ts';
 import { campanaNueva } from '../src/sim/campana.ts';
 import { bandosNuevo } from '../src/sim/bandos.ts';
@@ -36,7 +37,7 @@ function mundo(o: Opciones = {}): Mundo {
     donde: o.desvestido && p === 'torso' ? 'guardada' : 'puesta', agua: o.agua ?? 0, lugar: null,
   }])) as Record<PrendaCuerpo, EstadoPrenda>;
   return {
-    ...pagoNuevo(), ...mateNuevo(), ...viajeNuevo(), ...saludNueva(), ...faenasNuevas(), ...familiaNueva(), ...pulperiaNueva(), ...seguidoresNuevos(), ...ciudadNuevo(), ...cabildoNuevo(), ...bandosNuevo(), ...campanaNueva(), arboles: [], obras: [], montones: [], cortados: [], serie: 1,
+    ...pagoNuevo(), ...mateNuevo(), ...armasNuevas(), ...viajeNuevo(), ...saludNueva(), ...faenasNuevas(), ...familiaNueva(), ...pulperiaNueva(), ...seguidoresNuevos(), ...ciudadNuevo(), ...cabildoNuevo(), ...bandosNuevo(), ...campanaNueva(), arboles: [], obras: [], montones: [], cortados: [], serie: 1,
     semilla: 1, minuto: minutoDe(o.anio ?? 1797, o.mes ?? 5, o.hora ?? 12), clima: o.clima ?? 'despejado',
     nombre: o.nombre ?? 'Prueba', aspecto: { ...ASPECTO_INICIAL },
     jugador: {

@@ -1,6 +1,6 @@
 /** Hacer cosas con las manos: qué pide cada receta, qué falta, y juntar piedras y varas sin tener hacha. */
 import { avisar, cartel } from './avisos.ts';
-import { dar, gastar, tiene, tieneFilo } from './bolsa.ts';
+import { dar, gastar, tiene, tieneCuchillo, tieneFilo } from './bolsa.ts';
 import { cercaDeFogon, cortado, dist, indiceDe } from './lugares.ts';
 import { objeto as elObjeto, type Tipo } from './mapa.ts';
 import { dejarEn } from './montones.ts';
@@ -19,14 +19,18 @@ export const pideFilo = (que: Receta): boolean => 'filo' in RECETAS[que];
 export const alcanzaPara = (m: Mundo, que: Receta): boolean => ingredientes(m, que).every((p) => p.hay >= p.cuantos) && (!pideFilo(que) || tieneFilo(m));
 
 /** Las que se hacen en cualquier lado, sin más que lo que se lleva encima. */
-export type DeMano = 'cuerda' | 'tientos' | 'hachaPiedra' | 'lanza' | 'boleadoras' | 'velas';
+export type DeMano = 'cuerda' | 'tientos' | 'hachaPiedra' | 'lanza' | 'boleadoras' | 'velas' | 'arco' | 'flecha' | 'honda' | 'caronero';
 export const esDeMano = (que: Receta): que is DeMano => 'da' in RECETAS[que];
 const HECHO: Record<DeMano, (m: Mundo) => string> = {
   cuerda: () => 'Retorciste la paja. Ya es una cuerda.',
   tientos: () => 'Cortaste el cuero en tientos: salieron tres cuerdas.',
   hachaPiedra: () => 'Ataste la piedra al palo. Es un hacha tosca, pero corta.',
-  lanza: (m) => (tiene(m, 'facon') ? 'Le ataste media tijera de esquilar a la vara. Ya es una lanza.' : 'Le sacaste punta con la piedra. Ya es una lanza.'),
+  lanza: (m) => (tieneCuchillo(m) ? 'Le ataste media tijera de esquilar a la vara. Ya es una lanza.' : 'Le sacaste punta con la piedra. Ya es una lanza.'),
   boleadoras: () => 'Retobaste tres piedras. Ya son boleadoras.',
+  arco: () => 'Doblaste la vara y le ataste la cuerda. Ya es un arco.',
+  flecha: () => 'Sacaste cuatro flechas cortas, con punta de piedra y pluma de ñandú.',
+  honda: () => 'Trenzaste la cuerda con un hueco para la piedra. Ya es una honda.',
+  caronero: () => 'Acortaste la hoja del sable y le pusiste cabo. Va cruzado bajo las caronas.',
   velas: () => 'Derretiste la grasa y sacaste tres velas.',
 };
 export function hacerAMano(m: Mundo, que: DeMano): boolean {

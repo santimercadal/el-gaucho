@@ -26,8 +26,12 @@ export type EstadoPrenda = { donde: 'puesta' | 'colgada' | 'guardada' | 'perdida
 
 export const ARTICULOS = ['facon', 'lazo', 'chifle', 'carneCruda', 'carneAsada', 'galleta', 'cuero', 'cueroMarcado', 'yuyos',
   'hacha', 'palo', 'vara', 'lena', 'paja', 'corteza', 'cueroSeco', 'cueroSecoMarcado', 'suela', 'sarmiento', 'damajuana', 'alhaja', 'recado',
-  'charque', 'pan', 'leche', 'queso', 'lana', 'marcela', 'guaco', 'lanza', 'boleadoras', 'tenaza', 'yerba', 'mate', 'caldera', 'pluma', 'grasa', 'cueroChico', 'vela', 'piedra', 'cuerda', 'hachaPiedra'] as const;
+  'charque', 'pan', 'leche', 'queso', 'lana', 'marcela', 'guaco', 'lanza', 'boleadoras', 'tenaza', 'yerba', 'mate', 'caldera', 'pluma', 'grasa', 'cueroChico', 'vela', 'piedra', 'cuerda', 'hachaPiedra',
+  'caronero', 'sable', 'arco', 'flecha', 'honda', 'trabuco', 'polvora'] as const;
 export type Articulo = (typeof ARTICULOS)[number];
+/** Lo que se puede llevar en la mano, en el orden en que se pasa de una a otra. */
+export const ARMAS = ['facon', 'caronero', 'sable', 'lanza', 'boleadoras', 'honda', 'arco', 'trabuco'] as const satisfies readonly Articulo[];
+export type Arma = (typeof ARMAS)[number];
 /** nacio: minuto de juego en que se obtuvo; decide si la carne se pasó. calidad 0 a 1, para cueros. */
 export type Bulto = { articulo: Articulo; cantidad: number; nacio: number; calidad: number };
 
@@ -78,7 +82,7 @@ export type ClaseBicho = 'nandu' | 'venado' | 'tatu' | 'mulita' | 'peludo' | 'ch
 /** Nace con la zona y no se guarda. faena: lo que va de cavar o de carnear. golpes y humor, del chancho. */
 export type Bicho = {
   id: number; clase: ClaseBicho; pos: Punto; espejo: boolean; paso: 0 | 1 | 2; corre: boolean;
-  estado?: 'cueva' | 'caido'; faena?: number; conDueno?: boolean; golpes?: number; humor?: 'bufa' | 'embiste' | 'cansado' | undefined;
+  estado?: 'cueva' | 'caido'; faena?: number; conDueno?: boolean; golpes?: number; /** Las que tiene clavadas: vuelven al carnearlo. */ flechas?: number; humor?: 'bufa' | 'embiste' | 'cansado' | undefined;
 };
 /** Gente de un sitio, armada con su semilla. No se guarda. quien: 'idDelSitio:n'. */
 export type Forastero = { quien: string; sitio: string; oficio: OficioSitio; nombre: string; aspecto: Aspecto; pos: Punto; mirada: Mirada };
@@ -363,6 +367,8 @@ export type Mundo = {
   tragos: { pico: number; resaca: number; convido: number; rumor: number };
 
   /** La caldera puesta al fuego, desde cuándo se calienta, y quiénes ya tomaron con vos hoy. */
+  /** mano: null es a mano libre, y se usa lo mejor que se lleve. cargado: el trabuco. */
+  armas: { mano: Arma | null; cargado: boolean };
   mate: { caldera: { pos: Punto; desde: number } | null; dia: number; tomaron: string[] };
 
   companeros: Companero[];
@@ -416,6 +422,7 @@ export type Tarea = 'talar' | 'paja' | 'levantar' | 'reparar' | 'marcar' | 'cose
 export type Pedido =
   | /** null: ya no se va para ningún lado. */ { tipo: 'rumbo'; sitio: string | null }
   | { tipo: 'mate'; que: 'poner' | 'sacar' | 'enfriar' | 'cebar' }
+  | /** null: guardar el arma. */ { tipo: 'empunar'; arma: Arma | null }
   | { tipo: 'comer'; bulto: number } | { tipo: 'tirar'; bulto: number } | { tipo: 'tomarChifle' } | { tipo: 'usarYuyos' } | { tipo: 'vendarse' }
   | { tipo: 'sacarse'; prenda: PrendaCuerpo } | { tipo: 'ponerse'; prenda: PrendaCuerpo } | { tipo: 'colgar'; prenda: PrendaCuerpo }
   | { tipo: 'vender'; bulto: number } | { tipo: 'comprar'; articulo: Articulo } | { tipo: 'curarse' } | { tipo: 'preguntar'; tema: string } | { tipo: 'despertar' }
@@ -464,12 +471,13 @@ export type Pedido =
   | PedidoCampana;
 /** Quién sigue: 'nadie' es alguien que no te conocía. */
 export type Sucesor = 'nadie' | 'pareja' | number | `companero:${string}`;
-export type Receta = 'lazo' | 'botas' | 'charque' | 'panuelo' | 'poncho' | 'lanza' | 'boleadoras' | 'velas' | 'cuerda' | 'tientos' | 'hachaPiedra';
+export type Receta = 'lazo' | 'botas' | 'charque' | 'panuelo' | 'poncho' | 'lanza' | 'boleadoras' | 'velas' | 'cuerda' | 'tientos' | 'hachaPiedra' | 'arco' | 'flecha' | 'honda' | 'caronero';
 
 /** Cosas que pasaron en este cuadro: la escena las muestra y después las olvida. */
 export type Aviso =
   | { tipo: 'cartel'; texto: string } | { tipo: 'grito'; donde: Punto; /** Vacío: lo que grite un peón, según el caso. */ texto: string } | { tipo: 'disparo'; desde: Punto; hasta: Punto; acerto: boolean; canon?: true }
   | { tipo: 'pastoSeMueve'; donde: Punto } | { tipo: 'picadura' } | { tipo: 'herida' } | { tipo: 'consiguio'; articulo: Articulo; cantidad: number } | { tipo: 'murio' }
+  | { tipo: 'tiro'; que: 'flecha' | 'piedra'; desde: Punto; hasta: Punto }
   | { tipo: 'golpe'; donde: Punto } | { tipo: 'cruje'; objeto: number } | { tipo: 'cayo'; objeto: number } | { tipo: 'ladrido'; donde: Punto } | { tipo: 'rompio'; donde: Punto }
   | { tipo: 'relincho'; donde: Punto } | { tipo: 'corcovo'; donde: Punto } | { tipo: 'chapuzon'; donde: Punto }
   /** Se entró a un sitio o se descubrió uno. */

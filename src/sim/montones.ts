@@ -1,6 +1,6 @@
 /** Las cosas en el mundo: lo tirado, las pilas, arcones, estantes y lo enterrado. */
 import { avisar, cartel } from './avisos.ts';
-import { esCarne, tiene, traspasar } from './bolsa.ts';
+import { esCarne, tieneCuchillo, traspasar } from './bolsa.ts';
 import { bolsa as leerBolsa, coordenada, entero, lista, num, propio, uno } from './guardado.ts';
 import { dist, techoPropio } from './lugares.ts';
 import { CASAS, type Punto } from './mapa.ts';
@@ -138,7 +138,7 @@ export function sacar(m: Mundo, id: number, que: number | 'plata' | 'todo'): boo
 
 export function esconder(m: Mundo, que: number | 'plata'): boolean {
   const j = m.jugador;
-  if (!tiene(m, 'facon')) { cartel(m, 'Para cavar hace falta el facón.'); return false; }
+  if (!tieneCuchillo(m)) { cartel(m, 'Para cavar hace falta el facón.'); return false; }
   if (que === 'plata') {
     if (!j.plata || !dejarEn(m, j.pos, [], j.plata, 'escondite')) return false;
     j.plata = 0;

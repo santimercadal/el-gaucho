@@ -3,7 +3,7 @@ import { respuesta } from '../sim/charla.ts';
 import { limpiarNombre } from '../sim/guardado.ts';
 import { respuestaDe } from '../sim/charla-pais.ts';
 import { respuestaHijo, respuestaPersona, vistaHijo, vistaPersona } from '../sim/familia.ts';
-import type { Articulo, ClaseFaena, ClaseObra, Manera, Mundo, Pedido, PrendaCuerpo, Receta, Sucesor } from '../sim/tipos.ts';
+import type { Arma, Articulo, ClaseFaena, ClaseObra, Manera, Mundo, Pedido, PrendaCuerpo, Receta, Sucesor } from '../sim/tipos.ts';
 import { obraCercana } from './mundo-vista.ts';
 import { reales } from './paneles-comun.ts';
 import { elCruce, forastero, miCaballo } from './paneles-etapa4.ts';
@@ -64,7 +64,7 @@ export function responder(m: Mundo, e: Estado, id: string): Respuesta | null {
       if (id === 'esconder') return pedir({ tipo: 'esconder', que: e.elegido < 0 ? 'plata' : e.elegido }, luego);
       const p: Pedido | null = id === 'comer' ? { tipo: 'comer', bulto: e.elegido } : id === 'tirar' ? { tipo: 'tirar', bulto: e.elegido }
         : id === 'trago' ? { tipo: 'tomarChifle' } : id === 'yuyos' ? { tipo: 'usarYuyos' } : id === 'vendarse' ? { tipo: 'vendarse' }
-          : id === 'vino' ? { tipo: 'tomarVino' } : null;
+          : id === 'vino' ? { tipo: 'tomarVino' } : id === 'guardar-arma' ? { tipo: 'empunar', arma: null } : id === 'empunar' ? { tipo: 'empunar', arma: m.jugador.bolsa[e.elegido]!.articulo as Arma } : null;
       return p ? pedir(p, luego) : null;
     }
     case 'ropa': {

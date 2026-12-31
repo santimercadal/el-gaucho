@@ -1,4 +1,5 @@
 /** Los pedidos de los paneles: comer, vestirse, comerciar, curarse y preguntar. */
+import { empunar } from './armas.ts';
 import { avisar, cartel } from './avisos.ts';
 import { dar, esCarne, gastar, pasada, tiene } from './bolsa.ts';
 import { ponerMal } from './cuerpo.ts';
@@ -53,6 +54,8 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
       if (!visto && t?.saqueoVisto) recordarSaqueo(m);
       return hecho;
     }
+    case 'empunar':
+      return empunar(m, p.arma);
     case 'enterrar':
       return enterrar(m, p.tumba);
     case 'despertar':

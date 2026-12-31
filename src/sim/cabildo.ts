@@ -52,6 +52,9 @@ export function faltaPara(m: Mundo, clase: ClasePapel, falso: boolean): string |
 }
 
 /** Cómo te ven al entrar a la audiencia. */
+/** Lo que se le ve encima a quien va a pedir audiencia. */
+export const EL_ARMA = { facon: 'el facón', caronero: 'el facón', sable: 'el sable', trabuco: 'el trabuco' } as const;
+export const armaALaVista = (m: Mundo): keyof typeof EL_ARMA | null => (Object.keys(EL_ARMA) as (keyof typeof EL_ARMA)[]).find((a) => tiene(m, a)) ?? null;
 export function presencia(m: Mundo, armado: boolean): number {
   const r = m.jugador.ropa;
   const A = AUDIENCIA;
@@ -133,19 +136,19 @@ function audiencia(m: Mundo, dato: string): boolean {
   if (!atiendeAlcalde(m)) return no(m, `${Autoridad()} da audiencia de mañana.`);
   if (conAudiencia(m)) return true;
   if (pidioHoy(m)) return no(m, '«Ya lo vi hoy. Vuelva otro día.»');
-  const facon = tiene(m, 'facon');
-  const armado = facon && dato !== 'sin';
+  const arma = armaALaVista(m);
+  const armado = !!arma && dato !== 'sin';
   c.pedida = diaDe(m.minuto);
   const puntos = presencia(m, armado);
   if (!cuelaPapel(m, 'carta')) { prender(m, 'papelFalso'); return true; }
   let perdido = '';
-  if (facon && !armado && azar(m) < AUDIENCIA.faconPerdido) {
-    m.jugador.bolsa.splice(m.jugador.bolsa.findIndex((b) => b.articulo === 'facon'), 1);
-    perdido = ' Al salir, el facón no estaba donde lo dejaste.';
+  if (arma && !armado && azar(m) < AUDIENCIA.faconPerdido) {
+    m.jugador.bolsa.splice(m.jugador.bolsa.findIndex((b) => b.articulo === arma), 1);
+    perdido = ` Al salir, ${EL_ARMA[arma]} no estaba donde lo dejaste.`;
   }
   tardar(m, { minutos: AUDIENCIA.minutos });
   if (puntos < AUDIENCIA.pide) {
-    contar(m, `${armado ? '«¿Con el facón a mi mesa?' : '«Así no se viene ante la autoridad.'} Otro día.»${perdido}`);
+    contar(m, `${arma && armado ? `«¿Con ${EL_ARMA[arma]} a mi mesa?` : '«Así no se viene ante la autoridad.'} Otro día.»${perdido}`);
     return true;
   }
   c.audiencia = c.pedida;

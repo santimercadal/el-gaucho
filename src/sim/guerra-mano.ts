@@ -1,6 +1,8 @@
 /** Lo que hacés vos en la pelea: qué ofrece el botón, una sola cosa por vez, y hacerlo. */
+import { accionCargar, accionTiro, alcanceDe, cuantasTira, enAbanico, gestarCargar, gestarTiro, puedeCargar } from './armas.ts';
+import { armaEnMano, hojaPara, tiraDeLejos, type DeTiro, type Hoja } from './armas-mano.ts';
 import { avisar, cartel } from './avisos.ts';
-import { tiene } from './bolsa.ts';
+import { dar, tiene } from './bolsa.ts';
 import { tratarBando } from './bandos.ts';
 import { hayLugarParaOtro } from './caballos.ts';
 import { loDe, nombreDeCompanero } from './charla-seguidores.ts';
@@ -15,11 +17,13 @@ import { aCaballo, cabeza, enPie, masCerca, rato } from './guerra-rato.ts';
 import { caer, montaSoldado } from './guerra-soldados.ts';
 import { salvarTuyo } from './guerra-tuyos.ts';
 import { dist } from './lugares.ts';
+import { DESPOJO, HOJA, SABLAZO, TRABUCO } from './numeros-armas.ts';
 import { ANIMO, BOLAS, CABALLADA, CUERPO_A_CUERPO, MERITO, TU_FACON, TU_LANZA, VENDAR } from './numeros-guerra.ts';
 import { CABALLO, RADIO } from './numeros.ts';
+import { azar } from './tiempo.ts';
 import type { AccionCampana } from './tipos-campana.ts';
 import type { EnCurso, HECHOS_PELEA, Soldado } from './tipos-guerra.ts';
-import type { Caballo, Mundo, Orden } from './tipos.ts';
+import type { Articulo, Caballo, Mundo, Orden } from './tipos.ts';
 
 // ---------- Las cuentas ----------
 /** Se anota lo que hiciste. Después de la cuenta final, lo que hagas por los caídos todavía suma. */
@@ -57,8 +61,8 @@ function golpear(m: Mundo, k: Momento, s: Soldado, saca: number): void {
 
 // ---------- Qué hay a mano ----------
 type Que =
-  | { que: 'manos' | 'dejar' | 'calmar' | 'lanza' | 'bolas'; blanco?: Blanco | null }
-  | { que: 'atajar' | 'pegar' | 'vendar' | 'cargar' | 'remonta'; s: Soldado }
+  | { que: 'manos' | 'dejar' | 'calmar' | 'lanza' | 'bolas' | 'recargar'; blanco?: Blanco | null }
+  | { que: 'atajar' | 'pegar' | 'vendar' | 'cargar' | 'remonta' | 'despojo'; s: Soldado } | { que: 'tiro'; s: Soldado | null }
   | { que: 'espantar'; van: Soldado[] } | { que: 'tuyo'; id: string } | { que: 'riendas'; c: Caballo } | { que: 'ver'; vista: 'oficial' | 'voz' | 'rendido'; s: Soldado };
 
 /** El campo a la vista, o null: sin batalla cerca no se mira nada más. */
@@ -68,7 +72,6 @@ export function campoVivo(m: Mundo): { b: EnCurso; k: Momento } | null {
   const k = momento(m.minuto);
   return k?.q.id === b.id ? { b, k } : null;
 }
-export const conLanza = (m: Mundo): boolean => tiene(m, 'lanza');
 /** Los caballos sin jinete que quedaron. */
 export const esSuelto = (c: Caballo): boolean => c.id <= SUELTO;
 export const SUELTO = -2_000_000_000;
@@ -98,11 +101,13 @@ function queHay(m: Mundo, b: EnCurso, k: Momento): Que | null {
       if (r.susto > CABALLADA.avisa * 0.5 && dist({ x: en.x, y: en.y + 12 }, j) < CABALLADA.radio) return { que: 'calmar' };
     }
   }
-  if (pelea && !arriba && (tiene(m, 'facon') || conLanza(m))) {
-    const cerca = masCerca(j, gente, TU_FACON.alcance, (s) => s.estado === 'fila' && vivo(s) && (b.papel !== 'heridos' || cabeza(s).contra === 'vos'));
+  const hoja = hojaPara(m, arriba);
+  const deLejos = tiraDeLejos(m);
+  if (pelea && hoja && (arriba ? hoja === 'sable' : true)) {
+    const cerca = masCerca(j, gente, arriba ? SABLAZO.alcance : HOJA[hoja].alcance, (s) => s.estado === 'fila' && vivo(s) && (b.papel !== 'heridos' || cabeza(s).contra === 'vos'));
     if (cerca) return { que: 'pegar', s: cerca };
   }
-  if (arriba && pelea && conLanza(m)) {
+  if (arriba && pelea && hoja === 'lanza' && !deLejos) {
     // En el entrevero, siempre: apretar un instante antes no te puede bajar del caballo en el medio.
     if (r.ristre || (k.fase === 'choque' && b.lado !== null && dist(j, k.q.pos) < TU_LANZA.campo) || masCerca(j, gente, TU_LANZA.ofrece, vivo)) return { que: 'lanza' };
   }
@@ -114,7 +119,13 @@ function queHay(m: Mundo, b: EnCurso, k: Momento): Que | null {
     const listo = masCerca(j, gente, VENDAR.radio, (s) => s.estado === 'caido' && s.atendido);
     if (listo) return { que: 'cargar', s: listo };
   }
-  if (tiene(m, 'boleadoras') && pelea && !conLanza(m)) {
+  if (deLejos && pelea && b.papel !== 'heridos') {
+    const arma = armaEnMano(m) as DeTiro;
+    const s = arma === 'trabuco' ? m.armas.cargado : cuantasTira(m, arma) > 0;
+    const blanco = s ? masCerca(j, gente, alcanceDe(arma), vivo) : null;
+    if (blanco || r.sosten?.clave === 'tiro') return { que: 'tiro', s: blanco };
+  }
+  if (tiene(m, 'boleadoras') && pelea && !deLejos && (!tiene(m, 'lanza') || armaEnMano(m) === 'boleadoras')) {
     // A pie, el caballo propio al lado va primero.
     const suyo = !arriba && m.caballos.some((c) => c.dueno === 'mio' && dist(c.pos, j) <= CABALLO.montar);
     const s = suyo ? null : masCerca(j, gente, BOLAS.max, (q) => vivo(q) && montaSoldado(ps[q.n]!, q));
@@ -125,6 +136,8 @@ function queHay(m: Mundo, b: EnCurso, k: Momento): Que | null {
   if (k.fase === 'despues') {
     const c = m.caballos.find((q) => esSuelto(q) && dist(q.pos, j) <= CABALLO.montar);
     if (c && !arriba) return { que: 'riendas', c };
+    const muerto = arriba ? null : masCerca(j, gente, VENDAR.radio, (s) => s.estado === 'muerto' && !s.atendido);
+    if (muerto) return { que: 'despojo', s: muerto };
   }
   if (k.fase !== 'choque' && k.fase !== 'desbande') {
     const voz = masCerca(j, gente, RADIO.hablar, (s) => s.estado === 'fila' && ps[s.n]!.voz !== undefined);
@@ -133,7 +146,7 @@ function queHay(m: Mundo, b: EnCurso, k: Momento): Que | null {
     const jefe = masCerca(j, gente, RADIO.hablar, (s) => s.estado === 'fila' && ps[s.n]!.clase === 'oficial' && b.papel === null);
     if (jefe) return { que: 'ver', vista: 'oficial', s: jefe };
   }
-  return null;
+  return puedeCargar(m) ? { que: 'recargar' } : null;
 }
 
 /** 0 a 1: con cuánto llega la lanza según cómo venís. */
@@ -141,6 +154,7 @@ export const fuerza = (m: Mundo): number => Math.max(0, Math.min(1, (rato(m).vel
 const gesta = (rotulo: string, avance: number | null = null): AccionCampana => ({ tipo: 'gesta', de: 'guerra', rotulo, avance });
 const enSosten = (m: Mundo, clave: string, total: number): number | null => { const s = rato(m).sosten; return s?.clave === clave ? Math.min(1, s.t / total) : null; };
 
+const GOLPE: Record<Hoja, string> = { lanza: 'Tirar un lanzazo', sable: 'Tirar un sablazo', caronero: 'Tirar una puñalada', facon: 'Tirar una puñalada' };
 export function accionEnCampo(m: Mundo): AccionCampana | null {
   const v = campoVivo(m);
   const q = v && queHay(m, v.b, v.k);
@@ -150,7 +164,7 @@ export function accionEnCampo(m: Mundo): AccionCampana | null {
     case 'manos': return gesta('Levantar las manos');
     case 'atajar': return gesta('Atajar con el poncho');
     case 'dejar': return gesta(junto(m, k) ? 'Subirlo a la carreta' : 'Dejarlo acá');
-    case 'pegar': return gesta(conLanza(m) ? 'Tirar un lanzazo' : 'Tirar una puñalada', cabeza(q.s).abierto > 0 ? 1 : null);
+    case 'pegar': return gesta(GOLPE[hojaPara(m, aCaballo(m)) ?? 'facon'], cabeza(q.s).abierto > 0 ? 1 : null);
     case 'espantar': return gesta('Revolear el poncho');
     case 'remonta': return gesta('Darle un caballo');
     case 'calmar': return gesta('Hablarles a los caballos', 1 - rato(m).susto / 100);
@@ -160,6 +174,9 @@ export function accionEnCampo(m: Mundo): AccionCampana | null {
     case 'cargar': return gesta('Llevarlo a la rastra');
     case 'riendas': return gesta('Agarrar las riendas');
     case 'bolas': return accionBolas(m, q.blanco ?? null);
+    case 'tiro': return accionTiro(m, q.s && { pos: q.s.pos, soldado: q.s });
+    case 'recargar': return accionCargar(m);
+    case 'despojo': return gesta('Levantarle el arma');
     case 'ver': return { tipo: 'verCampana', de: 'guerra', vista: q.vista, dato: String(q.s.n), rotulo: q.vista === 'oficial' ? 'Hablar con el oficial' : q.vista === 'rendido' ? 'Encarar al rendido' : 'Hablar' };
   }
 }
@@ -216,6 +233,17 @@ export function gestarEnCampo(m: Mundo, orden: Orden, nueva: boolean, dt: number
       if (pego?.jinete) { hacer(m, k, 'derribos'); cartel(m, 'Se le trabaron las manos al caballo. Está en el suelo.'); }
       return false;
     }
+    case 'tiro': {
+      const saca = gestarTiro(m, q.s && { pos: q.s.pos, soldado: q.s }, aprieta, nueva, dt);
+      if (saca === null || !q.s) return false;
+      const hacia = { ...q.s.pos };
+      // La perdigonada se abre: agarra a los de al lado.
+      const mas = armaEnMano(m) === 'trabuco' ? b.gente.filter((s) => s !== q.s && enPie(s) && s.n !== b.carga && enemigo(b, k, s) && enAbanico(m.jugador.pos, hacia, s.pos)).slice(0, TRABUCO.mas) : [];
+      golpear(m, k, q.s, saca);
+      for (const s of mas) golpear(m, k, s, saca / 2);
+      return false;
+    }
+    case 'recargar': return gestarCargar(m, aprieta, nueva, dt);
     case 'lanza': if (aprieta) lancear(m, b, k, nueva); return false;
     case 'vendar': return sostener(m, `vendar:${q.s.n}`, VENDAR.segundos, aprieta, nueva, dt, () => vendar(m, b, k, q.s));
     case 'tuyo': return sostener(m, `tuyo:${q.id}`, VENDAR.segundos, aprieta, nueva, dt, () => {
@@ -235,9 +263,11 @@ export function gestarEnCampo(m: Mundo, orden: Orden, nueva: boolean, dt: number
     case 'atajar': atajar(m, q.s); avisar(m, { tipo: 'golpe', donde: { ...m.jugador.pos } }); aprendeVos(m, 'pelea', 0.2); return true;
     case 'pegar':
       if (r.cd > 0) return false;
+      if (aCaballo(m)) { r.cd = SABLAZO.cada; golpear(m, k, q.s, SABLAZO.saca + SABLAZO.porFuerza * fuerza(m)); return false; }
       r.cd = TU_FACON.cada;
-      golpear(m, k, q.s, conLanza(m) ? TU_FACON.conLanza : TU_FACON.saca);
+      golpear(m, k, q.s, HOJA[hojaPara(m, false) ?? 'facon'].saca);
       return true;
+    case 'despojo': despojar(m, k, q.s); return true;
     case 'dejar': dejar(m, b, k); return true;
     case 'cargar': b.carga = q.s.n; cartel(m, 'Pesa más de lo que parece. A la carreta.'); return true;
     case 'espantar':
@@ -258,6 +288,15 @@ export function gestarEnCampo(m: Mundo, orden: Orden, nueva: boolean, dt: number
   }
 }
 
+/** Lo que llevaba el muerto. El fusil lo junta la tropa; las cargas, el que llega primero. */
+function despojar(m: Mundo, k: Momento, s: Soldado): void {
+  const { arma } = puestosDe(k.q)[s.n]!;
+  if (arma === 'nada') { s.atendido = true; cartel(m, 'No llevaba nada. Ni las botas.'); return; }
+  const [articulo, cantidad]: [Articulo, number] = arma === 'fusil' ? ['polvora', DESPOJO.cargas] : [arma === 'facon' && azar(m) < DESPOJO.caronero ? 'caronero' : arma, 1];
+  if (!dar(m, articulo, cantidad)) { cartel(m, 'No entra más en la bolsa.'); return; }
+  s.atendido = true;
+  avisar(m, { tipo: 'consiguio', articulo, cantidad });
+}
 function vendar(m: Mundo, b: EnCurso, k: Momento, s: Soldado): void {
   const lado = ladoDe(k, s);
   s.atendido = true;

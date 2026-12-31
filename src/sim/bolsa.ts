@@ -16,8 +16,10 @@ export function pasada(b: Bulto, minuto: number): boolean {
 }
 
 export const tiene = (m: Mundo, articulo: Articulo): boolean => m.jugador.bolsa.some((b) => b.articulo === articulo);
-/** Algo con qué cortar: el facón o, a falta de él, una piedra. */
-export const tieneFilo = (m: Mundo): boolean => tiene(m, 'facon') || tiene(m, 'piedra') || tiene(m, 'hachaPiedra');
+/** Un cuchillo de verdad: para carnear, cavar y matar víboras. */
+export const tieneCuchillo = (m: Mundo): boolean => tiene(m, 'facon') || tiene(m, 'caronero');
+/** Algo con qué cortar: un cuchillo o, a falta de él, una piedra. */
+export const tieneFilo = (m: Mundo): boolean => tieneCuchillo(m) || tiene(m, 'piedra') || tiene(m, 'hachaPiedra');
 export const pesoDe = (bolsa: Bulto[]): number => bolsa.reduce((s, b) => s + PESO[b.articulo] * b.cantidad, 0);
 export const peso = (m: Mundo): number => pesoDe(m.jugador.bolsa);
 

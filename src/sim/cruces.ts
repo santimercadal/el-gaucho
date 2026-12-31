@@ -1,5 +1,7 @@
 /** Los que se cruzan en el camino: uno por vez. Lo que dicen y ofrecen está en charla-pais.ts. */
 import { CUADRO_INICIAL, elegirCuadro } from './andar.ts';
+import { armaEnMano, hojaPara } from './armas-mano.ts';
+import { MATRERO } from './numeros-armas.ts';
 import { avisar, cartel, reales } from './avisos.ts';
 import { dar, gastar, tiene } from './bolsa.ts';
 import { laPartidaEs } from './bandos-base.ts';
@@ -274,14 +276,28 @@ function mirarPapeleta(m: Mundo): void {
   prender(m, 'papelFalso');
 }
 
+/** Del apuro se le cae algo: los matreros andaban con trabuco. */
+function dejoAlgo(m: Mundo, dice: string[]): void {
+  const suerte = azar(m);
+  const [articulo, cantidad, texto] = suerte < 0.55 ? ['polvora', 3, 'Se le cayó la bolsita de la pólvora.'] as const : suerte < 0.8 ? ['caronero', 1, 'Se le cayó el facón caronero.'] as const : ['trabuco', 1, 'Dejó el trabuco tirado en el pasto.'] as const;
+  if (!dar(m, articulo, cantidad)) return;
+  avisar(m, { tipo: 'consiguio', articulo, cantidad });
+  dice.push(texto);
+}
+
 /** Corta y a la vista: nunca deja a nadie muerto. */
 function pelear(m: Mundo, c: Cruce): void {
   const det = detalleDe(c);
   aprendeVos(m, 'pelea', DESTREZA.sube.asalto);
-  const gano = azar(m) < Math.min(0.95, (tiene(m, 'facon') ? 0.6 : 0.3) + VAN.asalto * ayudan(m));
+  // El trabuco solo si se lleva en la mano y cargado: el tiro se gasta igual.
+  const conTiro = armaEnMano(m) === 'trabuco' && m.armas.cargado;
+  if (conTiro) { m.armas.cargado = false; avisar(m, { tipo: 'disparo', desde: { ...m.jugador.pos }, hasta: { ...c.pos }, acerto: false }); }
+  const hoja = hojaPara(m, false);
+  const gano = azar(m) < Math.min(0.95, MATRERO[conTiro ? 'trabuco' : hoja ?? 'nada'] + VAN.asalto * ayudan(m));
   if (gano) {
     fama(m, 3);
-    det.final = ['Volaron dos ponchazos y un insulto. El matrero se acordó de que tenía algo que hacer en otro lado.'];
+    det.final = [conTiro ? 'El tiro le voló el sombrero. No volvió a buscarlo.' : 'Volaron dos ponchazos y un insulto. El matrero se acordó de que tenía algo que hacer en otro lado.'];
+    if (azar(m) < MATRERO.deja) dejoAlgo(m, det.final);
   } else {
     const atajado = puede(m, 'ponchoAlBrazo') && tiene(m, 'facon') && m.aspecto.prenda === 0 && m.jugador.ropa.torso.donde === 'puesta';
     danar(m, Math.max(0, Math.min(CRUCE.pelea * (atajado ? DESTREZA.poncho : 1), m.jugador.cuerpo.salud - CRUCE.piso)), 'sangrado');

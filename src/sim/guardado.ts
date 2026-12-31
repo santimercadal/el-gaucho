@@ -19,6 +19,7 @@ import { validarCiudad } from './ciudad.ts';
 import { validarSalud } from './salud.ts';
 import { validarSeguidores } from './seguidores.ts';
 import { terreno } from './terreno.ts';
+import { validarArmas } from './armas.ts';
 import { fecha, mesDe } from './tiempo.ts';
 import { validarViaje } from './viaje.ts';
 import { cambioTodo, choque, choqueVaca, lugarLibre } from './vivo.ts';
@@ -225,6 +226,7 @@ export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
     validarBandos(dato, m);
     validarCampana(dato, m);
     validarMate(dato, m);
+    validarArmas(dato, m);
     if (m.muerte) j.cuerpo.salud = 0;
     else if (j.cuerpo.salud === 0) j.cuerpo.salud = 1;
     return m;

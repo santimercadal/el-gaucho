@@ -1,7 +1,7 @@
 /** Los paneles del Cabildo y del calabozo. Sin Phaser. */
 import type { Aspecto } from '../arte/personaje.ts';
-import { tiene } from '../sim/bolsa.ts';
 import { papelDe } from '../sim/cabildo-papeles.ts';
+import { EL_ARMA, armaALaVista } from '../sim/cabildo.ts';
 import { amigoQueHabla, chanceDeFuga, esDeNoche, hayLeva, precioSalida, yaProbo } from '../sim/cabildo-preso.ts';
 import {
   atiendeAlcalde, atiendeEscribano, conAudiencia, faltaPara, multaEnGuardia, pasquinesDe, patron, pidioHoy, precioCausa, presencia, puedeClavar, puedeDenunciar, sabeLetras,
@@ -67,14 +67,14 @@ function alcalde(m: Mundo, e: De<'cabildo'>): Panel {
     return { ...base, lista, pie: [VOLVER], parrafos: [{ texto: '«Diga.»' }, tenes(m), ...mensaje(e.mensaje)] };
   }
   const abierto = atiendeAlcalde(m) && !pidioHoy(m);
-  const facon = tiene(m, 'facon');
-  const vas = presencia(m, facon) >= AUDIENCIA.pide ? 'Como vas, te reciben.' : facon && presencia(m, false) >= AUDIENCIA.pide ? 'Con el facón encima no te van a recibir.' : 'Así como vas, no te reciben. Ayuda la ropa seca, una carta o el letrado.';
+  const arma = armaALaVista(m), facon = !!arma;
+  const vas = presencia(m, facon) >= AUDIENCIA.pide ? 'Como vas, te reciben.' : facon && presencia(m, false) >= AUDIENCIA.pide ? `Con ${EL_ARMA[arma!]} encima no te van a recibir.` : 'Así como vas, no te reciben. Ayuda la ropa seca, una carta o el letrado.';
   return {
     ...base, lista: [],
     parrafos: [{ texto: !atiendeAlcalde(m) ? `${Autoridad()} da audiencia de mañana.` : pidioHoy(m) ? 'Hoy ya no te recibe.' : 'El portero te mira de arriba abajo.' }, ...(abierto ? [tenue(vas)] : []), ...debe, ...mensaje(e.mensaje)],
     pie: [
       ...(abierto ? [{ id: facon ? 'entrar:armado' : 'entrar:sin', rotulo: facon ? 'Entrar armado' : 'Pedir audiencia' }] : []),
-      ...(abierto && facon ? [{ id: 'entrar:sin', rotulo: 'Dejar el facón y entrar' }] : []), VOLVER,
+      ...(abierto && facon ? [{ id: 'entrar:sin', rotulo: `Dejar ${EL_ARMA[arma!]} y entrar` }] : []), VOLVER,
     ],
   };
 }

@@ -18,7 +18,7 @@ import { ALFA_NOCHE, escalonNoche, franjasDeNoche } from './logica.ts';
 
 const NOCHE = 5e5;
 type Gota = { img: Phaser.GameObjects.Image; x: number; y: number };
-type Efecto = { img: Phaser.GameObjects.Image | Phaser.GameObjects.BitmapText; queda: number; total: number; sube: number; y: number; x?: number; corre?: number };
+type Efecto = { img: Phaser.GameObjects.Image | Phaser.GameObjects.BitmapText; queda: number; total: number; sube: number; y: number; x?: number; corre?: number; /** No se apaga al final. */ firme?: true };
 const ASTILLA = 'astilla';
 /** Un fuego que no se ve pero alumbra el borde de la pantalla. */
 const cercaDe = (q: Punto, sx: number, sy: number, an: number, al: number): boolean => {
@@ -105,6 +105,24 @@ export class Ambiente {
     if (!acerto) this.efecto('salpica', b.x, b.y, 280, 0).setTint(rgb(P.tierraLuz));
   }
 
+  /** La flecha o la piedra en el aire. Se dibuja una por rumbo, sin girar la imagen: así los píxeles quedan enteros. */
+  volar(que: 'flecha' | 'piedra', desde: Punto, hasta: Punto): void {
+    const a = enPantalla(desde, 14), b = enPantalla(hasta, 6), dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+    const rumbo = que === 'piedra' ? 0 : Math.round(Math.atan2(dy, dx) / (Math.PI / 8)) & 15;
+    const clave = `vuela-${que}-${rumbo}`;
+    if (!this.escena.textures.exists(clave)) {
+      const l = new Lienzo(15, 15);
+      if (que === 'piedra') { l.rect(6, 6, 3, 3, P.piedra); l.punto(6, 6, P.piedraLuz); l.punto(8, 8, P.piedraSombra); } else {
+        const x = Math.cos((rumbo * Math.PI) / 8), y = Math.sin((rumbo * Math.PI) / 8);
+        for (let i = -6; i <= 6; i++) l.punto(7 + Math.round(x * i), 7 + Math.round(y * i), i > 4 ? P.piedraLuz : i < -3 ? P.hueso : P.maderaLuz);
+      }
+      textura(this.escena, clave, l);
+    }
+    const ms = Math.max(90, d * 1.5);
+    const img = this.escena.add.image(Math.round(a.x), Math.round(a.y), clave).setDepth(SOBRE_NOCHE);
+    this.efectos.push({ img, queda: ms, total: ms, sube: -dy, y: Math.round(a.y), x: Math.round(a.x), corre: dx, firme: true });
+  }
+
   /** x, y: en pantalla, igual que en las letras. */
   efecto(cuadro: string, x: number, y: number, ms: number, sube: number): Phaser.GameObjects.Image {
     const img = this.escena.add.image(Math.round(x), Math.round(y), OBJETOS_ATLAS, cuadro).setDepth(SOBRE_NOCHE);
@@ -150,7 +168,7 @@ export class Ambiente {
       if (e.queda <= 0) { e.img.destroy(); this.efectos.splice(i, 1); continue; }
       e.img.y = e.y - Math.round(e.sube * (1 - e.queda / e.total));
       if (e.corre) e.img.x = e.x! + Math.round(e.corre * (1 - e.queda / e.total));
-      if (e.queda < e.total * 0.3) e.img.setAlpha(0.5);
+      if (!e.firme && e.queda < e.total * 0.3) e.img.setAlpha(0.5);
     }
     if (this.pasto) {
       this.pasto.queda -= ms;

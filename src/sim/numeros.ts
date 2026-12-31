@@ -20,7 +20,8 @@ export const COMIDA = { carneAsada: 45, carneCruda: 20, galleta: 15, charque: 35
 /** Kilos. */
 export const PESO = { facon: 0.5, lazo: 1.5, chifle: 1, carneCruda: 3, carneAsada: 2.5, galleta: 0.2, cuero: 12, cueroMarcado: 12, yuyos: 0.1,
   hacha: 2, palo: 8, vara: 3, lena: 4, paja: 2, corteza: 1, cueroSeco: 7, cueroSecoMarcado: 7, suela: 5, sarmiento: 0.2, damajuana: 20, alhaja: 0.5, recado: 14,
-  charque: 1, pan: 0.4, leche: 1, queso: 1, lana: 2, marcela: 0.1, guaco: 0.1, lanza: 3, boleadoras: 1.5, tenaza: 1.5, yerba: 0.1, mate: 0.2, caldera: 1.2, pluma: 0.1, grasa: 1, cueroChico: 2, vela: 0.1, piedra: 0.5, cuerda: 0.3, hachaPiedra: 2 };
+  charque: 1, pan: 0.4, leche: 1, queso: 1, lana: 2, marcela: 0.1, guaco: 0.1, lanza: 3, boleadoras: 1.5, tenaza: 1.5, yerba: 0.1, mate: 0.2, caldera: 1.2, pluma: 0.1, grasa: 1, cueroChico: 2, vela: 0.1, piedra: 0.5, cuerda: 0.3, hachaPiedra: 2,
+  caronero: 0.8, sable: 1.3, arco: 0.8, flecha: 0.05, honda: 0.1, trabuco: 4, polvora: 0.1 };
 /** Minutos de juego hasta que se pasa la carne, desde que se obtuvo. */
 export const CARNE = { cruda: 1440, crudaVerano: 720, asada: 2880, /** La leche no espera. */ leche: 1440, enferma: 0.5 };
 export const TOPES = { bultos: 24, cantidad: 99, sabidos: 120, largoTema: 40, tumbas: 6, /** Con las de la familia, después de dejar correr los años. */ cruces: 14, plata: 99999, viboras: 8,
@@ -130,7 +131,7 @@ export const CARNEADAS = { probabilidad: 0.85, desde: 480, hasta: 720, segundos:
 /** En reales. compra: lo que paga el pulpero; venta: lo que cobra. */
 export const PRECIOS = {
   compra: { cuero: 8, cueroMarcado: 4, cueroSeco: 14, cueroSecoMarcado: 7, suela: 24, damajuana: 18, alhaja: 15, lana: 5, queso: 4, charque: 3, /** [a verificar] */ pluma: 2, grasa: 2, cueroChico: 3, vela: 2 },
-  venta: { galleta: 1, yuyos: 3, lazo: 8, facon: 10, hacha: 12, recado: 14, boleadoras: 7, tenaza: 9, yerba: 1, mate: 2, caldera: 6 },
+  venta: { galleta: 1, yuyos: 3, lazo: 8, facon: 10, hacha: 12, recado: 14, boleadoras: 7, tenaza: 9, yerba: 1, mate: 2, caldera: 6, /** [a verificar] */ caronero: 16, trabuco: 40, polvora: 2 },
 };
 
 /** --- Etapa 3: el rancho y el oficio --- */
@@ -201,6 +202,10 @@ export const CAMA = { catre: 1.6, cueros: 1.2 };
 export const RECETAS = {
   hachaPiedra: { pide: [{ de: ['piedra'], cuantos: 1 }, { de: ['vara', 'palo'], cuantos: 1 }, { de: ['cuerda'], cuantos: 1 }], da: ['hachaPiedra', 1] },
   lanza: { pide: [{ de: ['vara', 'palo'], cuantos: 1 }], filo: true, da: ['lanza', 1] },
+  arco: { pide: [{ de: ['vara'], cuantos: 1 }, { de: ['cuerda'], cuantos: 1 }], filo: true, da: ['arco', 1] },
+  flecha: { pide: [{ de: ['vara'], cuantos: 1 }, { de: ['piedra'], cuantos: 1 }, { de: ['pluma'], cuantos: 1 }], da: ['flecha', 4] },
+  honda: { pide: [{ de: ['cuerda'], cuantos: 2 }], da: ['honda', 1] },
+  caronero: { pide: [{ de: ['sable'], cuantos: 1 }, { de: ['palo', 'vara'], cuantos: 1 }], filo: true, da: ['caronero', 1] },
   cuerda: { pide: [{ de: ['paja'], cuantos: 2 }], da: ['cuerda', 1] },
   tientos: { pide: [{ de: ['cueroChico'], cuantos: 1 }], filo: true, da: ['cuerda', 3] },
   boleadoras: { pide: [{ de: ['piedra'], cuantos: 3 }, { de: ['cueroChico', 'cueroSeco'], cuantos: 1 }], filo: true, da: ['boleadoras', 1] },
@@ -268,8 +273,8 @@ export const RENOMBRE = { niega: -60, frio: -20, amigo: 25, olvida: 1, trato: 1,
 export const TRATOS = {
   caro: 0.15, /** Lo que pesa el renombre: 100 puntos son este tanto. */ renombre: 0.2,
   /** Cerca de Montevideo el cuero se paga hasta esto de más, y se apaga a tantos píxeles. */ puerto: 0.5, lejos: 48000,
-  chifle: 3, herrero: { compra: { alhaja: 12, facon: 4, hacha: 5 }, venta: { facon: 9, hacha: 11 } },
-  toldos: { compra: { damajuana: 26, cueroSeco: 10 }, venta: { lazo: 6, yuyos: 2, recado: 12, boleadoras: 5 } },
+  chifle: 3, herrero: { compra: { alhaja: 12, facon: 4, hacha: 5, caronero: 6, sable: 10, trabuco: 14 }, venta: { facon: 9, hacha: 11, caronero: 14, sable: 26 } },
+  toldos: { compra: { damajuana: 26, cueroSeco: 10 }, venta: { lazo: 6, yuyos: 2, recado: 12, boleadoras: 5, arco: 7, flecha: 1 } },
   /** Lo más caro que paga alguien por un caballo tuyo: menos que lo más barato que te venden. */ topeCompra: 16,
 };
 export const CRUCE = {

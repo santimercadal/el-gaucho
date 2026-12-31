@@ -5,14 +5,147 @@ import type { Articulo } from '../../src/sim/tipos.ts';
 import { CAMPO9 } from './etapa9-campo.ts';
 import type { Extra } from './extras.ts';
 
-const COL: Record<string, number> = { M: P.madera, m: P.maderaSombra, L: P.maderaLuz, W: P.piedraLuz, w: P.piedra, q: P.piedraSombra, T: P.tierraSombra, t: P.maderaHonda };
+const COL: Record<string, number> = { M: P.madera, m: P.maderaSombra, L: P.maderaLuz, W: P.piedraLuz, w: P.piedra, q: P.piedraSombra, T: P.tierraSombra, t: P.maderaHonda, Y: P.flor, y: P.pajaHonda, J: P.pajaLuz, j: P.pajaSombra, H: P.hueso, U: P.tierraLuz, u: P.tierra, R: P.rojo };
 const patron = (filas: string[]) => (): Lienzo => {
   const l = new Lienzo(filas[0]!.length, filas.length);
   filas.forEach((f, y) => { for (let x = 0; x < f.length; x++) if (f[x] !== '.') l.punto(x, y, COL[f[x]!]!); });
   return l.contorno(P.linea);
 };
 
-export const ITEMS9: Record<Extract<Articulo, 'lanza' | 'boleadoras'>, () => Lienzo> = {
+export const ITEMS9: Record<Extract<Articulo, 'lanza' | 'boleadoras' | 'caronero' | 'sable' | 'arco' | 'flecha' | 'honda' | 'trabuco' | 'polvora'>, () => Lienzo> = {
+  // Hoja de sable acortada, con gavilán en S y cabo de palo.
+  caronero: patron([
+    '................',
+    '.............W..',
+    '............Ww..',
+    '...........HWw..',
+    '..........HWw...',
+    '.........HWw....',
+    '........HWw.....',
+    '.......HWw......',
+    '......HWw.......',
+    '.yy..HWw........',
+    '..Y.HWw.........',
+    '..yYYw..........',
+    '...LYy..........',
+    '..LM.YY.........',
+    '.LMm..y.........',
+    '................',
+  ]),
+  // Curvo, con guarnición de bronce.
+  sable: patron([
+    '................',
+    '...........HW...',
+    '...........HWw..',
+    '...........HWw..',
+    '...........HWw..',
+    '..........HWw...',
+    '..........HWw...',
+    '.........HWw....',
+    '........HWw.....',
+    '.......HWw......',
+    '......HWw.......',
+    '...Y.HWw........',
+    '..Y.YYw.........',
+    '..Y.tMYy........',
+    '...YMt..........',
+    '................',
+  ]),
+  // Una vara doblada y la cuerda tirante.
+  arco: patron([
+    '................',
+    '..LLLMM.........',
+    '..j...LMM.......',
+    '...j....LM......',
+    '....j....LM.....',
+    '.....j....LM....',
+    '......j....M....',
+    '.......j...LM...',
+    '........j...M...',
+    '.........j..M...',
+    '..........j.Mm..',
+    '...........jMm..',
+    '............jm..',
+    '.............m..',
+    '................',
+    '................',
+  ]),
+  // Corta, con punta de piedra y pluma de ñandú.
+  flecha: patron([
+    '................',
+    '.........wWWWH..',
+    '..........wWWW..',
+    '..........TwWW..',
+    '.........LT.wW..',
+    '........LM...w..',
+    '.......LM.......',
+    '.......LM.......',
+    '......LM........',
+    '..H..LM.........',
+    '..WHLM..........',
+    '..wWM...........',
+    '...LWH..........',
+    '..L.wWHH........',
+    '................',
+    '................',
+  ]),
+  // El hueco de cuero con la piedra adentro, y los dos ramales.
+  honda: patron([
+    '................',
+    '..jj........j...',
+    '.j..j.......j...',
+    '..jj.......j....',
+    '...j.......j....',
+    '...j......j.....',
+    '....j.....j.....',
+    '....j....j......',
+    '.....j...j......',
+    '....uWWwuj......',
+    '...uWWwwqu......',
+    '...uTwwqTu......',
+    '....tTTTt.......',
+    '.....ttt........',
+    '................',
+    '................',
+  ]),
+  // Boca ancha, llave de chispa y culata corta.
+  trabuco: patron([
+    '................',
+    '................',
+    '............WW..',
+    '...........Wwq..',
+    '..........Wwqq..',
+    '.........Wwqq...',
+    '........Wwq.....',
+    '......WWwq......',
+    '.....YwwM.......',
+    '....LYLMm.......',
+    '...LMMm.y.......',
+    '..LMMmyy........',
+    '.LMMm...........',
+    '.MMm............',
+    '..m.............',
+    '................',
+  ]),
+  // La bolsita de la pólvora y tres balas.
+  polvora: patron([
+    '................',
+    '.....uu.uu......',
+    '......uUu.......',
+    '.....jjjj.......',
+    '......Uu........',
+    '....UUUuuu......',
+    '...UUUuuuuT.....',
+    '..UUUuuuuuTT....',
+    '..UUuuuuuuTT....',
+    '..UuuuuuuTTT....',
+    '..uuuuuuTTTww...',
+    '...uuuTTTTwWwq..',
+    '....TTTTwwwwqq..',
+    '.......wWwqqq...',
+    '........wqq.....',
+    '................',
+  ]),
   // Media tijera de esquilar atada con tiento a una tacuara.
   lanza: patron([
     '................',

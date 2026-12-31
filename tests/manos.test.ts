@@ -122,7 +122,8 @@ test('en la compu la bolsa y el fabricar entran en casilleros, y con las flechas
   const m = nuevo(1);
   m.jugador.plata = 30;
   m.jugador.males = { sangrado: 50 };
-  m.jugador.bolsa = ARTICULOS.slice(0, 24).map((articulo) => ({ articulo, cantidad: 9, nacio: 0, calidad: 0.5 }));
+  for (const cuales of [ARTICULOS.slice(0, 24), ARTICULOS.slice(-24)]) {
+  m.jugador.bolsa = cuales.map((articulo) => ({ articulo, cantidad: 9, nacio: 0, calidad: 0.5 }));
   const estados: Estado[] = [...m.jugador.bolsa.map((_, elegido): Estado => ({ tipo: 'bolsa', elegido, tirando: true, mensaje: 'No entra más en la bolsa.' })),
     ...(Object.keys(RECETAS) as Receta[]).map((elegida): Estado => ({ tipo: 'fabricar', elegida, mensaje: 'Hace falta algo con filo: un facón o una piedra.' }))];
   for (const [an, al] of [[1280, 720], [1280, 800], [1366, 768], [1536, 730], [1920, 1080], [1920, 945], [2560, 1440], [2560, 1300]] as const) {
@@ -137,5 +138,6 @@ test('en la compu la bolsa y el fabricar entran en casilleros, y con las flechas
       for (const id of visto) for (const rumbo of ['arriba', 'abajo', 'izquierda', 'derecha'] as const) visto.add(moverEnFicha(q, id, rumbo, p.elegida));
       for (const o of [...p.lista, ...p.pie]) if (o.activo !== false) assert.ok(visto.has(o.id), `${p.titulo}: no se llega a ${o.id}`);
     }
+  }
   }
 });

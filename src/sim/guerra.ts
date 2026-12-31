@@ -1,4 +1,6 @@
 /** Pieza «guerra» de las campañas: la entrada. Contrato en docs/etapa-9.md; cada parte vive en su archivo guerra-*.ts. */
+import { accionTiro, blancoDeTiro, gestarCargar, gestarTiro } from './armas.ts';
+import { hojaPara, tiraDeLejos } from './armas-mano.ts';
 import { cartel } from './avisos.ts';
 import { accionBolas, blancoEnCampo, gestarBolas } from './guerra-bolas.ts';
 import { montado } from './caballos.ts';
@@ -6,7 +8,7 @@ import { batallaDelMes } from './campanas.ts';
 import { momento, puestoDe } from './guerra-campo.ts';
 import { presentarse } from './guerra-cierre.ts';
 import { enBatalla as enElCampo, heredarGuerra as heredarEstado } from './guerra-estado.ts';
-import { accionEnCampo, campoVivo, conLanza, gestarEnCampo, resolverRendido } from './guerra-mano.ts';
+import { accionEnCampo, campoVivo, gestarEnCampo, resolverRendido } from './guerra-mano.ts';
 import { correrPresoGuerra, pasarPreso, pedidoPreso } from './guerra-preso.ts';
 import { olvidarRato, rato } from './guerra-rato.ts';
 import { moverVos, saltar } from './guerra-vos.ts';
@@ -24,12 +26,16 @@ export { figurantesGuerra, utileriaGuerra } from './guerra-dibujo.ts';
 /** Lo que ofrece el botón, a pie o a caballo. */
 export function accionGuerra(m: Mundo): AccionCampana | null {
   if (m.guerra.preso) return { tipo: 'verCampana', de: 'guerra', vista: 'preso', rotulo: 'Ver cómo salir' };
-  return campoVivo(m) ? accionEnCampo(m) : accionBolas(m, blancoEnCampo(m));
+  return campoVivo(m) ? accionEnCampo(m) : tiraDeLejos(m) ? accionTiro(m, blancoDeTiro(m)) : accionBolas(m, blancoEnCampo(m));
 }
 /** Con la gesta a la vista, cada cuadro: nueva es el toque recién hecho. true: las manos están ocupadas y no se anda. */
 export function gestarGuerra(m: Mundo, orden: Orden, nueva: boolean, dt: number): boolean {
   if (campoVivo(m)) return gestarEnCampo(m, orden, nueva, dt);
-  gestarBolas(m, blancoEnCampo(m), orden.accion === true, nueva, dt);
+  const aprieta = orden.accion === true;
+  if (!tiraDeLejos(m)) { gestarBolas(m, blancoEnCampo(m), aprieta, nueva, dt); return false; }
+  const blanco = blancoDeTiro(m);
+  if (!accionTiro(m, blanco)) return gestarCargar(m, aprieta, nueva, dt);
+  gestarTiro(m, blanco, aprieta, nueva, dt);
   return false;
 }
 export function moverGuerra(m: Mundo, dt: number): void {
@@ -77,6 +83,6 @@ export function lastreGuerra(m: Mundo): number {
 }
 /** Cómo llevás la lanza en el campo, para dibujarla. null: no estás ahí, o no tenés. */
 export function lanzaEnMano(m: Mundo): 'arriba' | 'ristre' | null {
-  if (!m.guerra.batalla || !enElCampo(m) || !conLanza(m) || m.jugador.durmiendo) return null;
+  if (!m.guerra.batalla || !enElCampo(m) || tiraDeLejos(m) || hojaPara(m, true) !== 'lanza' || m.jugador.durmiendo) return null;
   return rato(m).ristre && montado(m) ? 'ristre' : 'arriba';
 }

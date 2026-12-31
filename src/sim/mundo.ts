@@ -4,6 +4,7 @@ import { accionPosible, actuar, gesto, robando, soltarGestos } from './acciones.
 import { CUADRO_INICIAL, PASO_MAXIMO, elegirCuadro, mover, type Cuadro } from './andar.ts';
 import { saltaron } from './anos.ts';
 import { LLEGA, asentar, candidatos, recordar } from './anos-salto.ts';
+import { armasNuevas, correrArmas } from './armas.ts';
 import { avisosDe, cartel } from './avisos.ts';
 import { dar, peso } from './bolsa.ts';
 import { cupo, prepararCaminos } from './camino.ts';
@@ -68,7 +69,7 @@ export function crearMundo(semilla: number, nombre: string, aspecto: Aspecto): M
     buscado: 0, fama: 0, sabidos: [], carneada: { activa: false, avance: 0, ayudaste: false },
     vida: vidaNueva(7 * 60), muerte: null, ...oficioNuevo(), ...pagoNuevo(), ...viajeNuevo(),
     ...saludNueva(), ...faenasNuevas(), ...familiaNueva(), ...pulperiaNueva(), ...seguidoresNuevos(),
-    ...ciudadNuevo(), ...cabildoNuevo(), ...bandosNuevo(), ...campanaNueva(), ...mateNuevo(),
+    ...ciudadNuevo(), ...cabildoNuevo(), ...bandosNuevo(), ...campanaNueva(), ...mateNuevo(), ...armasNuevas(),
   };
   anioDelMapa(fecha(m).anio, mesDe(m.minuto));
   prepararCaminos();
@@ -79,7 +80,7 @@ export function crearMundo(semilla: number, nombre: string, aspecto: Aspecto): M
 }
 
 /** Lo que aguanta dos años a la intemperie. La comida ya no existe y los cueros y yuyos se arruinan. */
-const PERDURA: readonly Articulo[] = ['facon', 'lazo', 'chifle', 'mate', 'caldera'];
+const PERDURA: readonly Articulo[] = ['facon', 'lazo', 'chifle', 'mate', 'caldera', 'caronero', 'sable', 'trabuco'];
 
 /**
  * Pasan dos años y sigue otra persona en el mismo pago. De quien murió queda la cruz, si había gente
@@ -156,7 +157,7 @@ function relevar(m: Mundo, r: Relevo): void {
   m.viboras = [];
   sembrarViboras(m);
   m.vida = vidaNueva(Math.floor(m.minuto));
-  Object.assign(m, mateNuevo());
+  Object.assign(m, mateNuevo(), armasNuevas());
   heredarOficio(m);
   heredarPago(m);
   heredarViaje(m);
@@ -227,6 +228,7 @@ function pasarTiempo(m: Mundo, largo: number, andando: boolean): void {
   correrBandos(m, antes);
   correrCampana(m, antes);
   correrMate(m);
+  correrArmas(m);
 }
 
 const pasos = new WeakMap<Mundo, Cuadro>();

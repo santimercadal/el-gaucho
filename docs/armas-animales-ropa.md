@@ -30,6 +30,8 @@ Investigación para el juego. Período: 1797-1828 (Banda Oriental, actual Urugua
 
 ---
 
+Lo que se investigó después y cómo quedó en el juego: [armas.md](armas.md).
+
 ## 2. Caballos
 
 | Tema | Dato | Estado | Fuente |

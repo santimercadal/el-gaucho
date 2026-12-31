@@ -14,6 +14,7 @@ import { buscado } from '../sim/faena-tambo.ts';
 import { era, segados, trozo } from '../sim/faena-trigo.ts';
 import { aspectoDeHoy, sucesores } from '../sim/familia.ts';
 import { fallasMax, franjaLazo } from '../sim/destrezas.ts';
+import { apuntando, siguienteArma } from '../sim/armas.ts';
 import { accionPosible, avanzar, fecha, heredar, pedir } from '../sim/mundo.ts';
 import { CABALLO, DORMIR, TALA, VENDIMIA, VINO } from '../sim/numeros.ts';
 import { puedePlantar } from '../sim/obras.ts';
@@ -260,6 +261,7 @@ export class Campo extends motor.Scene {
     if (this.mundo.jugador.durmiendo) return;
     if (a === 'fabricar') return this.abrir({ tipo: 'fabricar', mensaje: '' });
     if (a === 'mapa') return this.abrirMapa();
+    if (a === 'arma') { this.pedido({ tipo: 'empunar', arma: siguienteArma(this.mundo) }); return; }
     if (a === 'montar') this.pedido({ tipo: 'montar' });
     if (a !== 'obra') return;
     const lado = this.alLado();
@@ -648,6 +650,7 @@ export class Campo extends motor.Scene {
         case 'pastoSeMueve': this.ambiente.moverPasto(a.donde, this.actores.fijas); break;
         case 'herida':
         case 'picadura': this.ambiente.herir(); break;
+        case 'tiro': this.ambiente.volar(a.que, a.desde, a.hasta); break;
         case 'golpe':
           this.hachazo = 220;
           this.paisaje.golpe(this.mundo, a.donde);
@@ -697,6 +700,7 @@ export class Campo extends motor.Scene {
     // En las faenas se camina casi todo el tiempo: solo se mira al animal cuando se lo trabaja quieto.
     const f = m.faena;
     if (a?.tipo === 'faena') return f && f.clase !== 'trigo' && f.paso !== 'enlazar' && f.paso !== 'arrinconar' && f.paso !== 'arrimar' ? f.bestias[f.hechos]?.pos ?? null : null;
+    if (a?.tipo === 'gesta') return apuntando(m);
     if (a?.tipo === 'carnear') return m.vacas.find((v) => v.estado === 'muerta' && Math.hypot(v.pos.x - m.jugador.pos.x, v.pos.y - m.jugador.pos.y) < 40)?.pos ?? null;
     if (a?.tipo === 'cazar') return m.bichos.find((b) => b.id === a.bicho)?.pos ?? null;
     if (a?.tipo !== 'trabajar') return null;

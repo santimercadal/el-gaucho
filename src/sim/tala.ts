@@ -1,6 +1,6 @@
 /** El monte: talar, los árboles que caen, el monte que vuelve y la paja del pajonal. */
 import { avisar, cartel } from './avisos.ts';
-import { dar, desgastar, tiene, tieneFilo } from './bolsa.ts';
+import { dar, desgastar, tiene, tieneCuchillo, tieneFilo } from './bolsa.ts';
 import { danar } from './cuerpo.ts';
 import { aprendeVos } from './destrezas.ts';
 import { DESTREZA } from './numeros-gente.ts';
@@ -69,7 +69,7 @@ export function accionMonte(m: Mundo): AccionPosible | null {
   const i = pajonalEn(m, m.jugador.pos);
   if (i < 0) return null;
   const vibora = m.viboras.find((v) => v.estado !== 'muerta' && dist(v.pos, m.jugador.pos) <= OJO_VIBORA);
-  if (vibora && !tiene(m, 'facon')) return null;
+  if (vibora && !tieneCuchillo(m)) return null;
   if (vibora) return { tipo: 'matarVibora', vibora: vibora.id };
   return { tipo: 'trabajar', tarea: 'paja', id: i, avance: avanceDe(m, 'paja', i, PAJA.segundos) };
 }
