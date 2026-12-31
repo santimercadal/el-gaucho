@@ -7,7 +7,8 @@ import { SOMBRA } from '../src/arte/lienzo.ts';
 import { P } from '../src/arte/paleta.ts';
 import { OBJETOS, TIPOS } from '../src/sim/mapa.ts';
 import { GENTE } from '../src/arte/gente.ts';
-import { ARTICULOS } from '../src/sim/tipos.ts';
+import { dibujarCaballo } from '../src/arte/caballo.ts';
+import { ARTICULOS, PELAJES } from '../src/sim/tipos.ts';
 
 const leer = (f: string): Buffer => readFileSync(new URL(`../public/arte/${f}`, import.meta.url));
 type Marco = { x: number; y: number; w: number; h: number };
@@ -164,7 +165,8 @@ test('los restos calzan con el cuerpo acostado y la ropa es gris, para teñir', 
 });
 
 test('el atlas usa solo la paleta', () => {
-  const paleta = new Set<number>([0, SOMBRA, ...Object.values(P)]);
+  // Los caballos atados de los campamentos van con el pelaje de los del juego.
+  const paleta = new Set<number>([0, SOMBRA, ...Object.values(P), ...PELAJES.flatMap((_, i) => [...dibujarCaballo(i, 'costado', 'quieto', 'pelo').px])]);
   assert.deepEqual(imagen.colores.filter((q) => !paleta.has(q)).map((q) => q.toString(16)), []);
 });
 

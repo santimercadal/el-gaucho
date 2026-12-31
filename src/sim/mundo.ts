@@ -18,6 +18,7 @@ import { correrOficio, heredarOficio, moverOficio, oficioNuevo } from './oficio.
 import { correrPago, heredarPago, moverPago, pagoNuevo, torcer } from './pago.ts';
 import { moverPeones, peonesNuevos } from './peones.ts';
 import { correrPulperia, heredarPulperia, moverPulperia, pulperiaNueva, trasPulperia } from './pulperia.ts';
+import { lastreGuerra } from './guerra.ts';
 import { bandosNuevo, correrBandos, heredarBandos, moverBandos, trasBandos } from './bandos.ts';
 import { campanaNueva, correrCampana, heredarCampana, moverCampana, trasCampana } from './campana.ts';
 import { cabildoNuevo, correrCabildo, heredarCabildo, moverCabildo, trasCabildo } from './cabildo.ts';
@@ -195,7 +196,7 @@ function velocidad(m: Mundo): number {
   let v = 1;
   if (Math.min(c.comida, c.agua, c.sueno, c.calor, c.salud) < NECESIDAD.aviso) v *= PASOS.flojo;
   if (m.jugador.agachado) v *= PASOS.agachado;
-  v *= lastreCiudad(m);
+  v *= lastreCiudad(m) * lastreGuerra(m);
   v *= Math.max(PASOS.minimo, 1 - Math.max(0, peso(m) - PASOS.pesoLibre) * PASOS.porKilo);
   return v;
 }
@@ -225,7 +226,7 @@ export function avanzar(m: Mundo, orden: Orden, dt: number): Aviso[] {
 function simular(m: Mundo, pedida: Orden, dt: number): void {
   const j = m.jugador;
   // Preso no se camina ni se toca nada: lo que se haga adentro va por el panel.
-  const orden: Orden = m.cabildo.preso ? { dir: { x: 0, y: 0 }, accion: false, agachado: false } : pedida;
+  const orden: Orden = m.cabildo.preso || m.guerra.preso ? { dir: { x: 0, y: 0 }, accion: false, agachado: false } : pedida;
   cupo.busquedas = 1;
   prepararMapa(m);
   const { x, y } = orden.dir;

@@ -14,6 +14,8 @@ const AL = 128;
 /** Lo calculado se guarda por zonas de 32×32 celdas. */
 const Z = 32;
 const VECINAS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const;
+/** La misma salida vista desde la otra celda. */
+const VUELTA = [1, 0, 3, 2, 7, 6, 5, 4] as const;
 
 /** ¿Se puede ir derecho? Prueba cada 4 px. */
 export function derecho(a: Punto, b: Punto, esLibre: Choque = libre): boolean {
@@ -64,6 +66,9 @@ function salidas(r: Rejilla, cx: number, cy: number, esLibre: Choque): number {
   const a = { x: cx * LADO + 8, y: cy * LADO + 8 };
   if (esLibre(a.x, a.y)) {
     VECINAS.forEach(([dx, dy], v) => {
+      // Si la vecina ya se calculó, el paso es el mismo de un lado que del otro.
+      const suyos = r.zonas.get(claveZona(cx + dx, cy + dy))?.[enZona(cx + dx, cy + dy)] ?? -1;
+      if (suyos >= 0) { bits |= ((suyos >> VUELTA[v]!) & 1) << v; return; }
       if (!derecho(a, { x: a.x + dx * LADO, y: a.y + dy * LADO }, esLibre)) return;
       // En diagonal no se corta una esquina.
       if (dx && dy && !(esLibre(a.x + dx * LADO, a.y) && esLibre(a.x, a.y + dy * LADO))) return;

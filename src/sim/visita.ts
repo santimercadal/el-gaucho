@@ -6,6 +6,7 @@ import { andarHacia, rutaVacia, type Ruta } from './camino.ts';
 import { rancho } from './casas.ts';
 import { labia } from './destrezas.ts';
 import { bool, coordenada, entero, num, propio, uno } from './guardado.ts';
+import { tierraDada } from './hechos-pais.ts';
 import { dist } from './lugares.ts';
 import type { Punto } from './mapa.ts';
 import { DESGASTE, DUENO, RADIO, TOPES } from './numeros.ts';
@@ -50,6 +51,16 @@ export function correrVisita(m: Mundo): void {
   const casa = rancho(m);
   if (!casa) { m.visita = null; return; }
   const t = m.tierra;
+  // Con la suerte de estancia dada, nadie te corre mientras valga.
+  if (tierraDada(m)) {
+    t.negada = false;
+    if (m.visita && m.visita.estado !== 'seVa') {
+      m.visita.estado = 'seVa';
+      t.visto = m.minuto;
+      cartel(m, 'El del papel leyó el tuyo, saludó y se fue.');
+    } else if (m.visita && m.minuto - t.visto >= 240) m.visita = null;
+    return;
+  }
   if (m.visita) {
     if (m.visita.estado === 'seVa') { if (m.minuto - t.visto >= 240) m.visita = null; }
     else if (m.minuto - t.visto >= MINUTOS_DIA) negar(m, 'El del papel se cansó de esperar. Se fue enojado.');

@@ -204,7 +204,7 @@ function charla(m: Mundo, e: Estado & { tipo: 'charla' }): Panel {
   };
 }
 
-const EN_VENTA: Articulo[] = ['galleta', 'yuyos', 'lazo', 'facon', 'hacha', 'recado'];
+const EN_VENTA: Articulo[] = ['galleta', 'yuyos', 'lazo', 'facon', 'hacha', 'recado', 'boleadoras'];
 /** Lo que el pulpero compra de lo que llevás. */
 export const vendibles = (m: Mundo): { indice: number; bulto: Bulto }[] => {
   const compra = precios(m).compra;

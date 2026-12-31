@@ -24,12 +24,12 @@ import { cercanos } from './zonas.ts';
 /** Cómo va, para dibujarlo. */
 export type Aire = 'quieto' | 'pasta' | 'paso' | 'trote' | 'galope' | 'nada' | 'corcovo';
 type Doma = { t: number; aciertos: number; pide: number; fallas: number; sin: number };
-type Animo = { ruta: Ruta; cuadro: Cuadro; rumbo: Punto; resto: number; espera: number; susto: number; tiron: number; proxTiron: number; aire: Aire };
+type Animo = { ruta: Ruta; cuadro: Cuadro; rumbo: Punto; resto: number; espera: number; susto: number; /** Segundos que le quedan de boleado: no puede andar. */ atado: number; tiron: number; proxTiron: number; aire: Aire };
 const animos = new WeakMap<Caballo, Animo>();
 const domas = new WeakMap<Mundo, Doma>();
 function animo(c: Caballo): Animo {
   let a = animos.get(c);
-  if (!a) animos.set(c, (a = { ruta: rutaVacia(), cuadro: { ...CUADRO_INICIAL, ...c.mirada, tiempo: 0 }, rumbo: { x: 0, y: 0 }, resto: 0, espera: 1 + (Math.abs(c.id) % 5), susto: 0, tiron: 0, proxTiron: 2, aire: 'quieto' }));
+  if (!a) animos.set(c, (a = { ruta: rutaVacia(), cuadro: { ...CUADRO_INICIAL, ...c.mirada, tiempo: 0 }, rumbo: { x: 0, y: 0 }, resto: 0, espera: 1 + (Math.abs(c.id) % 5), susto: 0, atado: 0, tiron: 0, proxTiron: 2, aire: 'quieto' }));
   return a;
 }
 export const aireDe = (c: Caballo): Aire => animo(c).aire;
@@ -137,6 +137,13 @@ function caerse(m: Mundo, c: Caballo, texto: string, estado: Caballo['estado']):
   avisar(m, { tipo: 'herida' });
   cartel(m, texto);
   danar(m, CABALLO.caida, 'caida');
+}
+
+/** Te sacan de arriba a la fuerza: el caballo queda por ahí. false: no ibas montado. */
+export function voltear(m: Mundo, texto: string): boolean {
+  const c = montado(m);
+  if (c) caerse(m, c, texto, 'queda');
+  return c !== null;
 }
 
 function subirA(m: Mundo, c: Caballo): boolean {
@@ -251,6 +258,11 @@ export function tirarLazo(m: Mundo, id: number, punteria: number): void {
     cartel(m, 'Erraste el tiro y el bagual disparó.');
   }
 }
+/** Las boleadoras le trabaron las manos: queda en el suelo un rato, y al lado tuyo ya se lo puede montar. */
+export function bolear(c: Caballo, segundos: number): void {
+  c.estado = 'suelto';
+  Object.assign(animo(c), { atado: segundos, susto: 0, resto: 0, aire: 'quieto' });
+}
 function asustar(m: Mundo, c: Caballo): void {
   c.estado = 'asustado';
   animo(c).susto = CABALLO.susto * (0.8 + azar(m) * 0.5);
@@ -362,6 +374,13 @@ export function moverCaballos(m: Mundo, dt: number, sujeta: boolean): void {
     const d = dist(c.pos, j.pos);
     // Lejos de todo no hace falta moverlo.
     if (d > 1500 && c.estado !== 'sigue') { a.aire = 'pasta'; if (c.estado === 'asustado') c.estado = 'suelto'; continue; }
+    if (a.atado > 0) {
+      a.atado -= dt;
+      a.aire = 'quieto';
+      c.mirada = { ...c.mirada, paso: 0 };
+      if (d <= CABALLO.montar && !arriba) { a.atado = 0; c.estado = 'enlazado'; Object.assign(a, { tiron: 0, proxTiron: 3 }); }
+      continue;
+    }
     const antes = { x: c.pos.x, y: c.pos.y };
     let dir: Punto = { x: 0, y: 0 };
     let corre = false;

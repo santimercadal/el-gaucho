@@ -117,7 +117,7 @@ El truco es el uruguayo, con muestra, piezas y flor. Se juega en pulperías y fo
 6. **La pulpería** ([detalle](etapa-6.md)): truco uruguayo con mentira y señas, taba y conga, con apuestas. Caña, borrachera y resaca. Fiado, deudas, quien viene a cobrar y las piñas.
 7. **Lo que sabés y tu gente** ([detalle](etapa-7.md)): cinco ramas y veinte destrezas que se abren haciendo o aprendiendo de otros. Los primeros que te siguen, con lo que cada uno quiere, lo que se les pide y lo que comen; pueden irse, morir o seguir tu vida.
 8. **Montevideo, el Cabildo y los bandos** ([detalle](etapa-8.md)): la ciudad amurallada con su puerto, sus oficios y sus noches; papeles, multas, calabozo y fuga; cuatro bandos para jurar según el año, o el tuyo con nombre y divisa. La libertad de João.
-9. Las campañas, de 1807 a 1828, para quien quiera meterse.
+9. **Las campañas** ([detalle](etapa-9.md)): los ingleses en Montevideo, el Éxodo, el reparto de tierras, los Treinta y Tres y las Misiones. Campamentos con sargento, guardia y leva. Diez batallas con su fecha: a la lanza, a pie, con la caballada o con los heridos. Caer preso y escaparse.
 10. Epílogo del alambrado: razas mejoradas y vacas descornadas, según la fecha.
 
 ## Fuentes

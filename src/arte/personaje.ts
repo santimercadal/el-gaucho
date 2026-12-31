@@ -1,5 +1,7 @@
 import { Lienzo } from './lienzo.ts';
 import { MOJADO, P, PELOS, PIELES, TELAS, type Tono } from './paleta.ts';
+import { ROPA_UNIFORME, desgaste, ponerCorreaje, ponerGorro, type RopaUniforme } from './uniformes.ts';
+import type { Uniforme } from '../sim/tipos-campana.ts';
 import type { PrendaCuerpo } from '../sim/tipos.ts';
 
 /** Todo lo que se elige al crear un personaje. Son índices: así se guarda y se valida fácil. */
@@ -25,6 +27,12 @@ export const CUADRO_AN = 24;
 export const CUADRO_AL = 32;
 /** Fila de los pies dentro del cuadro: el punto de apoyo de todo personaje. */
 export const PIES = 30;
+/**
+ * La lanza es más larga que la persona: con ella el cuadro crece esto arriba y a cada costado.
+ * El margen es parejo, así espejar no la corre. La persona queda en el mismo lugar.
+ */
+export const LANZA_ARRIBA = 16;
+export const LANZA_LADO = 20;
 export type Vista = 'frente' | 'espalda' | 'costado';
 
 /** Cómo está alguien en este momento, aparte de cómo es. */
@@ -33,7 +41,11 @@ export type Figura = {
   mojado: 0 | 1 | 2;
   postura: 'parado' | 'agachado' | 'acostado' | 'montado';
   /** El hacha, levantada o en el golpe. */
-  arma: 'nada' | 'facon' | 'trabuco' | 'hachaAlta' | 'hachaBaja';
+  arma: 'nada' | 'facon' | 'trabuco' | 'hachaAlta' | 'hachaBaja' | 'lanza' | 'sable' | 'fusil';
+  /** Ropa de tropa de línea: tapa lo que se eligió al crear. Quien juega no la lleva. */
+  uniforme?: Uniforme;
+  /** A caballo y con la lanza: baja para cargar. */
+  enRistre?: boolean;
   /** La cinta del bando en el sombrero o la vincha: índice de TELAS. */
   divisa?: number;
 };
@@ -225,8 +237,25 @@ function armar(l: Lienzo, arma: Exclude<Figura['arma'], 'nada'>, vista: Vista, h
  * Sin figura: parado, vestido, seco y sin arma. Acostado devuelve 32×24 y no usa vista ni paso.
  */
 export function dibujarPersonaje(a: Aspecto, vista: Vista, paso: 0 | 1 | 2, figura: Figura = COMO_SIEMPRE): Lienzo {
+  const u = figura.uniforme && ROPA_UNIFORME[figura.uniforme];
+  if (u) {
+    // El uniforme se arma sobre la camisa: mangas largas y faja. El sombrero y el pañuelo son los suyos.
+    a = { ...a, prenda: 1, diseno: 0, sombrero: u.gorro === 'manga' ? 3 : 0, colorSombrero: 1 };
+    figura = { puesta: COMO_SIEMPRE.puesta, mojado: figura.mojado, postura: figura.postura, arma: figura.arma, ...(figura.enRistre ? { enRistre: true } : {}), uniforme: figura.uniforme! };
+  }
   return figura.postura === 'acostado' ? acostado(a, figura) : parado(a, vista, paso, figura);
 }
+/** Lo que se le cambia a la ropa de siempre para que sea uniforme. */
+function uniformar(u: RopaUniforme, semilla: number, agua: (q: number) => number) {
+  const mojar = (q: Tono): Tono => ({ nombre: q.nombre, base: agua(q.base), sombra: agua(q.sombra), luz: agua(q.luz) });
+  const casaca = mojar(u.casaca);
+  const pantalon = mojar(u.pantalon);
+  // Zapatos perdidos en el camino: alguno anda descalzo.
+  const descalzo = u.calzado === null || desgaste(semilla, 5) < 0.12;
+  return { casaca, pantalon, descalzo };
+}
+/** La semilla del desgaste: la misma persona, los mismos remiendos. */
+const semillaDe = (a: Aspecto): number => a.piel + a.pelo * 7 + a.barba * 37 + a.peinado * 113 + a.tela * 401 + a.chiripa * 1201 + a.panuelo * 3607;
 
 /** Los colores de una persona según lo que tiene puesto y lo mojada que está. */
 function ropero(a: Aspecto, { puesta, mojado }: Figura) {
@@ -248,6 +277,23 @@ function ropero(a: Aspecto, { puesta, mojado }: Figura) {
     F: puesta.chiripa ? agua(P.maderaSombra) : chir.sombra, Y: puesta.chiripa ? agua(P.flor) : chir.base,
   };
   return { agua, piel, pelo, somb, tela, guarda, pan, chir, botaSombra, base };
+}
+
+type Ropero = ReturnType<typeof ropero>;
+/** El ropero, ya con el uniforme puesto si lo lleva. */
+function vestuario(a: Aspecto, figura: Figura): Ropero & { u?: RopaUniforme; descalzo: boolean } {
+  const r = ropero(a, figura);
+  const u = figura.uniforme && ROPA_UNIFORME[figura.uniforme];
+  if (!u) return { ...r, descalzo: !figura.puesta.botas };
+  const { agua } = r;
+  const { casaca, pantalon, descalzo } = uniformar(u, semillaDe(a), agua);
+  const bota = descalzo ? r.piel.base : agua(u.calzado ?? u.polaina);
+  return {
+    ...r, u, descalzo, tela: casaca, chir: pantalon,
+    pan: { nombre: '', base: agua(u.vueltas), sombra: agua(u.vueltas), luz: agua(u.vueltas) },
+    botaSombra: descalzo ? r.piel.sombra : agua(u.calzado === P.tierraSombra ? P.tierraHonda : P.linea),
+    base: { ...r.base, P: casaca.base, C: pantalon.base, c: pantalon.sombra, X: agua(u.polaina), B: bota, V: agua(u.vueltas), F: casaca.sombra, Y: u.chapa ?? P.flor },
+  };
 }
 
 /** ¿Lleva dibujo de la tela en ese punto? fila: del cuello al ruedo. d: a lo ancho. */
@@ -275,7 +321,7 @@ const ECHADA_BARBA = ['', '.........LL', '........LHHH', '........HHHH', '......
 function acostado(a: Aspecto, figura: Figura): Lienzo {
   const l = new Lienzo(ACOSTADO_AN, ACOSTADO_AL);
   const { puesta, mojado } = figura;
-  const { agua, piel, pelo, tela, guarda, pan, chir, botaSombra, base } = ropero(a, figura);
+  const { agua, piel, pelo, tela, guarda, pan, chir, botaSombra, base, u, descalzo } = vestuario(a, figura);
   const pieza = (fn: (t: Lienzo) => void): void => {
     const t = new Lienzo(l.an, l.al);
     fn(t);
@@ -293,8 +339,8 @@ function acostado(a: Aspecto, figura: Figura): Lienzo {
 
   // Pie de punta para arriba
   pieza((t) => {
-    for (const x of [25, 26]) bulto(t, x, 16, base.X!, agua(P.calSombra));
-    if (puesta.botas) {
+    for (const x of [25, 26]) bulto(t, x, 16, base.X!, u ? base.X! : agua(P.calSombra));
+    if (!descalzo) {
       for (const x of [27, 28, 29]) bulto(t, x, x === 28 ? 12 : 13, base.B!, botaSombra);
     } else {
       for (const x of [27, 28]) bulto(t, x, 13, piel.base, piel.sombra);
@@ -309,7 +355,7 @@ function acostado(a: Aspecto, figura: Figura): Lienzo {
       for (const x of [23, 25]) t.rect(x, 15, 1, 4, chir.sombra);
     } else {
       for (let x = 20; x <= 24; x++) bulto(t, x, x === 24 ? 15 : 14, chir.base, chir.sombra);
-      if (!puesta.chiripa) t.rect(23, 17, 3, 1, chir.sombra);
+      if (!puesta.chiripa || u && !u.chiripa) t.rect(23, 17, 3, 1, chir.sombra);
     }
     t.rect(20, 14, 2, 5, base.F!);
     t.punto(20, 15, base.Y!);
@@ -337,7 +383,8 @@ function acostado(a: Aspecto, figura: Figura): Lienzo {
       if (vestido && puesta.torso && a.prenda === 2) t.rect(13, 13, 2, 3, tela.base); // la camisa asoma en el cuello
     });
   }
-  if (puesta.panuelo) pieza((t) => { t.rect(13, 14, 2, 3, pan.base); t.punto(13, 16, pan.sombra); });
+  if (u) for (let i = 0; i < 6; i++) l.punto(14 + i, 13 + i, agua(u.correaje));
+  if (puesta.panuelo && !u) pieza((t) => { t.rect(13, 14, 2, 3, pan.base); t.punto(13, 16, pan.sombra); });
   // Brazo al costado, apoyado en el suelo
   pieza((t) => {
     if (!poncho) {
@@ -375,7 +422,7 @@ function parado(a: Aspecto, vista: Vista, paso: 0 | 1 | 2, figura: Figura): Lien
   const montado = figura.postura === 'montado';
   const corto = agachado || montado;
   const pollera = a.prenda === 3;
-  const { agua, piel, pelo, somb, tela, guarda, pan, chir, botaSombra, base } = ropero(a, figura);
+  const { agua, piel, pelo, somb, tela, guarda, pan, chir, botaSombra, base, u, descalzo } = vestuario(a, figura);
   const colSomb: Colores = { O: P.linea, W: somb.base, w: somb.sombra, L: somb.luz, V: pan.base };
   // La divisa: la cinta del sombrero y el gorro pasa a ser del color del bando; en la vincha, la fila de abajo.
   const cinta = figura.divisa === undefined ? undefined : tono(TELAS, figura.divisa);
@@ -388,10 +435,10 @@ function parado(a: Aspecto, vista: Vista, paso: 0 | 1 | 2, figura: Figura): Lien
   const inclina = agachado && !m ? 1 : 0;
 
   // Piernas
-  if (montado) jinete(l, vista, base, puesta.botas, chir.luz);
+  if (montado) jinete(l, vista, base, !descalzo, chir.luz);
   else if (agachado) {
     if (m) {
-      const filas = puesta.botas ? AGACHADO_F : cambiar(AGACHADO_F, 3, ['.OSSsO..']);
+      const filas = !descalzo ? AGACHADO_F : cambiar(AGACHADO_F, 3, ['.OSSsO..']);
       for (const lado of [0, 1]) {
         const alza = paso !== 0 && (paso === 1) === (lado === 0) ? 1 : 0;
         filas.forEach((f, j) => {
@@ -401,9 +448,9 @@ function parado(a: Aspecto, vista: Vista, paso: 0 | 1 | 2, figura: Figura): Lien
           }
         });
       }
-    } else sello(l, AGACHADO_C[paso]!.map((f) => (puesta.botas ? f : f.replaceAll('B', 'S'))), 23, base, false);
+    } else sello(l, AGACHADO_C[paso]!.map((f) => (!descalzo ? f : f.replaceAll('B', 'S'))), 23, base, false);
   } else if (m) {
-    const pierna = puesta.botas ? PIERNA : cambiar(PIERNA, 4, PIE_F);
+    const pierna = !descalzo ? PIERNA : cambiar(PIERNA, 4, PIE_F);
     for (const lado of [0, 1]) {
       const alza = paso !== 0 && (paso === 1) === (lado === 0);
       const filas = alza ? pierna.filter((_, i) => i !== 3) : paso === 0 ? pierna : [...pierna.slice(0, 3), pierna[2]!, ...pierna.slice(3)];
@@ -415,17 +462,17 @@ function parado(a: Aspecto, vista: Vista, paso: 0 | 1 | 2, figura: Figura): Lien
       });
     }
     // El chiripá es un paño; el calzoncillo son dos piernas.
-    if (!puesta.chiripa) l.rect(11, arriba + 21, 2, 1, P.linea);
+    if (!puesta.chiripa || u && !u.chiripa) l.rect(11, arriba + 21, 2, u ? 2 : 1, P.linea);
   } else if (paso === 0) {
-    sello(l, puesta.botas ? PIERNAS_C : cambiar(PIERNAS_C, 4, PIE_C), arriba + 20, base, false);
+    sello(l, !descalzo ? PIERNAS_C : cambiar(PIERNAS_C, 4, PIE_C), arriba + 20, base, false);
   } else {
-    sello(l, puesta.botas ? PASO_C : cambiar(PASO_C, 4, PIE_PASO), arriba + 21, base, false);
+    sello(l, !descalzo ? PASO_C : cambiar(PASO_C, 4, PIE_PASO), arriba + 21, base, false);
     // La pierna de atrás va en sombra: así se distinguen los dos pasos.
     for (let y = arriba + 22; y < CUADRO_AL; y++)
       for (let x = 0; x < CUADRO_AN; x++) {
         if (x < 12 !== (paso === 1)) continue;
         const q = l.leer(x, y);
-        if (q === base.X) l.punto(x, y, agua(P.calSombra));
+        if (q === base.X) l.punto(x, y, u && !u.chiripa ? P.linea : agua(P.calSombra));
         else if (q === base.B) l.punto(x, y, botaSombra);
         else if (q === chir.base) l.punto(x, y, chir.sombra);
       }
@@ -467,6 +514,8 @@ function parado(a: Aspecto, vista: Vista, paso: 0 | 1 | 2, figura: Figura): Lien
     else sello(l, m ? POLLERA_F : POLLERA_C, arriba + 20, base, m);
   }
 
+  if (u) ponerCorreaje(l, u, vista, desde, tela, piel.base, semillaDe(a), agua);
+
   // Cabeza
   sello(l, m ? CABEZA_F : CABEZA_C, arriba + 2, { ...base, ...(vista === 'espalda' ? { E: piel.base } : {}) }, m, inclina);
   if (puesta.panuelo) {
@@ -497,6 +546,8 @@ function parado(a: Aspecto, vista: Vista, paso: 0 | 1 | 2, figura: Figura): Lien
   if (sombrero === 3) sello(l, m ? MANGA_F : MANGA_C, arriba + 1, colSomb, m, inclina);
   if (sombrero === 4) sello(l, vista === 'frente' ? PANUELO_F : vista === 'costado' ? PANUELO_C : PANUELO_E, arriba + 1, { ...colSomb, H: pelo.base, S: piel.base }, m, inclina);
 
+  if (u) ponerGorro(l, u, vista, arriba, inclina, agua);
+
   // La mano adelante, en las riendas.
   if (montado && vista === 'costado' && poncho) {
     l.rect(17, arriba + 16, 4, 4, P.linea);
@@ -513,16 +564,157 @@ function parado(a: Aspecto, vista: Vista, paso: 0 | 1 | 2, figura: Figura): Lien
       if (ropas.has(l.leer(x, yy)) && ropas.has(l.leer(x, yy + 1))) { l.punto(x, yy, P.espuma); l.punto(x, yy + 1, P.aguaLuz); }
     }
   }
-  if (arma !== 'nada') armar(l, arma, vista, agachado ? 22 : arriba + (montado ? 16 : 18), piel);
+  const h = agachado ? 22 : arriba + (montado ? 16 : 18);
+  if (arma === 'lanza') return enLanzar(l, vista, h, piel, figura);
+  if (arma === 'sable' || arma === 'fusil') armarTropa(l, arma, vista, h, piel, agachado);
+  else if (arma !== 'nada') armar(l, arma, vista, h, piel);
   return l;
+}
+
+const manoEn = (t: Lienzo, x: number, y: number, piel: Tono): void => { t.rect(x, y, 2, 2, piel.base); t.punto(x + 1, y + 1, piel.sombra); };
+
+/** El sable y el fusil, en capa aparte como las otras armas. */
+function armarTropa(l: Lienzo, arma: 'sable' | 'fusil', vista: Vista, h: number, piel: Tono, agachado: boolean): void {
+  const t = new Lienzo(CUADRO_AN, CUADRO_AL);
+  if (arma === 'sable') {
+    // Hoja curva, en alto. 'd': hacia dónde se abre.
+    const x = vista === 'frente' ? 4 : vista === 'espalda' ? 18 : 16;
+    const d = vista === 'frente' ? -1 : 1;
+    const curva = vista === 'costado' ? [0, 1, 2, 3, 3, 4, 4, 4, 4] : [0, 0, 1, 1, 1, 1, 1, 1, 0];
+    curva.forEach((dx, i) => {
+      t.punto(x + d * dx + 1, h - 2 - i, i === curva.length - 1 ? P.hueso : P.piedra);
+      if (i < curva.length - 1) t.punto(x + d * dx, h - 2 - i, P.hueso);
+    });
+    t.rect(x - 1, h - 1, 4, 1, P.flor);
+    t.rect(x, h, 2, 3, P.maderaSombra);
+    t.punto(x + (d > 0 ? 2 : -1), h + 1, P.flor); // el gavilán
+    manoEn(t, x, h, piel);
+  } else if (vista === 'costado') {
+    if (agachado) {
+      // Apuntando: el caño al hombro, derecho al frente.
+      const y = h - 1;
+      t.rect(7, y + 1, 4, 3, P.madera);
+      t.rect(7, y + 3, 3, 1, P.maderaSombra);
+      t.rect(10, y + 1, 6, 2, P.madera);
+      t.rect(11, y, 9, 1, P.piedra);
+      t.rect(16, y + 1, 4, 1, P.piedraSombra);
+      t.rect(20, y, 2, 1, P.hueso);
+      t.rect(12, y - 1, 2, 1, P.piedraSombra);
+      manoEn(t, 10, y + 2, piel);
+      manoEn(t, 16, y + 1, piel);
+    } else {
+      // Terciado: la culata en la cadera y la boca arriba y adelante.
+      for (let i = 0; i < 12; i++) {
+        const x = 9 + i;
+        const y = h + 3 - Math.round(i * 0.75);
+        if (i < 9) t.rect(x, y, 1, 2, i < 3 ? P.maderaSombra : P.madera);
+        t.punto(x, y - 1, i < 3 ? P.madera : P.piedra);
+      }
+      t.rect(8, h + 3, 2, 3, P.madera);
+      t.punto(21, h - 6, P.hueso);
+      t.punto(21, h - 7, P.hueso);
+      manoEn(t, 12, h + 1, piel);
+      manoEn(t, 17, h - 3, piel);
+    }
+  } else if (vista === 'frente' && agachado) {
+    // Apunta a quien mira.
+    t.rect(10, h - 1, 4, 4, P.madera);
+    t.elipse(10, h - 2, 4, 4, P.piedra);
+    t.rect(11, h - 1, 2, 2, P.linea);
+    manoEn(t, 8, h, piel);
+    manoEn(t, 14, h, piel);
+  } else {
+    // Cruzado delante del pecho; de espalda asoma el caño sobre el hombro.
+    if (vista === 'frente') {
+      for (let i = 0; i < 13; i++) {
+        const x = 6 + i;
+        const y = h + 2 - Math.round(i * 0.9);
+        t.rect(x, y, 2, i < 8 ? 2 : 1, i < 3 ? P.maderaSombra : i < 8 ? P.madera : P.piedra);
+      }
+      t.rect(5, h + 2, 3, 3, P.madera);
+      t.rect(19, h - 11, 1, 2, P.hueso);
+      manoEn(t, 8, h, piel);
+      manoEn(t, 14, h - 5, piel);
+    } else {
+      t.rect(18, h - 10, 2, 12, P.piedraSombra);
+      t.rect(18, h - 10, 1, 12, P.piedra);
+      t.rect(18, h - 3, 2, 7, P.madera);
+      t.rect(17, h + 3, 3, 2, P.maderaSombra);
+      t.rect(18, h - 13, 1, 3, P.hueso);
+      manoEn(t, 17, h, piel);
+    }
+  }
+  l.pegar(t.contorno(P.linea), 0, 0);
+}
+
+/** La lanza de tacuara con media tijera de esquilar en la punta. Devuelve el cuadro grande. */
+function enLanzar(persona: Lienzo, vista: Vista, h: number, piel: Tono, figura: Figura): Lienzo {
+  const l = new Lienzo(persona.an + LANZA_LADO * 2, persona.al + LANZA_ARRIBA);
+  l.pegar(persona, LANZA_LADO, LANZA_ARRIBA);
+  const t = new Lienzo(l.an, l.al);
+  const montado = figura.postura === 'montado';
+  const agachado = figura.postura === 'agachado';
+  // Del regatón a la punta, y dónde la agarra la mano: en filas y columnas de la persona.
+  let de: [number, number];
+  let a: [number, number];
+  let mano: [number, number];
+  if (vista === 'costado') {
+    if (montado && figura.enRistre) [de, a, mano] = [[-4, h - 1], [41, h + 3], [15, h]];
+    else if (montado) [de, a, mano] = [[16, h + 7], [21, -14], [17, h]];
+    else if (agachado) [de, a, mano] = [[-6, 29], [40, 15], [14, h]];
+    else [de, a, mano] = [[17, 28], [19, -14], [17, h]];
+  } else {
+    const x = vista === 'frente' ? 3 : 19;
+    if (montado && figura.enRistre) [de, a, mano] = vista === 'frente' ? [[9, h - 3], [-12, 28], [3, h + 1]] : [[19, h + 7], [24, -13], [19, h]];
+    else if (montado) [de, a, mano] = [[x, h + 8], [x, -14], [x, h]];
+    else [de, a, mano] = [[x, 28], [x, agachado ? -8 : -14], [x, h]];
+  }
+  asta(t, de, a, figura.divisa);
+  manoEn(t, mano[0] + LANZA_LADO, mano[1] + LANZA_ARRIBA, piel);
+  return l.pegar(t.contorno(P.linea), 0, 0);
+}
+
+function asta(t: Lienzo, de: [number, number], a: [number, number], divisa: number | undefined): void {
+  const dx = a[0] - de[0];
+  const dy = a[1] - de[1];
+  const parada = Math.abs(dy) >= Math.abs(dx);
+  const n = Math.max(Math.abs(dx), Math.abs(dy));
+  /** El punto a k píxeles del regatón. */
+  const en = (k: number): [number, number] => [Math.round(de[0] + (dx * k) / n) + LANZA_LADO, Math.round(de[1] + (dy * k) / n) + LANZA_ARRIBA];
+  const grueso = (k: number, claro: number, oscuro: number): void => {
+    const [x, y] = en(k);
+    t.punto(x, y, claro);
+    t.punto(x + (parada ? 1 : 0), y + (parada ? 0 : 1), oscuro);
+  };
+  for (let k = 0; k <= n - 8; k++) grueso(k, k % 11 === 5 ? P.pajaSombra : P.pajaLuz, k % 11 === 5 ? P.maderaSombra : P.pajaSombra); // los nudos de la caña
+  // Atadura de tiento.
+  for (let k = n - 10; k <= n - 7; k++) grueso(k, k % 2 ? P.tierraSombra : P.tierra, P.maderaHonda);
+  // La hoja.
+  for (let k = n - 6; k <= n - 2; k++) grueso(k, P.hueso, P.piedra);
+  for (const k of [n - 1, n]) { const [x, y] = en(k); t.punto(x, y, P.hueso); }
+  // Los dos filos de abajo, abiertos.
+  const [bx, by] = en(n - 6);
+  if (parada) { t.punto(bx - 1, by, P.piedraLuz); t.punto(bx + 2, by, P.piedraSombra); }
+  else { t.punto(bx, by - 1, P.piedraLuz); t.punto(bx, by + 2, P.piedraSombra); }
+  // La banderola del bando, colgando bajo la atadura.
+  if (divisa === undefined) return;
+  const tela = TELAS[divisa] ?? TELAS[0]!;
+  [5, 5, 4, 3, 1].forEach((largo, j) => {
+    const [x, y] = en(n - 9 - j);
+    for (let i = 0; i < largo; i++) {
+      if (parada) t.punto(x - 1 - i, y + (i >> 1), j > 2 ? tela.sombra : tela.base);
+      else t.punto(x - i, y + 2 + i, i > 2 ? tela.sombra : tela.base);
+    }
+  });
 }
 
 export const VISTAS: Vista[] = ['frente', 'costado', 'espalda'];
 /** Hoja completa: una fila por vista, una columna por paso. Acostado, los cuadros son de 32×24. */
 export function hojaPersonaje(a: Aspecto, figura?: Figura): Lienzo {
   const acostado = figura?.postura === 'acostado';
-  const an = acostado ? ACOSTADO_AN : CUADRO_AN;
-  const al = acostado ? ACOSTADO_AL : CUADRO_AL;
+  const lanza = !acostado && figura?.arma === 'lanza';
+  const an = acostado ? ACOSTADO_AN : CUADRO_AN + (lanza ? LANZA_LADO * 2 : 0);
+  const al = acostado ? ACOSTADO_AL : CUADRO_AL + (lanza ? LANZA_ARRIBA : 0);
   const h = new Lienzo(an * 3, al * 3);
   VISTAS.forEach((v, j) => ([0, 1, 2] as const).forEach((p) => h.pegar(dibujarPersonaje(a, v, p, figura), p * an, j * al)));
   return h;

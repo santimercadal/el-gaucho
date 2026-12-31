@@ -21,6 +21,7 @@ import { COMIDA, FUEGO, TOPES } from './numeros.ts';
 import { ENSENA } from './numeros-gente.ts';
 import { ENSENARLE, HERIDA, LABOR, LEALTAD, PLATA_PEDIDA, REPARTO, SIGUEN, VAN } from './numeros-seguidores.ts';
 import { DESGASTA } from './obras.ts';
+import { cupoGuardado, cupoPorGrado } from './guerra-grado.ts';
 import { conocido, elParroquiano, enLaMesa, mesaCerca, quererMas } from './parroquia.ts';
 import { andarNuevo, caminar, mirarA, type Andar } from './personas.ts';
 import { apuntar } from './salud.ts';
@@ -34,7 +35,7 @@ const activo = (c: Companero): boolean => c.hace !== 'falta' && c.hace !== 'seFu
 /** Los que hoy son de los tuyos. */
 export const tuGente = (m: Mundo): Companero[] => m.companeros.filter(activo);
 export const companero = (m: Mundo, id: string): Companero | undefined => m.companeros.find((c) => c.id === id && activo(c));
-export const cupoDeGente = (m: Mundo): number => SIGUEN.cupo + (puede(m, 'mandar') ? SIGUEN.mandar : 0) + (m.bandos.mio?.cual === 'propio' ? BANDO.cupoPropio : 0);
+export const cupoDeGente = (m: Mundo): number => SIGUEN.cupo + (puede(m, 'mandar') ? SIGUEN.mandar : 0) + (m.bandos.mio?.cual === 'propio' ? BANDO.cupoPropio : 0) + cupoPorGrado(m);
 const enElRancho = (c: Companero): boolean => c.hace === 'rancho' || c.hace === 'lena' || c.hace === 'animales';
 export const herido = (m: Mundo, c: Companero): boolean => c.herido > m.minuto;
 /** Con vos y a un paso, sentados a la mesa o de pie. */
@@ -362,6 +363,12 @@ export function trasPelea(m: Mundo, gano: boolean): void {
     cartel(m, `${nombreDeCompanero(c.id)} quedó herid${oa(c.id)}. Que descanse en el rancho, o curá${loDe(c.id)} con yuyos.`);
   }
 }
+/** Cayó en una batalla: herido, o muerto si ya venía mal. pos: donde quedó. */
+export function caeCompanero(m: Mundo, c: Companero, muere: boolean): void {
+  if (muere) morir(m, c, 'cayó en la pelea');
+  else c.herido = Math.floor(m.minuto) + HERIDA.dura;
+}
+export const quererCompanero = querer;
 
 // ---------- Dónde andan ----------
 type Paso = Andar & { meta: Punto | null };
@@ -412,6 +419,8 @@ export function moverSeguidores(m: Mundo, dt: number): void {
       continue;
     }
     if (c.hace !== 'sigue') continue;
+    // En el suelo, en medio de una batalla: lo lleva guerra.ts hasta que lo levantes.
+    if (m.guerra.batalla?.tuyos.some((t) => t.id === c.id)) { c.pos = null; continue; }
     const lugar = ATRAS[fila++ % ATRAS.length]!;
     if (enLaMesa(m, c.id)) { c.pos = null; continue; }
     const a = pasoDe(c);
@@ -473,6 +482,7 @@ export function validarSeguidores(dato: unknown, m: Mundo): void {
   m.companeros = [];
   let van = 0;
   const conBando = propio(propio(propio(dato, 'bandos'), 'mio'), 'cual') === 'propio' ? BANDO.cupoPropio : 0;
+  const deGrado = cupoGuardado(dato);
   for (const d of lista(propio(dato, 'companeros'), SIGUEN.tope)) {
     const id = propio(d, 'id');
     if (typeof id !== 'string' || id.length > 40 || !fichaDe(id) || m.companeros.some((c) => c.id === id)) continue;
@@ -482,7 +492,7 @@ export function validarSeguidores(dato: unknown, m: Mundo): void {
       hambre: entero(propio(d, 'hambre'), 0, 99, 0), avisado: bool(propio(d, 'avisado')), herido: num(propio(d, 'herido'), 0, m.minuto + HERIDA.dura, 0),
       caballo: entero(propio(d, 'caballo'), -1, 9, -1), pos: coordenada(propio(d, 'pos')) ?? null, mirada: mirada(propio(d, 'mirada')),
     };
-    if (activo(c) && ++van > SIGUEN.cupo + SIGUEN.mandar + conBando) c.hace = 'seFue';
+    if (activo(c) && ++van > SIGUEN.cupo + SIGUEN.mandar + conBando + deGrado) c.hace = 'seFue';
     if (!activo(c) || c.hace === 'pregunta') c.pos = null;
     m.companeros.push(c);
   }

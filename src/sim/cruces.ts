@@ -10,6 +10,7 @@ import { andarHacia } from './camino.ts';
 import { contar } from './carta.ts';
 import { BOLICHE_COMPRA, DATO, MARCADOS, cargos, cuerpoDe, detalleDe, loQueCobra, multa, persona, precioBoliche, precioMercachifle, vistaCruce, type Origen } from './charla-pais.ts';
 import { danar } from './cuerpo.ts';
+import { enBatalla } from './guerra-estado.ts';
 import { aprendeVos, labia, puede, regateo } from './destrezas.ts';
 import { DESTREZA } from './numeros-gente.ts';
 import { aRefugio, dist, enPajonal, miradaDe } from './lugares.ts';
@@ -20,6 +21,7 @@ import { VAN } from './numeros-seguidores.ts';
 import { ayudan, trasPelea } from './seguidores.ts';
 import { abierto, autoridad, sitiosCerca } from './sitios.ts';
 import { orillaCamino, orillaHonda, pasoEn } from './terreno.ts';
+import { alPararLaLeva, llevarPorLeva, pedidoLeva } from './tropa-leva.ts';
 import { MINUTOS_POR_SEGUNDO, azar, fechaDe } from './tiempo.ts';
 import { PELAJES, type AccionPosible, type ClaseCruce, type Cruce, type Mundo, type Pedido } from './tipos.ts';
 import { choque, lugarLibre } from './vivo.ts';
@@ -101,7 +103,7 @@ export function correrCruces(m: Mundo, antes: number): void {
   if (!v) viajes.set(m, (v = { antes: { ...pos }, andado: 0, falta: 0 }));
   const anduvo = pos.x !== v.antes.x || pos.y !== v.antes.y;
   v.antes = { x: pos.x, y: pos.y };
-  if (!anduvo || m.cruce || enElPago(pos)) return;
+  if (!anduvo || m.cruce || enElPago(pos) || enBatalla(m)) return;
   const { anio } = fechaDe(m.minuto);
   if (sitiosCerca(pos.x, pos.y).some((s) => abierto(s, anio) && dist(s.pos, pos) < s.radio)) return;
   if (!v.falta) v.falta = CRUCE.cada[0]! + azar(m) * (CRUCE.cada[1]! - CRUCE.cada[0]!);
@@ -150,7 +152,7 @@ export function moverCruce(m: Mundo, dt: number): void {
     // Dormido en el monte, sabiendo dónde, no te encuentra nadie.
     if (aRefugio(m, j.pos)) { m.cruce = null; return; }
     // Al que persiguen no lo salva la siesta.
-    if (c.estado === 'persigue' || (c.clase === 'partida' && c.estado === 'espera' && multa(m))) cobrar(m, c);
+    if (c.estado === 'persigue' || (c.clase === 'partida' && c.estado === 'espera' && (multa(m) || det.leva))) cobrar(m, c);
     m.cruce = null;
     return;
   }
@@ -169,7 +171,7 @@ export function moverCruce(m: Mundo, dt: number): void {
       else cartel(m, c.clase === 'matrero' ? `${c.nombre} te corta el paso.` : c.clase === 'charruas' ? `${c.nombre} levanta la mano: quieren tratar.` : `${c.nombre} te saluda.`);
     } else if (m.minuto > c.hasta || d > 900) irse(c);
   } else if (c.estado === 'espera') {
-    const debe = c.clase === 'partida' && !det.final.length && multa(m) > 0;
+    const debe = c.clase === 'partida' && !det.final.length && (multa(m) > 0 || !!det.leva);
     const asalta = c.clase === 'matrero' && !det.final.length;
     if (d > 120) {
       if (debe) { perseguir(c); cartel(m, `¡Te corren los ${cuerpoDe(fechaDe(m.minuto).anio)}!`); }
@@ -229,6 +231,8 @@ const fama = (m: Mundo, cuanto: number): void => { m.fama = Math.max(-100, Math.
 /** La partida cobra: multa, cueros marcados y caballo ajeno. */
 function cobrar(m: Mundo, c: Cruce): void {
   const det = detalleDe(c);
+  // La leva no se arregla con la multa: te llevan.
+  if (det.leva) { llevarPorLeva(m, det.leva); return; }
   const k = cargos(m);
   const debe = loQueCobra(m, det.factor);
   const alcanza = m.jugador.plata >= debe;
@@ -253,7 +257,8 @@ function cobrar(m: Mundo, c: Cruce): void {
 
 /** La partida mira la papeleta apenas te para. Una falsa que no cuela es para adentro. */
 function mirarPapeleta(m: Mundo): void {
-  if (laPartidaEs(m) === 'tuya' || cuelaPapel(m, 'papeleta')) return;
+  if (laPartidaEs(m) === 'tuya') return;
+  if (cuelaPapel(m, 'papeleta')) { alPararLaLeva(m); return; }
   m.cabildo.multa = Math.min(TOPES.plata, m.cabildo.multa + PARTIDA.falso);
   cartel(m, '«Esta firma la hizo un zapatero.» La papeleta era falsa.');
   prender(m, 'papelFalso');
@@ -373,6 +378,7 @@ export function pedidoCruce(m: Mundo, p: Pedido): boolean | null {
       avisar(m, { tipo: 'consiguio', articulo: 'lazo', cantidad: 1 });
       return true;
     case 'partida': {
+      if (det.leva) return pedidoLeva(m, c, p.que, perseguir);
       const debe = multa(m);
       if (!debe) {
         if (p.que === 'hablar') { det.hablado = true; saber(); return true; }

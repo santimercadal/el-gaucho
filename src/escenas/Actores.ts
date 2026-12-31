@@ -2,13 +2,14 @@
 import { GENTE } from '../arte/gente.ts';
 import { MOJADO, P, TELAS } from '../arte/paleta.ts';
 import { ACOSTADO_AL, ACOSTADO_APOYO, CUADRO_AL, CUADRO_AN, PIES, type Aspecto, type Figura } from '../arte/personaje.ts';
-import { montado } from '../sim/caballos.ts';
+import { aireDe, montado } from '../sim/caballos.ts';
 import { techoCiudad } from '../sim/ciudad-techo.ts';
 import { CARNEADA, type Punto } from '../sim/mapa.ts';
 import { juntado } from '../sim/salud.ts';
 import { aspectoDeHoy } from '../sim/familia.ts';
 import { cortado } from '../sim/faenas.ts';
 import { PRENDAS_CUERPO, type Mundo, type PrendaCuerpo } from '../sim/tipos.ts';
+import { Campana } from './Campana.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
 import { SOMBRITA, rgb, texto, texturaFigura } from './dibujo.ts';
 import { Tropilla, type Montado } from './Tropilla.ts';
@@ -26,6 +27,8 @@ export class Actores {
   private escena: Phaser.Scene;
   readonly fijas: Fijas;
   readonly tropilla: Tropilla;
+  /** Soldados, carpas y humo de las campañas. */
+  readonly campana: Campana;
   /** Por el id de cada una. */
   readonly vacas = new Map<number, Phaser.GameObjects.Image>();
   private peones: (Persona & { signo: Phaser.GameObjects.Image })[] = [];
@@ -51,6 +54,8 @@ export class Actores {
     this.aspecto = m.aspecto;
     this.fijas = new Fijas(escena);
     this.tropilla = new Tropilla(escena);
+    this.campana = new Campana(escena);
+    escena.events.once('shutdown', () => this.campana.destruir());
 
     for (const quien of ['peon0', 'peon1'] as const) {
       texturaFigura(escena, claveGente(quien, false), GENTE[quien]);
@@ -83,7 +88,7 @@ export class Actores {
 
   /** La textura de quien juega se redibuja solo si cambió la figura. */
   private vestir(figura: Figura): string {
-    const clave = `yo-${figura.postura}-${figura.arma}`;
+    const clave = `yo-${figura.postura}-${figura.arma}${figura.enRistre ? '-r' : ''}`;
     const sello = `${claveFigura(figura)}-${this.aspecto.pelo}-${this.aspecto.prenda}${this.aspecto.tela}`;
     if (this.vestido.get(clave) !== sello) {
       texturaFigura(this.escena, clave, this.aspecto, figura);
@@ -134,6 +139,9 @@ export class Actores {
     // Quien juega.
     const j = m.jugador;
     const figura = figuraDe(m, arma);
+    // Con la lanza y a la carrera, se baja para cargar.
+    const corre = figura.arma === 'lanza' && figura.postura === 'montado' ? montado(m) : null;
+    if (corre && aireDe(corre) === 'galope') figura.enRistre = true;
     const clave = this.vestir(figura);
     const x = Math.round(j.pos.x);
     const y = Math.round(j.pos.y);
@@ -157,6 +165,7 @@ export class Actores {
     this.yo.img.setVisible(!techoCiudad(m));
     this.cargar(m, x, y, espejo, !acostado && !asiento);
     this.tropilla.actualizar(m, ms, vista);
+    this.campana.actualizar(m, ms, vista);
 
     for (const [id, img] of this.vacas) if (!m.vacas.some((v) => v.id === id)) { img.destroy(); this.vacas.delete(id); }
     for (const v of m.vacas) {

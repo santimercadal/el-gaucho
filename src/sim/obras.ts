@@ -217,7 +217,20 @@ export function echarLena(m: Mundo, id: number): boolean {
   return true;
 }
 
+/** Armas de campo: la lanza es una vara con media tijera de esquilar; las boleadoras, tres piedras retobadas. */
+function fabricarArma(m: Mundo, que: 'lanza' | 'boleadoras'): boolean {
+  const no = (texto: string): boolean => { cartel(m, texto); return false; };
+  const pide: Articulo = que === 'lanza' ? 'vara' : 'cueroSeco';
+  if (!tiene(m, 'facon')) return no('Sin facón no se puede.');
+  const i = m.jugador.bolsa.findIndex((b) => b.articulo === pide);
+  if (i < 0) return no(que === 'lanza' ? 'Hace falta una vara.' : 'Hace falta un cuero seco.');
+  gastar(m, i);
+  if (!dar(m, que, 1)) { dar(m, pide, 1); return no('No entra más en la bolsa.'); }
+  cartel(m, que === 'lanza' ? 'Le ataste media tijera de esquilar a la vara. Ya es una lanza.' : 'Retobaste tres piedras. Ya son boleadoras.');
+  return true;
+}
 export function fabricar(m: Mundo, que: Receta): boolean {
+  if (que === 'lanza' || que === 'boleadoras') return fabricarArma(m, que);
   if (que === 'charque' || que === 'panuelo' || que === 'poncho') return fabricarEnCasa(m, que);
   if (que !== 'lazo' && que !== 'botas') return false;
   const i = m.jugador.bolsa.findIndex((b) => b.articulo === 'suela');

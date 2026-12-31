@@ -410,7 +410,7 @@ export type Pedido =
   /** País: gente de los sitios y del camino. */
   | { tipo: 'preguntarA'; quien: string; tema: string } | { tipo: 'venderA'; quien: string; bulto: number } | { tipo: 'comprarA'; quien: string; articulo: Articulo }
   | { tipo: 'cambiarCaballo'; quien: string } | { tipo: 'comprarCaballo'; quien: string } | { tipo: 'venderCaballo'; quien: string; caballo: number }
-  | { tipo: 'cruce'; que: 'hablar' | 'pagar' | 'negarse' | 'comprar' | 'seguir'; articulo?: Articulo }
+  | { tipo: 'cruce'; que: 'hablar' | 'pagar' | 'negarse' | 'comprar' | 'seguir' | 'papeleta' | 'monte' | 'ir'; articulo?: Articulo }
   /** Etapa 5: salud y almanaque. usarYuyos sigue valiendo para los yuyos de Sabina. */
   | { tipo: 'lavarse'; con: 'agua' | 'vino' } | { tipo: 'remedio'; que: 'marcela' | 'guaco' } | { tipo: 'vacunarse' } | { tipo: 'pasarEstacion' }
   /** quien: un vecino o 'idDelSitio:n'. */
@@ -435,11 +435,11 @@ export type Pedido =
   | PedidoCampana;
 /** Quién sigue: 'nadie' es alguien que no te conocía. */
 export type Sucesor = 'nadie' | 'pareja' | number | `companero:${string}`;
-export type Receta = 'lazo' | 'botas' | 'charque' | 'panuelo' | 'poncho';
+export type Receta = 'lazo' | 'botas' | 'charque' | 'panuelo' | 'poncho' | 'lanza' | 'boleadoras';
 
 /** Cosas que pasaron en este cuadro: la escena las muestra y después las olvida. */
 export type Aviso =
-  | { tipo: 'cartel'; texto: string } | { tipo: 'grito'; donde: Punto; /** Vacío: lo que grite un peón, según el caso. */ texto: string } | { tipo: 'disparo'; desde: Punto; hasta: Punto; acerto: boolean }
+  | { tipo: 'cartel'; texto: string } | { tipo: 'grito'; donde: Punto; /** Vacío: lo que grite un peón, según el caso. */ texto: string } | { tipo: 'disparo'; desde: Punto; hasta: Punto; acerto: boolean; canon?: true }
   | { tipo: 'pastoSeMueve'; donde: Punto } | { tipo: 'picadura' } | { tipo: 'herida' } | { tipo: 'consiguio'; articulo: Articulo; cantidad: number } | { tipo: 'murio' }
   | { tipo: 'golpe'; donde: Punto } | { tipo: 'cruje'; objeto: number } | { tipo: 'cayo'; objeto: number } | { tipo: 'ladrido'; donde: Punto } | { tipo: 'rompio'; donde: Punto }
   | { tipo: 'relincho'; donde: Punto } | { tipo: 'corcovo'; donde: Punto } | { tipo: 'chapuzon'; donde: Punto }

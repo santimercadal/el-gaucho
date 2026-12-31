@@ -2,11 +2,9 @@
 import { Lienzo } from '../../src/arte/lienzo.ts';
 import { P } from '../../src/arte/paleta.ts';
 import type { Articulo } from '../../src/sim/tipos.ts';
+import { CAMPO9 } from './etapa9-campo.ts';
 import type { Extra } from './extras.ts';
 
-function hoja(nombre: string, an: number, al: number, fn: (l: Lienzo) => void): Extra {
-  return { nombre, dibujar: () => { const l = new Lienzo(an, al); fn(l); return l; } };
-}
 const COL: Record<string, number> = { M: P.madera, m: P.maderaSombra, L: P.maderaLuz, W: P.piedraLuz, w: P.piedra, q: P.piedraSombra, T: P.tierraSombra, t: P.maderaHonda };
 const patron = (filas: string[]) => (): Lienzo => {
   const l = new Lienzo(filas[0]!.length, filas.length);
@@ -54,5 +52,4 @@ export const ITEMS9: Record<Extract<Articulo, 'lanza' | 'boleadoras'>, () => Lie
     '................',
   ]),
 };
-export const ETAPA9: Extra[] = [];
-void hoja;
+export const ETAPA9: Extra[] = CAMPO9;

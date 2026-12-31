@@ -527,6 +527,7 @@ export class Campo extends motor.Scene {
     if (m.mesa && !m.muerte) return this.abrirMesa();
     if (m.pinas && !m.muerte) return this.abrir({ tipo: 'pinas', mensaje: '' });
     if (m.cabildo.preso && !m.muerte) return this.abrir({ tipo: 'preso', vista: 'preso', mensaje: '' });
+    if (m.guerra.preso && !m.muerte) return this.abrir({ tipo: 'campana', de: 'guerra', vista: 'preso', mensaje: '' });
     if (m.muerte) {
       this.muerto += ms;
       if (this.muerto > 1600) return this.abrir({ tipo: 'muerte' });
@@ -610,7 +611,13 @@ export class Campo extends motor.Scene {
         case 'cartel': this.hud.cartel(a.texto, !!this.mundo.faena); break;
         case 'consiguio': this.hud.cartel(`Conseguiste: ${NOMBRE_ARTICULO[a.articulo]}${a.cantidad > 1 ? ` ×${a.cantidad}` : ''}`); break;
         case 'grito': this.gritar(a.donde, a.texto || fraseGrito(this.mundo)); break;
-        case 'disparo': this.ambiente.disparo(a.desde, a.hasta, a.acerto); break;
+        case 'disparo':
+          if (!a.canon) { this.ambiente.disparo(a.desde, a.hasta, a.acerto); break; }
+          this.actores.campana.disparo(a.desde, a.hasta, true);
+          // La bala levanta tierra donde pica.
+          for (const dx of [-12, 0, 12]) this.ambiente.efecto('salpica', a.hasta.x + dx, a.hasta.y - (dx ? 2 : 8), 480, 10).setTint(rgb(P.tierraLuz));
+          if (Math.hypot(a.hasta.x - this.mundo.jugador.pos.x, a.hasta.y - this.mundo.jugador.pos.y) < 120) this.ambiente.sacudir();
+          break;
         case 'pastoSeMueve': this.ambiente.moverPasto(a.donde, this.actores.fijas); break;
         case 'herida':
         case 'picadura': this.ambiente.herir(); break;

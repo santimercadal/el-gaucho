@@ -90,7 +90,7 @@ const acompanado = (m: Mundo): boolean => teCuidan(m)
 // ---------- Golpes y males ----------
 /** Cada vez que danar() saca salud: una herida abre la puerta a la infección. */
 export function alDanar(m: Mundo, cuanto: number, causa: Causa): void {
-  if ((causa !== 'bala' && causa !== 'caida' && causa !== 'arbol') || cuanto < HERIDA.golpe) return;
+  if ((causa !== 'bala' && causa !== 'caida' && causa !== 'arbol' && causa !== 'lanza' && causa !== 'metralla') || cuanto < HERIDA.golpe) return;
   m.salud.herida = { desde: m.minuto, lavada: false, tapada: false };
 }
 

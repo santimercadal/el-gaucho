@@ -11,6 +11,7 @@ import { OBJETOS_ATLAS } from './Carga.ts';
 import { rgb, texto, textura } from './dibujo.ts';
 import type { Fijas } from './Zonas.ts';
 import { farolPrendido } from '../sim/ciudad.ts';
+import { utileria } from '../sim/campana.ts';
 import { FAROLES } from '../sim/traza.ts';
 import { ALFA_NOCHE, escalonNoche, franjasDeNoche } from './logica.ts';
 
@@ -157,7 +158,7 @@ export class Ambiente {
   private velar(m: Mundo, fijas: Fijas, escalon: number, sx: number, sy: number, an: number, al: number): void {
     const nublado = m.clima === 'despejado' ? 0 : m.clima === 'nublado' ? 0.1 : m.clima === 'lluvia' ? 0.16 : 0.24;
     // Tus fogones alumbran como los demás mientras tengan leña.
-    const fogones: Punto[] = escalon ? [...[...fijas.de('fogon')].filter((p) => p.img.visible || cercaDe(p, sx, sy, an, al)), ...m.obras.filter((o) => o.clase === 'fogon' && o.avance >= 1 && o.hasta > m.minuto).map((o) => o.pos), ...farolesPrendidos(m)] : [];
+    const fogones: Punto[] = escalon ? [...[...fijas.de('fogon')].filter((p) => p.img.visible || cercaDe(p, sx, sy, an, al)), ...m.obras.filter((o) => o.clase === 'fogon' && o.avance >= 1 && o.hasta > m.minuto).map((o) => o.pos), ...farolesPrendidos(m), ...utileria(m).filter((u) => u.cuadro.startsWith('fogata') && cercaDe(u.pos, sx, sy, an, al)).map((u) => u.pos)] : [];
     const clave = `${escalon},${m.clima},${an},${al},${escalon ? `${sx},${sy},${fogones.map((f) => `${f.x}:${f.y}`)}` : ''}`;
     if (clave === this.claveVelo) return;
     this.claveVelo = clave;

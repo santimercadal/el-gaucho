@@ -1,4 +1,5 @@
 /** Cómo se traduce el estado del Mundo a cuadros, figuras y rótulos. Sin Phaser. */
+import { lanzaEnMano } from '../sim/guerra.ts';
 import { divisaDe } from '../sim/bandos-base.ts';
 import { montado, nombreCaballo } from '../sim/caballos.ts';
 import { LIMITES, type Aspecto, type Figura } from '../arte/personaje.ts';
@@ -23,17 +24,20 @@ export function herramienta(a: AccionPosible | null, golpeando: boolean): Figura
 
 export function figuraDe(m: Mundo, arma: Figura['arma'] = 'nada'): Figura {
   const j = m.jugador;
+  // En el campo de batalla la lanza va a la vista.
+  const lanza = arma === 'nada' && !m.muerte ? lanzaEnMano(m) : null;
   return {
     puesta: Object.fromEntries(PRENDAS_CUERPO.map((p) => [p, j.ropa[p].donde === 'puesta'])) as Figura['puesta'],
     mojado: mojado(m),
     postura: m.muerte || j.durmiendo ? 'acostado' : montado(m) ? 'montado' : j.agachado ? 'agachado' : 'parado',
-    arma: m.muerte ? 'nada' : arma,
+    arma: m.muerte ? 'nada' : lanza ? 'lanza' : arma,
+    ...(lanza === 'ristre' ? { enRistre: true } : {}),
     ...(m.bandos.mio ? { divisa: divisaDe(m) } : {}),
   };
 }
 
 export const claveFigura = (f: Figura): string =>
-  `${PRENDAS_CUERPO.map((p) => (f.puesta[p] ? 1 : 0)).join('')}-${f.mojado}-${f.postura}-${f.arma}${f.divisa === undefined ? '' : `-${f.divisa}`}`;
+  `${PRENDAS_CUERPO.map((p) => (f.puesta[p] ? 1 : 0)).join('')}-${f.mojado}-${f.postura}-${f.arma}${f.enRistre ? '-r' : ''}${f.divisa === undefined ? '' : `-${f.divisa}`}`;
 
 export const cuadroVaca = (v: Vaca): string =>
   v.estado === 'muerta' ? `vaca-caida-${v.variante}` : v.estado === 'osamenta' ? `osamenta-${v.id % 2}` : `vaca-${v.variante}${v.paso ? `-${v.paso}` : ''}`;

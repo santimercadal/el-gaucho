@@ -129,7 +129,7 @@ export const CARNEADAS = { probabilidad: 0.85, desde: 480, hasta: 720, segundos:
 /** En reales. compra: lo que paga el pulpero; venta: lo que cobra. */
 export const PRECIOS = {
   compra: { cuero: 8, cueroMarcado: 4, cueroSeco: 14, cueroSecoMarcado: 7, suela: 24, damajuana: 18, alhaja: 15, lana: 5, queso: 4, charque: 3 },
-  venta: { galleta: 1, yuyos: 3, lazo: 8, facon: 10, hacha: 12, recado: 14 },
+  venta: { galleta: 1, yuyos: 3, lazo: 8, facon: 10, hacha: 12, recado: 14, boleadoras: 7 },
 };
 
 /** --- Etapa 3: el rancho y el oficio --- */
@@ -174,7 +174,7 @@ export const CUERO = {
 /** Una carga de leña, en minutos de fuego. */
 export const FUEGO = { carga: 300, tope: 1440 };
 export const CAMA = { catre: 1.6, cueros: 1.2 };
-export const RECETAS = { lazo: { suela: 1 }, botas: { suela: 1 }, charque: { carneCruda: 1 }, panuelo: { lana: 1 }, poncho: { lana: 4 } } as const;
+export const RECETAS = { lazo: { suela: 1 }, botas: { suela: 1 }, charque: { carneCruda: 1 }, panuelo: { lana: 1 }, poncho: { lana: 4 }, lanza: { vara: 1 }, boleadoras: { cueroSeco: 1 } } as const;
 /** arcon y estante: kilos que entran. suelo: a qué distancia se junta con lo que ya está tirado. */
 export const MONTON = { radio: 22, arcon: 200, estante: 100, suelo: 14, pila: 400, /** Del escondite: a cuánto hay que cavar. */ cavar: 14, cavarMinutos: 20 };
 
@@ -233,7 +233,7 @@ export const TRATOS = {
   caro: 0.15, /** Lo que pesa el renombre: 100 puntos son este tanto. */ renombre: 0.2,
   /** Cerca de Montevideo el cuero se paga hasta esto de más, y se apaga a tantos píxeles. */ puerto: 0.5, lejos: 48000,
   chifle: 3, herrero: { compra: { alhaja: 12, facon: 4, hacha: 5 }, venta: { facon: 9, hacha: 11 } },
-  toldos: { compra: { damajuana: 26, cueroSeco: 10 }, venta: { lazo: 6, yuyos: 2, recado: 12 } },
+  toldos: { compra: { damajuana: 26, cueroSeco: 10 }, venta: { lazo: 6, yuyos: 2, recado: 12, boleadoras: 5 } },
   /** Lo más caro que paga alguien por un caballo tuyo: menos que lo más barato que te venden. */ topeCompra: 16,
 };
 export const CRUCE = {

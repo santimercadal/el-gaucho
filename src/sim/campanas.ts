@@ -65,6 +65,8 @@ export const campamentosDe = (minuto: number): Campamento0[] => { const k = mesD
 
 /** El Éxodo: la columna sale del Cerrito a fin de octubre de 1811 y llega al Ayuí en junio de 1812. */
 export const EXODO = { sale: mes(1811, 11), llega: mes(1812, 6), vuelve: mes(1812, 10) };
+/** La de la diagonal roja es de enero de 1815: antes, los de Artigas formaban sin bandera propia. */
+export const hayBandera = (lado: Lado, k: number): boolean => lado !== 'artiguista' || k >= mes(1815, 1);
 /** Donde el campo es de la batalla o del campamento no crece monte: medio ancho y medio alto. */
 export const CLAROS: readonly { pos: Punto; rx: number; ry: number }[] = [
   ...BATALLAS.map((q) => ({ pos: q.pos, rx: 520, ry: 300 })), ...CAMPAMENTOS.map((q) => ({ pos: q.pos, rx: 270, ry: 190 })),

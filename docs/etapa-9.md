@@ -1,6 +1,6 @@
 # Etapa 9: las campañas, de 1807 a 1828
 
-Estado: **en curso**. Sale de [diseno.md](diseno.md), partes 1 y 5; lo histórico, de [campanas.md](campanas.md). Lo dudoso lleva **[a verificar]**.
+Estado: **terminada**. Sale de [diseno.md](diseno.md), partes 1 y 5; lo histórico, de [campanas.md](campanas.md). Lo dudoso lleva **[a verificar]**.
 
 **La guerra pasa sola.** Las fechas, los lugares y quién gana no cambian nunca. Lo que cambia es dónde estabas, a quién salvaste y con qué te fuiste. Meterse es una elección; quedarse en el rancho también se juega, y la guerra igual pasa por la puerta.
 
@@ -99,3 +99,44 @@ La simulación entrega `figurantes(m)` y `utileria(m)`; `Campana.ts` los pinta. 
 | `bandera-<bando>-0..2` | Al viento, en asta: `artiguista`, `realista`, `porteno`, `portugues`, `imperio`, `ingles` |
 | `caballada` | Palenque de sogas |
 | `mesa-campana` | Mesa con papeles y tintero |
+
+## Los hechos: cómo quedó, y lo dudoso
+
+- **Éxodo.** La columna es una función del reloj: Cerrito, Canelones, San José, Trinidad, Mercedes, Paysandú, Salto y el campamento frente al Ayuí. Camino, ritmo de marcha y composición del convoy **[a verificar]**. Las seis situaciones salen de a una y cada una una sola vez. La res perdida se dibuja como buey.
+- **Pago.** Cada casa decide por azar; el pulpero se queda. Vuelven en octubre de 1812, y a veces alguien un año después.
+- **Tierra.** Se pide al alcalde o al cura, de setiembre de 1815 a enero de 1817. Plazo de dos meses y una prórroga. Quién repartía en cada pago, cómo se ordenaba la cola y la prórroga **[a verificar]**: en el juego son reglas de juego. Negros, indios y zambos se reconocen por la piel elegida al crear el personaje. El título comprado al escribano es otro papel y no se anula.
+- **Ingleses, Agraciada, Misiones.** Quién vendía y quién no, los nombres y el número de los que desembarcaron, el punto exacto de la playa y el camino de las familias guaraníes **[a verificar]**. Los dichos son de gente inventada.
+- **Noticias.** Andan 220 km por día de juego (un mes del almanaque): es ritmo de juego, no de chasque. Las fechas de la lista, a mes, **[a verificar]**. La charla de Josefa en la ciudad y el rumor de la taba todavía no pasan por esta demora.
+- **Guerra sin ir.** Sube lo que pagás en la charla, faltan los mozos de las estancias, se oye en la charla y aparecen carretas rotas.
+
+## La tropa: cómo quedó, y lo dudoso
+
+Los números, en `numeros-tropa.ts`.
+
+- **Campamento:** veinte personas con nueve caras (diecinueve de noche), diez con quien hablar. De noche se arriman a los fogones; los centinelas siguen.
+- **Engancharse:** con el sargento, por seis meses o un año. Ración por día, paga por mes; cada tres meses la caja llega entera, por la mitad o vacía.
+- **Órdenes:** una por día, en este orden: leña, lanza, guardia, arreo, agua. Hay dos días para cumplirla. La guardia dura 24 segundos.
+- **Faltas:** orden vencida, pelea sin presentarse o tres días sin aparecer. A la cuarta es deserción, y los de ese bando te buscan dos años.
+- **Licencia:** cuesta dos puntos de mérito y dura cuatro meses.
+- **Leva:** sale de la partida de siempre, en guerra y con campamento de quien manda ahí. No toca a mujeres, a enganchados ni a quien ya tiene la partida amiga o enemiga. Se muestra la papeleta, se paga, se conversa, se corre al monte o se va.
+- **Requisa:** avisa a las seis y llega a las diez. Se lleva la mitad como mucho (hasta tres vacas y dos caballos). El vale se paga en un campamento, a veces.
+- **Lo que no hay:** los realistas y los ingleses no tienen campamento, así que con ellos no hay enganche ni leva. El enganchado no paga otra cosa por irse de licencia: no hace falta presentarse al volver.
+
+**[a verificar]:** la paga, su atraso y sus montos; la ración de charque y galleta (no hay dato de las tropas de Artigas); la leva de quien no tiene papeleta ni patrón y que se pudiera pagar al cabo; los vales de requisa; los plazos de enganche y las licencias; las lanceras. La gente del campamento es inventada; Artigas no dice ninguna frase.
+
+## La pelea: cómo quedó, y lo dudoso
+
+Los números, en `numeros-guerra.ts`. El campo sale entero de la fecha; se guarda lo que cambió cada uno.
+
+- **El día:** junta, frente a frente, choque, desbande y después. De 40 a 48 personas, hasta seis caras por lado. Quien llega tarde encuentra el campo como estaría a esa hora.
+- **Quién gana:** el ánimo de cada lado depende de la hora. Lo que hacés lo mueve un poco, nunca lo da vuelta.
+- **Avisos:** el que apunta se arrodilla, la bala de cañón se grita antes de caer, el que ataca amaga y quien te va a bajar del caballo lo dice.
+- **Papeles:** lanza (pega por lo rápido que vayas), a pie (atajar con el poncho y contestar), caballada (calmar, espantar, dar remonta) y heridos (vendar, llevar a la carreta). Valen parecido en mérito.
+- **Cuánto se sale vivo:** probado con un piloto que no afloja nunca, siete de cada diez con la lanza y nueve de cada diez a pie. Después de un lanzazo la lanza tarda en acomodarse.
+- **La bandera:** la de la diagonal roja sale desde enero de 1815. Antes, los de Artigas forman sin bandera propia **[a verificar]**.
+- **Tu gente:** quien odia a ese bando no entra. Quien cae se levanta y se lleva; si se lo deja, muere o vuelve sin olvidarlo.
+- **Prisionero:** cuatro días de juego, o dos si servís. Se espera, se sirve o se escapa de noche, una vez por noche. Se quedan con el caballo montado y las armas.
+- **Grados:** piden mérito y saber de palabra; suman hasta tres lugares en tu gente.
+- **Armas:** la lanza se hace con vara y facón, o la presta el oficial. Las boleadoras, con cuero seco, o se compran.
+
+**[a verificar]:** los gritos y las frases; los nombres de quienes hablan, que son inventados; la promesa de libertad tal como la cuentan los libertos del Cerrito; la hoja con que se armaban las lanzas; el trato, los plazos y el servicio forzado de los prisioneros; quién cuidaba caballadas y heridos en cada campo; los uniformes de cada cuerpo; que hubiera charrúas y lanceras en cada una de las batallas donde aparecen.

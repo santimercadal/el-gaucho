@@ -91,7 +91,7 @@ function poblar(m: Mundo, bx: number, by: number): void {
     const clase = tierraAhi(c.x, c.y).banado > 0.3 || nace < 0.45 ? 'venado' : 'nandu';
     lugares(m, c, 2 + Math.floor(nace * 3), 930).forEach((p, i) => {
       const id = deBloque(bx, by, 20 + i);
-      if (p && !m.bichos.some((v) => v.id === id)) m.bichos.push({ id, clase, pos: p, espejo: i % 2 === 0, paso: 0, corre: false });
+      if (p && !falta(m, id) && !m.bichos.some((v) => v.id === id)) m.bichos.push({ id, clase, pos: p, espejo: i % 2 === 0, paso: 0, corre: false });
     });
   }
 }

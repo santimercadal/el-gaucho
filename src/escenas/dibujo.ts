@@ -1,6 +1,6 @@
 /** Ayudas de dibujo comunes a las escenas. */
 import { Lienzo, SOMBRA } from '../arte/lienzo.ts';
-import { CUADRO_AL, CUADRO_AN, VISTAS, hojaPersonaje, type Aspecto, type Figura } from '../arte/personaje.ts';
+import { CUADRO_AL, CUADRO_AN, LANZA_ARRIBA, LANZA_LADO, VISTAS, hojaPersonaje, type Aspecto, type Figura } from '../arte/personaje.ts';
 import { dibujarGuri } from '../arte/guri.ts';
 import type { Medir } from './logica.ts';
 
@@ -29,7 +29,11 @@ export function texturaFigura(escena: Phaser.Scene, clave: string, aspecto: Aspe
   const al = hoja.al / 3;
   VISTAS.forEach((vista, j) => {
     for (let paso = 0; paso < 3; paso++)
-      if (!t.has(`${vista}-${paso}`)) t.add(`${vista}-${paso}`, 0, paso * an, j * al, an, al);
+      if (!t.has(`${vista}-${paso}`)) {
+        const cuadro = t.add(`${vista}-${paso}`, 0, paso * an, j * al, an, al);
+        // Con la lanza el dibujo es más grande, pero el cuadro sigue midiendo lo mismo: lo demás asoma afuera.
+        if (al > CUADRO_AL) cuadro?.setTrim(CUADRO_AN, CUADRO_AL, -LANZA_LADO, -LANZA_ARRIBA, an, al);
+      }
   });
 }
 /** La hoja de un chico, con los mismos cuadros que la de un grande. */

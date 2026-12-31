@@ -3,6 +3,7 @@ import { elegirCuadro, CUADRO_INICIAL } from './andar.ts';
 import { cartel, avisar } from './avisos.ts';
 import { dar } from './bolsa.ts';
 import { PUESTOS } from './mapa.ts';
+import { seFueDelPago } from './hechos-pais.ts';
 import { dist, miradaDe } from './lugares.ts';
 import { CARNEADAS, RADIO, TRATO } from './numeros.ts';
 import { recordar, vecinoDelPago } from './pago.ts';
@@ -25,7 +26,7 @@ function esta(m: Mundo, quien: QuienVecino): boolean {
 export function atender(m: Mundo): void {
   for (const v of m.vecinos) {
     const pago = vecinoDelPago(m, v.quien);
-    v.presente = pago ? pago.presente : esta(m, v.quien);
+    v.presente = !seFueDelPago(m, v.quien) && (pago ? pago.presente : esta(m, v.quien));
     const { x, y } = pago ?? PUESTOS[v.quien];
     v.pos.x = x;
     v.pos.y = y;

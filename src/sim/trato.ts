@@ -149,7 +149,7 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
       const a = p.articulo;
       if (!junto(m, 'pulpero', RADIO.trato)) return no('El pulpero no está.');
       if (!atiende(m, 'pulpero')) return no('«Con usted no hay trato.»');
-      if (a !== 'galleta' && a !== 'yuyos' && a !== 'lazo' && a !== 'facon' && a !== 'hacha' && a !== 'recado') return false;
+      if (a !== 'galleta' && a !== 'yuyos' && a !== 'lazo' && a !== 'facon' && a !== 'hacha' && a !== 'recado' && a !== 'boleadoras') return false;
       const precio = precios(m).venta[a]!;
       if (j.plata < precio) return no('No te alcanza la plata.');
       if (!dar(m, a, 1)) return no('No entra más en la bolsa.');
