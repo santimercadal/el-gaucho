@@ -11,8 +11,8 @@ import { tapado, ve } from './peones.ts';
 import { tuyo } from './perro.ts';
 import { anotar, correrVoz } from './recuerdos.ts';
 import { MINUTOS_DIA, azar, fecha } from './tiempo.ts';
-import { ARTICULOS, type Articulo, type Bulto, type Mundo, type Obra, type QuienVecino } from './tipos.ts';
-import { hecha } from './vivo.ts';
+import { ARTICULOS, type Articulo, type Bulto, type Mundo, type QuienVecino } from './tipos.ts';
+import { elHogar as rancho, ranchosDe } from './vivo.ts';
 
 export const DUENOS: Record<IdCasa, readonly QuienVecino[]> = { chacra: ['chacarera', 'chacarero'], puesto: ['puestero'] };
 /** Dónde trabaja cada uno de día, lejos de la puerta. */
@@ -106,20 +106,25 @@ export function alSacarDeCasa(m: Mundo, id: IdCasa): void {
   m.vida.robos++;
 }
 
-export const rancho = (m: Mundo): Obra | undefined => m.obras.find((o) => o.clase === 'rancho' && hecha(o));
+/** El rancho donde se vive. */
+export { rancho };
 
-/** De noche y con vos lejos, lo que dejaste en el rancho se puede ir. */
+/** De noche y con vos lejos, lo que dejaste en un rancho se puede ir. A los que quedan solos no los cuida tu gente. */
 export function ladrones(m: Mundo, antes: number): void {
   if (Math.floor((m.minuto - LADRONES.hora) / MINUTOS_DIA) <= Math.floor((antes - LADRONES.hora) / MINUTOS_DIA)) return;
-  const casa = rancho(m);
-  if (!casa || dist(casa.pos, m.jugador.pos) <= LADRONES.lejos) return;
+  const solos = ranchosDe(m).filter((o) => dist(o.pos, m.jugador.pos) > LADRONES.lejos && montonesDe(m, o).some((q) => q.clase !== 'escondite' && !q.casa && (q.bolsa.length || q.plata)));
+  // Hasta que no se vuelve a contar lo que falta, no tocan otro.
+  const casa = Object.keys(m.falta).length ? solos.find((o) => o.id === m.robado) : solos[solos.length > 1 ? Math.floor(azar(m) * solos.length) : 0];
+  if (!casa) return;
   const montones = montonesDe(m, casa).filter((q) => q.clase !== 'escondite' && !q.casa);
   let unidades = montones.reduce((s, q) => s + q.bolsa.reduce((t, b) => t + b.cantidad, 0), 0);
   const plata = montones.reduce((s, q) => s + q.plata, 0);
   if (!unidades && !plata) return;
   m.ronda = m.minuto;
-  const cuida = (tuyo(m.perro) && dist(m.perro.pos, casa.pos) < 160 ? PERRO.cuida : 1) * cuidaLaCasa(m) * cuidaTuGente(m);
+  const vivis = casa === rancho(m);
+  const cuida = (tuyo(m.perro) && dist(m.perro.pos, casa.pos) < 160 ? PERRO.cuida : 1) * (vivis ? cuidaLaCasa(m) * cuidaTuGente(m) : 1);
   if (azar(m) >= LADRONES.probabilidad * cuida) return;
+  m.robado = casa.id;
   // Hasta un tercio de las cosas y de la plata.
   for (let n = Math.floor(unidades * LADRONES.parte); n > 0; n--, unidades--) {
     let k = Math.floor(azar(m) * unidades);
@@ -145,7 +150,7 @@ const NOMBRES: Partial<Record<Articulo, string>> = {
 export function avisarFalta(m: Mundo): void {
   const claves = Object.keys(m.falta) as (Articulo | 'plata')[];
   if (!claves.length) return;
-  const casa = rancho(m);
+  const casa = m.obras.find((o) => o.id === m.robado) ?? rancho(m);
   if (casa && dist(casa.pos, m.jugador.pos) > 160) return;
   const que = claves.map((k) => (k === 'plata' ? `${reales(m.falta[k]!)}` : `${m.falta[k]} de ${NOMBRES[k] ?? k}`));
   cartel(m, `Te robaron. Falta: ${que.slice(0, 4).join(', ')}${que.length > 4 ? ' y más' : ''}.`);
@@ -158,6 +163,7 @@ export function validarCasas(dato: unknown, m: Mundo): void {
     m.casas[c.id] = { alerta: num(propio(d, 'alerta'), 0, m.minuto + CASA.alerta, 0), repuso: num(propio(d, 'repuso'), 0, m.minuto, 0) };
   }
   m.ronda = num(propio(dato, 'ronda'), 0, m.minuto, 0);
+  m.robado = entero(propio(dato, 'robado'), 0, 1e9, 0);
   m.falta = {};
   for (const k of [...ARTICULOS, 'plata'] as const) {
     const n = entero(propio(propio(dato, 'falta'), k), 1, TOPES.plata, 0);

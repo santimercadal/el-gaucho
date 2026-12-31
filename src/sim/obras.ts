@@ -12,13 +12,14 @@ import { CASAS, INICIO, OBJETOS, TIPOS, adentroDe, libre, orillaAgua, orillaCami
 import { sitiosCerca } from './sitios.ts';
 import { cercanos } from './zonas.ts';
 import { dejarEn, hacerLugar, montonDe, soltarContenido } from './montones.ts';
-import { CAMA, CUERO, DESGASTE, DORMIR, FUEGO, MONTON, OBRAS, RADIO, TOPES, VENDIMIA } from './numeros.ts';
-import { entreVarios } from './seguidores.ts';
+import { CAMA, CUERO, DESGASTE, DORMIR, FUEGO, MANERAS, MONTON, OBRAS, RADIO, SUELO_RANCHO, TOPES, VENDIMIA, loQuePide } from './numeros.ts';
+import { enElRancho, entreVarios } from './seguidores.ts';
+import { tierraAhi } from './terreno.ts';
 import { avanceDe, sumarTrabajo } from './tala.ts';
 import { fabricarEnCasa } from './salud.ts';
 import { MINUTOS_DIA, fecha, fechaDe } from './tiempo.ts';
-import { CLASES_OBRA, type AccionPosible, type Articulo, type Bulto, type ClaseObra, type Monton, type Mundo, type Obra, type Receta } from './tipos.ts';
-import { PLANTA, cambioEn, choque, choqueVaca, hecha, lugarLibre, sacarDeEncima } from './vivo.ts';
+import { CLASES_OBRA, MANERAS_RANCHO, type AccionPosible, type Articulo, type Bulto, type ClaseObra, type Manera, type Monton, type Mundo, type Obra, type Receta } from './tipos.ts';
+import { PLANTA, cambioEn, choque, choqueVaca, elHogar, hecha, lugarLibre, ranchosDe, sacarDeEncima } from './vivo.ts';
 
 /** Espacio libre que se pide alrededor de lo de afuera: con un paso por todos lados, una obra no encierra a nadie. */
 const MARGEN = 10;
@@ -33,11 +34,11 @@ const COSECHA = { segundos: 10, madura: 36 * MINUTOS_DIA, espera: 2 * MINUTOS_DI
 // Los yuyos no estorban: lo que ya estaba levantado no se cae por una mata que nació después.
 const TODOS = (Object.keys(TIPOS) as Tipo[]).filter((t) => t !== 'marcela' && t !== 'guaco');
 
-const costo = (c: ClaseObra): [Articulo, number][] => Object.entries(OBRAS[c].cuesta) as [Articulo, number][];
+const costo = (o: Pick<Obra, 'clase' | 'manera'>): [Articulo, number][] => Object.entries(loQuePide(o).cuesta) as [Articulo, number][];
 /** Lo que todavía no se puso. Vacío: ya se puede trabajar. */
 export function falta(o: Obra): Partial<Record<Articulo, number>> {
   const r: Partial<Record<Articulo, number>> = {};
-  for (const [a, n] of costo(o.clase)) if ((o.puesto[a] ?? 0) < n) r[a] = n - (o.puesto[a] ?? 0);
+  for (const [a, n] of costo(o)) if ((o.puesto[a] ?? 0) < n) r[a] = n - (o.puesto[a] ?? 0);
   return r;
 }
 const completa = (o: Obra): boolean => Object.keys(falta(o)).length === 0;
@@ -50,7 +51,13 @@ const aCaja = (c: Caja, p: Punto): number => Math.hypot(Math.max(c.x0 - p.x, 0, 
 /** ¿Esa obra tapa el lugar de p, contando el paso que se le deja alrededor? */
 export const pisaObra = (o: Obra, p: Punto, extra = 0): boolean => dentro(caja(PLANTA[o.clase], o.pos, (OBRAS[o.clase].adentro ? 0 : MARGEN) + extra), p);
 
-export const ranchoDe = (m: Mundo): Obra | undefined => m.obras.find((o) => o.clase === 'rancho' && hecha(o));
+/** ¿Da la zona para hacerlo de eso? Quincha se hace en cualquier lado. */
+export function daLaZona(manera: Manera, p: Punto): boolean {
+  const t = tierraAhi(p.x, p.y);
+  if (manera === 'piedra') return t.sierra > SUELO_RANCHO.sierra;
+  return manera === 'quincha' || (t.sierra <= SUELO_RANCHO.sierra && t.banado <= SUELO_RANCHO.banado);
+}
+const NO_DA: Record<Manera, string> = { quincha: '', terron: 'Acá el pasto no da terrones firmes.', piedra: 'Acá no hay piedra para levantar pared: hay que ir a la sierra.' };
 const fuegoBajoEnramada = (a: ClaseObra, b: ClaseObra): boolean => (a === 'fogon' && b === 'enramada') || (a === 'enramada' && b === 'fogon');
 
 /** Desde cualquier rincón del piso se tiene que poder salir por la puerta. */
@@ -79,7 +86,7 @@ function seSale(rancho: Obra, muebles: Caja[]): boolean {
 /** Por qué no entra en esa posición, mirando solo el terreno y las otras obras. null: entra. */
 function estorbo(m: Mundo, clase: ClaseObra, pos: Punto, obras: readonly Obra[]): string | null {
   const planta = caja(PLANTA[clase], pos);
-  if (clase === 'rancho' && obras.some((o) => o.clase === 'rancho')) return 'Ya tenés un rancho.';
+  if (clase === 'rancho' && obras.filter((o) => o.clase === 'rancho').length >= TOPES.ranchos) return `Con ${TOPES.ranchos} ranchos ya no das abasto.`;
   if (OBRAS[clase].adentro) {
     const rancho = obras.find((o) => o.clase === 'rancho' && hecha(o) && dentro({ x0: o.pos.x - 50, x1: o.pos.x + 50, y0: o.pos.y - 50, y1: o.pos.y - 6 }, pos));
     if (!rancho || planta.x0 < rancho.pos.x - 50 || planta.x1 > rancho.pos.x + 50 || planta.y0 < rancho.pos.y - 50 || planta.y1 > rancho.pos.y - 6) return 'Eso va adentro del rancho, entero.';
@@ -114,10 +121,11 @@ function estorbo(m: Mundo, clase: ClaseObra, pos: Punto, obras: readonly Obra[])
 const ajustar = (clase: ClaseObra, p: Punto): Punto => ({ x: clase === 'rancho' ? Math.round((p.x - 8) / 16) * 16 + 8 : Math.round(p.x), y: Math.round(p.y) });
 
 /** ¿Entra ahí? Devuelve la posición ya ajustada y, si no se puede, el porqué en palabras. */
-export function puedePlantar(m: Mundo, clase: ClaseObra, donde: Punto): { pos: Punto; motivo: string | null } {
+export function puedePlantar(m: Mundo, clase: ClaseObra, donde: Punto, manera?: Manera): { pos: Punto; motivo: string | null } {
   if (!CLASES_OBRA.includes(clase) || !Number.isFinite(donde?.x) || !Number.isFinite(donde?.y)) return { pos: { x: 0, y: 0 }, motivo: 'Ahí no se puede.' };
   const pos = ajustar(clase, donde);
   let motivo = m.obras.length >= TOPES.obras ? 'Ya no das abasto con tanta cosa.' : estorbo(m, clase, pos, m.obras);
+  if (!motivo && clase === 'rancho' && manera && !daLaZona(manera, pos)) motivo = NO_DA[manera];
   if (!motivo && m.tumbas.some((t) => pisaObra({ clase, pos } as Obra, t.pos))) motivo = 'Ahí hay un muerto.';
   if (!motivo && OBRAS[clase].adentro) {
     const rancho = m.obras.find((o) => o.clase === 'rancho' && adentroDe(o.pos, pos))!;
@@ -127,12 +135,13 @@ export function puedePlantar(m: Mundo, clase: ClaseObra, donde: Punto): { pos: P
   return { pos, motivo };
 }
 
-const obraNueva = (id: number, clase: ClaseObra, pos: Punto): Obra => ({ id, clase, pos, puesto: {}, avance: 0, estado: 100, cueros: [], sol: 0, desde: 0, hasta: 0, cosecha: 0 });
+const obraNueva = (id: number, clase: ClaseObra, pos: Punto, manera?: Manera): Obra => ({ id, clase, pos, ...(clase === 'rancho' && manera && manera !== 'quincha' ? { manera } : null), puesto: {}, avance: 0, estado: 100, cueros: [], sol: 0, desde: 0, hasta: 0, cosecha: 0 });
 
-export function plantar(m: Mundo, clase: ClaseObra, donde: Punto): boolean {
-  const { pos, motivo } = puedePlantar(m, clase, donde);
+export function plantar(m: Mundo, clase: ClaseObra, donde: Punto, manera?: Manera): boolean {
+  if (manera !== undefined && !MANERAS_RANCHO.includes(manera)) return false;
+  const { pos, motivo } = puedePlantar(m, clase, donde, manera);
   if (motivo) { cartel(m, motivo); return false; }
-  m.obras.push(obraNueva(m.serie++, clase, pos));
+  m.obras.push(obraNueva(m.serie++, clase, pos, manera));
   return true;
 }
 
@@ -166,7 +175,7 @@ export function poner(m: Mundo, id: number): boolean {
 /** La deja hecha. La usan el trabajo y la minga. */
 export function terminar(m: Mundo, o: Obra): void {
   if (hecha(o)) return;
-  o.puesto = { ...OBRAS[o.clase].cuesta };
+  o.puesto = { ...loQuePide(o).cuesta };
   o.avance = 1;
   o.estado = 100;
   if (o.clase === 'fogon') o.hasta = m.minuto + FUEGO.carga;
@@ -182,7 +191,30 @@ export function terminar(m: Mundo, o: Obra): void {
   sacarDeEncima(m);
   const esLibre = choque(m);
   for (const q of m.montones) if (q.obra === null && q.casa === null && q.clase !== 'escondite') q.pos = lugarLibre(q.pos, esLibre);
-  cartel(m, `Quedó ${NOMBRES[o.clase]}.`);
+  const otro = o.clase === 'rancho' && ranchosDe(m).length > 1;
+  if (o.clase === 'rancho' && !otro) m.hogar = o.id;
+  cartel(m, otro ? 'Quedó el rancho. Si querés vivir acá, mudate desde la puerta.' : `Quedó ${NOMBRES[o.clase]}.`);
+}
+
+/** La gente de la casa se acomoda de nuevo donde se vive ahora. */
+function acomodarGente(m: Mundo): void {
+  for (const p of m.personas) if (p.casa === 'rancho') p.pos = null;
+  for (const h of m.hijos) if (h.estado === 'casa') h.pos = null;
+  for (const c of m.companeros) if (enElRancho(c)) c.pos = null;
+}
+/** Pasar a vivir en otro de los ranchos propios. Va la gente; lo guardado queda donde está. */
+export function mudarse(m: Mundo, id: number): boolean {
+  const no = (texto: string): boolean => { cartel(m, texto); return false; };
+  const o = alLado(m, id), antes = elHogar(m);
+  if (!o || o.clase !== 'rancho' || !hecha(o) || o === antes) return false;
+  if (m.baile) return no('Con el baile armado no se muda nadie.');
+  if (m.visita) return no('Primero arreglá con el que está en la puerta.');
+  if (m.tropa.requisa) return no('Con la partida en camino no es momento de mudarse.');
+  m.hogar = o.id;
+  const van = m.personas.some((p) => p.casa === 'rancho') || m.hijos.some((h) => h.estado === 'casa') || m.companeros.some(enElRancho);
+  acomodarGente(m);
+  cartel(m, van ? 'Desde hoy vivís acá. Tu gente ya se acomodó.' : 'Desde hoy vivís acá.');
+  return true;
 }
 
 const NOMBRES: Record<ClaseObra, string> = {
@@ -198,7 +230,9 @@ export function desarmar(m: Mundo, id: number): boolean {
   const devuelve: Bulto[] = [];
   for (const [a, n] of Object.entries(o.puesto) as [Articulo, number][]) if (Math.floor(n / 2)) devuelve.push({ articulo: a, cantidad: Math.floor(n / 2), nacio: Math.floor(m.minuto), calidad: 1 });
   devuelve.push(...o.cueros.map((b) => sacarHoja(b)));
+  const vivia = o === elHogar(m);
   m.obras.splice(m.obras.indexOf(o), 1);
+  if (vivia) { m.hogar = elHogar(m)?.id ?? 0; acomodarGente(m); }
   cambioEn(m, o.pos, 110);
   soltarContenido(m, o);
   if (devuelve.length) dejarEn(m, lugarLibre(o.pos, choque(m)), devuelve, 0);
@@ -272,7 +306,7 @@ const TRATO_CON: Record<ClaseObra, number> = {
 
 function deUnaObra(m: Mundo, o: Obra): AccionPosible | null {
   if (!hecha(o)) {
-    const agua = OBRAS[o.clase].agua;
+    const agua = loQuePide(o).agua;
     if (!completa(o) || (o.avance === 0 && agua > 0 && m.jugador.chifle < agua)) return { tipo: 'verObra', obra: o.id };
     return { tipo: 'trabajar', tarea: 'levantar', id: o.id, avance: o.avance };
   }
@@ -330,7 +364,7 @@ export function trabajarObra(m: Mundo, tarea: 'levantar' | 'reparar' | 'cosechar
   if (!o) return true;
   if (tarea === 'levantar') {
     if (hecha(o) || !completa(o)) return true;
-    const cuesta = OBRAS[o.clase];
+    const cuesta = loQuePide(o);
     if (o.avance === 0) {
       if (cuesta.agua > m.jugador.chifle) return true;
       m.jugador.chifle -= cuesta.agua;
@@ -357,6 +391,8 @@ export function trabajarObra(m: Mundo, tarea: 'levantar' | 'reparar' | 'cosechar
   return true;
 }
 
+/** La piedra aguanta el doble que el barro; el terrón, menos. */
+const aguante = (o: Obra): number => (o.clase === 'rancho' ? MANERAS[o.manera ?? 'quincha'].gasta : 1);
 /** Desgaste, fuegos, vino del parral y las vacas que quedan en el corral. */
 export function correrObras(m: Mundo, antes: number): void {
   const minutos = m.minuto - antes;
@@ -365,7 +401,7 @@ export function correrObras(m: Mundo, antes: number): void {
     if (DESGASTA.includes(o.clase)) {
       let gasto = (DESGASTE.porDia * minutos) / MINUTOS_DIA;
       if (m.clima === 'tormenta' && 'paja' in OBRAS[o.clase].cuesta) gasto += (DESGASTE.tormenta * minutos) / 60;
-      o.estado = Math.max(DESGASTE.minimo, o.estado - gasto);
+      o.estado = Math.max(DESGASTE.minimo, o.estado - gasto * aguante(o));
     }
     // Con lluvia y sin techo, el fuego se come la leña el doble de rápido.
     if (o.clase === 'fogon' && o.hasta > m.minuto && llueve(m.clima) && !bajoTecho(m, o.pos)) o.hasta -= minutos;
@@ -389,7 +425,7 @@ export function correrObras(m: Mundo, antes: number): void {
 /** Dos años sin dueño: se gastan, se apagan y lo que no estaba curtido se pudrió. */
 export function heredarObras(m: Mundo, dias: number): void {
   for (const o of m.obras) {
-    if (hecha(o) && DESGASTA.includes(o.clase)) o.estado = Math.max(DESGASTE.minimo, o.estado - DESGASTE.porDia * dias);
+    if (hecha(o) && DESGASTA.includes(o.clase)) o.estado = Math.max(DESGASTE.minimo, o.estado - DESGASTE.porDia * dias * aguante(o));
     if (o.clase === 'fogon') o.hasta = 0;
     if (o.clase === 'estaqueadero' || (o.clase === 'noque' && m.minuto - o.desde < CUERO.curte)) { o.cueros = []; o.sol = 0; }
     if (o.clase === 'noque' && !o.cueros.length) o.desde = 0;
@@ -411,8 +447,9 @@ export function validarObras(dato: unknown, m: Mundo): void {
     const leido = coordenada(propio(d, 'pos'));
     const pos = leido && ajustar(clase, leido);
     if (!id || !pos || m.obras.some((o) => o.id === id) || estorbo(m, clase, pos, m.obras)) continue;
-    const o = obraNueva(id, clase, pos);
-    for (const [a, n] of costo(clase)) {
+    const manera = uno(propio(d, 'manera'), MANERAS_RANCHO, 'quincha');
+    const o = obraNueva(id, clase, pos, daLaZona(manera, pos) ? manera : 'quincha');
+    for (const [a, n] of costo(o)) {
       const puesto = entero(propio(propio(d, 'puesto'), a), 1, n, 0);
       if (puesto) o.puesto[a] = puesto;
     }

@@ -287,7 +287,6 @@ test('lugares inválidos, con su motivo', () => {
   no('estaqueadero', t, /medio|pasto|agua|ajena|borde/);
   assert.equal(puedePlantar(m, 'rancho', campo(m)).pos.x % 16, 8);
   const r = conRancho(m);
-  no('rancho', { x: r.pos.x + 200, y: r.pos.y }, /Ya tenés/);
   no('pozo', { x: r.pos.x + 30, y: r.pos.y }, /encima|adentro/);
   no('mesa', { x: r.pos.x, y: r.pos.y - 14 }, /puerta/);
   no('mesa', { x: r.pos.x + 46, y: r.pos.y - 30 }, /adentro del rancho/);

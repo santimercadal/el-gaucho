@@ -18,6 +18,7 @@ export const MUNDO: ReadonlyMap<string, () => Cuadro> = new Map<string, () => Cu
   ['lanchon', () => U.bote(0, false, 62, 20)], ['lanchon-remo', () => U.bote(0, true, 62, 20)], ...n(7, 'mastil', (v) => C.mastil(banderaDe(v))),
   // Casas del campo y lo que se levanta.
   ...n(2, 'rancho', C.rancho), ...n(2, 'pulperia', C.pulperia), ...n(2, 'rancho-lata', C.ranchoLata), ['casa-fondo', C.casaFondo], ['casa-frente', C.casaFrente], ['casa-baja', C.casaBaja], ['casa-techo', C.casaTecho],
+  ...(['terron', 'piedra'] as const).flatMap((de): [string, () => Cuadro][] => [[`casa-fondo-${de}`, () => C.casaFondo(de)], [`casa-frente-${de}`, () => C.casaFrente(de)], [`casa-baja-${de}`, () => C.casaBaja(de)], [`rancho-obra-3-${de}`, () => C.ranchoObra(3, de)]]),
   ...[1, 2, 3].map((v): [string, () => Cuadro] => [`rancho-obra-${v}`, () => C.ranchoObra(v)]), ['enramada-0', () => C.enramada(false)], ['enramada-abierta', () => C.enramada(true)],
   ...n(3, 'corral', C.corral), ['cerco', () => C.cerco(false)], ['cerco-v', () => C.cerco(true)], ['corral-obra-fondo', C.corralObraFondo], ['corral-obra-frente', C.corralObraFrente],
   ...n(3, 'alambre', (v) => C.alambre('x', v)), ['alambre-2-e', () => C.alambre('x', 2, true)], ...n(4, 'alambreV', (v) => C.alambre('y', v)), ['alambre-cortado', () => C.alambreCortado('x')], ['alambreV-cortado', () => C.alambreCortado('y')],

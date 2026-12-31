@@ -19,7 +19,7 @@ import { MINUTOS_DIA, azar, fecha } from './tiempo.ts';
 import type { AccionCampana, Figurante, PedidoCampana, Utileria } from './tipos-campana.ts';
 import { FINAS, type Fina, type Raza, type Razas } from './tipos-razas.ts';
 import type { Forastero, Mundo, Orden, Pedido, Vaca } from './tipos.ts';
-import { choqueVaca, lugarLibre } from './vivo.ts';
+import { choqueVaca, elHogar, lugarLibre } from './vivo.ts';
 
 export { valorPorRaza } from './razas-zona.ts';
 
@@ -95,7 +95,7 @@ function sumar(m: Mundo, junto: Punto, mas: Partial<Vaca>): Vaca {
 /** Dónde se deja lo que te arrean: con tus vacas, en tu rancho o donde estés. */
 const tuCampo = (m: Mundo): Punto => {
   const v = servibles(m)[0] ?? tuyas(m)[0];
-  return v ? (v.casa ?? v.pos) : (m.obras.find((o) => o.clase === 'rancho')?.pos ?? m.jugador.pos);
+  return v ? (v.casa ?? v.pos) : (elHogar(m)?.pos ?? m.jugador.pos);
 };
 
 function comprar(m: Mundo, que: 'servicio' | 'torito', toro: Fina, quien: string): boolean {

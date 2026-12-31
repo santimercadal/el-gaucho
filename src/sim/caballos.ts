@@ -18,7 +18,7 @@ import { nivel, pasoCrecido } from './rios.ts';
 import { anchoDelAgua, cercaDeAgua, orillaHonda, pasoEn } from './terreno.ts';
 import { MINUTOS_DIA, MINUTOS_POR_SEGUNDO, azar } from './tiempo.ts';
 import { PELAJES, type AccionPosible, type Caballo, type Mundo, type Orden, type Pedido } from './tipos.ts';
-import { choque, choqueAlto, choqueNado, hecha, lugarLibre } from './vivo.ts';
+import { choque, choqueAlto, choqueNado, elHogar, hecha, lugarLibre } from './vivo.ts';
 import { cercanos } from './zonas.ts';
 
 /** Cómo va, para dibujarlo. */
@@ -525,7 +525,7 @@ export function pedidoCaballo(m: Mundo, p: Pedido): boolean | null {
 // ---------- Guardar y heredar ----------
 export function heredarCaballos(m: Mundo): void {
   // Quedan los que estaban en el rancho; los demás se fueron o se los llevaron.
-  const casa = m.obras.find((o) => o.clase === 'rancho' && hecha(o));
+  const casa = elHogar(m);
   m.caballos = casa ? m.caballos.filter((c) => c.dueno === 'mio' && c.estado !== 'montado' && dist(c.pos, casa.pos) < 260) : [];
   for (const c of m.caballos) Object.assign(c, { estado: 'queda', aire: 100, fondo: 100, robado: false, casa: { ...c.pos } });
   domas.delete(m);

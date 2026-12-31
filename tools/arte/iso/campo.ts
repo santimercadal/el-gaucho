@@ -6,7 +6,7 @@ import { azar, Lienzo } from '../../../src/arte/lienzo.ts';
 import { P, TELAS } from '../../../src/arte/paleta.ts';
 import { Modelo, matriz, type Material, type V3 } from '../../../src/arte/iso/solido.ts';
 import { armarAnimal } from '../../../src/arte/iso/animales.ts';
-import { PIEDRA, adobe, deTono, follaje, liso, madera, quincha } from '../../../src/arte/iso/telas.ts';
+import { PIEDRA, adobe, deTono, follaje, liso, madera, pirca, quincha, terron } from '../../../src/arte/iso/telas.ts';
 import { dibujarObjeto } from '../objetos.ts';
 import { CAL, bloque, bolaDe, entre, muro, type Cuadro, type Frente } from './fachada.ts';
 
@@ -88,41 +88,45 @@ export const ranchoLata = (v: number): Cuadro => sacar((m) => {
 
 /** La casa que se levanta: paredes −56..56 × −62..0 y piso libre adentro. */
 const CASA = { W: 56, D: 62, G: 6, H: 26 };
-function paredes(m: Modelo, cuales: 'fondo' | 'frente', alto: number, avance = 1): void {
-  const { W, D, G } = CASA, pared: Material = { ...adobe(12), textura: (t) => (t.n[2] > 0.8 ? 1 : adobe(12).textura!(t)) }, q = alto * avance;
+/** De qué son las paredes: barro sobre palos, panes de tierra o piedra encimada. */
+export type Pared = 'quincha' | 'terron' | 'piedra';
+const TELA: Record<Pared, Material> = { quincha: adobe(12), terron: terron(12), piedra: pirca(12) };
+function paredes(m: Modelo, cuales: 'fondo' | 'frente', q: number, de: Pared): void {
+  const { W, D, G } = CASA, tela = TELA[de], pared: Material = { ...tela, textura: (t) => (t.n[2] > 0.8 ? 1 : tela.textura!(t)) }, alto = q;
   m.juntas(() => {
     if (cuales === 'fondo') { m.caja(pared, [-W, -D, 0], [W, -D + G, q]); m.caja(pared, [-W, -D, 0], [-W + G, 0, q]); }
     else { m.caja(pared, [-W, -G, 0], [-10, 0, q]); m.caja(pared, [10, -G, 0], [W, 0, q]); m.caja(pared, [W - G, -D, 0], [W, 0, q]); if (alto > 20) m.caja(pared, [-10, -G, 21], [10, 0, q]); }
   });
 }
 const horcon = (m: Modelo, x: number, y: number, alto: number): void => { m.tronco(PALO(5), [x, y, 0], 2.2, 2, alto, 8); };
-export const casaFondo = (): Cuadro => sacar((m) => {
+export const casaFondo = (de: Pared = 'quincha'): Cuadro => sacar((m) => {
   const { W, D, G, H } = CASA;
   bloque(m, BARRO, [-W, -D, -1], [W, 0, 0.3]);
-  paredes(m, 'fondo', H);
-  for (const [x, y] of [[-W, -D], [W, -D], [-W, 0]] as const) horcon(m, x, y, H + 1);
+  paredes(m, 'fondo', H, de);
+  // La de piedra se tiene sola: sin horcones en las esquinas.
+  if (de !== 'piedra') for (const [x, y] of [[-W, -D], [W, -D], [-W, 0]] as const) horcon(m, x, y, H + 1);
   // Lo que cuelga de la pared: ventanita, ajos y un manojo de yuyos.
   m.caja(TABLA(4), [-8, -D + G - 1, 10], [8, -D + G + 1, 21]); m.caja(liso(P.aguaLuz, P.espuma), [-6, -D + G, 11.6], [6, -D + G + 1.4, 19.4]); m.caja(PALO(4), [-0.7, -D + G, 11], [0.7, -D + G + 1.9, 20]);
   for (let i = 0; i < 4; i++) m.elipsoide(CAL, [28 + (i % 2) * 2, -D + G + 1.4, 20 - i * 2.4], [1.6, 1.4, 1.5]);
   m.tronco(liso(P.hojaHonda, P.hojaSombra, P.hoja), [38, -D + G + 1.6, 11], 3, 0.8, 9, 7);
   m.caja(TABLA(2), [-W + G - 1, -44, 15], [-W + G + 4, -24, 16.4]); for (const y of [-40, -34, -28]) m.tronco(liso(P.tierraHonda, P.teja, P.tejaLuz), [-W + G + 1.6, y, 16.4], 1.7, 1.4, 3.6, 8);
 });
-export const casaFrente = (): Cuadro => sacar((m) => {
+export const casaFrente = (de: Pared = 'quincha'): Cuadro => sacar((m) => {
   const { W, D, H } = CASA;
-  paredes(m, 'frente', H); horcon(m, W, 0, H + 1);
+  paredes(m, 'frente', H, de); if (de !== 'piedra') horcon(m, W, 0, H + 1);
   m.caja(PALO(3), [-12, -7, 0], [-9.6, 1.2, 22]); m.caja(PALO(4), [9.6, -7, 0], [12, 1.2, 22]); m.caja(TABLA(5), [-12, -7, 21], [12, 1.2, 23]);
   m.caja(CUERO, [-9.6, -1, 3], [-2, 0.4, 21]);
   for (const x of [-34, 33]) { m.caja(TABLA(6), [x - 7, -1, 9], [x + 7, 1.2, 19]); m.caja(NEGRO, [x - 5.4, 0, 10.6], [x + 5.4, 1.6, 17.4]); for (const s of [-3, 0, 3]) m.caja(PALO(2), [x + s - 0.6, 0, 10.4], [x + s + 0.6, 2.1, 17.6]); }
   m.caja(TABLA(7), [W - 1, -38, 9], [W + 1.2, -24, 19]); m.caja(NEGRO, [W, -36.4, 10.6], [W + 1.6, -25.6, 17.4]); for (const s of [-34, -31, -28]) m.caja(PALO(2), [W, s - 0.6, 10.4], [W + 2.1, s + 0.6, 17.6]);
   void D;
 });
-export const casaBaja = (): Cuadro => sacar((m) => { paredes(m, 'frente', 6); m.caja(PALO(3), [-12, -7, 0], [-9.6, 1.2, 8]); m.caja(PALO(4), [9.6, -7, 0], [12, 1.2, 8]); horcon(m, CASA.W, 0, 8); });
+export const casaBaja = (de: Pared = 'quincha'): Cuadro => sacar((m) => { paredes(m, 'frente', 6, de); m.caja(PALO(3), [-12, -7, 0], [-9.6, 1.2, 8]); m.caja(PALO(4), [9.6, -7, 0], [12, 1.2, 8]); if (de !== 'piedra') horcon(m, CASA.W, 0, 8); });
 export const casaTecho = (): Cuadro => sacar((m) => { const { W, D, H } = CASA; pajizo(m, -W - 7, W + 7, -D - 7, 7, H - 2, H + 31, 36, 17); }, { sombra: false });
 /** El rancho subiendo: 1 horcones, 2 tirantes, 3 la quincha de las paredes. */
-export const ranchoObra = (n: number): Cuadro => sacar((m) => {
+export const ranchoObra = (n: number, de: Pared = 'quincha'): Cuadro => sacar((m) => {
   const { W, D, H } = CASA;
   bloque(m, BARRO, [-W, -D, -1], [W, 0, 0.3]);
-  if (n === 3) { const q: Material = { ...adobe(12), hueco: ({ p, n: c }) => p[2] > 15 + azar(Math.floor((Math.abs(c[1]) > 0.7 ? p[0] : p[1]) / 5), 2, 5) * 6 }; m.juntas(() => { m.caja(q, [-W, -D, 0], [W, -D + 5, 22]); m.caja(q, [-W, -D, 0], [-W + 5, 0, 22]); }); m.juntas(() => { m.caja(adobe(12), [-W, -5, 0], [-10, 0, 8]); m.caja(adobe(12), [14, -5, 0], [W, 0, 11]); m.caja(adobe(12), [W - 5, -D, 0], [W, 0, 12]); }); }
+  if (n === 3) { const q: Material = { ...TELA[de], hueco: ({ p, n: c }) => p[2] > 15 + azar(Math.floor((Math.abs(c[1]) > 0.7 ? p[0] : p[1]) / 5), 2, 5) * 6 }; m.juntas(() => { m.caja(q, [-W, -D, 0], [W, -D + 5, 22]); m.caja(q, [-W, -D, 0], [-W + 5, 0, 22]); }); m.juntas(() => { m.caja(TELA[de], [-W, -5, 0], [-10, 0, 8]); m.caja(TELA[de], [14, -5, 0], [W, 0, 11]); m.caja(TELA[de], [W - 5, -D, 0], [W, 0, 12]); }); }
   for (const x of [-W, W]) for (const y of [-D, 0]) horcon(m, x, y, H);
   for (const y of [-D, 0]) horcon(m, 0, y - (y ? 0 : 0), y ? H + 14 : n > 1 ? H : 14);
   if (n === 1) { for (let i = 0; i < 5; i++) m.hueso(TABLA(i), [-40, 8 + i * 3 - (i > 2 ? 8 : 0), 1.6 + (i > 2 ? 2.8 : 0)], [2, 8 + i * 3 - (i > 2 ? 8 : 0), 1.6 + (i > 2 ? 2.8 : 0)], 1.6); m.elipsoide(BARRO, [28, -22, 0], [14, 11, 8]); m.hueso(PALO(3), [28, -20, 6], [38, -14, 22], 0.9); m.caja(FIERRO, [24, -24, 3], [30, -19, 6]); }

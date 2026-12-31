@@ -15,7 +15,7 @@ import { bajoTecho, dist, miradaDe } from './lugares.ts';
 import { CASAS, INICIO, adentroDe, type Punto } from './mapa.ts';
 import { SALTO } from './numeros-anos.ts';
 import { correrMate, mateNuevo, moverMate } from './mate.ts';
-import { BUSCADO, CARNEADAS, CLIMA, COMIDA, DORMIR, ENTIERRO, HERENCIA, MATE, MINGA, MONTON, NECESIDAD, PASOS, PEON, TOPES } from './numeros.ts';
+import { BUSCADO, CARNEADAS, CLIMA, COMIDA, DORMIR, ENTIERRO, HERENCIA, MATE, MINGA, MONTON, MUDANZA, NECESIDAD, PASOS, PEON, TOPES } from './numeros.ts';
 import { correrFaenas, faenasNuevas, heredarFaenas, moverFaenas } from './faenas.ts';
 import { correrFamilia, familiaNueva, heredarFamilia, moverFamilia, quienSigue } from './familia.ts';
 import { correrOficio, heredarOficio, moverOficio, oficioNuevo } from './oficio.ts';
@@ -37,7 +37,7 @@ import { PRENDAS_CUERPO, type Articulo, type Aviso, type EstadoPrenda, type Juga
 import { atender, empezarCarneada, terminarCarneada, vecinosNuevos } from './vecinos.ts';
 import { moverViboras, sembrarViboras } from './viboras.ts';
 import { cabalgar, correrViaje, heredarViaje, montado, moverViaje, prepararMapa, viajeNuevo } from './viaje.ts';
-import { cambioTodo, choque, choqueVaca, lugarLibre } from './vivo.ts';
+import { cambioTodo, choque, choqueVaca, elHogar, lugarLibre } from './vivo.ts';
 import { anioDelMapa } from './zonas.ts';
 
 export { accionPosible, avisosDe, fecha, precios };
@@ -176,7 +176,7 @@ function relevar(m: Mundo, r: Relevo): void {
   pasos.delete(m);
   avisosDe(m).length = 0;
   // Quien es de la familia amanece en la puerta de su rancho.
-  const rancho = r.familia && m.obras.find((o) => o.clase === 'rancho' && o.avance >= 1);
+  const rancho = r.familia && elHogar(m);
   if (rancho) m.jugador.pos = lugarLibre({ x: rancho.pos.x, y: rancho.pos.y + 18 }, choque(m));
   if (r.cartel) cartel(m, r.cartel);
   atender(m);
@@ -192,6 +192,7 @@ export function pedir(m: Mundo, pedido: Pedido): boolean {
   // Cavar, sea para esconder o para buscar, también lleva su rato.
   if (hecho && (pedido.tipo === 'esconder' || pedido.tipo === 'cavar')) pasarMinutos(m, MONTON.cavarMinutos);
   if (hecho && pedido.tipo === 'mate' && pedido.que === 'cebar') pasarMinutos(m, MATE.minutos);
+  if (hecho && pedido.tipo === 'mudarse') pasarMinutos(m, MUDANZA.minutos);
   if (hecho && pedido.tipo === 'llamarGente') pasarMinutos(m, MINGA.minutos);
   if (hecho && pedido.tipo === 'pasarEstacion') dejarPasar(m, pasarMinutos);
   if (hecho && pedido.tipo === 'campana' && pedido.de === 'anos' && pedido.que === 'saltar') { saltarAnos(m, String(pedido.dato)); return true; }

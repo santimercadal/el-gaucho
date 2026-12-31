@@ -37,7 +37,7 @@ const activo = (c: Companero): boolean => c.hace !== 'falta' && c.hace !== 'seFu
 export const tuGente = (m: Mundo): Companero[] => m.companeros.filter(activo);
 export const companero = (m: Mundo, id: string): Companero | undefined => m.companeros.find((c) => c.id === id && activo(c));
 export const cupoDeGente = (m: Mundo): number => SIGUEN.cupo + (puede(m, 'mandar') ? SIGUEN.mandar : 0) + (m.bandos.mio?.cual === 'propio' ? BANDO.cupoPropio : 0) + cupoPorGrado(m);
-const enElRancho = (c: Companero): boolean => c.hace === 'rancho' || c.hace === 'lena' || c.hace === 'animales';
+export const enElRancho = (c: Companero): boolean => c.hace === 'rancho' || c.hace === 'lena' || c.hace === 'animales';
 export const herido = (m: Mundo, c: Companero): boolean => c.herido > m.minuto;
 /** Con vos y a un paso, sentados a la mesa o de pie. */
 const alLado = (m: Mundo, c: Companero): boolean => c.hace === 'sigue' && (enLaMesa(m, c.id) || (!!c.pos && dist(c.pos, m.jugador.pos) <= VAN.junto));

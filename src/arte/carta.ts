@@ -203,9 +203,12 @@ export function dibujarCarta(o: PedidoCarta): Lienzo {
   }
   // Lo anotado a mano va antes que los lugares: un pueblo no se tapa.
   // De lejos sería un borrón: solo de cerca.
-  if (cerca) for (const q of o.marcas ?? []) estampar(l, Math.floor(q.pos.x / escala) - cx0, Math.floor(q.pos.y / escala) - cy0, SIGNOS_MARCA[q.signo]);
+  const poner = (casas: boolean): void => { for (const q of o.marcas ?? []) if ((q.signo === 'rancho' || q.signo === 'hogar') === casas) estampar(l, Math.floor(q.pos.x / escala) - cx0, Math.floor(q.pos.y / escala) - cy0, SIGNOS_MARCA[q.signo]); };
+  if (cerca) poner(false);
   // El pago propio.
   if (visto(1024, 768)) estampar(l, Math.floor(1024 / escala) - cx0, Math.floor(768 / escala) - cy0, cerca ? PAGO_GRANDE : PAGO);
+  // Tus ranchos se ven siempre: son a donde se vuelve.
+  poner(true);
   return l;
 }
 
@@ -235,6 +238,9 @@ const SIGNOS_MARCA = {
   baguales: ['.ttt.', 't...t', 't...t', 't...t', 's...s'],
   paso: ['ttttttt', '.......', '.s.s.s.', '.......', 'ttttttt'],
   cerrado: ['rr...rr', '.rr.rr.', '..rrr..', '.rr.rr.', 'rr...rr'],
+  // Tus ranchos. Donde vivís, con humo y el techo pintado.
+  rancho: ['....t....', '..ttctt..', '.tccccct.', 'ttttttttt', '.tcctcct.', '.tcctcct.', '.ttttttt.'],
+  hogar: ['......s..', '.......s.', '....t.s..', '..ttrtt..', '.trrrrrt.', 'ttttttttt', '.tcctcct.', '.tcctcct.', '.ttttttt.'],
 };
 const PLAZA_FUERTE = [
   '....t....',

@@ -3,7 +3,7 @@ import { respuesta } from '../sim/charla.ts';
 import { limpiarNombre } from '../sim/guardado.ts';
 import { respuestaDe } from '../sim/charla-pais.ts';
 import { respuestaHijo, respuestaPersona, vistaHijo, vistaPersona } from '../sim/familia.ts';
-import type { Articulo, ClaseFaena, ClaseObra, Mundo, Pedido, PrendaCuerpo, Receta, Sucesor } from '../sim/tipos.ts';
+import type { Articulo, ClaseFaena, ClaseObra, Manera, Mundo, Pedido, PrendaCuerpo, Receta, Sucesor } from '../sim/tipos.ts';
 import { obraCercana } from './mundo-vista.ts';
 import { reales } from './paneles-comun.ts';
 import { LADO_MARCA } from './paneles-etapa3.ts';
@@ -149,8 +149,9 @@ export function responder(m: Mundo, e: Estado, id: string): Respuesta | null {
     case 'faena': return id === 'dejar' ? pedir({ tipo: 'dejarFaena' }, () => CERRAR) : null;
     case 'persona': case 'hijo': return delConocido(m, e, id);
     case 'construir': {
-      if (clase === 'o') return panel({ ...e, elegida: dato as ClaseObra });
-      if (id === 'colocar') return { a: 'colocar', obra: e.elegida };
+      if (clase === 'o') return panel({ tipo: 'construir', elegida: dato as ClaseObra });
+      if (clase === 'r') return panel({ tipo: 'construir', elegida: 'rancho', manera: dato as Manera });
+      if (id === 'colocar') return { a: 'colocar', obra: e.elegida, ...(e.manera ? { manera: e.manera } : null) };
       return id === 'ver-bolsa' ? panel(bolsa(), true) : null;
     }
     case 'monton': {
@@ -175,6 +176,7 @@ export function responder(m: Mundo, e: Estado, id: string): Respuesta | null {
       if (id === 'poner') return pedir({ tipo: 'poner', obra }, (ok, dicho) => decir(ok, dicho));
       if (id === 'llamar') return pedir({ tipo: 'llamarGente', obra }, oCerrar);
       if (id === 'baile') return pedir({ tipo: 'baile', obra }, oCerrar);
+      if (id === 'mudarse') return pedir({ tipo: 'mudarse', obra }, (ok, dicho) => decir(ok, dicho));
       if (id === 'matear') return panel(abrirMate(), true);
       if (id === 'lena') return pedir({ tipo: 'echarLena', obra }, (ok, dicho) => decir(ok, dicho, 'Echaste leña.'));
       if (id === 'sacar-cueros') return pedir({ tipo: 'sacarCueros', obra }, (ok, dicho) => decir(ok, dicho));

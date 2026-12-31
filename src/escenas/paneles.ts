@@ -16,7 +16,7 @@ import { botonEnsena } from './elegir-etapa7.ts';
 import { saberes } from './paneles-etapa7.ts';
 import { heredar, pasada, peso, precios } from '../sim/mundo.ts';
 import { MESES, MINUTOS_DIA, fecha, fechaDe } from '../sim/tiempo.ts';
-import { PRENDAS_CUERPO, type Articulo, type Bulto, type ClaseObra, type Mesa, type Mundo, type PrendaCuerpo, type QuienVecino, type Sucesor } from '../sim/tipos.ts';
+import { PRENDAS_CUERPO, type Articulo, type Bulto, type ClaseObra, type Manera, type Mesa, type Mundo, type PrendaCuerpo, type QuienVecino, type Sucesor } from '../sim/tipos.ts';
 import type { Aspecto } from '../arte/personaje.ts';
 import { credito, debeEnTotal } from '../sim/deudas.ts';
 import { noPagaElJuego } from '../sim/mesa.ts';
@@ -50,7 +50,7 @@ export type Estado =
   | { tipo: 'muerte' }
   | { tipo: 'anios'; paso: number }
   | { tipo: 'saqueo'; tumba: number; mensaje: string }
-  | { tipo: 'construir'; elegida: ClaseObra }
+  | { tipo: 'construir'; elegida: ClaseObra; manera?: Manera }
   | { tipo: 'monton'; monton: number; lado: 'sacar' | 'dejar'; mensaje: string }
   | { tipo: 'obra'; obra: number; vista: 'obra' | 'desarmar'; mensaje: string }
   | { tipo: 'perro'; mensaje: string }

@@ -49,6 +49,28 @@ export const adobe = (semilla: number): Material => ({
     return ex < 0.9 || ez < 0.8 ? -1 : azar(col, fila, semilla + 1) < 0.4 ? 1 : 0;
   },
 });
+/** Panes de tierra cortados con el pasto puesto: hileras trabadas, con la raíz verde en cada junta. */
+export const terron = (semilla: number): Material => ({
+  rampa: [P.lineaSuave, P.tierraHonda, P.tierraSombra, P.tierra],
+  textura: ({ p, n }) => {
+    const a = Math.floor(Math.abs(n[1]) > Math.abs(n[0]) ? p[0] : p[1]) + 200, z = Math.floor(p[2]), fila = Math.floor(z / 5), en = z - fila * 5, corre = a + (fila & 1) * 6 + Math.floor(azar(fila, 1, semilla) * 3), col = Math.floor(corre / 12);
+    if (en === 0) return azar(a, fila, semilla + 2) < 0.62 ? P.pastoHondo : -1;
+    if (en === 1 && azar(a, fila, semilla + 3) < 0.26) return P.pastoSombra;
+    if (corre % 12 === 0) return -1;
+    return azar(a >> 1, z, semilla + 5) < 0.1 ? -1 : azar(col, fila, semilla + 1) < 0.3 ? 1 : 0;
+  },
+});
+/** Piedra encimada sin mezcla: cada una de su tamaño y su tono, con la junta oscura. */
+export const pirca = (semilla: number): Material => ({
+  rampa: [P.lineaSuave, P.piedraSombra, P.piedra, P.piedraLuz],
+  textura: ({ p, n }) => {
+    const a = Math.floor(Math.abs(n[1]) > Math.abs(n[0]) ? p[0] : p[1]) + 200, z = Math.floor(p[2]), fila = Math.floor(z / 5), en = z - fila * 5;
+    const trozo = Math.floor(a / 18), x = a - trozo * 18, corte = 6 + Math.floor(azar(trozo, fila, semilla) * 7), entero = azar(trozo, fila, semilla + 4) < 0.2;
+    if (en === 0 || x === 0 || (!entero && x === corte)) return azar(a, z, semilla + 6) < 0.12 ? P.secoSombra : P.piedraSombra;
+    const cual = azar(trozo * 2 + (x > corte ? 1 : 0), fila, semilla + 1);
+    return (en === 4 && cual > 0.3 ? 1 : 0) + (cual < 0.22 ? -1 : cual > 0.82 ? 1 : 0);
+  },
+});
 /** Madera: vetas a lo largo. eje: por dónde corre. */
 export const madera = (eje: 0 | 1 | 2, semilla = 1, rampa: readonly number[] = [P.maderaHonda, P.maderaSombra, P.madera, P.maderaLuz]): Material => ({
   rampa,

@@ -273,11 +273,11 @@ test('ningún botón queda sin respuesta, y lo que la simulación niega se dice'
   assert.ok(responder(muerto, { tipo: 'anios', paso: 2 }, 'heredar'));
 });
 
-test('construir: las trece obras, y al elegir se pasa a ubicarla', () => {
+test('construir: las trece obras, el rancho de tres maneras, y al elegir se pasa a ubicarla', () => {
   const m = nuevo();
   const e: Estado = { tipo: 'construir', elegida: 'pozo' };
   const p = armar(m, e);
-  assert.equal(p.lista.length, CLASES_OBRA.length);
+  assert.equal(p.lista.length, CLASES_OBRA.length + 2);
   assert.deepEqual(responder(m, e, 'colocar'), { a: 'colocar', obra: 'pozo' });
   assert.ok(armar(m, { tipo: 'bolsa', elegido: 0, tirando: false, mensaje: '' }).pie.some((o) => o.id === 'construir'));
   for (const clase of CLASES_OBRA) {

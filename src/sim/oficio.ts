@@ -7,7 +7,7 @@ import { entero, propio } from './guardado.ts';
 import { cavar, correrMontones, esconder, heredarMontones, meter, sacar, validarMontones } from './montones.ts';
 import { HERENCIA } from './numeros.ts';
 import { alSacarDeCasa } from './pago.ts';
-import { correrObras, desarmar, echarLena, fabricar, heredarObras, plantar, poner, trabajarObra, validarObras } from './obras.ts';
+import { correrObras, desarmar, echarLena, fabricar, heredarObras, mudarse, plantar, poner, trabajarObra, validarObras } from './obras.ts';
 import { correrMonte, cortarPaja, heredarMonte, moverArboles, talar, validarMonte } from './tala.ts';
 import type { AccionPosible, Mundo, Pedido } from './tipos.ts';
 import { cambioTodo, sacarDeEncima } from './vivo.ts';
@@ -39,7 +39,8 @@ export function correrOficio(m: Mundo, antes: number): void {
 /** null: ese pedido no es de acá. */
 export function pedidoOficio(m: Mundo, p: Pedido): boolean | null {
   switch (p.tipo) {
-    case 'plantar': return plantar(m, p.obra, p.pos);
+    case 'plantar': return plantar(m, p.obra, p.pos, p.manera);
+    case 'mudarse': return mudarse(m, p.obra);
     case 'poner': return poner(m, p.obra);
     case 'desarmar': return desarmar(m, p.obra);
     case 'echarLena': return echarLena(m, p.obra);

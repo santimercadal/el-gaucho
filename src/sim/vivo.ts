@@ -32,6 +32,17 @@ export const PLANTA: Record<ClaseObra, Caja> = {
 export const enCaja = (c: Caja, de: Punto, p: Punto): boolean => p.x >= de.x + c.x0 && p.x <= de.x + c.x1 && p.y >= de.y + c.y0 && p.y <= de.y + c.y1;
 
 export const hecha = (o: Obra): boolean => o.avance >= 1;
+export const ranchosDe = (m: Mundo): Obra[] => m.obras.filter((o) => o.clase === 'rancho' && hecha(o));
+/** El rancho donde se vive; si ese ya no está, el primero que quede en pie. */
+export function elHogar(m: Mundo): Obra | undefined {
+  let primero: Obra | undefined;
+  for (const o of m.obras) {
+    if (o.clase !== 'rancho' || !hecha(o)) continue;
+    if (o.id === m.hogar) return o;
+    primero ??= o;
+  }
+  return primero;
+}
 
 type Vivo = { pie: Choque; vaca: Choque; /** Sin mirar el agua. */ alto: Choque; /** Con el agua que cruza un caballo. */ nado: Choque; faltan: Set<number>; cajas: Caja[]; version: number };
 const vivos = new WeakMap<Mundo, Vivo>();

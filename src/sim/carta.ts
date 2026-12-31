@@ -12,6 +12,7 @@ import { SITIOS, abierto, elSitio, nombreSitio, sitioEn, sitiosCerca } from './s
 import { aguaAhi, tierraAhi } from './terreno.ts';
 import { fechaDe } from './tiempo.ts';
 import type { Mundo } from './tipos.ts';
+import { elHogar, ranchosDe } from './vivo.ts';
 
 const X0 = Math.floor(PAIS.x0 / CARTA.cuadro);
 const Y0 = Math.floor(PAIS.y0 / CARTA.cuadro);
@@ -53,10 +54,11 @@ export function contar(m: Mundo, p: Punto, radio: number = CARTA.cuenta): string
   return SITIOS.filter((s) => abierto(s, anio) && Math.hypot(s.pos.x - p.x, s.pos.y - p.y) < radio && aprender(m, s.id)).map((s) => nombreSitio(s, anio));
 }
 
-export type Marca = { pos: Punto; signo: 'tropa' | 'baguales' | 'paso' | 'cerrado' };
-/** Lo que quien sabe anota en la carta: rastros alrededor, y los pasos antes de llegar. */
+export type Marca = { pos: Punto; signo: 'tropa' | 'baguales' | 'paso' | 'cerrado' | 'rancho' | 'hogar' };
+/** Lo que quien sabe anota en la carta: tus ranchos, los rastros de alrededor y los pasos antes de llegar. */
 export function anotaciones(m: Mundo): Marca[] {
-  const lista: Marca[] = [];
+  const vive = elHogar(m);
+  const lista: Marca[] = ranchosDe(m).map((o) => ({ pos: o.pos, signo: o === vive ? 'hogar' : 'rancho' }));
   if (puede(m, 'leerRastros')) for (const r of rastros(m, DESTREZA.rastros)) lista.push({ pos: r.pos, signo: r.que });
   if (puede(m, 'baqueano'))
     for (const p of PASOS_RIO) if (Math.hypot(p.pos.x - m.jugador.pos.x, p.pos.y - m.jugador.pos.y) <= DESTREZA.vados) lista.push({ pos: p.pos, signo: cerrado(m, p) ? 'cerrado' : 'paso' });

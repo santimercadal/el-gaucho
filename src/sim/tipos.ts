@@ -128,9 +128,12 @@ export type Arbol = { objeto: number; golpes: number; estado: 'herido' | 'cayend
 
 export const CLASES_OBRA = ['enramada', 'rancho', 'fogon', 'pozo', 'corral', 'estaqueadero', 'noque', 'parral', 'catre', 'arcon', 'estante', 'mesa', 'percha'] as const;
 export type ClaseObra = (typeof CLASES_OBRA)[number];
+/** De qué se hace el rancho, según lo que da la zona. La quincha va en cualquier lado. */
+export const MANERAS_RANCHO = ['quincha', 'terron', 'piedra'] as const;
+export type Manera = (typeof MANERAS_RANCHO)[number];
 /** Algo tuyo levantado en el campo. Los muebles van adentro del rancho. */
 export type Obra = {
-  id: number; clase: ClaseObra; pos: Punto;
+  id: number; clase: ClaseObra; pos: Punto; /** Solo en el rancho. Sin nada: de quincha. */ manera?: Manera;
   /** Materiales ya puestos. Con todos, se trabaja y avance va de 0 a 1; en 1 está hecha. */
   puesto: Partial<Record<Articulo, number>>; avance: number;
   /** 0 a 100: se gasta con el tiempo y los temporales. */
@@ -314,6 +317,7 @@ export type Mundo = {
   /** Casas ajenas: hasta qué minuto su gente anda alerta, y cuándo repusieron el arcón. */
   casas: Record<IdCasa, { alerta: number; repuso: number }>;
   luz: Luz | null; visita: Visita | null; baile: Baile | null;
+  /** La obra donde se vive, entre los ranchos propios. 0: el primero que haya. */ hogar: number; /** El último rancho donde entraron a robar. */ robado: number;
   /** La tierra del rancho: minuto de la última visita y si ya está arreglada. */
   tierra: { visto: number; arreglada: boolean; negada: boolean };
   /** Lo que te robaron del rancho y todavía no viste. */
@@ -409,7 +413,7 @@ export type Pedido =
   /** Sobre un muerto que se tiene al lado. enterrar desde el panel lo entierra con lo que le quede. */
   | { tipo: 'llevar'; tumba: number; que: number | 'plata' | 'todo' } | { tipo: 'enterrar'; tumba: number }
   /** Oficio: obras, montones y cueros. poner entrega de la bolsa todo lo que a la obra le falte. */
-  | { tipo: 'plantar'; obra: ClaseObra; pos: Punto } | { tipo: 'poner'; obra: number } | { tipo: 'desarmar'; obra: number }
+  | { tipo: 'plantar'; obra: ClaseObra; pos: Punto; manera?: Manera } | { tipo: 'mudarse'; obra: number } | { tipo: 'poner'; obra: number } | { tipo: 'desarmar'; obra: number }
   | { tipo: 'meter'; monton: number; bulto: number | 'plata' } | { tipo: 'sacar'; monton: number; que: number | 'plata' | 'todo' }
   | { tipo: 'esconder'; que: number | 'plata' } | { tipo: 'cavar' }
   | { tipo: 'cargarCuero'; obra: number; bulto: number } | { tipo: 'sacarCueros'; obra: number } | { tipo: 'echarLena'; obra: number }

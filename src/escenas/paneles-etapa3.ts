@@ -2,12 +2,13 @@
 import { frasePelea, fraseVisita, nombreDe } from '../sim/charla.ts';
 import { limpiarNombre } from '../sim/guardado.ts';
 import { peso } from '../sim/mundo.ts';
-import { CUERO, DESGASTE, OBRAS, PASOS, RECETAS } from '../sim/numeros.ts';
-import { DESGASTA, falta } from '../sim/obras.ts';
+import { CUERO, DESGASTE, PASOS, RECETAS, loQuePide } from '../sim/numeros.ts';
+import { DESGASTA, daLaZona, falta } from '../sim/obras.ts';
 import { tiene } from '../sim/bolsa.ts';
 import { MINUTOS_DIA } from '../sim/tiempo.ts';
-import { CLASES_OBRA, type Articulo, type ClaseObra, type Mundo, type Obra, type Receta } from '../sim/tipos.ts';
-import { NOMBRE_OBRA, laObra } from './mundo-vista.ts';
+import { elHogar } from '../sim/vivo.ts';
+import { CLASES_OBRA, MANERAS_RANCHO, type Articulo, type ClaseObra, type Manera, type Mundo, type Obra, type Receta } from '../sim/tipos.ts';
+import { PARED_DE, NOMBRE_OBRA, laObra } from './mundo-vista.ts';
 import { rotuloMate } from './paneles-mate.ts';
 import { enMano, NOMBRE_ARTICULO, conCalidad, conCantidad, esCueroFresco, icono, kilos, mayuscula, mensaje, pesoBulto, reales } from './paneles-comun.ts';
 import type { Estado, Opcion, Panel, Parrafo } from './paneles.ts';
@@ -30,25 +31,32 @@ export const PARA: Record<ClaseObra, string> = {
   percha: 'Va en el rancho: la ropa seca el doble.',
 };
 
+/** Qué tiene de bueno y de malo cada manera de hacer el rancho. */
+const COMO: Record<Manera, string> = {
+  quincha: 'Se hace en cualquier lado, con madera y barro.',
+  terron: 'Panes de pasto cortados ahí mismo: poca madera, más trabajo, y se gasta antes.',
+  piedra: 'Solo en la sierra. Es la que menos madera pide y la que más dura, pero lleva mucho trabajo.',
+};
 const llevas = (m: Mundo, a: Articulo): number => m.jugador.bolsa.reduce((s, b) => s + (b.articulo === a ? b.cantidad : 0), 0);
 
 export function construir(m: Mundo, e: De<'construir'>): Panel {
-  const cuesta = (c: ClaseObra): [Articulo, number][] => Object.entries(OBRAS[c].cuesta) as [Articulo, number][];
-  const agua = OBRAS[e.elegida].agua;
-  const materiales = cuesta(e.elegida).map(([a, n]) => `${NOMBRE_ARTICULO[a]} ${llevas(m, a)}/${n}`);
+  const cuesta = (clase: ClaseObra, manera?: Manera): [Articulo, number][] => Object.entries(loQuePide({ clase, manera }).cuesta) as [Articulo, number][];
+  const agua = loQuePide({ clase: e.elegida, manera: e.manera }).agua;
+  const materiales = cuesta(e.elegida, e.manera).map(([a, n]) => `${NOMBRE_ARTICULO[a]} ${llevas(m, a)}/${n}`);
   if (agua) materiales.push(`Agua ${m.jugador.chifle}/${agua} tragos`);
   return {
     titulo: 'Construir',
     parrafos: [
-      { texto: `${mayuscula(NOMBRE_OBRA[e.elegida][1])}. ${PARA[e.elegida]}` },
+      { texto: e.elegida === 'rancho' ? `Rancho de ${PARED_DE[e.manera ?? 'quincha']}. ${COMO[e.manera ?? 'quincha']}` : `${mayuscula(NOMBRE_OBRA[e.elegida][1])}. ${PARA[e.elegida]}` },
       { texto: `Tenés/pide: ${materiales.join(' · ')}`, tono: 'tenue' },
     ],
-    lista: CLASES_OBRA.map((c) => {
-      const alcanza = cuesta(c).every(([a, n]) => llevas(m, a) >= n);
-      return { id: `o:${c}`, rotulo: mayuscula(NOMBRE_OBRA[c][1]), detalle: alcanza ? 'tenés todo' : 'te falta', tenue: !alcanza };
-    }),
+    lista: CLASES_OBRA.flatMap((c) => (c === 'rancho' ? MANERAS_RANCHO : [undefined]).map((manera) => {
+      const da = !manera || daLaZona(manera, m.jugador.pos), alcanza = cuesta(c, manera).every(([a, n]) => llevas(m, a) >= n);
+      return { id: manera && manera !== 'quincha' ? `r:${manera}` : `o:${c}`, rotulo: manera ? `Rancho de ${PARED_DE[manera]}` : mayuscula(NOMBRE_OBRA[c][1]),
+        detalle: !da ? 'acá no hay de eso' : alcanza ? 'tenés todo' : 'te falta', tenue: !da || !alcanza };
+    })),
     pie: [{ id: 'colocar', rotulo: 'Elegir el lugar', destacado: true }, { id: 'ver-bolsa', rotulo: 'Ver la bolsa' }],
-    cerrar: true, elegida: `o:${e.elegida}`,
+    cerrar: true, elegida: e.manera && e.manera !== 'quincha' ? `r:${e.manera}` : `o:${e.elegida}`,
   };
 }
 
@@ -105,7 +113,7 @@ export function obra(m: Mundo, e: De<'obra'>): Panel {
   };
   if (o.avance < 1) {
     const faltan = listaFalta(o);
-    const agua = OBRAS[o.clase].agua;
+    const agua = loQuePide(o).agua;
     parrafos.push(faltan ? { texto: `Falta: ${faltan}.` }
       : { texto: `Están los materiales. Mantené la acción al lado para levantar ${laObra(o.clase)} (${Math.round(o.avance * 100)}%).` });
     if (agua) parrafos.push({ texto: `El barro pide ${agua} tragos en el chifle. Tenés ${m.jugador.chifle}.`, tono: m.jugador.chifle < agua && o.avance === 0 ? 'alerta' : 'tenue' });
@@ -116,8 +124,13 @@ export function obra(m: Mundo, e: De<'obra'>): Panel {
     if (DESGASTA.includes(o.clase)) parrafos.push({ texto: `Estado: ${Math.round(o.estado)}%${gotea ? '. El techo gotea' : ''}.`, tono: gotea ? 'alerta' : 'tenue' });
     switch (o.clase) {
       case 'rancho':
-        parrafos.push({ texto: 'El baile es desde las 19, con el fogón prendido cerca, vino y carne asada.' });
-        pie.push({ id: 'baile', rotulo: 'Hacer un baile' }, { id: 'fabricar', rotulo: 'Fabricar' });
+        if (o === elHogar(m)) {
+          parrafos.push({ texto: `Vivís acá. Es de ${PARED_DE[o.manera ?? 'quincha']}.` }, { texto: 'El baile es desde las 19, con el fogón prendido cerca, vino y carne asada.' });
+          pie.push({ id: 'baile', rotulo: 'Hacer un baile' }, { id: 'fabricar', rotulo: 'Fabricar' });
+        } else {
+          parrafos.push({ texto: `Es tuyo y es de ${PARED_DE[o.manera ?? 'quincha']}, pero vivís en otro. Si te mudás viene tu gente; lo guardado allá queda allá.` });
+          pie.push({ id: 'mudarse', rotulo: 'Vivir acá', destacado: true }, { id: 'fabricar', rotulo: 'Fabricar' });
+        }
         break;
       case 'fogon': {
         const horas = Math.max(0, Math.ceil((o.hasta - m.minuto) / 60));

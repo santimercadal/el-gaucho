@@ -18,7 +18,7 @@ import { accionPosible, avanzar, fecha, heredar, pedir } from '../sim/mundo.ts';
 import { CABALLO, DORMIR, TALA, VENDIMIA, VINO } from '../sim/numeros.ts';
 import { puedePlantar } from '../sim/obras.ts';
 import { MINUTOS_POR_SEGUNDO } from '../sim/tiempo.ts';
-import type { AccionPosible, Aviso, ClaseObra, Mundo, Orden, Pedido } from '../sim/tipos.ts';
+import type { AccionPosible, Aviso, ClaseObra, Manera, Mundo, Orden, Pedido } from '../sim/tipos.ts';
 import { Actores, SOBRE_NOCHE } from './Actores.ts';
 import { Ambiente } from './Ambiente.ts';
 import { CampoTexto } from './campo-texto.ts';
@@ -61,6 +61,8 @@ export class Campo extends motor.Scene {
   private mesa: MesaJuego | null = null;
   /** La obra que se está ubicando, antes de plantarla. */
   private colocando: ClaseObra | null = null;
+  /** De qué va el rancho que se está ubicando. */
+  private manera: Manera | undefined;
   /** Arrastrando sobre la marca: si pinta o borra. */
   private pintando: boolean | null = null;
   private bautizo = false;
@@ -247,7 +249,7 @@ export class Campo extends motor.Scene {
     if (a === 'confirmar') this.pulso = true;
     if (this.mundo.muerte) return;
     if (a === 'bolsa') this.abrirBolsa();
-    if (a === 'construir') this.abrir({ tipo: 'construir', elegida: this.colocando ?? 'enramada' });
+    if (a === 'construir') this.abrir({ tipo: 'construir', elegida: this.colocando ?? 'enramada', ...(this.colocando && this.manera ? { manera: this.manera } : null) });
     if (a === 'almanaque' || a === 'familia' || a === 'saberes') return this.abrir({ tipo: a, mensaje: '' });
     if (this.mundo.jugador.durmiendo) return;
     if (a === 'mapa') return this.abrirMapa();
@@ -481,6 +483,7 @@ export class Campo extends motor.Scene {
       case 'colocar':
         this.cerrar();
         this.colocando = r.obra;
+        this.manera = r.manera;
         return;
       case 'heredar': {
         const q = r.quien === 'nadie' ? undefined : sucesores(m).find((s) => s.quien === r.quien);
@@ -607,11 +610,11 @@ export class Campo extends motor.Scene {
     const m = this.mundo;
     if (m.muerte || m.jugador.durmiendo) return this.dejarDeColocar();
     this.atender(avanzar(m, { dir, accion: false, agachado: this.agachadoFijo || this.teclado.apretada('agacharse') }, ms / 1000));
-    const lugar = puedePlantar(m, clase, lugarColocar(m, clase));
+    const lugar = puedePlantar(m, clase, lugarColocar(m, clase), this.manera);
     if (planta) {
       this.esperaSoltar = true;
       if (lugar.motivo === null) {
-        const { ok, dicho } = this.pedido({ tipo: 'plantar', obra: clase, pos: lugar.pos });
+        const { ok, dicho } = this.pedido({ tipo: 'plantar', obra: clase, pos: lugar.pos, ...(this.manera ? { manera: this.manera } : null) });
         if (ok) {
           this.dejarDeColocar();
           if (!dicho) this.hud.cartel(`Marcaste el lugar para ${laObra(clase)}.`);
@@ -708,8 +711,8 @@ export class Campo extends motor.Scene {
     this.vida.actualizar(m, vista);
     let lugar: { pos: Punto; motivo: string | null } | null = null;
     if (this.colocando) {
-      lugar = puedePlantar(m, this.colocando, lugarColocar(m, this.colocando));
-      this.paisaje.colocar(m.minuto, this.colocando, lugar.pos, lugar.motivo === null);
+      lugar = puedePlantar(m, this.colocando, lugarColocar(m, this.colocando), this.manera);
+      this.paisaje.colocar(m.minuto, this.colocando, lugar.pos, lugar.motivo === null, this.manera);
     }
     this.ambiente.actualizar(m, ms, this.actores.fijas);
     this.dibujarTrazos(posible, accion);

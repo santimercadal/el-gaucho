@@ -13,10 +13,10 @@ import { darConchabo } from './sueltos.ts';
 import { MINUTOS_DIA, azar, fecha } from './tiempo.ts';
 import type { EstadoCampo } from './tipos-alambre.ts';
 import type { Mundo, Obra, Vaca } from './tipos.ts';
-import { cambioEn, choque, hecha, lugarLibre, sacarDeEncima } from './vivo.ts';
+import { cambioEn, choque, elHogar, ranchosDe, lugarLibre, sacarDeEncima } from './vivo.ts';
 import { cercanos } from './zonas.ts';
 
-export const elRancho = (m: Mundo): Obra | undefined => m.obras.find((o) => o.id === m.alambre.campo.rancho && o.clase === 'rancho') ?? m.obras.find((o) => o.clase === 'rancho' && hecha(o));
+export const elRancho = (m: Mundo): Obra | undefined => m.obras.find((o) => o.id === m.alambre.campo.rancho && o.clase === 'rancho') ?? elHogar(m);
 const hora = (m: Mundo): number => (m.minuto % MINUTOS_DIA) / 60;
 const meses = (m: Mundo): number => Math.floor((m.minuto - m.alambre.campo.desde) / MINUTOS_DIA);
 /** Hay algo que contestarle. */
@@ -113,9 +113,9 @@ export function correrCampo(m: Mundo): void {
   const c = m.alambre.campo;
   if (fecha(m).anio < PRIMER_ALAMBRE || m.muerte) return;
   if (c.estado === 'libre') {
-    const o = m.obras.find((q) => q.clase === 'rancho' && hecha(q));
+    const o = ranchosDe(m).find((q) => dist(q.pos, m.jugador.pos) <= CAMPO.visita);
     // Hasta que no estás ahí, no hay con quién hablar.
-    if (!o || fecha(m).anio < anioAlambre(o.pos.x, o.pos.y) || dist(o.pos, m.jugador.pos) > CAMPO.visita || hora(m) < 8 || hora(m) > 17) return;
+    if (!o || fecha(m).anio < anioAlambre(o.pos.x, o.pos.y) || hora(m) < 8 || hora(m) > 17) return;
     c.rancho = o.id;
     pasarA(m, papelDeTierra(m) ? 'medianero' : 'oferta');
     cartel(m, 'Hay un hombre de chaleco en la puerta de tu rancho.');

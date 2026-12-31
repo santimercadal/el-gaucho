@@ -8,7 +8,7 @@ import { tapadosPorObras } from '../sim/alambre-cajas.ts';
 import { cortado } from '../sim/lugares.ts';
 import { CASAS, adentroDe, objeto, type Punto } from '../sim/mapa.ts';
 import type { Caja } from '../sim/mapa.ts';
-import type { ClaseObra, Mundo } from '../sim/tipos.ts';
+import type { ClaseObra, Manera, Mundo } from '../sim/tipos.ts';
 import { conUva } from '../sim/vendimia.ts';
 import { PLANTA, enCaja } from '../sim/vivo.ts';
 import { SOBRE_NOCHE } from './Actores.ts';
@@ -37,7 +37,7 @@ export class Paisaje {
   private plantas: string[] = [];
   private clave = '';
   private silueta: { img: Phaser.GameObjects.Image; dx: number; dy: number }[] = [];
-  private claveSilueta: ClaseObra | null = null;
+  private claveSilueta: string | null = null;
   private planta: Phaser.GameObjects.Graphics;
 
   constructor(escena: Phaser.Scene, fijas: Fijas) {
@@ -188,11 +188,12 @@ export class Paisaje {
   }
 
   /** Lo que se va a plantar, medio transparente; todo rojo si ahí no se puede. null lo saca. */
-  colocar(minuto: number, clase: ClaseObra | null, en: Punto = { x: 0, y: 0 }, puede = false): void {
-    if (clase !== this.claveSilueta) {
-      this.claveSilueta = clase;
+  colocar(minuto: number, clase: ClaseObra | null, en: Punto = { x: 0, y: 0 }, puede = false, manera?: Manera): void {
+    const clave = clase && `${clase} ${manera ?? ''}`;
+    if (clave !== this.claveSilueta) {
+      this.claveSilueta = clave;
       for (const s of this.silueta) s.img.destroy();
-      this.silueta = clase === null ? [] : piezasHecha(clase, null, minuto).flatMap((p) => {
+      this.silueta = clase === null ? [] : piezasHecha(clase, null, minuto, false, false, manera).flatMap((p) => {
         const img = this.imagen(p.cuadro, p.techo ? { x: 0, y: 0 } : { x: p.dx, y: p.dy })?.setDepth(SOBRE_NOCHE);
         return img ? [{ img, dx: p.dx, dy: p.dy }] : [];
       });

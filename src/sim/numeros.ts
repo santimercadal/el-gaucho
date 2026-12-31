@@ -1,4 +1,5 @@
 /** Todos los números ajustables. "Segundos" son de juego sin dormir; durmiendo pasan DORMIR.ritmo veces más rápido. */
+import type { Articulo } from './tipos.ts';
 
 export const NECESIDAD = {
   /** Segundos de 100 a 0. */
@@ -23,7 +24,7 @@ export const PESO = { facon: 0.5, lazo: 1.5, chifle: 1, carneCruda: 3, carneAsad
 /** Minutos de juego hasta que se pasa la carne, desde que se obtuvo. */
 export const CARNE = { cruda: 1440, crudaVerano: 720, asada: 2880, /** La leche no espera. */ leche: 1440, enferma: 0.5 };
 export const TOPES = { bultos: 24, cantidad: 99, sabidos: 120, largoTema: 40, tumbas: 6, /** Con las de la familia, después de dejar correr los años. */ cruces: 14, plata: 99999, viboras: 8,
-  caballos: 24, tomados: 120, sitios: 200, vacas: 40, arboles: 200, obras: 40, montones: 60, cortados: 80, hechos: 60,
+  caballos: 24, tomados: 120, sitios: 200, vacas: 40, arboles: 200, obras: 60, /** Más ranchos que estos no se atienden. */ ranchos: 4, montones: 60, cortados: 80, hechos: 60,
   /** Kilos que se pueden juntar de un muerto. */
   peso: 50 };
 
@@ -160,6 +161,18 @@ export const OBRAS = {
   mesa: { cuesta: { palo: 2, vara: 1 }, segundos: 8, agua: 0, adentro: true },
   percha: { cuesta: { vara: 2 }, segundos: 3, agua: 0, adentro: true },
 } as const;
+/** El rancho según la zona. Con terrón se ahorra madera y con piedra más, a cambio de trabajo; gasta: cuánto le hace el tiempo, contra la quincha. */
+export const MANERAS = {
+  quincha: { cuesta: OBRAS.rancho.cuesta, segundos: OBRAS.rancho.segundos, agua: OBRAS.rancho.agua, gasta: 1 },
+  terron: { cuesta: { palo: 4, vara: 7, paja: 16 }, segundos: 90, agua: 1, gasta: 1.25 },
+  piedra: { cuesta: { palo: 3, vara: 6, paja: 16 }, segundos: 150, agua: 0, gasta: 0.5 },
+} as const;
+/** Desde cuánta sierra hay piedra para levantar pared, y hasta cuánto bañado el pasto da terrón. */
+export const SUELO_RANCHO = { sierra: 0.12, banado: 0.15 };
+export const MUDANZA = { minutos: 60 };
+/** Lo que pide una obra: el rancho, según de qué sea. */
+export const loQuePide = (o: { clase: keyof typeof OBRAS; manera?: keyof typeof MANERAS }): { cuesta: Partial<Record<Articulo, number>>; segundos: number; agua: number } =>
+  (o.clase === 'rancho' && o.manera ? MANERAS[o.manera] : OBRAS[o.clase]);
 export const DESGASTE = { porDia: 1.2, tormenta: 5, /** Debajo de esto gotea. */ gotea: 45, minimo: 5, /** Lo que devuelve cada arreglo, que gasta una paja (o una vara si no lleva techo). */ arreglo: 25, segundos: 4 };
 export const CUERO = {
   /** Fresco: minutos hasta que empieza a perder, y calidad que pierde por día. */

@@ -9,11 +9,11 @@ import { dist, indiceDe, cortado, pajonalEn } from './lugares.ts';
 import { adentroDe, objeto as elObjeto, type Punto } from './mapa.ts';
 import { dejarEn } from './montones.ts';
 import { PAJA, TALA, TOPES } from './numeros.ts';
-import { pisaObra, ranchoDe } from './obras.ts';
+import { pisaObra } from './obras.ts';
 import { azar } from './tiempo.ts';
 import type { AccionPosible, Arbol, Articulo, Bulto, Mundo, Tarea } from './tipos.ts';
 import { ULTIMO_ID } from './zonas.ts';
-import { cambioEn, choque, lugarLibre, sacarDeEncima } from './vivo.ts';
+import { cambioEn, choque, lugarLibre, ranchosDe, sacarDeEncima } from './vivo.ts';
 
 /** Con la yarará más cerca que esto, va primero ella que la paja. */
 const OJO_VIBORA = 30;
@@ -58,9 +58,8 @@ function arbolAMano(m: Mundo): number {
 }
 
 export function accionMonte(m: Mundo): AccionPosible | null {
-  const rancho = ranchoDe(m);
   // Desde adentro no se hacha a través de la pared.
-  if (tiene(m, 'hacha') && !(rancho && adentroDe(rancho.pos, m.jugador.pos))) {
+  if (tiene(m, 'hacha') && !ranchosDe(m).some((o) => adentroDe(o.pos, m.jugador.pos))) {
     const i = arbolAMano(m);
     if (i >= 0) return { tipo: 'trabajar', tarea: 'talar', id: i, avance: (arbolDe(m, i)?.golpes ?? 0) / TALA.golpes[especie(i)!] };
   }

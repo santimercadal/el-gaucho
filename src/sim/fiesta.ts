@@ -6,7 +6,7 @@ import { entero, lista, num, propio, uno } from './guardado.ts';
 import { FOGONES, dist } from './lugares.ts';
 import type { Punto } from './mapa.ts';
 import { montonesDe } from './montones.ts';
-import { BAILE, MINGA, OBRAS, PELEA, RADIO, TRATO } from './numeros.ts';
+import { BAILE, MINGA, PELEA, RADIO, TRATO, loQuePide } from './numeros.ts';
 import { terminar } from './obras.ts';
 import { anotar } from './recuerdos.ts';
 import { azar, fecha } from './tiempo.ts';
@@ -33,7 +33,7 @@ export function llamarGente(m: Mundo, id: number): boolean {
   const no = (texto: string): boolean => { cartel(m, texto); return false; };
   const o = m.obras.find((q) => q.id === id);
   if (!o || hecha(o) || dist(o.pos, m.jugador.pos) > 100) return false;
-  if (Object.entries(OBRAS[o.clase].cuesta).some(([a, n]) => (o.puesto[a as Articulo] ?? 0) < n)) return no('Primero hay que juntar todos los materiales.');
+  if (Object.entries(loQuePide(o).cuesta).some(([a, n]) => (o.puesto[a as Articulo] ?? 0) < n!)) return no('Primero hay que juntar todos los materiales.');
   const amigos = QUIENES.filter((q) => m.trato[q] >= TRATO.amigo);
   if (amigos.length < MINGA.amigos) return no('Todavía no tenés quién te dé una mano.');
   const bolsas = [m.jugador.bolsa, ...m.montones.filter((q) => q.clase !== 'escondite' && !q.casa && dist(q.pos, o.pos) <= 100).map((q) => q.bolsa)];
@@ -56,6 +56,7 @@ export function armarBaile(m: Mundo, id: number): boolean {
   const casa = rancho(m);
   if (!casa || casa.id !== id || m.baile || dist(casa.pos, m.jugador.pos) > 160) return false;
   if (fecha(m).hora < BAILE.desde) return no('El baile se arma de tardecita, desde las siete.');
+  if (casa !== rancho(m)) return no('El baile se hace en la casa donde vivís.');
   if (!fuegoDe(m, casa)) return no('Sin un fogón prendido cerca no hay baile.');
   const invitados = QUIENES.filter((q) => m.trato[q] >= BAILE.trato);
   if (!invitados.length) return no('No hay a quién convidar. Primero hacete querer.');
