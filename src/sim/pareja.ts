@@ -375,6 +375,8 @@ export function repartir(m: Mundo): void {
   const casa = rancho(m);
   for (const p of m.personas) {
     if (p.casa !== 'rancho') continue;
+    // A quien está sentado a la puerta lo pone anos.ts.
+    if (p.id === m.anos.viejo?.id) { p.pos = null; continue; }
     const s = casa && dist(casa.pos, m.jugador.pos) < 1100 ? lugarEnCasa(m, p, casa) : null;
     const meta = s && lugarLibre(s, choque(m));
     let a = pasos.get(p);

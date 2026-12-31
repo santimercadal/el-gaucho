@@ -12,7 +12,8 @@ import { pedidoPago } from './pago.ts';
 import { pedidoPulperia } from './pulperia.ts';
 import { atiende, recordarSaqueo } from './recuerdos.ts';
 import { BUSCADO, CARNE, COMIDA, CURA, DORMIR, MALES, PRECIOS, RADIO, TOPES } from './numeros.ts';
-import { azar } from './tiempo.ts';
+import { seVende } from './alambre-traza.ts';
+import { azar, fecha } from './tiempo.ts';
 import { pedidoFaenas } from './faenas.ts';
 import { pedidoFamilia } from './familia.ts';
 import { atenderSabina, hayQueTapar, paraSabina, pedidoSalud, tapar, yuyosEquivocados } from './salud.ts';
@@ -29,7 +30,10 @@ export type Precios = { compra: Partial<Record<Articulo, number>>; venta: Partia
 export function precios(m: Mundo): Precios {
   const r = regateo(m);
   const por = (lista: Partial<Record<Articulo, number>>, k: number): Partial<Record<Articulo, number>> => Object.fromEntries(Object.entries(lista).map(([a, v]) => [a, Math.max(1, Math.round(v * k))]));
-  return { compra: por(PRECIOS.compra, r.cobra), venta: por(PRECIOS.venta, r.paga) };
+  const venta = por(PRECIOS.venta, r.paga);
+  // Antes del alambre no hay tenaza que vender.
+  if (!seVende('tenaza', fecha(m).anio)) delete venta.tenaza;
+  return { compra: por(PRECIOS.compra, r.cobra), venta };
 }
 
 const junto = (m: Mundo, quien: QuienVecino, radio: number): boolean =>
@@ -149,8 +153,9 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
       const a = p.articulo;
       if (!junto(m, 'pulpero', RADIO.trato)) return no('El pulpero no está.');
       if (!atiende(m, 'pulpero')) return no('«Con usted no hay trato.»');
-      if (a !== 'galleta' && a !== 'yuyos' && a !== 'lazo' && a !== 'facon' && a !== 'hacha' && a !== 'recado' && a !== 'boleadoras') return false;
-      const precio = precios(m).venta[a]!;
+      if (a !== 'galleta' && a !== 'yuyos' && a !== 'lazo' && a !== 'facon' && a !== 'hacha' && a !== 'recado' && a !== 'boleadoras' && a !== 'tenaza') return false;
+      const precio = precios(m).venta[a];
+      if (precio === undefined) return no('«De eso no tengo.»');
       if (j.plata < precio) return no('No te alcanza la plata.');
       if (!dar(m, a, 1)) return no('No entra más en la bolsa.');
       j.plata -= precio;

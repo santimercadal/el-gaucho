@@ -1,7 +1,8 @@
 /** Ayudas de dibujo comunes a las escenas. */
 import { Lienzo, SOMBRA } from '../arte/lienzo.ts';
-import { CUADRO_AL, CUADRO_AN, LANZA_ARRIBA, LANZA_LADO, VISTAS, hojaPersonaje, type Aspecto, type Figura } from '../arte/personaje.ts';
+import { COMO_SIEMPRE, CUADRO_AL, CUADRO_AN, LANZA_ARRIBA, LANZA_LADO, VISTAS, hojaPersonaje, type Aspecto, type Figura } from '../arte/personaje.ts';
 import { dibujarGuri } from '../arte/guri.ts';
+import { llevaBombacha } from '../sim/epoca.ts';
 import type { Medir } from './logica.ts';
 
 export const FUENTE = 'fuente';
@@ -23,7 +24,8 @@ export function textura(escena: Phaser.Scene, clave: string, l: Lienzo): Phaser.
 
 /** Hoja de 3 vistas × 3 pasos. Una clave usa siempre la misma postura: así los cuadros no cambian de medida. */
 export function texturaFigura(escena: Phaser.Scene, clave: string, aspecto: Aspecto, figura?: Figura): void {
-  const hoja = hojaPersonaje(aspecto, figura);
+  // Lo que se lleva abajo depende del año: se decide acá, para todos los que se dibujan.
+  const hoja = hojaPersonaje(aspecto, llevaBombacha(aspecto) ? { ...(figura ?? COMO_SIEMPRE), bombacha: true } : figura);
   const t = textura(escena, clave, hoja);
   const an = hoja.an / 3;
   const al = hoja.al / 3;

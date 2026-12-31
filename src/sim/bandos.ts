@@ -1,5 +1,5 @@
 /** Los bandos: quién manda en cada año, cómo te tiene cada uno, jurar, cambiarse o levantar el tuyo. */
-import { DIVISAS, enemigosDe, losDe, mandaEn, mesDe, nombreBando, porQueNoJurar, representa, vigente, vigentes } from './bandos-base.ts';
+import { DIVISAS, enPaz, enemigosDe, losDe, mandaEn, mesDe, nombreBando, porQueNoJurar, representa, vigente, vigentes } from './bandos-base.ts';
 import { correrEncargo, entregar, soltar, tomar, validarEncargo } from './bandos-encargos.ts';
 import { cartel } from './avisos.ts';
 import { grupoDeCompanero, odiaDe, seVaDicho, gustoDicho } from './charla-bandos.ts';
@@ -90,6 +90,7 @@ function jurar(m: Mundo, cual: IdBando): void {
 }
 /** Por qué todavía no podés levantar el tuyo, o null. */
 export function porQueNoLevantar(m: Mundo): string | null {
+  if (enPaz(m.minuto)) return 'Hay paz. Nadie quiere otra cinta.';
   if (m.bandos.mio?.cual === 'propio') return 'Ya tenés el tuyo.';
   if (m.fama < BANDO.fama) return 'Todavía no te sigue nadie por tu nombre: hace falta más fama.';
   return tuGente(m).length < BANDO.gente ? 'Hacen falta tres que te sigan.' : null;
@@ -113,6 +114,14 @@ export function moverBandos(_m: Mundo, _dt: number): void {}
 /** Lo que se comenta cuando aparecen o se caen. */
 function enterarse(m: Mundo, antes: number): void {
   if (mesDe(antes) === mesDe(m.minuto)) return;
+  if (enPaz(m.minuto)) {
+    if (enPaz(antes)) return;
+    m.bandos.encargo = null;
+    cartel(m, 'Con la paz se terminaron los bandos. Cada cual guardó la cinta donde pudo.');
+    if (m.bandos.mio) apuntar(m, `Con la paz se deshizo tu bando: ${nombreMio({ ...m, minuto: antes })}.`);
+    m.bandos.mio = null;
+    return;
+  }
   for (const b of BANDOS) {
     const era = vigente(b, antes);
     if (era === vigente(b, m.minuto)) continue;
@@ -130,6 +139,8 @@ function enterarse(m: Mundo, antes: number): void {
 export function correrBandos(m: Mundo, antes: number): void {
   if (m.muerte) return;
   enterarse(m, antes);
+  // El tuyo tampoco sigue: ya no hay contra quién.
+  if (m.bandos.mio && enPaz(m.minuto)) m.bandos.mio = null;
   // Una partida guardada con un bando que ya no está.
   const q = m.bandos.mio?.cual;
   if (q && q !== 'propio' && !vigente(q, m.minuto)) m.bandos.mio = null;

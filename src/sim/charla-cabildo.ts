@@ -1,4 +1,6 @@
 /** Lo que se dice en el Cabildo y adentro del calabozo. Sin lógica. */
+import { autoridad } from './ciudad-despues.ts';
+import { abolida, otraGente } from './epoca.ts';
 import type { Saber } from './tipos.ts';
 import type { Celda, ClasePapel, ClasePasquin, Falta } from './tipos-cabildo.ts';
 
@@ -18,6 +20,31 @@ export const CLAVADO: Record<ClasePasquin, string> = {
   porteno: 'A la mañana hay dos bandos en el mercado, y uno cita tu papel.',
   portugues: 'A la mañana lo arrancan, pero ya lo leyó media plaza.',
 };
+/** Los que caen presos cuando ya no hay amo del que escaparse ni toldería a la que volver. */
+const EN_CELDA_DESPUES: Partial<Record<Celda, DeLaCelda>> = {
+  charrua: {
+    nombre: 'Avelino', quien: 'un hombre callado, de los que crió otra familia',
+    llega: 'El otro preso no saluda: mira la claraboya. Al rato dice su nombre. «El que me pusieron.»',
+    charla: ['«A mi madre la trajeron a pie desde Salsipuedes. La dieron en una casa, con un papel. Yo nací atrás de la cocina.»', '«Ella me hablaba en su lengua cuando no había nadie. Me quedan nueve palabras. No las digo acá.»', '«El viento entra por esa pared. Mañana llueve. Vas a ver.»'],
+    saber: 'monte', leccion: 'Te enseña a oír quién pasa por la calle sin verlo: el paso, el peso, el apuro.',
+  },
+  portugues: {
+    nombre: 'Joaquim', quien: 'un contrabandista de Río Grande',
+    llega: '«Bom dia. Aqui la comida es ruim y la compañía depende.» Es un contrabandista y no lo esconde.',
+    charla: ['«Yerba, tabaco y ganado. Todo el mundo compra y después me mete preso el mismo que compró.»', '«El guardia de la noche duerme sentado. El de la madrugada, parado. Los dos duermen.»', '«La frontera la corrieron tantas veces que mi casa fue de tres países. La casa no se movió.»'],
+    saber: 'mañas', leccion: 'Te muestra cómo se esconde una moneda, un papel y una intención.',
+  },
+  liberto: {
+    nombre: 'Domingo Cabral', quien: 'un veterano acusado sin prueba',
+    llega: '«Faltó plata en una casa y yo pasé por la puerta. Con eso les alcanzó.» Te corre el jarro para que tomes.',
+    charla: ['«La ley me hizo libre un lunes y soldado el martes. El sueldo todavía lo estoy esperando.»', '«Tengo una medalla de la guerra. La empeñé dos veces. La segunda no me la quisieron.»', '«Mi hermana está preguntando por mí en cada puerta. Ella no afloja.»'],
+    saber: 'manos', leccion: 'Te enseña a remendar cuero con un clavo y una tira. Era su oficio.',
+  },
+};
+export const enCelda = (c: Celda): DeLaCelda => ((c === 'liberto' ? abolida() : otraGente()) ? EN_CELDA_DESPUES[c] : undefined) ?? EN_CELDA[c];
+/** Con el cargo que tenga hoy quien manda. */
+export const rotuloPasquin = (p: ClasePasquin): string => (p === 'alcalde' ? `Contra ${autoridad()} y sus precios` : ROTULO_PASQUIN[p]);
+export const clavadoHoy = (p: ClasePasquin): string => CLAVADO[p].replace('del alcalde', () => `d${autoridad()}`);
 
 export type DeLaCelda = { nombre: string; quien: string; llega: string; charla: readonly string[]; saber: Saber; leccion: string };
 export const EN_CELDA: Record<Celda, DeLaCelda> = {

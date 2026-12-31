@@ -4,7 +4,8 @@ import { tiene } from './bolsa.ts';
 import { montado } from './caballos.ts';
 import { mandaEnMontevideo, tratarBando } from './bandos.ts';
 import { papeleta } from './cabildo-papeles.ts';
-import { BANDO_DICHO, EN_CELDA, MOTIVO } from './charla-cabildo.ts';
+import { BANDO_DICHO, MOTIVO, enCelda } from './charla-cabildo.ts';
+import { Autoridad, autoridad, tratoCiudad } from './ciudad-despues.ts';
 import { MARCADOS } from './charla-pais.ts';
 import { nombreDeCompanero } from './charla-seguidores.ts';
 import { nombreDe } from './charla.ts';
@@ -142,7 +143,7 @@ export function amigoQueHabla(m: Mundo): Amigo | null {
   if (s) return { quien: 'sitio', id: s[0], nombre: `Un vecino de ${elSitio(s[0])!.nombre}` };
   // Uno que ya estuvo adentro con vos también se acuerda.
   const k = m.cabildo.conocidos.find((q) => q !== m.cabildo.preso?.celda);
-  return k ? { quien: 'celda', id: k, nombre: EN_CELDA[k].nombre } : null;
+  return k ? { quien: 'celda', id: k, nombre: enCelda(k).nombre } : null;
 }
 
 function esperarRespuesta(m: Mundo, minutos: number, chance: number, si: () => void, no: () => void): void {
@@ -188,8 +189,8 @@ function amigo(m: Mundo): boolean {
   if (a.quien === 'sitio') m.renombre[a.id] = (m.renombre[a.id] ?? 0) - K.cuestaRenombre;
   const chance = K.base - CONDENA[p.por].dias * K.porDia + m.fama / K.fama;
   esperarRespuesta(m, K.minutos, chance,
-    () => liberar(m, 'amigo', `${a.nombre} habló con el alcalde y puso la cara. Estás en la calle, y le debés una.`),
-    () => contar(m, `${a.nombre} habló con el alcalde. «Que cumpla», fue toda la respuesta.`));
+    () => liberar(m, 'amigo', `${a.nombre} habló con ${autoridad()} y puso la cara. Estás en la calle, y le debés una.`),
+    () => contar(m, `${a.nombre} habló con ${autoridad()}. «Que cumpla», fue toda la respuesta.`));
   return true;
 }
 
@@ -205,19 +206,20 @@ function defensa(m: Mundo, como: string): boolean {
   }
   p.letrado = true;
   esperarRespuesta(m, CALABOZO.defensa.minutos, CALABOZO.defensa.chance + (labia(m) ? CALABOZO.defensa.labia : 0),
-    () => liberar(m, 'letrado', 'El escrito del doctor Olivencia hizo efecto. Te abren con cara de pocos amigos.'),
+    () => liberar(m, 'letrado', `El escrito ${tratoCiudad('letrado').replace('el ', 'del ')} hizo efecto. Te abren con cara de pocos amigos.`),
     () => {
       p.hasta = m.minuto + Math.max(0, p.hasta - m.minuto) / 2;
-      contar(m, 'El alcalde no te larga, pero el escrito te bajó la condena a la mitad.');
+      contar(m, `${Autoridad()} no te larga, pero el escrito te bajó la condena a la mitad.`);
     });
   return true;
 }
 
-export const hayLeva = (m: Mundo): boolean => mandaEnMontevideo(m.minuto) !== 'ingles';
+export const hayLeva = (m: Mundo): boolean => { const q = mandaEnMontevideo(m.minuto); return q !== null && q !== 'ingles'; };
 function leva(m: Mundo): boolean {
   const manda = mandaEnMontevideo(m.minuto);
   const p = m.cabildo.preso!;
   if (manda === 'ingles') { contar(m, 'Los ingleses no toman gente de acá.'); return false; }
+  if (!manda) { contar(m, '«Ahora no hay leva. Cumplí, y agradecé.»'); return false; }
   const minutos = CALABOZO.leva.dias * MINUTOS_DIA;
   p.hasta = Math.max(p.hasta, m.minuto + minutos + CALABOZO.tranco);
   tratarBando(m, manda, CALABOZO.leva.bando);
@@ -269,7 +271,7 @@ function esperar(m: Mundo): boolean {
 export function conocer(m: Mundo, quien: Celda): void { if (!m.cabildo.conocidos.includes(quien)) m.cabildo.conocidos.push(quien); }
 function conversar(m: Mundo): boolean {
   const p = m.cabildo.preso!;
-  const q = EN_CELDA[p.celda];
+  const q = enCelda(p.celda);
   const linea = q.charla[p.charlas % q.charla.length]!;
   p.charlas = Math.min(99, p.charlas + 1);
   if (p.charlas === 2) conocer(m, p.celda);
@@ -283,7 +285,7 @@ function aprenderAdentro(m: Mundo): boolean {
   if (!p.charlas) { contar(m, 'Primero conversen un rato.'); return false; }
   p.aprendio = true;
   conocer(m, p.celda);
-  const q = EN_CELDA[p.celda];
+  const q = enCelda(p.celda);
   contar(m, q.leccion);
   aprendeVos(m, q.saber, ENSENA.rinde);
   if (p.celda === 'bachiller') m.cabildo.letras = Math.min(LETRADO.lecciones, m.cabildo.letras + 2);

@@ -8,7 +8,8 @@ import { prender } from './cabildo.ts';
 import { labia } from './destrezas.ts';
 import { JOAO } from './numeros-ciudad.ts';
 import { TOPES } from './numeros.ts';
-import { MINUTOS_DIA, azar, fecha } from './tiempo.ts';
+import { otraGente } from './epoca.ts';
+import { MINUTOS_DIA, azar, fecha, mes, mesDe } from './tiempo.ts';
 import type { Forastero, Mundo } from './tipos.ts';
 import { LUGARES_CIUDAD, MURO_X } from './traza.ts';
 
@@ -19,7 +20,7 @@ export const precioJoao = (m: Mundo): number => {
 /** Cuánto falta juntar. */
 export const faltaJoao = (m: Mundo): number => Math.max(0, Math.ceil(precioJoao(m) - m.ciudad.joao.junta));
 /** Después del pleito o de la fuga, don Jaume no quiere saber nada de vos. */
-export const jaumeEnojado = (m: Mundo): boolean => m.ciudad.joao.tasado || m.ciudad.joao.fin === 'fuga' || m.ciudad.joao.recargo;
+export const jaumeEnojado = (m: Mundo): boolean => !otraGente() && (m.ciudad.joao.tasado || m.ciudad.joao.fin === 'fuga' || m.ciudad.joao.recargo);
 
 const no = (m: Mundo, texto: string): boolean => { cartel(m, texto); return false; };
 /** El que ya no está esperando nada. */
@@ -44,6 +45,8 @@ export function ponerPlata(m: Mundo, cuanto: number): boolean {
   return true;
 }
 
+/** La ley de diciembre de 1842: desde ahí no hay libertad que comprar. */
+const LEY = mes(1842, 12);
 /** Ya libre, él elige. No se le pregunta a nadie más. */
 function decidir(m: Mundo, fin: 'compra' | 'fuga'): void {
   const j = m.ciudad.joao;
@@ -150,6 +153,12 @@ export function moverJoao(m: Mundo, dt: number): void {
 export function correrJoao(m: Mundo, antes: number): void {
   const j = m.ciudad.joao;
   if (resuelto(m)) return;
+  if (mesDe(m.minuto) >= LEY) {
+    const contar = j.sabe && mesDe(antes) < LEY;
+    decidir(m, 'compra');
+    if (contar) cartel(m, 'La ley salió, y João está libre. Jacinta: «Lo que juntamos, que sea para empezar».');
+    return;
+  }
   // Jacinta lava y junta, ayudes o no.
   const dias = Math.floor(m.minuto / MINUTOS_DIA) - Math.floor(antes / MINUTOS_DIA);
   if (dias > 0) j.junta = Math.min(Math.max(j.junta, precioJoao(m)), j.junta + dias * JOAO.lava);

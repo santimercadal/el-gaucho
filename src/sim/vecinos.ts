@@ -1,4 +1,6 @@
 /** La gente del pago y sus horarios. */
+import { CONCHABO } from './numeros-sueltos.ts';
+import { darConchabo } from './sueltos-conchabo.ts';
 import { elegirCuadro, CUADRO_INICIAL } from './andar.ts';
 import { cartel, avisar } from './avisos.ts';
 import { dar } from './bolsa.ts';
@@ -56,6 +58,7 @@ export function ayudar(m: Mundo, dt: number): void {
   if (ahora === antes) return;
   if (ahora < 3) { cartel(m, ahora === 1 ? 'La res está colgada. Ahora, el cuero.' : 'Cuero estaqueado. Ahora, repartir la carne.'); return; }
   c.ayudaste = true;
+  darConchabo(m, CONCHABO.carneada, 'la carneada');
   m.vida.ayudas++;
   recordar(m, 'carneador', 'ayuda', TRATO.ayuda);
   recordar(m, 'carneadora', 'ayuda', TRATO.ayuda);

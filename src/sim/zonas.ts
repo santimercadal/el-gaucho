@@ -2,11 +2,13 @@
  * El país por zonas de 512 px: qué hay parado en cada una. Se arma al acercarse, siempre igual, y se puede tirar cuando sobra.
  * El pago del principio entrega sus objetos ya hechos; el resto se siembra por celdas de 32×16, una cosa como mucho en cada una.
  */
+import { PRIMER_ID_ALAMBRE, alambreDeZona, sobreLinea } from './alambre-traza.ts';
 import { CLAROS } from './campanas.ts';
 import { azar, ruido } from '../arte/lienzo.ts';
 import { TIPOS, type Objeto, type Tipo } from './cosas.ts';
 import { PAIS, type Punto } from './pais.ts';
 import { abierto, objetoDeSitio, sitiosCerca } from './sitios.ts';
+import { enRancherio } from './sueltos-lugares.ts';
 import { enCiudad, enCiudadela } from './traza.ts';
 import { RADIO_PASO, hondoEnPaso, orillaAgua, orillaCamino, orillaCosta, pasoEn, tierraAhi } from './terreno.ts';
 
@@ -27,8 +29,8 @@ const deZona = (zx: number, zy: number): number => (zy - ZY0) * ZAN + zx - ZX0;
 
 let pago: readonly Objeto[] = [];
 export function registrarPago(l: readonly Objeto[]): void { pago = l; limpiarZonas(); }
-/** Años en que se funda o se deja algún lugar. */
-const CAMBIOS = [1801, 1804, 1805, 1809, 1812, 1817, 1821, 1832];
+/** Años en que se funda o se deja algún lugar, se tiran las murallas o avanza el alambre. */
+const CAMBIOS = [1801, 1804, 1805, 1809, 1812, 1817, 1821, 1829, 1830, 1832, 1871, 1872, 1873, 1874, 1875, 1876, 1877, 1878, 1879, 1880, 1881];
 /** El último año en que cambió el mapa: con el mismo, el suelo es el mismo. */
 export const epocaDe = (a: number): number => CAMBIOS.reduce((u, q) => (q <= a ? q : u), 1797);
 let anio = 1797;
@@ -48,6 +50,9 @@ export const anioActual = (): number => anio;
 const enPago = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < PAGO_AN && y < PAGO_AL;
 const AIRE: Partial<Record<Tipo, number>> = { sauce: 32, tala: 26, coronilla: 26, ceibo: 32, palmera: 26, espinillo: 22, roca: 40, ombu: 64, piedra: 18 };
 
+/** Lo que se limpia del pago para clavar el alambre. */
+const MONTE: readonly Tipo[] = ['tala', 'espinillo', 'sauce', 'coronilla', 'mata', 'pajonal', 'piedra'];
+
 type Brote = { x: number; y: number; tipo: Tipo; fuerza: number };
 /** Lo que quiere nacer en esa celda, sin mirar a las vecinas. */
 function brote(cx: number, cy: number): Brote | null {
@@ -55,7 +60,7 @@ function brote(cx: number, cy: number): Brote | null {
   const y = cy * CY + 2 + Math.floor(azar(cx, cy, 802) * (CY - 4));
   if (enPago(x, y) || enCiudad(x, y) || enCiudadela(x, y)) return null;
   const agua = orillaAgua(x, y);
-  if (agua < 8 || orillaCamino(x, y) < 14) return null;
+  if (agua < 8 || orillaCamino(x, y) < 14 || sobreLinea(x, y, anio) || enRancherio(x, y, anio)) return null;
   const vado = pasoEn(x, y);
   // El paso queda despejado: se tiene que ver de lejos por dónde se cruza.
   if (vado && hondoEnPaso(vado, x, y) < RADIO_PASO) return null;
@@ -98,7 +103,7 @@ function yuyo(cx: number, cy: number): { tipo: 'marcela' | 'guaco'; x: number; y
   const x = cx * CX + 3 + Math.floor(azar(cx, cy, 821) * (CX - 6));
   const y = cy * CY + 2 + Math.floor(azar(cx, cy, 822) * (CY - 4));
   const agua = orillaAgua(x, y);
-  if (agua < 10 || orillaCamino(x, y) < 14 || orillaCosta(x, y) < 90 || pasoEn(x, y)) return null;
+  if (agua < 10 || orillaCamino(x, y) < 14 || orillaCosta(x, y) < 90 || pasoEn(x, y) || enRancherio(x, y, anio)) return null;
   for (const s of sitiosCerca(x, y)) if (abierto(s, anio) && Math.hypot(s.pos.x - x, s.pos.y - y) < s.radio * 1.2) return null;
   if (agua < 160 && ruido(x, y, 260, 808) > 0.28) return suerte < 0.06 ? { tipo: 'guaco', x, y } : null;
   const t = tierraAhi(x, y);
@@ -158,8 +163,9 @@ export function objetosDeZona(zx: number, zy: number): readonly Objeto[] {
   if (l) return l;
   l = sembrar(zx, zy);
   const adentro = (o: Objeto): boolean => Math.floor(o.x / TROZO) === zx && Math.floor(o.y / TROZO) === zy;
-  if (zx >= 0 && zy >= 0 && zx < PAGO_AN / TROZO && zy < PAGO_AL / TROZO) for (const o of pago) if (!o.fuera && adentro(o)) l.push(o);
+  if (zx >= 0 && zy >= 0 && zx < PAGO_AN / TROZO && zy < PAGO_AL / TROZO) for (const o of pago) if (!o.fuera && adentro(o) && !(MONTE.includes(o.tipo) && sobreLinea(o.x, o.y, anio))) l.push(o);
   for (const s of sitiosCerca((zx + 0.5) * TROZO, (zy + 0.5) * TROZO)) if (abierto(s, anio)) for (const o of s.objetos) if (adentro(o) && anio >= (o.desde ?? 0) && anio < (o.hasta ?? 9999)) l.push(o);
+  l.push(...alambreDeZona(zx, zy, anio, deZona(zx, zy)));
   zonas.set(k, l);
   for (const o of l) {
     const c = claveCelda(Math.floor(o.x / CELDA), Math.floor(o.y / CELDA));
@@ -186,16 +192,16 @@ export function cercanos(p: Punto, radio: number, tipos: readonly Tipo[]): Objet
       for (const o of apoyos.get(claveCelda(cx, cy)) ?? []) if (tipos.includes(o.tipo) && Math.abs(o.x - p.x) <= radio && Math.abs(o.y - p.y) <= radio) r.push(o);
   return r;
 }
-/** Lo que frena dentro de una celda de 64. La base más ancha, la del Cabildo, mide 98 de medio ancho. */
+/** Lo que frena dentro de una celda de 64. La base más ancha, la del Cabildo, mide 98 de medio ancho; la más honda, la de la portera de costado, 64. */
 export function frenosEn(cx: number, cy: number): readonly Objeto[] {
   const k = claveCelda(cx, cy);
   let l = frenos.get(k);
   if (l) return l;
   const x0 = cx * CELDA;
   const y0 = cy * CELDA;
-  asegurar(x0 - 104, y0 - 10, x0 + CELDA + 104, y0 + CELDA + 50);
+  asegurar(x0 - 104, y0 - 10, x0 + CELDA + 104, y0 + CELDA + 72);
   const r: Objeto[] = [];
-  for (let j = cy; j <= cy + 1; j++) for (let i = cx - 2; i <= cx + 2; i++) for (const o of apoyos.get(claveCelda(i, j)) ?? []) {
+  for (let j = cy; j <= cy + 2; j++) for (let i = cx - 2; i <= cx + 2; i++) for (const o of apoyos.get(claveCelda(i, j)) ?? []) {
     const b = TIPOS[o.tipo].base;
     if (b && o.x + b[0] > x0 - 6 && o.x - b[0] < x0 + CELDA + 6 && o.y > y0 - 6 && o.y - b[1] < y0 + CELDA + 6) r.push(o);
   }
@@ -207,7 +213,8 @@ export function frenosEn(cx: number, cy: number): readonly Objeto[] {
 export function objeto(id: number): Objeto | undefined {
   if (!Number.isInteger(id) || id < 0) return undefined;
   if (id < PRIMER_ID) return pago[id]?.fuera ? undefined : pago[id];
-  if (id > ULTIMO_ID) return objetoDeSitio(id);
-  const z = Math.floor((id - PRIMER_ID) / POR_ZONA);
+  if (id > ULTIMO_ID && id < PRIMER_ID_ALAMBRE) return objetoDeSitio(id);
+  const z = id >= PRIMER_ID_ALAMBRE ? Math.floor((id - PRIMER_ID_ALAMBRE) / 64) : Math.floor((id - PRIMER_ID) / POR_ZONA);
+  if (z >= ZAN * ZAL) return undefined;
   return objetosDeZona((z % ZAN) + ZX0, Math.floor(z / ZAN) + ZY0).find((o) => o.id === id);
 }

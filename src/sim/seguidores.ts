@@ -25,6 +25,7 @@ import { cupoGuardado, cupoPorGrado } from './guerra-grado.ts';
 import { conocido, elParroquiano, enLaMesa, mesaCerca, quererMas } from './parroquia.ts';
 import { andarNuevo, caminar, mirarA, type Andar } from './personas.ts';
 import { apuntar } from './salud.ts';
+import { sueltoDe } from './sueltos-gente.ts';
 import { SITIOS, abierto, elSitio } from './sitios.ts';
 import { MINUTOS_DIA, azar, fecha } from './tiempo.ts';
 import { ANHELOS, LABORES, SABERES, type AccionPosible, type Articulo, type Companero, type Labor, type Mundo, type Obra, type Pedido, type Saber, type Sucesor } from './tipos.ts';
@@ -58,12 +59,13 @@ export function porQueNo(m: Mundo, id: string): string | null {
   if (bando) return bando;
   if (m.fama < SIGUEN.fama) return '«Escuché cosas de vos. Ninguna me dio ganas de ensillar.»';
   const pide = SIGUEN.aprecio - (puede(m, 'labia') ? SIGUEN.labia : 0);
-  const quiere = elParroquiano(id) ? conocido(m, id).aprecio : renombreDe(m, id.split(':')[0]!);
+  const casa = id.split(':')[0]!;
+  const quiere = elParroquiano(id) ? conocido(m, id).aprecio : sueltoDe(id) ? (m.sueltos.trato[casa] ?? 0) : renombreDe(m, casa);
   if (quiere < pide) return '«Todavía no te conozco tanto.»';
   if (tuGente(m).length >= cupoDeGente(m)) return `«Ya sos ${tuGente(m).length + 1}. Para mandar más gente hay que saber mandar.»`;
   return null;
 }
-function proponer(m: Mundo, id: string): boolean {
+export function proponer(m: Mundo, id: string): boolean {
   const no = porQueNo(m, id);
   if (no) { cartel(m, no); return false; }
   const f = fichaDe(id)!;
@@ -112,7 +114,7 @@ function morir(m: Mundo, c: Companero, como: string): void {
   const pos = c.pos && !lejos ? c.pos : casa ? { x: casa.pos.x + 92, y: casa.pos.y - 10 } : c.pos ?? m.jugador.pos;
   // Si estabas, lo enterrás vos. Si no, lo enterró quien lo encontró.
   m.tumbas.push({ pos: lugarLibre(pos, choque(m)), nombre: r.nombre, minuto: m.minuto, enterrada: lejos, tela: r.aspecto.tela, bolsa: [{ articulo: 'facon', cantidad: 1, nacio: Math.floor(m.minuto), calidad: 1 }], plata: 0 });
-  while (m.tumbas.length > TOPES.tumbas) m.tumbas.shift();
+  while (m.tumbas.length > (m.anos.salto === null ? TOPES.tumbas : TOPES.cruces)) m.tumbas.shift();
   Object.assign(c, { hace: 'falta', desde: Math.floor(m.minuto), pos: null, herido: 0 });
   sientenLaFalta(m, c, -4);
   cartel(m, `${r.nombre} ${como}.`);

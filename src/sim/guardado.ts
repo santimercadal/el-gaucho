@@ -23,6 +23,7 @@ import { validarViaje } from './viaje.ts';
 import { cambioTodo, choque, choqueVaca, lugarLibre } from './vivo.ts';
 import { anioDelMapa } from './zonas.ts';
 import { COMIDA, TOPES } from './numeros.ts';
+import { razaGuardada } from './razas-zona.ts';
 import { ARTICULOS, MALES_HONDOS, PRENDAS_CUERPO, type Bulto, type Causa, type EstadoPeon, type EstadoVaca, type Mal, type Mirada, type Mundo, type Vibora } from './tipos.ts';
 
 export type Almacen = Pick<Storage, 'getItem' | 'setItem'>;
@@ -158,6 +159,7 @@ export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
       v.faena = num(propio(d, 'faena'), 0, 1, 0);
       v.cortes = entero(propio(d, 'cortes'), 0, 99, 0);
       v.desde = num(propio(d, 'desde'), 0, m.minuto, 0);
+      Object.assign(v, razaGuardada(d, m.minuto));
     }
     for (const d of lista(propio(dato, 'vacas'), TOPES.vacas * 2)) {
       const id = entero(propio(d, 'id'), DE_LEJOS, 1e9, 0);
@@ -167,7 +169,7 @@ export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
       // De las de lejos se guardan las tuyas y la que se tiene entre manos.
       if (!id || !pos || (!mia && estado === 'suelta') || !choqueVaca(m)(pos.x, pos.y) || m.vacas.length >= TOPES.vacas || m.vacas.some((v) => v.id === id)) continue;
       m.vacas.push({ id, variante: entero(propio(d, 'variante'), 0, 2, 0), pos, espejo: bool(propio(d, 'espejo')), paso: 0, estado, conDueno: bool(propio(d, 'conDueno')),
-        faena: num(propio(d, 'faena'), 0, 1, 0), cortes: entero(propio(d, 'cortes'), 0, 99, 0), desde: num(propio(d, 'desde'), 0, m.minuto, 0), mia, casa: punto(propio(d, 'casa'), pos, choqueVaca(m)) });
+        faena: num(propio(d, 'faena'), 0, 1, 0), cortes: entero(propio(d, 'cortes'), 0, 99, 0), desde: num(propio(d, 'desde'), 0, m.minuto, 0), mia, casa: punto(propio(d, 'casa'), pos, choqueVaca(m)), ...razaGuardada(d, m.minuto) });
       m.serie = Math.max(m.serie, id - DE_LEJOS + 1);
     }
     for (const p of m.peones) {
@@ -193,7 +195,7 @@ export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
       // Se guarda dónde quedó: el pago los mueve de su puesto.
       v.pos = punto(propio(d, 'pos'), v.pos, () => true);
     }
-    m.tumbas = lista(propio(dato, 'tumbas'), TOPES.tumbas).filter((t) => typeof t === 'object' && t !== null).map((t) => ({
+    m.tumbas = lista(propio(dato, 'tumbas'), TOPES.cruces).filter((t) => typeof t === 'object' && t !== null).map((t) => ({
       pos: punto(propio(t, 'pos'), INICIO, libre), nombre: nombreDe(propio(t, 'nombre')),
       bolsa: bolsa(propio(t, 'bolsa'), m.minuto), plata: entero(propio(t, 'plata'), 0, TOPES.plata, 0), minuto: num(propio(t, 'minuto'), 0, m.minuto, 0),
       enterrada: bool(propio(t, 'enterrada'), true), tela: entero(propio(t, 'tela'), 0, LIMITES.tela - 1, 0),

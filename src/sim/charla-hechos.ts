@@ -36,6 +36,27 @@ const SUCESOS: readonly Noticia[] = [
   n('independencia', 1825, 8, enMapa(-56.2, -34.1), 'En la Florida declararon la independencia. Falta que se entere el enemigo.', 'Independencia en la Florida.'),
   n('misiones', 1828, 5, enMapa(-55.5, -30), 'Rivera se metió en las Misiones con un puñado. En Río no lo pueden creer.', 'Rivera tomó las Misiones.'),
   n('paz', 1828, 8, MVD, 'Se firmó la paz. Dicen que ahora somos un país aparte.', 'Se firmó la paz.'),
+  // Lo de después: fechas y dudas en docs/etapa-10.md.
+  n('murallas', 1829, 9, MVD, 'Mandaron tirar las murallas de Montevideo. El que quiera entrar, que entre.', 'Tiran las murallas de Montevideo.'),
+  n('constitucion', 1830, 7, MVD, 'Juraron la Constitución. Somos República, con papel y todo.', 'Se juró la Constitución.'),
+  n('salsipuedes', 1831, 4, enMapa(-56.5, -32.6), 'En Salsipuedes llamaron a los charrúas a conversar, y los mataron. Fue el gobierno. Dígalo bajo, pero dígalo.', 'La matanza de charrúas en Salsipuedes.'),
+  n('divisas', 1836, 9, enMapa(-56.6, -33), 'Se pelearon en Carpintería, unos de cinta blanca y otros de cinta colorada. Todos de acá.', 'Las divisas, en Carpintería.'),
+  n('guerraGrande', 1839, 3, MVD, 'Hay guerra con Rosas. Dicen que va a ser corta.', 'Guerra con Rosas.'),
+  n('abolicion', 1842, 12, MVD, 'Salió la ley: se terminó la esclavitud. A los hombres los pasan derecho a la tropa.', 'La ley terminó con la esclavitud.'),
+  n('sitioGrande', 1843, 2, MVD, 'Oribe le puso sitio a Montevideo. Hay dos gobiernos y un solo ganado.', 'Otra vez sitio a Montevideo.'),
+  n('abolicionCerrito', 1846, 10, MVD, 'En el campo de Oribe también soltaron a los esclavizados. Cuatro años más tarde.', 'La abolición, también en el Cerrito.'),
+  n('pazOctubre', 1851, 10, MVD, 'Se terminó la guerra: ni vencidos ni vencedores. Las taperas las cuenta otro.', 'Paz: ni vencidos ni vencedores.'),
+  n('paysandu', 1865, 1, enMapa(-58.1, -32.3), 'Cayó Paysandú, después de un mes de cañón. Al que mandaba lo fusilaron ya rendido.', 'Cayó Paysandú.'),
+  n('tripleAlianza', 1865, 5, MVD, 'Hay guerra con el Paraguay, del brazo del Brasil y de Buenos Aires. Andan juntando muchachos.', 'Guerra del Paraguay.'),
+  n('flores', 1868, 2, MVD, 'Mataron a Flores en la calle, y a Berro el mismo día.', 'Mataron a Flores y a Berro.'),
+  n('tren', 1869, 1, MVD, 'Corre un tren de Montevideo a Las Piedras. El que lo vio dice que grita.', 'Corre el primer tren.'),
+  n('finParaguay', 1870, 3, enMapa(-58, -31.4), 'Terminó la guerra del Paraguay. De allá quedó poco, y de los nuestros volvieron menos.', 'Terminó la guerra del Paraguay.'),
+  n('lanzas', 1870, 4, enMapa(-57.5, -31.6), 'Aparicio se levantó con los blancos. A lanza, como antes.', 'La revolución de las lanzas.'),
+  n('pazAbril', 1872, 4, MVD, 'Firmaron la paz. A los blancos les tocan cuatro departamentos, y a los demás, seguir trabajando.', 'La Paz de Abril.'),
+  n('motin', 1875, 1, MVD, 'Los militares echaron al presidente. Un domingo, para no molestar.', 'Motín en Montevideo.'),
+  n('latorre', 1876, 3, MVD, 'Manda Latorre. Dicen que ahora se puede dejar el poncho en la tranquera. El dueño del poncho, no.', 'Manda Latorre.'),
+  n('escuela', 1877, 8, MVD, 'Salió la ley de la escuela: gratis y para todos. Falta la escuela.', 'La ley de escuela para todos.'),
+  n('ingobernables', 1880, 3, MVD, 'Renunció Latorre. Dijo que somos ingobernables. Lo tomamos como un elogio.', 'Renunció Latorre.'),
 ];
 
 const GANARON: Record<Lado, (k: number) => string> = {

@@ -15,28 +15,31 @@ import { BANDOS, type IdBando } from './tipos-bandos.ts';
 
 // ---------- Las fechas ----------
 export { mes, mesDe };
-/** Quién manda en Montevideo en ese minuto. */
-export const mandaEnMontevideo = (minuto: number): IdBando | 'ingles' => {
+/** Firmada la paz ya no hay bandos de la patria vieja: nadie recluta, ni patrulla, ni toma juramento. */
+const PAZ = mes(1829, 1);
+export const enPaz = (minuto: number): boolean => mesDe(minuto) >= PAZ;
+/** Quién manda en Montevideo en ese minuto. null: el gobierno propio, que no es de ningún bando. */
+export const mandaEnMontevideo = (minuto: number): IdBando | 'ingles' | null => {
   const k = mesDe(minuto);
-  return k >= mes(1807, 2) && k < mes(1807, 9) ? 'ingles' : k < mes(1814, 7) ? 'realista' : k < mes(1815, 3) ? 'porteno' : k < mes(1817, 2) ? 'artiguista' : 'portugues';
+  return k >= PAZ ? null : k >= mes(1807, 2) && k < mes(1807, 9) ? 'ingles' : k < mes(1814, 7) ? 'realista' : k < mes(1815, 3) ? 'porteno' : k < mes(1817, 2) ? 'artiguista' : 'portugues';
 };
 /** Los dos sitios: mayo a octubre de 1811, y octubre de 1812 a junio de 1814. Los portones no se abren para el campo. */
 export const sitiada = (minuto: number): boolean => {
   const k = mesDe(minuto);
   return (k >= mes(1811, 5) && k <= mes(1811, 10)) || (k >= mes(1812, 10) && k <= mes(1814, 6));
 };
-/** La bandera del mástil: 0 España, 1 artiguista, 2 porteña, 3 Portugal, 4 inglesa, 5 Imperio del Brasil. La mira el dibujo. */
+/** La bandera del mástil: 0 España, 1 artiguista, 2 porteña, 3 Portugal, 4 inglesa, 5 Imperio del Brasil, 6 la de la República. La mira el dibujo. */
 export const banderaEn = (minuto: number): number => {
   const q = mandaEnMontevideo(minuto);
-  return q === 'realista' ? 0 : q === 'artiguista' ? 1 : q === 'porteno' ? 2 : q === 'ingles' ? 4 : mesDe(minuto) < mes(1824, 3) ? 3 : 5;
+  return q === null ? 6 : q === 'realista' ? 0 : q === 'artiguista' ? 1 : q === 'porteno' ? 2 : q === 'ingles' ? 4 : mesDe(minuto) < mes(1824, 3) ? 3 : 5;
 };
 
 /** Desde qué mes y hasta cuál (sin incluirlo) existe cada uno. Las fechas finas: [a verificar] en docs/etapa-8.md. */
 const EPOCAS: Record<IdBando, readonly (readonly [number, number])[]> = {
-  artiguista: [[mes(1811, 2), mes(1820, 9)], [mes(1825, 4), Infinity]],
+  artiguista: [[mes(1811, 2), mes(1820, 9)], [mes(1825, 4), PAZ]],
   realista: [[0, mes(1814, 7)]],
-  porteno: [[mes(1810, 6), mes(1815, 3)], [mes(1825, 10), mes(1829, 1)]],
-  portugues: [[mes(1816, 8), mes(1829, 1)]],
+  porteno: [[mes(1810, 6), mes(1815, 3)], [mes(1825, 10), PAZ]],
+  portugues: [[mes(1816, 8), PAZ]],
 };
 export const vigente = (cual: IdBando, minuto: number): boolean => { const k = mesDe(minuto); return EPOCAS[cual].some(([a, b]) => k >= a && k < b); };
 export const vigentes = (minuto: number): IdBando[] => BANDOS.filter((b) => vigente(b, minuto));
@@ -69,6 +72,7 @@ let rioNegro: number | null = null;
 /** Quién manda en ese punto. null: los ingleses, o nadie que te pida juramento. */
 export function mandaEn(p: Punto, minuto: number): IdBando | null {
   const k = mesDe(minuto);
+  if (k >= PAZ) return null;
   if (Math.hypot(p.x - CENTRO_CIUDAD.x, p.y - CENTRO_CIUDAD.y) < 1500) {
     // Fuera del muro, durante los sitios, manda el que sitia.
     if (p.x > MURO_X && sitiada(minuto)) return k < mes(1812, 1) ? 'artiguista' : 'porteno';

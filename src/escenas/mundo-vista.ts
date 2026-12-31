@@ -3,14 +3,15 @@ import { lanzaEnMano } from '../sim/guerra.ts';
 import { divisaDe } from '../sim/bandos-base.ts';
 import { montado, nombreCaballo } from '../sim/caballos.ts';
 import { LIMITES, type Aspecto, type Figura } from '../arte/personaje.ts';
-import { nombreDe } from '../sim/charla.ts';
+import { nombreCorto, nombreDe, otraGente } from '../sim/charla.ts';
 import { haciaDonde } from '../sim/lugares.ts';
 import type { Punto } from '../sim/mapa.ts';
 import { mojado } from '../sim/mundo.ts';
 import { CUERO, PESO, VENDIMIA } from '../sim/numeros.ts';
 import { MINUTOS_DIA, fechaDe } from '../sim/tiempo.ts';
-import { PRENDAS_CUERPO, type AccionPosible, type Bestia, type ClaseObra, type Monton, type Mundo, type Obra, type Perro, type Peon, type QuienVecino, type Tumba, type Vaca, type Vibora } from '../sim/tipos.ts';
+import { PRENDAS_CUERPO, type AccionPosible, type Bestia, type ClaseObra, type Monton, type Mundo, type Obra, type Perro, type Peon, type QuienVecino, type Tumba, type Vibora } from '../sim/tipos.ts';
 import { PLANTA } from '../sim/vivo.ts';
+import { cuadroVaca } from '../sim/razas-zona.ts';
 import { faltaFuego } from '../sim/marca.ts';
 import { nombreDeCompanero } from '../sim/charla-seguidores.ts';
 
@@ -39,8 +40,7 @@ export function figuraDe(m: Mundo, arma: Figura['arma'] = 'nada'): Figura {
 export const claveFigura = (f: Figura): string =>
   `${PRENDAS_CUERPO.map((p) => (f.puesta[p] ? 1 : 0)).join('')}-${f.mojado}-${f.postura}-${f.arma}${f.enRistre ? '-r' : ''}${f.divisa === undefined ? '' : `-${f.divisa}`}`;
 
-export const cuadroVaca = (v: Vaca): string =>
-  v.estado === 'muerta' ? `vaca-caida-${v.variante}` : v.estado === 'osamenta' ? `osamenta-${v.id % 2}` : `vaca-${v.variante}${v.paso ? `-${v.paso}` : ''}`;
+export { cuadroVaca };
 
 export function cuadroVibora(v: Vibora, ms: number): string {
   const quien = v.clase === 'coral' ? 'coral' : 'vibora';
@@ -61,7 +61,7 @@ const TRATAMIENTO: Record<QuienVecino, string> = {
   curandera: 'Sabina', pulpero: 'el pulpero', paisano: 'el paisano', carneador: 'el carneador', carneadora: 'la carneadora',
   puestero: 'el puestero', chacarera: 'la chacarera', chacarero: 'el chacarero',
 };
-export const quienEs = (q: QuienVecino): string => TRATAMIENTO[q] ?? nombreDe(q);
+export const quienEs = (q: QuienVecino): string => (otraGente() ? nombreCorto(q) : TRATAMIENTO[q] ?? nombreDe(q));
 
 /** Cómo se llama cada obra, con su artículo para las frases. */
 export const NOMBRE_OBRA: Record<ClaseObra, readonly [articulo: 'el' | 'la', nombre: string]> = {

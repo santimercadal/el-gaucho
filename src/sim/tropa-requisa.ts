@@ -8,6 +8,7 @@ import { labia } from './destrezas.ts';
 import { dist } from './lugares.ts';
 import { VACAS_INICIALES, type Punto } from './mapa.ts';
 import { REQUISA } from './numeros-tropa.ts';
+import { soltarRaza, valorPorRaza } from './razas-zona.ts';
 import { ayudan, trasPelea } from './seguidores.ts';
 import { MINUTOS_DIA, azar, mes, mesDe } from './tiempo.ts';
 import { CARAS } from './tropa-campo.ts';
@@ -39,13 +40,14 @@ function llevarse(m: Mundo, casa: Obra, pide: { vacas: number; caballos: number 
   for (const v of vacas) {
     const nacio = VACAS_INICIALES[v.id];
     // Las del pago vuelven a donde nacieron, ya sin tu marca.
+    if (nacio) soltarRaza(v);
     if (nacio) Object.assign(v, { mia: false, casa: null, estado: 'suelta', conDueno: nacio.conDueno, pos: { x: nacio.x, y: nacio.y } });
     else m.vacas = m.vacas.filter((z) => z !== v);
   }
   m.caballos = m.caballos.filter((c) => !caballos.includes(c));
   const partes = [vacas.length ? `${vacas.length} ${vacas.length === 1 ? 'vaca' : 'vacas'}` : '', caballos.length ? `${caballos.length} ${caballos.length === 1 ? 'caballo' : 'caballos'}` : ''].filter(Boolean);
   if (!partes.length) { cartel(m, 'No encontraron qué llevarse.'); return; }
-  const monto = vacas.length * REQUISA.valeVaca + caballos.length * REQUISA.valeCaballo;
+  const monto = Math.round(vacas.reduce((s, v) => s + REQUISA.valeVaca * valorPorRaza(v), 0)) + caballos.length * REQUISA.valeCaballo;
   if (vale) {
     m.tropa.vales.push({ bando: q.bando, reales: monto, desde: Math.floor(m.minuto), bueno: azar(m) < REQUISA.bueno });
     while (m.tropa.vales.length > 5) m.tropa.vales.shift();

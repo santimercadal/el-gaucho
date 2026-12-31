@@ -2,10 +2,11 @@
 import { reales } from './avisos.ts';
 import { dar, tiene } from './bolsa.ts';
 import { montado } from './caballos.ts';
-import { mandaEnMontevideo, tratarBando } from './bandos.ts';
+import { enPaz, mandaEnMontevideo, tratarBando } from './bandos.ts';
+import { Autoridad } from './ciudad-despues.ts';
 import { cuelaPapel, papelDe } from './cabildo-papeles.ts';
 import { contar, correrPreso, cumplirFavor, esDeNoche, pasarPendiente, pedidoPreso, prender, tardar } from './cabildo-preso.ts';
-import { CLAVADO, NOMBRE_PAPEL } from './charla-cabildo.ts';
+import { clavadoHoy, NOMBRE_PAPEL } from './charla-cabildo.ts';
 import { nombreDe } from './charla.ts';
 import { bool, entero, lista, num, propio, uno } from './guardado.ts';
 import { dist } from './lugares.ts';
@@ -75,6 +76,8 @@ export const puedeDenunciar = (m: Mundo): boolean => m.cabildo.denuncio < 0 || m
 /** Los pasquines que tienen sentido hoy. */
 export function pasquinesDe(minuto: number): ClasePasquin[] {
   const { anio } = fechaDe(minuto);
+  // Hecha la paz, lo único que queda para discutir es quién gobierna acá.
+  if (enPaz(minuto)) return ['alcalde'];
   return PASQUINES.filter((p) => p === 'alcalde' || (p === 'realista' ? anio <= 1814 : p === 'artiguista' ? (anio >= 1811 && anio <= 1820) || anio >= 1825
     : p === 'porteno' ? (anio >= 1810 && anio <= 1815) || anio >= 1825 : anio >= 1816));
 }
@@ -127,7 +130,7 @@ function hacerPapel(m: Mundo, dato: string): boolean {
 
 function audiencia(m: Mundo, dato: string): boolean {
   const c = m.cabildo;
-  if (!atiendeAlcalde(m)) return no(m, 'El alcalde da audiencia de mañana.');
+  if (!atiendeAlcalde(m)) return no(m, `${Autoridad()} da audiencia de mañana.`);
   if (conAudiencia(m)) return true;
   if (pidioHoy(m)) return no(m, '«Ya lo vi hoy. Vuelva otro día.»');
   const facon = tiene(m, 'facon');
@@ -181,7 +184,7 @@ function denunciar(m: Mundo, que: string): boolean {
   fama(m, D.fama);
   renombre(m, D.renombre);
   const manda = mandaEnMontevideo(m.minuto);
-  if (manda !== 'ingles') tratarBando(m, manda, D.bando);
+  if (manda && manda !== 'ingles') tratarBando(m, manda, D.bando);
   contar(m, `Diste dos nombres del puerto. ${reales(D.premio)}, y en el muelle ya no te saludan.`);
   return true;
 }
@@ -233,14 +236,14 @@ function clavar(m: Mundo): boolean {
   const manda = mandaEnMontevideo(m.minuto);
   if (clase === 'alcalde') {
     fama(m, PASQUIN.alcalde);
-    if (manda !== 'ingles') tratarBando(m, manda, -PASQUIN.bando / 2);
+    if (manda && manda !== 'ingles') tratarBando(m, manda, -PASQUIN.bando / 2);
   } else {
     fama(m, PASQUIN.fama);
     tratarBando(m, clase, PASQUIN.bando);
-    if (manda !== 'ingles' && manda !== clase) tratarBando(m, manda, -PASQUIN.bando);
+    if (manda && manda !== 'ingles' && manda !== clase) tratarBando(m, manda, -PASQUIN.bando);
   }
   renombre(m, PASQUIN.renombre);
-  contar(m, `Clavado, y nadie te vio. ${CLAVADO[clase]}`);
+  contar(m, `Clavado, y nadie te vio. ${clavadoHoy(clase)}`);
   return true;
 }
 

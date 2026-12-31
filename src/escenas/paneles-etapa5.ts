@@ -1,6 +1,8 @@
 /** Los paneles de la salud, el almanaque, las faenas y la familia. Sin Phaser. */
 import type { Aspecto } from '../arte/personaje.ts';
 import { almanaque as elAlmanaque } from '../sim/almanaque.ts';
+import { nombreCorto } from '../sim/charla.ts';
+import { botonesAlmanaque } from './paneles-anos.ts';
 import { limpiarNombre } from '../sim/guardado.ts';
 import { ofertas } from '../sim/faenas.ts';
 import { arbolDe, aspectoDeHoy, sucesores, talleDe, vistaHijo, vistaPersona, type VistaGente } from '../sim/familia.ts';
@@ -25,7 +27,7 @@ const paginado = (titulo: string, paginas: string[], pagina: number): Panel => (
 
 /** Qué es cada mal y qué ayuda, dicho como lo diría la gente. */
 const MALES: Record<Mal, { nombre: string; ayuda: string }> = {
-  veneno: { nombre: 'Veneno de yarará', ayuda: 'Los yuyos de Sabina, y pronto.' },
+  veneno: { nombre: 'Veneno de yarará', ayuda: 'Los yuyos de {c}, y pronto.' },
   sangrado: { nombre: 'Sangrás', ayuda: 'Vendate con el pañuelo.' },
   empacho: { nombre: 'Empacho', ayuda: 'Té de marcela y paciencia.' },
   enfriado: { nombre: 'Enfriamiento', ayuda: 'Ropa seca, fuego y techo.' },
@@ -69,7 +71,7 @@ export function salud(m: Mundo, e: De<'salud'>): Panel {
   }
   if (j.males.sangrado !== undefined || hayQueTapar(m)) pie.push({ id: 'vendarse', rotulo: 'Vendarse', destacado: j.males.sangrado !== undefined });
   if (males(m).length) {
-    if (tiene('yuyos')) pie.push({ id: 'yuyos', rotulo: 'Yuyos de Sabina' });
+    if (tiene('yuyos')) pie.push({ id: 'yuyos', rotulo: `Yuyos de ${nombreCorto('curandera')}` });
     if (tiene('marcela')) pie.push({ id: 'te:marcela', rotulo: 'Té de marcela' });
     if (tiene('guaco')) pie.push({ id: 'te:guaco', rotulo: 'Té de guaco' });
   }
@@ -77,7 +79,7 @@ export function salud(m: Mundo, e: De<'salud'>): Panel {
   return { titulo: 'Cómo estás', parrafos: [...parrafos, ...mensaje(e.mensaje)], lista, pie, cerrar: true };
 }
 /** Qué ayuda contra un mal. */
-export const ayudaPara = (k: string): string => MALES[k as Mal]?.ayuda ?? '';
+export const ayudaPara = (k: string): string => (MALES[k as Mal]?.ayuda ?? '').replace('{c}', nombreCorto('curandera'));
 
 /** La vacuna la ponen en Montevideo desde julio de 1805: se pregunta a la vecina de la plaza. */
 export function hayVacuna(m: Mundo, quien: string): boolean {
@@ -110,7 +112,7 @@ export function almanaque(m: Mundo, e: De<'almanaque'>): Panel {
       ...mensaje(e.mensaje),
     ],
     lista: [],
-    pie: [{ id: 'familia', rotulo: 'Los tuyos (G)' }, { id: 'pasar', rotulo: 'Dejar pasar la estación', activo: p.puede }],
+    pie: [{ id: 'familia', rotulo: 'Los tuyos (G)' }, { id: 'pasar', rotulo: 'Dejar pasar la estación', activo: p.puede }, ...botonesAlmanaque(m)],
     cerrar: true,
   };
 }

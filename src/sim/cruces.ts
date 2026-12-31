@@ -18,8 +18,11 @@ import type { Punto, Tipo } from './mapa.ts';
 import { BUSCADO, CRUCE, TOPES, TRATOS } from './numeros.ts';
 import { enMapa } from './pais.ts';
 import { VAN } from './numeros-seguidores.ts';
+import { CONCHABO } from './numeros-sueltos.ts';
+import { darConchabo } from './sueltos-conchabo.ts';
 import { ayudan, trasPelea } from './seguidores.ts';
 import { abierto, autoridad, sitiosCerca } from './sitios.ts';
+import { cobrarVago, mirarConchabo, pedidoVago } from './sueltos-partida.ts';
 import { orillaCamino, orillaHonda, pasoEn } from './terreno.ts';
 import { alPararLaLeva, llevarPorLeva, pedidoLeva } from './tropa-leva.ts';
 import { MINUTOS_POR_SEGUNDO, azar, fechaDe } from './tiempo.ts';
@@ -54,9 +57,12 @@ function lugarDeAparecer(m: Mundo): Punto | null {
 
 function clasePosible(m: Mundo): ClaseCruce {
   const { pos } = m.jugador;
-  const manda = autoridad(pos, fechaDe(m.minuto).anio);
+  const { anio } = fechaDe(m.minuto);
+  const manda = autoridad(pos, anio);
+  // Después de Salsipuedes quedan pocos en los caminos, y ya no solo en el norte.
+  const charruas = anio >= 1832 ? 2 : pos.y < NORTE ? 18 : 2;
   const pesos: Record<ClaseCruce, number> = {
-    tropero: 18, chasque: 12, mercachifle: 16, familia: 16, matrero: 16 * (1.2 - manda), partida: 8 + 16 * manda + m.buscado / 8, charruas: pos.y < NORTE ? 18 : 2,
+    tropero: 18, chasque: 12, mercachifle: 16, familia: 16, matrero: 16 * (1.2 - manda), partida: 8 + 16 * manda + m.buscado / 8, charruas,
   };
   const clases = Object.keys(pesos) as ClaseCruce[];
   let t = azar(m) * clases.reduce((s, c) => s + pesos[c], 0);
@@ -152,7 +158,7 @@ export function moverCruce(m: Mundo, dt: number): void {
     // Dormido en el monte, sabiendo dónde, no te encuentra nadie.
     if (aRefugio(m, j.pos)) { m.cruce = null; return; }
     // Al que persiguen no lo salva la siesta.
-    if (c.estado === 'persigue' || (c.clase === 'partida' && c.estado === 'espera' && (multa(m) || det.leva))) cobrar(m, c);
+    if (c.estado === 'persigue' || (c.clase === 'partida' && c.estado === 'espera' && (multa(m) || det.leva || det.vago))) cobrar(m, c);
     m.cruce = null;
     return;
   }
@@ -171,7 +177,7 @@ export function moverCruce(m: Mundo, dt: number): void {
       else cartel(m, c.clase === 'matrero' ? `${c.nombre} te corta el paso.` : c.clase === 'charruas' ? `${c.nombre} levanta la mano: quieren tratar.` : `${c.nombre} te saluda.`);
     } else if (m.minuto > c.hasta || d > 900) irse(c);
   } else if (c.estado === 'espera') {
-    const debe = c.clase === 'partida' && !det.final.length && (multa(m) > 0 || !!det.leva);
+    const debe = c.clase === 'partida' && !det.final.length && (multa(m) > 0 || !!det.leva || !!det.vago);
     const asalta = c.clase === 'matrero' && !det.final.length;
     if (d > 120) {
       if (debe) { perseguir(c); cartel(m, `¡Te corren los ${cuerpoDe(fechaDe(m.minuto).anio)}!`); }
@@ -233,6 +239,7 @@ function cobrar(m: Mundo, c: Cruce): void {
   const det = detalleDe(c);
   // La leva no se arregla con la multa: te llevan.
   if (det.leva) { llevarPorLeva(m, det.leva); return; }
+  if (det.vago) { cobrarVago(m, c); return; }
   const k = cargos(m);
   const debe = loQueCobra(m, det.factor);
   const alcanza = m.jugador.plata >= debe;
@@ -258,7 +265,7 @@ function cobrar(m: Mundo, c: Cruce): void {
 /** La partida mira la papeleta apenas te para. Una falsa que no cuela es para adentro. */
 function mirarPapeleta(m: Mundo): void {
   if (laPartidaEs(m) === 'tuya') return;
-  if (cuelaPapel(m, 'papeleta')) { alPararLaLeva(m); return; }
+  if (cuelaPapel(m, 'papeleta')) { alPararLaLeva(m); mirarConchabo(m); return; }
   m.cabildo.multa = Math.min(TOPES.plata, m.cabildo.multa + PARTIDA.falso);
   cartel(m, '«Esta firma la hizo un zapatero.» La papeleta era falsa.');
   prender(m, 'papelFalso');
@@ -319,6 +326,7 @@ export function pedidoCruce(m: Mundo, p: Pedido): boolean | null {
         const paga = arriba ? c.pide : Math.ceil(c.pide / 2);
         ganar(m, paga);
         fama(m, 2);
+        darConchabo(m, CONCHABO.tropa, c.nombre);
         det.final = [`Juntaron la tropa entre gritos. «Tomá tus ${reales(paga)}, que te los ganaste.»`];
         return true;
       }
@@ -379,6 +387,7 @@ export function pedidoCruce(m: Mundo, p: Pedido): boolean | null {
       return true;
     case 'partida': {
       if (det.leva) return pedidoLeva(m, c, p.que, perseguir);
+      if (det.vago) return pedidoVago(m, c, p.que, perseguir);
       const debe = multa(m);
       if (!debe) {
         if (p.que === 'hablar') { det.hablado = true; saber(); return true; }

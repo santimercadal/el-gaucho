@@ -60,6 +60,12 @@ export const TIPOS = {
   mastil: { an: 40, al: 96, base: [3, 3] },
   barco: { an: 160, al: 144, base: null },
   bote: { an: 48, al: 28, base: null },
+  // El alambrado: tramo de este a oeste, tramo de norte a sur, sus porteras y la obra a medio hacer.
+  alambre: { an: 32, al: 32, base: [16, 8] },
+  alambreV: { an: 16, al: 56, base: [3, 32] },
+  portera: { an: 64, al: 36, base: [32, 8] },
+  porteraV: { an: 16, al: 88, base: [3, 64] },
+  alambreObra: { an: 32, al: 32, base: null },
   // Yuyos: se juntan y no frenan.
   marcela: { an: 16, al: 16, base: null },
   guaco: { an: 24, al: 24, base: null },

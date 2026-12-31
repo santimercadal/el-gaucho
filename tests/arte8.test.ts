@@ -14,7 +14,7 @@ const opaco = (q: number): boolean => q >>> 24 === 255;
 
 test('están los quince dibujos de la ciudad, con sus variantes', () => {
   assert.deepEqual([...DE_LA_CIUDAD].sort(), ['alto', 'barco', 'barraca', 'bote', 'cabildo', 'casona', 'comedias', 'fardos', 'farol', 'fuerte', 'mastil', 'matriz', 'muro', 'puerta', 'tendal']);
-  assert.equal(VARIANTES('mastil'), 6);
+  assert.equal(VARIANTES('mastil'), 7);
 });
 
 test('cada variante mide lo suyo, no está vacía, usa la paleta, es distinta y apoya abajo', () => {

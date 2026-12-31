@@ -2,6 +2,7 @@
 import type { Aspecto } from '../arte/personaje.ts';
 import { azar as deCelda } from '../arte/lienzo.ts';
 import { habitante, persona, semillaDe, type Origen } from './charla-pais.ts';
+import { otraGente } from './epoca.ts';
 import { entero, num, propio } from './guardado.ts';
 import { dist } from './lugares.ts';
 import { MESA_PAGO, type Punto } from './mapa.ts';
@@ -16,7 +17,7 @@ export type Parroquiano = {
   /** Del pago: casi siempre está en lo de Mosquera. */ delPago: boolean;
   /** Reales que trae cada día. */ trae: number; /** Qué se dice de su juego. */ dicen: string;
 };
-export const PARROQUIANOS: readonly Parroquiano[] = [
+const DE_ANTES: readonly Parroquiano[] = [
   { id: 'cosme', nombre: 'Don Cosme', origen: 'canario', mujer: false, delPago: true, trae: 14, dicen: 'Juega de memoria. De memoria de otro.', manera: { miente: 0.05, quiere: 0.45, juega: 0.45, gestos: 0.6, trampa: 0 } },
   { id: 'zurdo', nombre: 'El Zurdo Funes', origen: 'criollo', mujer: false, delPago: true, trae: 18, dicen: 'Miente siempre. A veces, por costumbre, dice la verdad.', manera: { miente: 0.8, quiere: 0.5, juega: 0.55, gestos: 0.45, trampa: 0.05 } },
   { id: 'gervasia', nombre: 'Ña Gervasia', origen: 'criollo', mujer: true, delPago: true, trae: 24, dicen: 'No quiere nunca. Cuando quiere, andate.', manera: { miente: 0.1, quiere: 0.12, juega: 0.8, gestos: 0.08, trampa: 0 } },
@@ -26,21 +27,38 @@ export const PARROQUIANOS: readonly Parroquiano[] = [
   { id: 'rosario', nombre: 'Rosario Techera', origen: 'criollo', mujer: true, delPago: false, trae: 26, dicen: 'Doma potros y sonríe igual con todo y con nada.', manera: { miente: 0.6, quiere: 0.6, juega: 0.7, gestos: 0.25, trampa: 0 } },
   { id: 'fagundes', nombre: 'Fagundes', origen: 'portugues', mujer: false, delPago: false, trae: 34, dicen: 'Gana mucho. La taba es de él, los porotos los cuenta él.', manera: { miente: 0.5, quiere: 0.5, juega: 0.62, gestos: 0.35, trampa: 0.6 } },
 ];
+/** Después de 1850 los bancos son los mismos y los que se sientan, no: heredaron la manera de jugar, que es lo que se hereda siempre. */
+const DE_DESPUES: Record<string, { nombre: string; dicen: string }> = {
+  cosme: { nombre: 'Don Fermín', dicen: 'Juega de memoria. De memoria de otro.' },
+  zurdo: { nombre: 'El Zurdo Arrúa', dicen: 'Es derecho. Lo de zurdo también es mentira.' },
+  gervasia: { nombre: 'Ña Ramona', dicen: 'No quiere nunca. Cuando quiere, andate.' },
+  benito: { nombre: 'Julián Mina', dicen: 'Volvió del Paraguay sin dos dedos. Con los que quedan, orejea mejor que vos.' },
+  pancho: { nombre: 'Lucho Luna', dicen: 'Quiere todo. Es de familia.' },
+  ignacio: { nombre: 'Crisanto Cuyá', dicen: 'Carpintero, como el padre. Cuenta las cartas como cuenta los clavos.' },
+  rosario: { nombre: 'Delia Techera', dicen: 'Doma potros y sonríe igual con todo y con nada.' },
+  fagundes: { nombre: 'Moreira', dicen: 'Gana mucho. La taba es de él, los porotos los cuenta él.' },
+};
+export const PARROQUIANOS: readonly Parroquiano[] = DE_ANTES.map((p) => ({
+  ...p,
+  get nombre() { return otraGente() ? DE_DESPUES[p.id]!.nombre : p.nombre; },
+  get dicen() { return otraGente() ? DE_DESPUES[p.id]!.dicen : p.dicen; },
+}));
 export const elParroquiano = (id: string): Parroquiano | undefined => PARROQUIANOS.find((p) => p.id === id);
 const aspectos = new Map<string, Aspecto>();
 export function aspectoParroquiano(p: Parroquiano): Aspecto {
-  let a = aspectos.get(p.id);
+  const clave = otraGente() ? `${p.id}:despues` : p.id;
+  let a = aspectos.get(clave);
   if (!a) {
-    a = persona(semillaDe(`mesa:${p.id}`), p.origen, p.mujer).aspecto;
+    a = persona(semillaDe(`mesa:${clave}`), p.origen, p.mujer).aspecto;
     // Canosos los que tienen años.
     if (p.id === 'cosme' || p.id === 'gervasia') a.pelo = Math.max(a.pelo, 4);
-    aspectos.set(p.id, a);
+    aspectos.set(clave, a);
   }
   return a;
 }
 /** El nombre de quien fía, cobra o juega. */
 export function nombreCon(con: string): string {
-  if (con === 'pulpero') return 'Mosquera';
+  if (con === 'pulpero') return otraGente() ? 'Etchart' : 'Mosquera';
   const p = elParroquiano(con);
   if (p) return p.nombre;
   const [sitio, n] = con.split(':');

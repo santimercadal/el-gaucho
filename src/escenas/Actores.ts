@@ -1,5 +1,5 @@
 /** Todo lo que está parado sobre el campo: objetos del mapa, gente, animales y restos. Solo mira el Mundo. */
-import { GENTE } from '../arte/gente.ts';
+import { GENTE, GENTE_DESPUES } from '../arte/gente.ts';
 import { MOJADO, P, TELAS } from '../arte/paleta.ts';
 import { ACOSTADO_AL, ACOSTADO_APOYO, CUADRO_AL, CUADRO_AN, PIES, type Aspecto, type Figura } from '../arte/personaje.ts';
 import { aireDe, montado } from '../sim/caballos.ts';
@@ -7,6 +7,7 @@ import { techoCiudad } from '../sim/ciudad-techo.ts';
 import { CARNEADA, type Punto } from '../sim/mapa.ts';
 import { juntado } from '../sim/salud.ts';
 import { aspectoDeHoy } from '../sim/familia.ts';
+import { llevaBombacha, otraGente } from '../sim/epoca.ts';
 import { cortado } from '../sim/faenas.ts';
 import { PRENDAS_CUERPO, type Mundo, type PrendaCuerpo } from '../sim/tipos.ts';
 import { Campana } from './Campana.ts';
@@ -42,6 +43,7 @@ export class Actores {
   private yo: Persona;
   private claveTumbas = '';
   private claveRopa = '';
+  private clavePago = '';
   private aspecto: Aspecto;
   /** Dónde va sentado quien juega, o null si está a pie. */
   asiento: Montado | null = null;
@@ -57,18 +59,12 @@ export class Actores {
     this.campana = new Campana(escena);
     escena.events.once('shutdown', () => this.campana.destruir());
 
-    for (const quien of ['peon0', 'peon1'] as const) {
-      texturaFigura(escena, claveGente(quien, false), GENTE[quien]);
-      texturaFigura(escena, claveGente(quien, true), GENTE[quien], ARMADO);
-    }
+    this.vestirPago(m);
     this.peones = m.peones.map((_, i) => ({
       ...this.persona(claveGente(i ? 'peon1' : 'peon0', false)),
       signo: escena.add.image(0, 0, OBJETOS_ATLAS, 'signo-duda').setVisible(false),
     }));
-    this.vecinos = m.vecinos.map((v) => {
-      texturaFigura(escena, `gente-${v.quien}`, GENTE[v.quien]);
-      return this.persona(`gente-${v.quien}`);
-    });
+    this.vecinos = m.vecinos.map((v) => this.persona(`gente-${v.quien}`));
 
     this.puesto = ([['carneada-1', -20, -10], ['carneada-0', 24, -8]] as const).map(([n, dx, dy]) => {
       const img = escena.add.image(CARNEADA.x + dx, CARNEADA.y + dy, OBJETOS_ATLAS, n);
@@ -80,6 +76,19 @@ export class Actores {
     this.carga = escena.add.image(0, 0, OBJETOS_ATLAS, 'carga-bulto').setVisible(false);
   }
 
+  /** Peones y vecinos, según el año: después de 1850 en los puestos del pago hay otra gente. Solo se redibuja si cambió algo. */
+  private vestirPago(m: Mundo): void {
+    const gente = otraGente() ? GENTE_DESPUES : GENTE;
+    const clave = `${otraGente()}-${llevaBombacha(GENTE.peon0)}-${llevaBombacha(gente.paisano)}`;
+    if (clave === this.clavePago) return;
+    this.clavePago = clave;
+    for (const quien of ['peon0', 'peon1'] as const) {
+      texturaFigura(this.escena, claveGente(quien, false), GENTE[quien]);
+      texturaFigura(this.escena, claveGente(quien, true), GENTE[quien], ARMADO);
+    }
+    for (const v of m.vecinos) texturaFigura(this.escena, `gente-${v.quien}`, gente[v.quien]);
+  }
+
   private persona(clave: string): Persona {
     const sombra = this.escena.add.image(0, 0, SOMBRITA);
     const img = this.escena.add.image(0, 0, clave, 'frente-0').setOrigin(0.5, PIES / CUADRO_AL);
@@ -89,7 +98,7 @@ export class Actores {
   /** La textura de quien juega se redibuja solo si cambió la figura. */
   private vestir(figura: Figura): string {
     const clave = `yo-${figura.postura}-${figura.arma}${figura.enRistre ? '-r' : ''}`;
-    const sello = `${claveFigura(figura)}-${this.aspecto.pelo}-${this.aspecto.prenda}${this.aspecto.tela}`;
+    const sello = `${claveFigura(figura)}-${this.aspecto.pelo}-${this.aspecto.prenda}${this.aspecto.tela}${llevaBombacha(this.aspecto) ? '-b' : ''}`;
     if (this.vestido.get(clave) !== sello) {
       texturaFigura(this.escena, clave, this.aspecto, figura);
       this.vestido.set(clave, sello);
@@ -122,6 +131,7 @@ export class Actores {
     const { pos: yo } = m.jugador;
     // Con los años salen canas.
     this.aspecto = aspectoDeHoy(m.aspecto, m.yo.nacio, m.minuto);
+    this.vestirPago(m);
     this.fijas.actualizar(vista);
     for (const p of this.fijas.piezas.values()) {
       let visible = !p.sin && ve(p.x, p.y, p.medio, p.al);

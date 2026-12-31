@@ -3,6 +3,7 @@ import { azar as deCelda } from '../arte/lienzo.ts';
 import { cartel, reales } from './avisos.ts';
 import { montado } from './caballos.ts';
 import { regateo } from './destrezas.ts';
+import { elTeatro, tratoCiudad } from './ciudad-despues.ts';
 import { jaumeEnojado } from './ciudad-joao.ts';
 import { BARRACA, CHANGA, CONTRABANDO, RADIO_CIUDAD } from './numeros-ciudad.ts';
 import { BUSCADO, CABALLO, PRECIOS, TOPES } from './numeros.ts';
@@ -24,10 +25,10 @@ export const POZO_PLAZA = { x: 8684, y: 37226 } as const;
 export const DEPOSITO = { x: LUGARES_CIUDAD.barraca.x - 30, y: LUGARES_CIUDAD.barraca.y } as const;
 /** Las casas que piden agua. */
 export const PIDEN: readonly { quien: string; x: number; y: number }[] = [
-  { quien: 'lo de doña Encarnación', ...LUGARES_CIUDAD.cuarto },
-  { quien: 'la tienda de doña Rita', ...LUGARES_CIUDAD.tienda },
+  { get quien() { return `lo de ${tratoCiudad('patrona')}`; }, ...LUGARES_CIUDAD.cuarto },
+  { get quien() { return `la tienda de ${tratoCiudad('tendera')}`; }, ...LUGARES_CIUDAD.tienda },
   { quien: 'la escribanía', ...LUGARES_CIUDAD.escribania },
-  { quien: 'la Casa de Comedias', ...LUGARES_CIUDAD.comedias },
+  { get quien() { return elTeatro(); }, ...LUGARES_CIUDAD.comedias },
   { quien: 'el Cabildo', ...LUGARES_CIUDAD.cabildo },
   { quien: 'la Matriz', ...LUGARES_CIUDAD.matriz },
 ];

@@ -4,6 +4,7 @@ import { cuelaPapel, papelDe } from './cabildo-papeles.ts';
 import { PARTIDA } from './numeros-cabildo.ts';
 import { andarHacia, rutaVacia, type Ruta } from './camino.ts';
 import { rancho } from './casas.ts';
+import { sinMuros } from './epoca.ts';
 import { labia } from './destrezas.ts';
 import { bool, coordenada, entero, num, propio, uno } from './guardado.ts';
 import { tierraDada } from './hechos-pais.ts';
@@ -42,7 +43,7 @@ function mostrarTitulo(m: Mundo): boolean {
   } else {
     m.cabildo.multa = Math.min(TOPES.plata, m.cabildo.multa + PARTIDA.titulo);
     m.buscado = Math.min(100, m.buscado + PARTIDA.titulo);
-    negar(m, '«Este título es falso, y lo voy a denunciar al Cabildo.»');
+    negar(m, `«Este título es falso, y lo voy a denunciar ${sinMuros() ? 'a la Jefatura' : 'al Cabildo'}.»`);
   }
   return true;
 }

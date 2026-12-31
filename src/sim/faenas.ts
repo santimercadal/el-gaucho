@@ -12,6 +12,8 @@ import { dejarEn } from './montones.ts';
 import { RADIO, RENOMBRE, TOPES, TRATO } from './numeros.ts';
 import { CALENDARIO, CORRAL, FAENAS_COMUN, PAGA } from './numeros-faenas.ts';
 import { coordenada, propio } from './guardado.ts';
+import { CONCHABO } from './numeros-sueltos.ts';
+import { darConchabo } from './sueltos-conchabo.ts';
 import { anotar, recordar } from './recuerdos.ts';
 import { apuntar } from './salud.ts';
 import { elSitio } from './sitios.ts';
@@ -237,6 +239,8 @@ function terminar(m: Mundo): void {
     if (que === 'plata') m.jugador.plata = Math.min(TOPES.plata, m.jugador.plata + cuanto);
     else entregar(m, que, cuanto);
   }
+  // Trabajar para otro vale como papel por un tiempo.
+  if (hecho >= 0.5) darConchabo(m, CONCHABO.faena, NOMBRES[f.clase]);
   const bien = entera && f.aciertos >= FAENAS_COMUN.buena;
   const floja = entera && f.aciertos < FAENAS_COMUN.floja;
   if (bien) famaDe(m, f.lugar, FAENAS_COMUN.bien);

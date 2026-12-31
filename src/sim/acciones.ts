@@ -1,5 +1,7 @@
 /** El botón de acción: qué haría ahora, y hacerlo. */
+import { accionCerca } from './alambre.ts';
 import { accionCabildo } from './cabildo.ts';
+import { accionAlRancho } from './anos.ts';
 import { accionCampana, gestar } from './campana.ts';
 import { accionCiudad, tocarChanga } from './ciudad.ts';
 import { cartel } from './avisos.ts';
@@ -55,7 +57,7 @@ const vacaATiro = (m: Mundo): AccionPosible | null => {
 };
 /** Arriba del caballo se saluda y se enlaza; para lo demás hay que bajarse. */
 function accionMontado(m: Mundo): AccionPosible {
-  return accionCruce(m) ?? accionBagual(m) ?? vacaATiro(m) ?? { tipo: 'bajarse' };
+  return accionCruce(m) ?? accionBagual(m) ?? vacaATiro(m) ?? accionCerca(m) ?? { tipo: 'bajarse' };
 }
 
 export function accionPosible(m: Mundo): AccionPosible | null {
@@ -121,7 +123,7 @@ export function accionPosible(m: Mundo): AccionPosible | null {
   const cerrada = m.tumbas.findIndex((t) => junto(t) && t.enterrada && conAlgo(t));
   if (cerrada >= 0) return { tipo: 'recoger', tumba: cerrada };
   if (enlazada) return { tipo: 'soltar', vaca: enlazada.id };
-  return accionSoltar(m) ?? accionSeguidores(m);
+  return accionSoltar(m) ?? accionCerca(m) ?? accionSeguidores(m) ?? accionAlRancho(m);
 }
 
 /** Devuelve true mientras las manos están ocupadas y no se puede andar. */

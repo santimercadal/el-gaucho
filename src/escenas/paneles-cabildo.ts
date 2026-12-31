@@ -6,8 +6,9 @@ import { amigoQueHabla, chanceDeFuga, esDeNoche, hayLeva, precioSalida, yaProbo 
 import {
   atiendeAlcalde, atiendeEscribano, conAudiencia, faltaPara, multaEnGuardia, pasquinesDe, patron, pidioHoy, precioCausa, presencia, puedeClavar, puedeDenunciar, sabeLetras,
 } from '../sim/cabildo.ts';
-import { EN_CELDA, MOTIVO, ROTULO_PASQUIN } from '../sim/charla-cabildo.ts';
-import { persona, semillaDe, type Origen } from '../sim/charla-pais.ts';
+import { MOTIVO, enCelda, rotuloPasquin } from '../sim/charla-cabildo.ts';
+import { nombreOficio, persona, semillaDe, type Origen } from '../sim/charla-pais.ts';
+import { Autoridad, autoridad, llamaCiudad, nombreCiudad, tratoCiudad } from '../sim/ciudad-despues.ts';
 import { AUDIENCIA, LETRADO, PAPEL, PASQUIN } from '../sim/numeros-cabildo.ts';
 import { MINUTOS_DIA } from '../sim/tiempo.ts';
 import type { Forastero, Mundo } from '../sim/tipos.ts';
@@ -55,7 +56,7 @@ function escribano(m: Mundo, e: De<'cabildo'>): Panel {
 }
 
 function alcalde(m: Mundo, e: De<'cabildo'>): Panel {
-  const base = { titulo: 'Don Melchor, alcalde', cerrar: true };
+  const base = { titulo: `${llamaCiudad('alcalde')}, ${nombreOficio('alcalde')}`, cerrar: true };
   const debe: Parrafo[] = m.cabildo.multa ? [tenue(`Debés ${reales(m.cabildo.multa)} de multa.`)] : [];
   if (conAudiencia(m)) {
     const lista: Opcion[] = [];
@@ -70,7 +71,7 @@ function alcalde(m: Mundo, e: De<'cabildo'>): Panel {
   const vas = presencia(m, facon) >= AUDIENCIA.pide ? 'Como vas, te reciben.' : facon && presencia(m, false) >= AUDIENCIA.pide ? 'Con el facón encima no te van a recibir.' : 'Así como vas, no te reciben. Ayuda la ropa seca, una carta o el letrado.';
   return {
     ...base, lista: [],
-    parrafos: [{ texto: !atiendeAlcalde(m) ? 'El alcalde da audiencia de mañana.' : pidioHoy(m) ? 'Hoy ya no te recibe.' : 'El portero te mira de arriba abajo.' }, ...(abierto ? [tenue(vas)] : []), ...debe, ...mensaje(e.mensaje)],
+    parrafos: [{ texto: !atiendeAlcalde(m) ? `${Autoridad()} da audiencia de mañana.` : pidioHoy(m) ? 'Hoy ya no te recibe.' : 'El portero te mira de arriba abajo.' }, ...(abierto ? [tenue(vas)] : []), ...debe, ...mensaje(e.mensaje)],
     pie: [
       ...(abierto ? [{ id: facon ? 'entrar:armado' : 'entrar:sin', rotulo: facon ? 'Entrar armado' : 'Pedir audiencia' }] : []),
       ...(abierto && facon ? [{ id: 'entrar:sin', rotulo: 'Dejar el facón y entrar' }] : []), VOLVER,
@@ -82,7 +83,7 @@ function letrado(m: Mundo, e: De<'cabildo'>): Panel {
   const c = m.cabildo;
   const lista: Opcion[] = [];
   const ya = c.presentado > m.minuto;
-  lista.push({ id: 'presentar:plata', rotulo: 'Que te presente al alcalde', detalle: ya ? 'ya está' : reales(LETRADO.presentar), activo: !ya, tenue: caro(m, LETRADO.presentar) });
+  lista.push({ id: 'presentar:plata', rotulo: `Que te presente a${autoridad().slice(1)}`, detalle: ya ? 'ya está' : reales(LETRADO.presentar), activo: !ya, tenue: caro(m, LETRADO.presentar) });
   if (c.favor === null) lista.push({ id: 'presentar:favor', rotulo: 'Que te presente, a cambio de un favor', activo: !ya });
   else {
     const [a, n] = LETRADO.favores[c.favor]!;
@@ -91,7 +92,7 @@ function letrado(m: Mundo, e: De<'cabildo'>): Panel {
   if (!sabeLetras(m)) lista.push({ id: 'letras', rotulo: 'Aprender letras', detalle: reales(LETRADO.leccion), tenue: caro(m, LETRADO.leccion) });
   lista.push({ id: 'pasquin', rotulo: 'Escribir un pasquín', detalle: sabeLetras(m) ? reales(PASQUIN.papel) : reales(LETRADO.escribir) });
   return {
-    titulo: 'Doctor Olivencia', cerrar: true, lista, pie: [VOLVER],
+    titulo: nombreCiudad('letrado'), cerrar: true, lista, pie: [VOLVER],
     parrafos: [{ texto: '«Cuénteme. Lo que no me cuente lo voy a saber igual, pero más caro.»' }, tenes(m), ...mensaje(e.mensaje)],
   };
 }
@@ -118,7 +119,7 @@ function pasquin(m: Mundo, e: De<'cabildo'>): Panel {
   const precio = solo || !conLetrado ? PASQUIN.papel : LETRADO.escribir;
   return {
     titulo: 'Un pasquín', cerrar: true, pie: [VOLVER],
-    lista: pasquinesDe(m.minuto).map((p) => ({ id: `p:${p}:${solo || !conLetrado ? 'solo' : 'letrado'}`, rotulo: ROTULO_PASQUIN[p], detalle: reales(precio), destacado: m.cabildo.pasquin === p, tenue: caro(m, precio) })),
+    lista: pasquinesDe(m.minuto).map((p) => ({ id: `p:${p}:${solo || !conLetrado ? 'solo' : 'letrado'}`, rotulo: rotuloPasquin(p), detalle: reales(precio), destacado: m.cabildo.pasquin === p, tenue: caro(m, precio) })),
     parrafos: [{ texto: '¿Qué va a decir el papel?' }, tenue('Se clava de noche en la plaza. Si te ven, calabozo.'), ...mensaje(e.mensaje)],
   };
 }
@@ -128,7 +129,7 @@ function plaza(m: Mundo, e: De<'cabildo'>): Panel {
   return {
     titulo: 'La plaza', cerrar: true, lista: [],
     parrafos: hay
-      ? [{ texto: `Llevás un pasquín: ${ROTULO_PASQUIN[hay].toLowerCase()}.` }, tenue(m.jugador.agachado ? 'Agachado se te ve menos.' : 'Así parado te pueden ver. Agachado, menos.'), ...mensaje(e.mensaje)]
+      ? [{ texto: `Llevás un pasquín: ${rotuloPasquin(hay).toLowerCase()}.` }, tenue(m.jugador.agachado ? 'Agachado se te ve menos.' : 'Así parado te pueden ver. Agachado, menos.'), ...mensaje(e.mensaje)]
       : [{ texto: e.mensaje || 'No hay nada que hacer acá.' }],
     pie: hay ? [{ id: 'clavar', rotulo: 'Clavarlo' }, { id: 'dejar', rotulo: 'Ahora no' }] : [{ id: 'dejar', rotulo: 'Está bien' }],
   };
@@ -140,7 +141,7 @@ export const aspectoDeCelda = (c: Celda): Aspecto => persona(semillaDe(`celda:${
 function preso(m: Mundo, e: De<'preso'>): Panel {
   const p = m.cabildo.preso;
   if (!p) return { titulo: 'En la calle', parrafos: [{ texto: e.mensaje || 'Ya estás afuera.' }], lista: [], pie: [{ id: 'salir', rotulo: 'Salir' }], cerrar: true };
-  const q = EN_CELDA[p.celda];
+  const q = enCelda(p.celda);
   if (e.vista === 'charla') return {
     titulo: q.nombre, retrato: true, cara: { aspecto: aspectoDeCelda(p.celda) }, cerrar: false, lista: [],
     parrafos: [tenue(q.quien[0]!.toUpperCase() + q.quien.slice(1) + '.'), { texto: e.mensaje || (p.charlas ? q.charla[(p.charlas - 1) % q.charla.length]! : q.llega) }],
@@ -148,7 +149,7 @@ function preso(m: Mundo, e: De<'preso'>): Panel {
   };
   if (e.vista === 'letrado') return {
     titulo: 'El letrado', cerrar: false,
-    parrafos: [{ texto: p.letrado ? 'Ya presentó el escrito.' : 'Mandás llamar al doctor Olivencia. Tarda medio mes en contestar.' }, tenes(m), ...mensaje(e.mensaje)],
+    parrafos: [{ texto: p.letrado ? 'Ya presentó el escrito.' : `Mandás llamar a${tratoCiudad('letrado').slice(1)}. Tarda medio mes en contestar.` }, tenes(m), ...mensaje(e.mensaje)],
     lista: p.letrado ? [] : [
       { id: 'defensa:plata', rotulo: 'Pagarle', detalle: reales(LETRADO.defensa), tenue: caro(m, LETRADO.defensa) },
       { id: 'defensa:favor', rotulo: 'Deberle un favor', activo: m.cabildo.favor === null },

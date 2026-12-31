@@ -7,6 +7,7 @@ import { COSAS } from './cosas.ts';
 import { DEL_PAIS } from './pais.ts';
 import { ETAPA5, ITEMS5 } from './etapa5.ts';
 import { ITEMS9 } from './etapa9.ts';
+import { itemTenaza } from './etapa10-alambre.ts';
 import { PELAJES, palo, parte, pol, tenir, volumen, type Pt } from './objetos.ts';
 
 export type Extra = { nombre: string; dibujar: () => Lienzo };
@@ -166,7 +167,7 @@ function hueso(t: Lienzo, x0: number, y0: number, x1: number, y1: number, grosor
   t.linea(x0, y0, x1, y1, P.hueso, grosor);
 }
 
-function osamenta(v: number): () => Lienzo {
+export function osamenta(v: number, cuernos = true): () => Lienzo {
   return lienzo(40, 24, (l) => {
     l.sombra(2, 13, 36, 10);
     // Pasto pisado y manchado
@@ -195,12 +196,14 @@ function osamenta(v: number): () => Lienzo {
     // Calavera con los dos cuernos, como la vaca en pie
     parte(l, (t) => {
       const dy = v ? 2 : 0;
+      if (cuernos) {
       t.linea(28, 8 + dy, 26, 6 + dy, P.calSombra, 2);
       t.linea(26, 5 + dy, 26, 3 + dy, P.calSombra);
       t.punto(27, 2 + dy, P.tierraSombra);
       t.linea(33, 8 + dy, 35, 6 + dy, P.hueso, 2);
       t.linea(36, 5 + dy, 36, 3 + dy, P.hueso);
       t.punto(35, 2 + dy, P.tierraSombra);
+      }
       pol(t, [[27, 8 + dy], [35, 8 + dy], [35, 11 + dy], [33, 13 + dy], [33, 18 + dy], [30, 18 + dy], [29, 13 + dy], [27, 11 + dy]], P.hueso);
       t.rect(33, 12 + dy, 1, 6, P.calSombra);
       t.rect(28, 10 + dy, 2, 2, P.maderaHonda);
@@ -216,7 +219,7 @@ function osamenta(v: number): () => Lienzo {
  * La misma vaca, echada de costado: el lomo recto arriba, las cuatro patas estiradas hacia quien mira,
  * parejas, y la cabeza apoyada en el suelo con el ojo cerrado. Las de abajo van en sombra.
  */
-function caida(v: number): () => Lienzo {
+export function caida(v: number, cuernos = true): () => Lienzo {
   return lienzo(40, 32, (l) => {
     l.sombra(1, 19, 38, 12);
     const pelo = PELAJES[v]!;
@@ -253,6 +256,7 @@ function caida(v: number): () => Lienzo {
     pataEchada([18, 22], [27, 28], clara);
     // Cabeza en el suelo, con los dos cuernos
     parte(l, (t) => {
+      if (cuernos) {
       t.linea(30, 17, 28, 15, P.calSombra, 2);
       t.linea(28, 14, 28, 11, P.calSombra);
       t.punto(29, 10, P.tierraSombra);
@@ -260,6 +264,7 @@ function caida(v: number): () => Lienzo {
       t.linea(36, 14, 37, 12, P.hueso);
       t.linea(37, 11, 36, 9, P.hueso);
       t.punto(36, 9, P.tierraSombra);
+      }
       pol(t, [[25, 16], [31, 17], [35, 19], [37, 22], [39, 25], [39, 28], [33, 29], [30, 25], [26, 23]], pelo.base);
       volumen(t, pelo.base, pelo.luz, pelo.sombra, 1);
       if (v === 0) pol(t, [[25, 16], [31, 17], [33, 21], [30, 25], [26, 23]], mancha);
@@ -455,7 +460,7 @@ const CUERO_SECO = [
   '...UTTTTTTTTt...', '...UTTTTTTTTt...', '..UTTTTTTTTTTt..', '.UTTtttTtttTTtt.', '.TmT...tt...TmT.', '.tt..........tt.', '................', '................',
 ];
 const ITEMS: Record<Articulo | 'carnePasada', () => Lienzo> = {
-  ...ITEMS5, ...ITEMS9,
+  ...ITEMS5, ...ITEMS9, tenaza: itemTenaza,
   // Cuchillo grande: hoja ancha, gavilán corto y cabo de plata.
   facon: patron([
     '................', '............WWP.', '...........WPPp.', '..........WPPpq.', '.........WPPpq..', '........WPPpq...', '.......WPPpq....', '......WPPpq.....',

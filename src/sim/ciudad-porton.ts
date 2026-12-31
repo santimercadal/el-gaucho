@@ -13,15 +13,17 @@ import type { Mundo } from './tipos.ts';
 import { MURO_X, PENAS, PORTONES, type IdPorton } from './traza.ts';
 import { cambioEn } from './vivo.ts';
 
+/** Desde 1829 no hay muro: nadie frena, nadie pide papeles y de noche se pasa igual. */
+const abierta = (m: Mundo): boolean => fecha(m).anio >= 1829;
 /** ¿Es la hora en que las hojas están cerradas? De noche, y todo el tiempo durante los sitios. */
-export const trancado = (m: Mundo): boolean => { const { hora } = fecha(m); return hora >= PORTON.cierra || hora < PORTON.abre || sitiada(m.minuto); };
+export const trancado = (m: Mundo): boolean => { const { hora } = fecha(m); return !abierta(m) && (hora >= PORTON.cierra || hora < PORTON.abre || sitiada(m.minuto)); };
 /** ¿Están cerradas las hojas de ese portón? Lo mira el dibujo. */
 export const puertaCerrada = (m: Mundo, _cual: IdPorton): boolean => trancado(m);
 
 const vive = (m: Mundo): boolean => m.ciudad.casa || (!!m.ciudad.cuarto && m.ciudad.cuarto.hasta > m.minuto);
 /** ¿La guardia te deja pasar de día sin pararte? */
 export const tienePaso = (m: Mundo): boolean =>
-  m.ciudad.pase > m.minuto || (m.buscado < GUARDIA.reconoce && (esDeLosQueMandan(m) || (!m.cabildo.multa && (vive(m) || papeleta(m) === 'buena'))));
+  abierta(m) || m.ciudad.pase > m.minuto || (m.buscado < GUARDIA.reconoce && (esDeLosQueMandan(m) || (!m.cabildo.multa && (vive(m) || papeleta(m) === 'buena'))));
 
 /** De día y sin paso solo se frena al que viene de afuera. */
 const estadoDe = (m: Mundo): EstadoPortones => (trancado(m) ? 'trancado' : !tienePaso(m) && m.jugador.pos.x > MURO_X ? 'afuera' : 'abierto');
@@ -137,7 +139,7 @@ export function cruzarMuro(m: Mundo): void {
   const a = antes.get(m);
   antes.set(m, { quien: m.jugador, x: pos.x, y: pos.y });
   // Un salto (heredar, cargar) no es un cruce.
-  if (!a || a.quien !== m.jugador || Math.abs(pos.x - a.x) > 24 || (a.x > MURO_X) === (pos.x > MURO_X)) return;
+  if (!a || abierta(m) || a.quien !== m.jugador || Math.abs(pos.x - a.x) > 24 || (a.x > MURO_X) === (pos.x > MURO_X)) return;
   const entra = a.x > MURO_X;
   if (pos.y > PENAS.y0 - 4 && pos.y <= PENAS.y1) {
     colarse(m, entra);

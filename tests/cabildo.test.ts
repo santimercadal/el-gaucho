@@ -360,6 +360,12 @@ test('por el letrado: o salís o se achica la condena', () => {
 
 test('por la leva: se sirve un tiempo y se sale sin causa', () => {
   const m = preso('bando');
+  // Hecha la paz no hay a quién servir.
+  assert.equal(hacer(m, 'leva'), false);
+  const p = m.cabildo.preso!;
+  const enGuerra = 450 * DIA;
+  Object.assign(p, { desde: p.desde - enGuerra, hasta: p.hasta - enGuerra });
+  m.minuto -= enGuerra;
   const antes = m.minuto;
   assert.ok(hacer(m, 'leva'));
   assert.equal(m.cabildo.preso, null);

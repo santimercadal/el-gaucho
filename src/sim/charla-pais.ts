@@ -2,16 +2,21 @@
  * Lo que dice y lo que ofrece la gente del país: la de los sitios y la del camino.
  * Puro: no cambia el Mundo ni gasta azar de la partida. Los efectos van en gente.ts y cruces.ts.
  */
+import { seVende } from './alambre-traza.ts';
 import { reales } from './avisos.ts';
 import { papeleta, porPapeles } from './cabildo-papeles.ts';
 import { ASPECTO_INICIAL, type Aspecto } from '../arte/personaje.ts';
 import { azar as deCelda } from '../arte/lienzo.ts';
 import type { Cuadro } from './andar.ts';
 import { laPartidaEs, precioBando, saludoBandos } from './bandos-base.ts';
-import { contarComo, noticiasEn } from './charla-hechos.ts';
+import { NOTICIAS, contarComo, noticiasEn } from './charla-hechos.ts';
+import { nombreCiudad, oficioHoy, vidaDespues } from './ciudad-despues.ts';
+import { otraGente, sinMuros } from './epoca.ts';
 import { carestia, hayGuerra } from './hechos-pais.ts';
 import { BANDO } from './numeros-bandos.ts';
 import { PARTIDA } from './numeros-cabildo.ts';
+import { VAGO } from './numeros-sueltos.ts';
+import { vistaVago } from './charla-sueltos.ts';
 import type { Ruta } from './camino.ts';
 import { caballoNuevo, montado, nombreCaballo } from './caballos.ts';
 import { vistaLeva } from './charla-tropa.ts';
@@ -22,7 +27,7 @@ import { PASOS_RIO, POR_KM, elPueblo, type Punto } from './pais.ts';
 import { CABALLO, CARTA, PAISANOS, PRECIOS, RENOMBRE, RIO, TRATOS } from './numeros.ts';
 import { SITIOS, abierto, elSitio, type ClaseSitio, type OficioSitio, type Sitio } from './sitios.ts';
 import { CIUDADANOS } from './traza.ts';
-import { fechaDe, type Fecha } from './tiempo.ts';
+import { fechaDe, mes, type Fecha } from './tiempo.ts';
 import { PELAJES, type Articulo, type Caballo, type Cruce, type Forastero, type Mundo, type Pedido } from './tipos.ts';
 
 // ---------- La gente ----------
@@ -31,7 +36,13 @@ export type Origen = 'criollo' | 'canario' | 'africano' | 'guarani' | 'charrua' 
  * Nombres inventados. De los charrúas y minuanes quedaron pocos: tomaban nombres españoles o de personajes, como el cacique Sepé
  * (Padrón Favre, 2004, en docs/historia-banda-oriental.md). Se usan de esos y no nombres guaraníes. El uso cotidiano: [a verificar].
  */
-const NOMBRES: Record<Origen, [string[], string[]]> = {
+type Nombres = [string[], string[]];
+/** Los nietos ya no llevan de apellido el puerto del que sacaron al abuelo. Y los que bajan de los barcos son otros. */
+const NOMBRES_DESPUES: Partial<Record<Origen, Nombres>> = {
+  africano: [['Joaquín Silva', 'Mateo Pereira', 'Francisco Olivera', 'Luis Maciel', 'Pedro Viana'], ['María Silva', 'Rosa Viana', 'Juana Olivera', 'Teresa Pereira', 'Paulina Maciel']],
+  canario: [['Juan Etcheverry', 'Bartolo Cabrera', 'Giácomo Rossi', 'Domingo Perdomo'], ['María Etcheverry', 'Catalina Parodi', 'Rosa Cabrera']],
+};
+const NOMBRES: Record<Origen, Nombres> = {
   criollo: [['Ramón Sosa', 'Eusebio Lema', 'Tiburcio Ríos', 'Anacleto Vera', 'Hilario Núñez', 'Cipriano Ledesma', 'Nicasio Paz'], ['Dominga Sosa', 'Ña Tomasa', 'Petrona Vera', 'Jacinta Olivera', 'Eulalia Ríos', 'Manuela Lema']],
   canario: [['Domingo Acosta', 'Sebastián Perdomo', 'Antonio Cabrera', 'Bartolo Melián'], ['Candelaria Perdomo', 'Catalina Cabrera', 'María del Pino Acosta']],
   africano: [['Joaquín Congo', 'Antonio Mina', 'Francisco Banguela', 'Benito Olivera', 'Mateo Cabinda'], ['María Cabinda', 'Rosa Benguela', 'Juana Mina', 'Rosario Olivera', 'Teresa Congo']],
@@ -47,7 +58,7 @@ export const semillaDe = (s: string): number => [...s].reduce((h, c) => (h * 31 
 export function persona(semilla: number, origen: Origen, mujer: boolean, usados: readonly string[] = []): { nombre: string; aspecto: Aspecto } {
   const al = (k: number, n: number): number => Math.floor(deCelda(semilla, k, 731) * n);
   const piel = { criollo: al(1, 3), canario: al(1, 2), africano: 3 + Math.min(1, al(1, 3)), guarani: 2 + al(1, 2), charrua: 3, portugues: al(1, 3) }[origen];
-  const todos = NOMBRES[origen][mujer ? 1 : 0];
+  const todos = ((otraGente() ? NOMBRES_DESPUES[origen] : undefined) ?? NOMBRES[origen])[mujer ? 1 : 0];
   const libres = todos.filter((q) => !usados.includes(q));
   const lista = libres.length ? libres : todos;
   return {
@@ -64,7 +75,7 @@ export function persona(semilla: number, origen: Origen, mujer: boolean, usados:
 /** Quién atiende cada puesto de un sitio. Fijo toda la partida. */
 export function habitante(s: Sitio, n: number): { nombre: string; aspecto: Aspecto; mujer: boolean; origen: Origen } {
   const { oficio } = s.gente[n]!;
-  const semilla = semillaDe(`${s.id}:${n}`);
+  const semilla = semillaDe(`${s.id}:${n}${otraGente() ? ':despues' : ''}`);
   if (s.clase === 'ciudad') return ciudadano(n, semilla);
   const t = deCelda(semilla, 0, 732);
   const origen: Origen = s.clase === 'toldos' ? 'charrua'
@@ -81,7 +92,8 @@ export function habitante(s: Sitio, n: number): { nombre: string; aspecto: Aspec
 
 /** Los de la ciudad tienen nombre puesto, y se visten de ciudad. */
 function ciudadano(n: number, semilla: number): { nombre: string; aspecto: Aspecto; mujer: boolean; origen: Origen } {
-  const { nombre, origen, oficio } = CIUDADANOS[n]!;
+  const { origen, oficio } = CIUDADANOS[n]!;
+  const nombre = nombreCiudad(oficio);
   const mujer = 'mujer' in CIUDADANOS[n]!;
   const { aspecto } = persona(semilla, origen, mujer);
   const fino = { alcalde: [2, 6], escribano: [2, 4], letrado: [2, 6], barraquero: [2, 0], oficial: [2, 3], soldado: [2, 3], cura: [1, 6], farolero: [1, 4], marinero: [1, 3] } as const satisfies Partial<Record<OficioSitio, readonly [number, number]>>;
@@ -98,7 +110,7 @@ const OFICIO: Record<OficioSitio, string> = {
   alcalde: 'alcalde', escribano: 'escribano', letrado: 'letrado', barraquero: 'barraquero', patrona: 'alquila cuartos', capataz: 'capataz del puerto', aguatero: 'aguatero',
   lavandera: 'lavandera', marinero: 'marinero', comica: 'cómica', tendera: 'tendera', farolero: 'farolero', oficial: 'oficial',
 };
-export const nombreOficio = (o: OficioSitio): string => OFICIO[o];
+export const nombreOficio = (o: OficioSitio): string => oficioHoy(o) ?? OFICIO[o];
 
 export const renombreDe = (m: Mundo, sitio: string): number => m.renombre[sitio] ?? 0;
 const quienEs = (m: Mundo, quien: string): { g: Forastero; s: Sitio | undefined } | null => {
@@ -148,6 +160,7 @@ const losRumbos = (m: Mundo, de: Punto, radio: number, sin = ''): string => `${l
 export function noticia(f: Fecha): string {
   const t = f.anio + f.mes / 12;
   const desde = (anio: number, mes = 0): boolean => t >= anio + mes / 12 - 1e-6;
+  if (desde(1829)) { const k = mes(f.anio, f.mes + 1); return NOTICIAS.findLast((q) => q.mes <= k)!.dicho; }
   if (desde(1828, 8)) return 'Se firmó la paz. Dicen que ahora somos un país aparte.';
   if (desde(1828)) return 'Se habla de arreglar la paz, con los ingleses de por medio.';
   if (desde(1827, 2)) return 'Hubo pelea grande en Ituzaingó. Cada cual cuenta que ganó.';
@@ -175,7 +188,7 @@ export function noticia(f: Fecha): string {
 }
 /** Cómo se llama la partida según la fecha. */
 export function cuerpoDe(anio: number): string {
-  return anio < 1798 ? 'milicianos' : anio < 1811 ? 'blandengues' : anio < 1817 ? 'soldados' : anio < 1825 ? 'soldados portugueses' : 'soldados';
+  return anio < 1798 ? 'milicianos' : anio < 1811 ? 'blandengues' : anio < 1817 ? 'soldados' : anio < 1825 ? 'soldados portugueses' : anio < 1830 ? 'soldados' : 'policías';
 }
 
 // ---------- Saludos y temas ----------
@@ -188,7 +201,7 @@ export function saludoDe(m: Mundo, quien: string): string {
   if (delBando) return delBando;
   if (g.oficio === 'soldado') {
     if (c.buscado) return c.elegir(['A vos te tengo visto en algún papel. Quedate quieto.', '¡Alto! Esa cara la andan preguntando.']);
-    return c.noche ? 'A estas horas, o sereno o sospechoso. Vos de sereno no tenés nada.' : c.elegir(['Circule, paisano.', 'Buen día. Sin novedad, y que siga así.', c.lluvia ? 'Con esta agua y yo de plantón. Hable rápido.' : 'Diga. El portón no se cuida solo.']);
+    return c.noche ? 'A estas horas, o sereno o sospechoso. Vos de sereno no tenés nada.' : c.elegir(['Circule, paisano.', 'Buen día. Sin novedad, y que siga así.', c.lluvia ? 'Con esta agua y yo de plantón. Hable rápido.' : sinMuros() ? 'Diga. Rápido, que estoy de guardia y se nota.' : 'Diga. El portón no se cuida solo.']);
   }
   if (c.ren <= RENOMBRE.niega) return c.elegir(['Con vos no hablo ni del tiempo.', 'Mandate mudar.', 'Acá no hay nada para vos. Ni el saludo.']);
   if (c.frio) return c.elegir(['Vos otra vez. Cuidado con las manos.', 'Decí lo que querés y seguí viaje.']);
@@ -203,7 +216,7 @@ export function saludoDe(m: Mundo, quien: string): string {
   if (c.noche) return c.elegir(['Buenas noches. Qué horas de llegar.', 'A estas horas solo andan los perros y los que deben.']);
   // Adentro de los muros se anda a pie y no hay fogón que ofrecer.
   if (g.sitio === 'intramuros') return c.elegir(['Buen día. Cuidado con lo que tiran de los balcones.', '¿Del campo? Se nota en cómo mira las ventanas.', 'Buenas. Si viene a vender, a la barraca. Si viene a pleitear, al Cabildo.',
-    c.f.estacion === 'verano' ? 'Qué calor. Entre estos muros no corre ni una mentira.' : c.f.estacion === 'invierno' ? 'El viento del río no perdona. Póngase al reparo.' : 'Buenas. Qué se le ofrece.']);
+    c.f.estacion === 'verano' ? (sinMuros() ? 'Qué calor. Tiraron la muralla y el aire sigue sin entrar.' : 'Qué calor. Entre estos muros no corre ni una mentira.') : c.f.estacion === 'invierno' ? 'El viento del río no perdona. Póngase al reparo.' : 'Buenas. Qué se le ofrece.']);
   if (c.caballo && c.caballo.fondo < 30) return 'Ese pobre animal pide cambio. Y vos, un asiento.';
   if (!c.caballo) return c.elegir(['A pie por estos lados. O te sobra tiempo o te faltó caballo.', 'Buenas. Llegaste caminando: eso es tener fe.']);
   return c.elegir(['Buenas y santas.', `Buen día. Lindo ${PELAJES[c.caballo.pelaje]!} traés.`, c.f.estacion === 'verano' ? 'Qué calor, hermano. Hablá a la sombra.' : c.f.estacion === 'invierno' ? 'Frío bárbaro. Arrimate al fogón.' : 'Buenas. Qué se le ofrece.']);
@@ -216,7 +229,7 @@ export function temasDe(m: Mundo, quien: string): { id: string; pregunta: string
   if (!q) return [];
   const { g, s } = q;
   const ren = renombreDe(m, g.sitio);
-  if (g.oficio === 'soldado') return [...(s?.id === 'montevideo' ? [{ id: 'entrar', pregunta: '¿Se puede pasar?' }] : []), { id: 'noticias', pregunta: '¿Qué novedades hay?' }, { id: 'rumbos', pregunta: '¿Qué hay por acá?' }];
+  if (g.oficio === 'soldado') return [...(s?.id === 'montevideo' && !sinMuros() ? [{ id: 'entrar', pregunta: '¿Se puede pasar?' }] : []), { id: 'noticias', pregunta: '¿Qué novedades hay?' }, { id: 'rumbos', pregunta: '¿Qué hay por acá?' }];
   const paces = ren <= RENOMBRE.frio ? [{ id: 'paces', pregunta: 'Vengo a hacer las paces.' }] : [];
   if (ren <= RENOMBRE.niega) return paces;
   return [
@@ -284,7 +297,7 @@ export function respuestaDe(m: Mundo, quien: string, tema: string): string[] {
       return [como, donde];
     }
     case 'vida': {
-      const lineas = [c.elegir(VIDA[g.oficio])];
+      const lineas = [c.elegir(vidaDespues(g.oficio) ?? VIDA[g.oficio])];
       if (c.amigo) lineas.push(c.elegir(['A vos te lo cuento porque te conozco.', 'Vení cuando quieras, que siempre hay algo para hacer.']));
       else if (c.f.anio >= 1811 && c.f.anio <= 1820) lineas.push('Y con la guerra, uno no sabe quién va a venir a cobrar mañana.');
       else if (c.noche) lineas.push('Y ahora, con su permiso, que es tarde.');
@@ -327,8 +340,11 @@ const nada = (): Tratos => ({ compra: [], venta: [], cambio: null, caballo: null
 type Lista = Partial<Record<Articulo, number>>;
 const CUEROS: readonly Articulo[] = ['cuero', 'cueroMarcado', 'cueroSeco', 'cueroSecoMarcado', 'suela'];
 
-function carta(o: OficioSitio, clase: ClaseSitio): { compra: Lista; venta: Lista } {
-  if (o === 'pulpero') return { compra: PRECIOS.compra, venta: { ...PRECIOS.venta, chifle: TRATOS.chifle } };
+function carta(o: OficioSitio, clase: ClaseSitio, anio: number): { compra: Lista; venta: Lista } {
+  if (o === 'pulpero') {
+    const { tenaza, ...venta } = PRECIOS.venta;
+    return { compra: PRECIOS.compra, venta: { ...venta, chifle: TRATOS.chifle, ...(seVende('tenaza', anio) ? { tenaza } : {}) } };
+  }
   if (o === 'herrero') return TRATOS.herrero;
   if (o === 'posta') return { compra: {}, venta: { recado: PRECIOS.venta.recado, galleta: PRECIOS.venta.galleta } };
   return o === 'cacique' && clase === 'toldos' ? TRATOS.toldos : { compra: {}, venta: {} };
@@ -347,7 +363,7 @@ export function tratosDe(m: Mundo, quien: string): Tratos {
   const delSitio = (k: number): number => 1 + (deCelda(semilla, k, 734) - 0.5) * 2 * TRATOS.caro;
   const bien = (ren / 100) * TRATOS.renombre;
   const puerto = 1 + TRATOS.puerto * Math.max(0, 1 - dist(s.pos, elPueblo('montevideo').pos) / TRATOS.lejos);
-  const lista = carta(g.oficio, s.clase);
+  const lista = carta(g.oficio, s.clase, fechaDe(m.minuto).anio);
   const r8 = regateo(m);
   // Donde manda tu bando te hacen precio; donde manda el enemigo, lo contrario.
   const bando = precioBando(m, s.id);
@@ -390,6 +406,8 @@ export type Detalle = {
   /** La partida viene a levar, para ese bando. */ leva?: IdBando;
   /** Por cuánto se multiplica la multa: la labia la baja, el galope y la insolencia la suben. */
   factor: number;
+  /** Anda sin conchabo y ya estaba avisado (sueltos-partida.ts). */
+  vago?: boolean;
   /** Cómo terminó el asunto. Vacío: todavía no. */
   final: string[];
   ruta: Ruta; cuadro: Cuadro;
@@ -412,6 +430,7 @@ export function cargos(m: Mundo): { buscado: boolean; cueros: number; caballo: C
     caballo: m.caballos.find((c) => c.dueno === 'mio' && c.robado && (c === arriba || dist(c.pos, m.jugador.pos) < PAISANOS.caballo)) ?? null,
   };
 }
+export const multaVago = (factor: number): number => Math.ceil(VAGO.multa * factor);
 export const multa = (m: Mundo): number => loQueCobra(m, 1);
 /** factor: lo que se estira o se encoge por cómo se habló; la multa vieja no cambia. */
 export function loQueCobra(m: Mundo, factor: number): number {
@@ -464,7 +483,7 @@ export function vistaCruce(m: Mundo): Vista | null {
       return vista(`${q.nombre}, mercachifle`, [tiempo, c.lluvia ? '«Traigo de todo, y todo un poco mojado.»' : '«Traigo de todo un poco. Poco, sobre todo. Más caro que en la pulpería, pero la pulpería no camina.»'], [...vende, ...compra, seguir]);
     }
     case 'familia': {
-      const quienes = d.variante ? 'Una familia guaraní que baja de las misiones, con lo que pudo cargar.' : 'Una familia canaria, con la carreta hasta arriba y un gurí arriba de todo.';
+      const quienes = d.variante && otraGente() ? (anio >= 1872 ? 'Una familia con todo en la carreta. Donde vivían pasó el alambre, y quedaron del lado de afuera.' : 'Una familia con todo en la carreta. La guerra les pasó por el rancho, dos veces.') : d.variante ? 'Una familia guaraní que baja de las misiones, con lo que pudo cargar.' : 'Una familia canaria, con la carreta hasta arriba y un gurí arriba de todo.';
       if (q.pide > 0) return vista(`${q.nombre} y los suyos`, [quienes, tiempo, `«Se nos terminó todo. Con ${reales(q.pide)} o algo de comer llegamos al pueblo.»`], [
         { que: 'pagar', rotulo: `Darles ${reales(q.pide)}` },
         ...a(m.jugador.bolsa.some((b) => b.articulo === 'galleta'), { que: 'comprar', articulo: 'galleta', rotulo: 'Convidarles galleta' }),
@@ -477,6 +496,12 @@ export function vistaCruce(m: Mundo): Vista | null {
         { que: 'pagar', rotulo: `Pagar (${reales(q.pide)})` }, { que: 'negarse', rotulo: 'Negarte y aguantar la pelea' },
         ...a(!!caballo, { que: 'seguir', rotulo: `Picar ${caballo ? nombreCaballo(caballo) : ''} y rajar` })]);
     case 'charruas': {
+      // Después de Salsipuedes ya no hay toldos: quedan pocos, sueltos, y con cuidado de decir quiénes son.
+      if (anio >= 1832) return vista(q.nombre, [tiempo, anio < 1850 ? '«En Salsipuedes nos llamaron para hablar. Los que quedamos ya no vamos cuando llaman.»' : '«Mi abuela era de los toldos. No lo ando diciendo. A vos te lo digo porque no preguntaste.»',
+        ...(d.hablado ? [c.buscado ? '«Hay gente armada preguntando por vos. No vayas por el camino.»' : '«A campo traviesa se ve menos la gente y más el campo.»', losRumbos(m, q.pos, CARTA.cuenta)] : [])], [
+        ...a(!d.hablado, { que: 'hablar', rotulo: 'Preguntar cómo está el campo' }),
+        ...a(m.jugador.bolsa.some((b) => b.articulo === 'damajuana'), { que: 'comprar', articulo: 'damajuana', rotulo: 'Cambiar una damajuana por yuyos y un lazo' }),
+        ...a(m.jugador.plata >= TRATOS.toldos.venta.lazo, { que: 'comprar', articulo: 'lazo', rotulo: `Comprar un lazo (${TRATOS.toldos.venta.lazo})` }), seguir]);
       if (m.sabidos.includes(DATO)) return vista(`${q.nombre}, charrúa`, ['Te miran sin bajar del caballo.', '«Vos andás con las partidas. Con vos no se cambia nada.»'], [seguir]);
       return vista(`${q.nombre}, charrúa`, [tiempo, anio >= 1811 ? '«Todos vienen a pedir lanzas y ninguno a devolver el campo.»' : '«Venimos a cambiar, no a pelear. Si vos venís a lo mismo, sobra campo.»',
         ...(d.hablado ? [c.buscado ? '«Hay gente armada preguntando por vos. No vayas por el camino.»' : `«Los ${cuerpoDe(anio)} andan por los caminos. A campo traviesa se ven menos.»`, losRumbos(m, q.pos, CARTA.cuenta)] : [])], [
@@ -487,13 +512,17 @@ export function vistaCruce(m: Mundo): Vista | null {
     }
     case 'partida': {
       if (d.leva) return vistaLeva(m, q, { ...d, montado: !!caballo }, d.leva);
+      if (d.vago) {
+        const v = vistaVago(multaVago(d.factor), m.jugador.plata, !!d.alcanzado);
+        return vista(`${q.nombre}, partida de ${cuerpoDe(anio)}`, v.parrafos, v.opciones);
+      }
       const k = cargos(m);
       const titulo = `${q.nombre}, partida de ${cuerpoDe(anio)}`;
       const debe = loQueCobra(m, d.factor);
       const p = porPapeles(m, k);
       if (!debe) return vista(titulo, [tiempo, laPartidaEs(m) === 'tuya' ? '«¡Alto! ...Ah, sos vos, compañero. Pasá, pasá.»' : papeleta(m) ? '«Alto. Papeles.» Miran la papeleta y te la devuelven. «En regla. Siga.»' : c.amigo ? '«Adelante.»' : '«Alto. A ver esa bolsa... Cueros limpios, caballo en regla. Qué raro.»', ...(d.hablado ? [`«${noticiasEn(m.minuto, q.pos)[0]!.dicho}»`, losRumbos(m, q.pos, CARTA.cuenta)] : [])], [
         ...a(!d.hablado, { que: 'hablar', rotulo: 'Preguntar novedades' }),
-        ...a(!m.sabidos.includes(DATO), { que: 'pagar', rotulo: 'Contarles dónde viste toldos (5 reales)' }), seguir]);
+        ...a(!m.sabidos.includes(DATO) && anio < 1832, { que: 'pagar', rotulo: 'Contarles dónde viste toldos (5 reales)' }), seguir]);
       const porque = [...(laPartidaEs(m) === 'enemiga' ? ['«Miren quién viene. Este anda con los otros.»'] : []), ...(p.vago ? ['«¿Y la papeleta? No hay. Eso es andar de vago.»'] : []), ...(p.pendiente ? ['«Y acá figura una multa sin pagar.»'] : []), ...(k.buscado && !p.perdonado ? ['«Vos sos el que andan buscando.»'] : []), ...(k.cueros ? ['«Esos cueros tienen marca, y la marca no es tuya.»'] : []), ...(k.caballo ? ['«Ese caballo lo conocemos.»'] : [])];
       return vista(titulo, [d.alcanzado ? '«Lindo galope. Ahora se paga doble.»' : d.factor > 1 ? '«¿Encima charlatán? Ahora es doble.»' : d.factor < 1 ? '«Bueno. Por ser vos, la mitad.»' : '«Alto ahí, en nombre de la autoridad.»', ...porque,
         `La multa es de ${reales(debe)}${k.cueros || k.caballo ? ', y lo ajeno se queda con ellos' : ''}. Si no te alcanza, se llevan lo que tengas.`], [

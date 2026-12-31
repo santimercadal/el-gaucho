@@ -462,6 +462,12 @@ export class Campo extends motor.Scene {
     switch (r.a) {
       case 'cerrar': return this.cerrar();
       case 'menu': return this.irAlMenu();
+      case 'amanecer':
+        guardarPartida(m);
+        this.estado = null;
+        this.ventana.cerrar();
+        this.scene.restart();
+        return;
       case 'colocar':
         this.cerrar();
         this.colocando = r.obra;

@@ -2,6 +2,8 @@
 import { cartel } from './avisos.ts';
 import { traspasar } from './bolsa.ts';
 import { aprendeVos } from './destrezas.ts';
+import { llamaCiudad } from './ciudad-despues.ts';
+import { otraGente } from './epoca.ts';
 import { puertaPropia } from './ciudad-techo.ts';
 import { CASA, COMEDIAS, CUARTO, TAMBORES, TRAJE } from './numeros-ciudad.ts';
 import { DORMIR, MONTON, TOPES } from './numeros.ts';
@@ -49,7 +51,7 @@ export function correrCuarto(m: Mundo): void {
   if (m.ciudad.casa || (!m.ciudad.arcon.length && !m.ciudad.guardada)) return;
   m.ciudad.arcon = [];
   m.ciudad.guardada = 0;
-  cartel(m, 'Doña Encarnación vendió lo que dejaste en el cuarto, por lo atrasado.');
+  cartel(m, `${llamaCiudad('patrona')} vendió lo que dejaste en el cuarto, por lo atrasado.`);
 }
 
 export function dormirAdentro(m: Mundo): boolean {
@@ -127,7 +129,8 @@ export type Asiento = keyof typeof COMEDIAS.precio;
  * aparte, tengan lo que tengan. [a verificar: los precios y los lugares exactos]
  */
 export function asiento(m: Mundo): Asiento {
-  if (m.aspecto.piel === 4) return 'arriba';
+  // Que se sentara aparte a los negros duró, como mínimo, lo que duró la esclavitud.
+  if (m.aspecto.piel === 4 && !otraGente()) return 'arriba';
   if (m.yo.genero === 'ella' || m.aspecto.prenda === 3) return 'cazuela';
   return vestidoDeCiudad(m) ? 'luneta' : 'parado';
 }

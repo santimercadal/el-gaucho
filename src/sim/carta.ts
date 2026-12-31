@@ -8,7 +8,7 @@ import { entero, lista, propio } from './guardado.ts';
 import type { Punto } from './mapa.ts';
 import { CARTA, TOPES } from './numeros.ts';
 import { PAIS, PASOS_RIO } from './pais.ts';
-import { SITIOS, abierto, elSitio, sitioEn, sitiosCerca } from './sitios.ts';
+import { SITIOS, abierto, elSitio, nombreSitio, sitioEn, sitiosCerca } from './sitios.ts';
 import { aguaAhi, tierraAhi } from './terreno.ts';
 import { fechaDe } from './tiempo.ts';
 import type { Mundo } from './tipos.ts';
@@ -50,7 +50,7 @@ export function aprender(m: Mundo, sitio: string): boolean {
 export function contar(m: Mundo, p: Punto, radio: number = CARTA.cuenta): string[] {
   descubrir(m, p, radio);
   const { anio } = fechaDe(m.minuto);
-  return SITIOS.filter((s) => abierto(s, anio) && Math.hypot(s.pos.x - p.x, s.pos.y - p.y) < radio && aprender(m, s.id)).map((s) => s.nombre);
+  return SITIOS.filter((s) => abierto(s, anio) && Math.hypot(s.pos.x - p.x, s.pos.y - p.y) < radio && aprender(m, s.id)).map((s) => nombreSitio(s, anio));
 }
 
 export type Marca = { pos: Punto; signo: 'tropa' | 'baguales' | 'paso' | 'cerrado' };
@@ -77,14 +77,15 @@ export function moverCarta(m: Mundo): void {
   // De lejos ya se ven las casas o el humo.
   for (const s of sitiosCerca(pos.x, pos.y)) if (abierto(s, anio) && Math.hypot(s.pos.x - pos.x, s.pos.y - pos.y) < 700 * ojo) aprender(m, s.id);
   const s = sitioEn(pos, anio);
-  if (s && s.id !== u.sitio) { avisar(m, { tipo: 'llegada', sitio: s.id }); cartel(m, `${s.nombre}.`); }
+  if (s && s.id !== u.sitio) { avisar(m, { tipo: 'llegada', sitio: s.id }); cartel(m, `${nombreSitio(s, anio)}.`); }
   u.sitio = s?.id ?? null;
 }
 
 /** Cómo se llama donde se está, para la carta: el sitio, el agua cercana o el tipo de campo. */
 export function dondeEstoy(m: Mundo, p: Punto = m.jugador.pos): string {
-  const s = sitioEn(p, fechaDe(m.minuto).anio);
-  if (s) return s.nombre;
+  const { anio } = fechaDe(m.minuto);
+  const s = sitioEn(p, anio);
+  if (s) return nombreSitio(s, anio);
   if (p.x > 0 && p.y > 0 && p.x < 2048 && p.y < 1536) return 'Tu pago';
   const agua = aguaAhi(p.x, p.y, 110);
   if (agua) return agua;

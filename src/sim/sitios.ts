@@ -171,8 +171,8 @@ const DUENOS = ['de los Viana', 'de Ramallo', 'del Rincón', 'de la Viuda', 'de 
 [[-56.95, -31.55, 'del Arapey'], [-56.30, -31.35, 'de Mataojo'], [-57.05, -32.35, 'del Queguay'], [-55.95, -32.35, 'de Tacuarembó'], [-56.55, -30.75, 'del Cuareim'], [-55.10, -31.80, 'de Caraguatá']].forEach(([lon, lat, de], n) => {
   const p = enMapa(lon as number, lat as number);
   const pos = enSeco(p, 260) ?? p;
-  // Se fueron corriendo hacia el norte, empujados por las partidas.
-  fundar({ id: `toldos-${n}`, clase: 'toldos', nombre: `Toldos ${de as string}`, pos, desde: 1797, radio: 300, caballos: [{ x: -196, y: 86 }, { x: -142, y: 112 }, { x: -210, y: 138 }, { x: 180, y: 120 }],
+  // Se fueron corriendo hacia el norte, empujados por las partidas. Después de Salsipuedes, en 1831, no quedó ninguna en pie.
+  fundar({ id: `toldos-${n}`, clase: 'toldos', nombre: `Toldos ${de as string}`, pos, desde: 1797, hasta: 1832, radio: 300, caballos: [{ x: -196, y: 86 }, { x: -142, y: 112 }, { x: -210, y: 138 }, { x: 180, y: 120 }],
     gente: [{ oficio: 'cacique', dx: 6, dy: 40 }, { oficio: 'baqueana', dx: -70, dy: 70 }, { oficio: 'vecino', dx: 96, dy: 60 }] },
   [['toldo', 0, 0], ['toldo', -120, 10, 1], ['toldo', 126, 4, 1, true], ['toldo', -60, -90, 0, true], ['toldo', 80, -96], ['toldo', 200, 80, 0, true], ['fogon', 20, 84], ['fogon', -110, 70], ['estaqueado', 150, 110], ['estaqueado', -170, 50], ['estaqueado', 60, 150]]);
 });
@@ -187,6 +187,8 @@ const DUENOS = ['de los Viana', 'de Ramallo', 'del Rincón', 'de la Viuda', 'de 
 
 export const SITIOS: readonly Sitio[] = sitios;
 export const CIUDAD = sitios[sitios.length - 1]!;
+/** Cómo se le dice ese año: sin murallas no hay intramuros. */
+export const nombreSitio = (s: Sitio, anio: number): string => (s.id === 'intramuros' && anio >= 1829 ? 'La Ciudad Vieja' : s.nombre);
 export const elSitio = (id: string): Sitio | undefined => sitios.find((s) => s.id === id);
 export const abierto = (s: Sitio, anio: number): boolean => anio >= s.desde && (s.hasta === undefined || anio < s.hasta);
 

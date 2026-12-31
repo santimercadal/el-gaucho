@@ -14,6 +14,7 @@ import { alMostrador, deCobrador, deLibreta, deMesa, dePinas, deTragos } from '.
 import { aTuGente, eligeTuGente, proponerle } from './elegir-gente.ts';
 import { deSaberes, pedirLeccion } from './elegir-etapa7.ts';
 import { desdeCharlaBandos, eligeBandos } from './elegir-bandos.ts';
+import { desdeAlmanaque } from './elegir-anos.ts';
 import { desdeCharlaCampana, eligeCampana } from './elegir-campana.ts';
 import { desdeCharlaCabildo, eligeCabildo } from './elegir-cabildo.ts';
 import { desdeCharlaCiudad, eligeCiudad } from './elegir-ciudad.ts';
@@ -134,7 +135,7 @@ export function responder(m: Mundo, e: Estado, id: string): Respuesta | null {
       if (id === 'familia') return panel({ tipo: 'familia', mensaje: '' }, true);
       if (id === 'pasar') return panel({ ...e, confirma: true, mensaje: '' }, true);
       if (id === 'no') return panel({ ...e, confirma: false, mensaje: '' }, true);
-      if (id !== 'pasar-si') return null;
+      if (id !== 'pasar-si') return desdeAlmanaque(id);
       return pedir({ tipo: 'pasarEstacion' }, (ok, dicho) => panel({ tipo: 'almanaque', mensaje: queDecir(ok, dicho) }, true));
     }
     case 'familia':
@@ -288,7 +289,7 @@ function deLaGente(m: Mundo, e: Estado & { tipo: 'gente' }, id: string): Respues
   if (id.startsWith('ciudad-')) return desdeCharlaCiudad(m, quien, id);
   if (id.startsWith('cabildo-')) return desdeCharlaCabildo(m, quien, id);
   if (id.startsWith('bandos-')) return desdeCharlaBandos(m, quien, id);
-  if (/^(guerra|tropa|hechos)-/.test(id)) return desdeCharlaCampana(m, quien, id);
+  if (/^(guerra|tropa|hechos|anos|alambre|razas|sueltos)-/.test(id)) return desdeCharlaCampana(m, quien, id);
   if (clase === 'f') return alTrabajo(e, quien, dato);
   if (id === 'vacuna') return pedir({ tipo: 'vacunarse' }, (ok, dicho) => panel({ ...e, mensaje: queDecir(ok, dicho) }));
   if (id === 'ver-vender') return a('vender');

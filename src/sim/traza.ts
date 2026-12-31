@@ -40,22 +40,25 @@ const pon = (tipo: Tipo, x: number, y: number, variante = 0, mas: Omit<Plantada,
 
 // ---------- El muro, de la bahía a las peñas, y la Ciudadela en el medio ----------
 const PASO_MURO = 32;
-for (let y = 36704; y <= 36976; y += PASO_MURO) pon('muro', MURO_X, Math.min(y, 36976));
-pon('muro', MURO_X, 36976);
-for (let y = 37048 + PASO_MURO; y < 37381; y += PASO_MURO) pon('muro', MURO_X, y);
-pon('muro', MURO_X, 37381);
-for (let y = 37453 + PASO_MURO; y <= 37764; y += PASO_MURO) pon('muro', MURO_X, y);
-pon('muro', MURO_X, 37764);
+/** En agosto de 1829 se mandó tirar la muralla. La Ciudadela quedó en pie, de mercado, hasta 1877. */
+const CAE = { hasta: 1829 } as const;
+const CIUDADELA = { hasta: 1877 } as const;
+for (let y = 36704; y <= 36976; y += PASO_MURO) pon('muro', MURO_X, Math.min(y, 36976), 0, CAE);
+pon('muro', MURO_X, 36976, 0, CAE);
+for (let y = 37048 + PASO_MURO; y < 37381; y += PASO_MURO) pon('muro', MURO_X, y, 0, y > 37140 && y < 37345 ? CIUDADELA : CAE);
+pon('muro', MURO_X, 37381, 0, CAE);
+for (let y = 37453 + PASO_MURO; y <= 37764; y += PASO_MURO) pon('muro', MURO_X, y, 0, CAE);
+pon('muro', MURO_X, 37764, 0, CAE);
 for (const p of PORTONES) {
-  pon('puerta', MURO_X, p.y1, 0);
-  pon('garita', MURO_X + 38, p.y0 - 8);
-  pon('garita', MURO_X + 38, p.y1 + 26, 0, { espejo: true });
+  pon('puerta', MURO_X, p.y1, 0, CAE);
+  pon('garita', MURO_X + 38, p.y0 - 8, 0, CAE);
+  pon('garita', MURO_X + 38, p.y1 + 26, 0, { espejo: true, ...CAE });
 }
-for (const x of [9178, 9242, 9306, 9370]) { pon('muralla', x, 37146, 0); if (x !== 9306) pon('muralla', x, 37340, 1); }
-for (let y = 37178; y <= 37338; y += PASO_MURO) pon('muro', 9414, y);
-pon('muro', 9414, 37338);
-pon('muralla', 9306, 37340, 0);
-pon('azotea', 9240, 37252, 0);
+for (const x of [9178, 9242, 9306, 9370]) { pon('muralla', x, 37146, 0, CIUDADELA); if (x !== 9306) pon('muralla', x, 37340, 1, CIUDADELA); }
+for (let y = 37178; y <= 37338; y += PASO_MURO) pon('muro', 9414, y, 0, CIUDADELA);
+pon('muro', 9414, 37338, 0, CIUDADELA);
+pon('muralla', 9306, 37340, 0, CIUDADELA);
+pon('azotea', 9240, 37252, 0, CIUDADELA);
 pon('mastil', 9350, 37262, 0);
 
 // ---------- Casas ----------

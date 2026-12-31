@@ -7,6 +7,7 @@ import { dist } from './lugares.ts';
 import { PALENQUES, type Punto } from './mapa.ts';
 import { FAUNA, TOPES } from './numeros.ts';
 import { PAIS } from './pais.ts';
+import { razaDeZona } from './razas-zona.ts';
 import { abierto, autoridad, sitiosCerca } from './sitios.ts';
 import { tierraAhi } from './terreno.ts';
 import { azar, fechaDe } from './tiempo.ts';
@@ -80,6 +81,9 @@ function poblar(m: Mundo, bx: number, by: number): void {
       if (!p || falta(m, id) || m.vacas.some((v) => v.id === id) || m.vacas.length >= TOPES.vacas) return;
       // Cerca de los pueblos casi todo tiene dueño; lejos, casi todo es cimarrón.
       m.vacas.push({ id, variante: (i + bx) & 1 ? 1 : i % 3, pos: p, espejo: i % 2 === 0, paso: 0, estado: 'suelta', conDueno: nace < manda, faena: 0, cortes: 0, desde: 0, mia: false, casa: { ...p } });
+      // Con los años, en el ganado con dueño se nota el toro inglés.
+      const raza = nace < manda ? razaDeZona(bx, by, i, p, fechaDe(m.minuto).anio) : undefined;
+      if (raza) m.vacas[m.vacas.length - 1]!.raza = raza;
     });
   } else if (anda === 'baguales') {
     lugares(m, c, 3 + Math.floor(nace * 3), 920).forEach((p, i) => {

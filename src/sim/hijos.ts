@@ -4,6 +4,7 @@ import type { Aspecto } from '../arte/personaje.ts';
 import { cartel } from './avisos.ts';
 import { tiene } from './bolsa.ts';
 import { rancho } from './casas.ts';
+import { nombreCorto } from './charla.ts';
 import { RUMBO_DICE, di, diHijo, diHijoNo } from './charla-familia.ts';
 import { montado } from './caballos.ts';
 import { danar } from './cuerpo.ts';
@@ -34,7 +35,7 @@ const conFiebre = (h: Hijo): boolean => h.rumbo === 'fiebre' || h.rumbo === 'cui
 
 // ---------- Cómo son ----------
 /** Campo por campo, de uno o del otro. Ropa y pelo, los de su edad. */
-export function mezclar(m: Mundo, a: Aspecto, b: Aspecto, genero: Genero): Aspecto {
+export function mezclar(m: Pick<Mundo, 'semilla'>, a: Aspecto, b: Aspecto, genero: Genero): Aspecto {
   const r = {} as Aspecto;
   for (const k of Object.keys(a) as (keyof Aspecto)[]) r[k] = azar(m) < 0.5 ? a[k] : b[k];
   // La piel puede quedar en el medio de las dos.
@@ -49,7 +50,7 @@ function deGuri(a: Aspecto, genero: Genero, t: number): Aspecto {
 }
 
 /** Nombres de pila de esos años. */
-const PILA: Record<Genero, readonly string[]> = {
+export const PILA: Record<Genero, readonly string[]> = {
   ella: ['Juana', 'Ana', 'Josefa', 'Petrona', 'Gregoria', 'Martina', 'Tomasa', 'Mercedes', 'Pilar', 'Encarnación', 'Bernarda', 'Justa', 'Paula', 'Isidora', 'Ramona', 'Felipa', 'Dolores', 'Victoria'],
   el: ['José', 'Juan', 'Pedro', 'Manuel', 'Santiago', 'Gregorio', 'Martín', 'Tomás', 'Lorenzo', 'Vicente', 'Bernardo', 'Justo', 'Pablo', 'Isidro', 'Ramón', 'Felipe', 'Gervasio', 'Agustín'],
 };
@@ -86,9 +87,9 @@ export function opcionesDeTenerHijos(m: Mundo, p: Persona): Opcion[] {
   const e = u.embarazo;
   if (e) {
     if (e.partera) return [];
-    return [{ id: 'partera', rotulo: 'Mandar avisar a Sabina para el parto', activo: true, decide: () => (m.trato.curandera >= EMBARAZO.sabina
-      ? { dice: ['Sabina mandó decir que viene, y que tengan agua caliente.'], hace: () => { e.partera = true; } }
-      : { dice: ['Sabina mandó decir que con vos no tiene confianza todavía. Habría que arrimarse a hablar con ella.'] }) }];
+    return [{ id: 'partera', rotulo: `Mandar avisar a ${nombreCorto('curandera')} para el parto`, activo: true, decide: () => (m.trato.curandera >= EMBARAZO.sabina
+      ? { dice: [`${nombreCorto('curandera')} mandó decir que viene, y que tengan agua caliente.`], hace: () => { e.partera = true; } }
+      : { dice: [`${nombreCorto('curandera')} mandó decir que con vos no tiene confianza todavía. Habría que arrimarse a hablar con ella.`] }) }];
   }
   // Si lo tuviera que llevar quien juega, se dice con todas las letras: nunca se da por hecho.
   const lleva = p.genero === 'ella' ? 'pareja' as const : 'vos' as const;
@@ -117,7 +118,7 @@ export function correrEmbarazo(m: Mundo, antes: number): void {
   if (!e) return;
   const cruzo = (t: number): boolean => antes < e.desde + t && m.minuto >= e.desde + t;
   if (cruzo(EMBARAZO.avanzado) && e.lleva === 'vos') cartel(m, 'Ya pesa la panza: por unos meses, ni galope ni doma.');
-  if (cruzo(EMBARAZO.aviso) && !e.partera) cartel(m, riesgoDeParto(m).propio >= EMBARAZO.avisa ? 'El parto puede venir difícil. Conviene avisarle a Sabina.' : 'Falta poco para el parto. Sabina ayudaría.');
+  if (cruzo(EMBARAZO.aviso) && !e.partera) cartel(m, riesgoDeParto(m).propio >= EMBARAZO.avisa ? `El parto puede venir difícil. Conviene avisarle a ${nombreCorto('curandera')}.` : `Falta poco para el parto. ${nombreCorto('curandera')} ayudaría.`);
   if (m.minuto >= e.desde + EMBARAZO.dura) parto(m);
 }
 function parto(m: Mundo): void {

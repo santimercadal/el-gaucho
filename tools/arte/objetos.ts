@@ -1,4 +1,5 @@
 /** Todos los objetos del mundo, dibujados por código con el mismo trazo que los personajes. */
+import { alambre, alambreObra, alambreV, portera, porteraV } from './etapa10-alambre.ts';
 import { mesita } from './etapa6.ts';
 import { Lienzo, SOMBRA, azar } from '../../src/arte/lienzo.ts';
 import { P } from '../../src/arte/paleta.ts';
@@ -632,7 +633,7 @@ export const PELAJES: Pelaje[] = [
 ];
 
 /** paso: 0 quieta, 1 y 2 los dos cuadros de caminata (solo se mueven las patas y la cola). */
-function vaca(l: Lienzo, v: number, paso = 0): void {
+export function vaca(l: Lienzo, v: number, paso = 0, cuernos = true): void {
   l.sombra(3, 26, 32, 6);
   const pelo = PELAJES[v % 3]!;
   const mancha = P.lineaSuave;
@@ -667,6 +668,7 @@ function vaca(l: Lienzo, v: number, paso = 0): void {
   // Cabeza y cuernos en la misma pieza: los cuernos salen del testuz, sin línea en el medio
   parte(l, (t) => {
     // Cuerno de atrás, el de adelante
+    if (cuernos) {
     t.linea(31, 11, 29, 9, P.calSombra, 2);
     t.linea(29, 8, 29, 5, P.calSombra);
     t.punto(30, 4, P.tierraSombra);
@@ -674,6 +676,7 @@ function vaca(l: Lienzo, v: number, paso = 0): void {
     t.linea(36, 8, 37, 6, P.hueso);
     t.linea(37, 5, 36, 3, P.hueso);
     t.punto(36, 3, P.tierraSombra);
+    } else t.elipse(30, 9, 5, 4, pelo.base); // mocha: queda el copete del testuz
     const cara: Pt[] = [[25, 12], [30, 11], [35, 11], [36, 14], [38, 18], [38, 21], [34, 22], [32, 19], [30, 17], [27, 18]];
     pol(t, cara, pelo.base);
     volumen(t, pelo.base, pelo.luz, pelo.sombra, 1);
@@ -937,9 +940,10 @@ const DIBUJOS: Record<Tipo, (l: Lienzo, variante: number, paso?: number) => void
   ceibo, palmera, roca: afloramiento, junco, cardo, capilla, iglesia, azotea, toldo, horno, muralla, porton, garita,
   marcela, guaco, mesita,
   ...CIUDAD,
+  alambre, alambreV, portera, porteraV, alambreObra,
 };
 /** Cuántas variantes tiene cada tipo. */
-export const VARIANTES = (tipo: Tipo): number => (tipo === 'lagar' || tipo === 'mesita' || tipo === 'muro' || tipo === 'fuerte' || tipo === 'comedias' ? 1 : tipo === 'casona' ? 4 : tipo === 'cabildo' || tipo === 'tendal' ? 3 : tipo === 'mastil' ? 6 : tipo === 'parra' ? 4 : tipo === 'vaca' || tipo === 'corral' || tipo === 'fogon' ? 3 : 2);
+export const VARIANTES = (tipo: Tipo): number => (tipo === 'lagar' || tipo === 'mesita' || tipo === 'muro' || tipo === 'fuerte' || tipo === 'comedias' || tipo === 'portera' || tipo === 'porteraV' ? 1 : tipo === 'casona' || tipo === 'alambreV' || tipo === 'alambreObra' ? 4 : tipo === 'cabildo' || tipo === 'tendal' ? 3 : tipo === 'mastil' ? 7 : tipo === 'parra' ? 4 : tipo === 'vaca' || tipo === 'alambre' || tipo === 'corral' || tipo === 'fogon' ? 3 : 2);
 
 /** paso: cuadro de caminata (1 o 2), solo para la vaca. */
 export function dibujarObjeto(tipo: Tipo, variante: number, paso: 0 | 1 | 2 = 0): Lienzo {

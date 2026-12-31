@@ -19,6 +19,7 @@ import { MESES, MINUTOS_DIA, fecha, fechaDe } from '../sim/tiempo.ts';
 import { PRENDAS_CUERPO, type Articulo, type Bulto, type ClaseObra, type Mesa, type Mundo, type PrendaCuerpo, type QuienVecino, type Sucesor } from '../sim/tipos.ts';
 import type { Aspecto } from '../arte/personaje.ts';
 import { credito } from '../sim/deudas.ts';
+import { llevaBombacha } from '../sim/epoca.ts';
 import { temporada } from '../sim/vendimia.ts';
 import { laObra, obraCercana } from './mundo-vista.ts';
 import { NOMBRE_ARTICULO, conCalidad, conCantidad, esComida, esCuero, icono, kilos, mensaje, pesoBulto, reales } from './paneles-comun.ts';
@@ -91,7 +92,7 @@ export function nombrePrenda(m: Mundo, p: PrendaCuerpo): string {
   if (p === 'sombrero') return ['Sombrero', 'Sombrero', 'Vincha', 'Gorro de manga', 'Pañuelo de cabeza'][a.sombrero] ?? 'Sombrero';
   if (p === 'torso') return a.prenda === 3 ? 'Camisa' : (PRENDAS[a.prenda] ?? 'Camisa');
   if (p === 'panuelo') return 'Pañuelo de cuello';
-  if (p === 'chiripa') return a.prenda === 3 ? 'Pollera' : 'Chiripá';
+  if (p === 'chiripa') return a.prenda === 3 ? 'Pollera' : llevaBombacha(a) ? 'Bombacha' : 'Chiripá';
   return 'Botas';
 }
 /** La terminación que concuerda con la prenda: "chaleco seco", "vincha seca", "botas secas". */
@@ -204,7 +205,7 @@ function charla(m: Mundo, e: Estado & { tipo: 'charla' }): Panel {
   };
 }
 
-const EN_VENTA: Articulo[] = ['galleta', 'yuyos', 'lazo', 'facon', 'hacha', 'recado', 'boleadoras'];
+const EN_VENTA: Articulo[] = ['galleta', 'yuyos', 'lazo', 'facon', 'hacha', 'recado', 'boleadoras', 'tenaza'];
 /** Lo que el pulpero compra de lo que llevás. */
 export const vendibles = (m: Mundo): { indice: number; bulto: Bulto }[] => {
   const compra = precios(m).compra;

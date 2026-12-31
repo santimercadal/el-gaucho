@@ -118,7 +118,7 @@ El truco es el uruguayo, con muestra, piezas y flor. Se juega en pulperías y fo
 7. **Lo que sabés y tu gente** ([detalle](etapa-7.md)): cinco ramas y veinte destrezas que se abren haciendo o aprendiendo de otros. Los primeros que te siguen, con lo que cada uno quiere, lo que se les pide y lo que comen; pueden irse, morir o seguir tu vida.
 8. **Montevideo, el Cabildo y los bandos** ([detalle](etapa-8.md)): la ciudad amurallada con su puerto, sus oficios y sus noches; papeles, multas, calabozo y fuga; cuatro bandos para jurar según el año, o el tuyo con nombre y divisa. La libertad de João.
 9. **Las campañas** ([detalle](etapa-9.md)): los ingleses en Montevideo, el Éxodo, el reparto de tierras, los Treinta y Tres y las Misiones. Campamentos con sargento, guardia y leva. Diez batallas con su fecha: a la lanza, a pie, con la caballada o con los heridos. Caer preso y escaparse.
-10. Epílogo del alambrado: razas mejoradas y vacas descornadas, según la fecha.
+10. **El alambrado** ([detalle](etapa-10.md)): dejar correr los años hasta 1872 y seguir con un nieto, el viejo a la puerta y el libro «Lo que quedó». Potreros con porteras, la cuadrilla de alambradores, el mayordomo que reclama la tierra, los toros ingleses, los rancheríos y la partida de Latorre.
 
 ## Fuentes
 

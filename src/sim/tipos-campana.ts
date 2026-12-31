@@ -1,4 +1,4 @@
-/** Lo que comparten las tres piezas de las campañas (guerra, tropa y hechos) y lo que mira el dibujo. */
+/** Lo que comparten las piezas de las campañas y del epílogo, y lo que mira el dibujo. */
 import type { Aspecto } from '../arte/personaje.ts';
 import type { Punto } from './mapa.ts';
 import type { Mirada } from './tipos.ts';
@@ -28,8 +28,8 @@ export type Utileria = {
   /** Va pegada al suelo: no tapa a nadie. */ piso?: boolean;
   /** Lo que frena, desde el punto de apoyo: medio ancho y alto. */ base?: readonly [number, number];
 };
-/** La acción del botón que ofrece cualquiera de las tres piezas. */
-export type PiezaCampana = 'guerra' | 'tropa' | 'hechos';
+/** La acción del botón que ofrece cualquiera de las piezas. */
+export type PiezaCampana = 'guerra' | 'tropa' | 'hechos' | 'anos' | 'alambre' | 'razas' | 'sueltos';
 export type AccionCampana =
   /** Se toca o se mantiene: lo que dure lo lleva la pieza. avance: 0 a 1 para la barra, o null. */
   | { tipo: 'gesta'; de: PiezaCampana; rotulo: string; avance: number | null }

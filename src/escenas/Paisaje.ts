@@ -4,6 +4,7 @@ import { P } from '../arte/paleta.ts';
 import { banderaEn } from '../sim/bandos.ts';
 import { farolPrendido, puertaCerrada } from '../sim/ciudad.ts';
 import { FAROLES, portonEn } from '../sim/traza.ts';
+import { tapadosPorObras } from '../sim/alambre-cajas.ts';
 import { cortado } from '../sim/lugares.ts';
 import { CASAS, adentroDe, objeto, type Punto } from '../sim/mapa.ts';
 import type { ClaseObra, Mundo } from '../sim/tipos.ts';
@@ -26,6 +27,7 @@ export class Paisaje {
   private cuadros: Set<string>;
   /** Objetos del mapa que hoy no se ven como al principio. La pieza cambia si su zona se soltó y volvió. */
   private tocados = new Map<number, { pieza: Pieza; cuadro: string }>();
+  private tapados = new Map<number, Pieza>();
   private golpeados = new Map<number, number>();
   private caidos: { img: Phaser.GameObjects.Image; queda: number }[] = [];
   private casas: { puestas: Puesta[]; arcon: Phaser.GameObjects.Image | null }[];
@@ -106,6 +108,11 @@ export class Paisaje {
       const p = piezas.get(a.objeto);
       if (p) ahora.set(a.objeto, { cuadro: a.estado === 'tocon' ? `tocon-${p.objeto.tipo}` : p.cuadro, tiembla: a.estado === 'cayendo' });
     }
+    for (const q of m.alambre.abiertas) { const p = piezas.get(q.objeto); if (p) ahora.set(p.id, { cuadro: `${p.objeto.tipo}-abierta`, tiembla: false }); }
+    for (const q of m.alambre.cortes) { const p = piezas.get(q.objeto); if (p) ahora.set(p.id, { cuadro: `${p.objeto.tipo}-cortado`, tiembla: false }); }
+    // Los postes de obra que ya terminaste.
+    for (const id of m.alambre.clavados) { const p = piezas.get(id); if (p) ahora.set(id, { cuadro: ((p.x % 32) + 32) % 32 === 16 ? 'alambre-0' : 'alambreV-0', tiembla: false }); }
+    this.tapar(tapadosPorObras(m));
     for (const [i, t] of this.tocados) {
       const p = piezas.get(i);
       if (p === t.pieza && ahora.has(i)) continue;
@@ -127,6 +134,15 @@ export class Paisaje {
       // Un píxel a cada lado: con el golpe y mientras cruje.
       p.img.x = p.x + (resto || q.tiembla ? (Math.floor(reloj / 60) % 2 ? 1 : -1) : 0);
     }
+  }
+
+  /** El alambre que caería encima de algo tuyo no va. */
+  private tapar(ids: ReadonlySet<number>): void {
+    for (const [id, p] of this.tapados) if (!ids.has(id) || this.fijas.piezas.get(id) !== p) {
+      if (this.fijas.piezas.get(id) === p) p.img.setVisible(!p.sin);
+      this.tapados.delete(id);
+    }
+    for (const id of ids) { const p = this.fijas.piezas.get(id); if (p) { p.img.setVisible(false); this.tapados.set(id, p); } }
   }
 
   /** abierto: el montón que se está mirando, para dibujar el arcón con la tapa levantada. */

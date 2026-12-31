@@ -10,6 +10,10 @@ import type { AccionCabildo, Cabildo, PedidoCabildo } from './tipos-cabildo.ts';
 import type { Bandos, PedidoBando } from './tipos-bandos.ts';
 import type { AccionCampana, PedidoCampana } from './tipos-campana.ts';
 import type { Guerra } from './tipos-guerra.ts';
+import type { Anos } from './tipos-anos.ts';
+import type { Alambre } from './tipos-alambre.ts';
+import type { Raza, Razas } from './tipos-razas.ts';
+import type { Sueltos } from './tipos-sueltos.ts';
 import type { Hechos } from './tipos-hechos.ts';
 import type { Tropa } from './tipos-tropa.ts';
 import type { JugadaConga, JugadaTaba, JugadaTruco } from './tipos-juegos.ts';
@@ -22,7 +26,7 @@ export type EstadoPrenda = { donde: 'puesta' | 'colgada' | 'guardada' | 'perdida
 
 export const ARTICULOS = ['facon', 'lazo', 'chifle', 'carneCruda', 'carneAsada', 'galleta', 'cuero', 'cueroMarcado', 'yuyos',
   'hacha', 'palo', 'vara', 'lena', 'paja', 'corteza', 'cueroSeco', 'cueroSecoMarcado', 'suela', 'sarmiento', 'damajuana', 'alhaja', 'recado',
-  'charque', 'pan', 'leche', 'queso', 'lana', 'marcela', 'guaco', 'lanza', 'boleadoras'] as const;
+  'charque', 'pan', 'leche', 'queso', 'lana', 'marcela', 'guaco', 'lanza', 'boleadoras', 'tenaza'] as const;
 export type Articulo = (typeof ARTICULOS)[number];
 /** nacio: minuto de juego en que se obtuvo; decide si la carne se pasó. calidad 0 a 1, para cueros. */
 export type Bulto = { articulo: Articulo; cantidad: number; nacio: number; calidad: number };
@@ -92,7 +96,11 @@ export type Vaca = { id: number; variante: number; pos: Punto; espejo: boolean; 
   /** Minuto de juego en que murió o quedó en osamenta. */
   desde: number;
   /** Lleva tu marca. Con conDueno en true, la tapaste: es una contramarca. Pasta donde la dejaste (casa). */
-  mia: boolean; casa: Punto | null };
+  mia: boolean; casa: Punto | null;
+  /** Sin raza, criolla. */ raza?: Raza;
+  /** Descornada de ternera. */ mocha?: true;
+  /** Minuto en que nació, mientras es ternera. */ ternera?: number;
+  /** La fina que no aguantó la seca o el invierno. */ flaca?: true };
 
 export type EstadoPeon = 'ronda' | 'sospecha' | 'persigue' | 'apunta' | 'recarga' | 'busca' | 'vuelve';
 /** apunta: 0 a 1 mientras encara el arma; al llegar a 1 dispara. */
@@ -348,6 +356,8 @@ export type Mundo = {
   ciudad: Ciudad; cabildo: Cabildo; bandos: Bandos;
   /** Etapa 9: las batallas; el enganche y el campamento; y los hechos del país (gesta, para no pisar hechos). */
   guerra: Guerra; tropa: Tropa; gesta: Hechos;
+  /** Etapa 10: los años que pasan, el alambrado, las vacas mejoradas y la gente que sobra. */
+  anos: Anos; alambre: Alambre; razas: Razas; sueltos: Sueltos;
 };
 
 /** Lo que el jugador hace en este cuadro. accion se mantiene apretada en enlazar, carnear y sujetar. */

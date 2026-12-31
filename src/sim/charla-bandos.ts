@@ -106,8 +106,8 @@ const OPINION: Record<Grupo, Record<Era, readonly [string, string]>> = {
 };
 export function opinaDe(g: Forastero, minuto: number): string | null {
   const grupo = grupoDeCompanero(g.quien);
-  // Antes de las juntas casi nadie habla de esto.
-  if (!grupo || fechaDe(minuto).anio < 1808) return null;
+  // Antes de las juntas casi nadie habla de esto, y con la paz se termina.
+  if (!grupo || fechaDe(minuto).anio < 1808 || fechaDe(minuto).anio >= 1829) return null;
   return `«${OPINION[grupo][eraDe(minuto)][Math.floor(deCelda(semillaDe(g.quien), 4, 977) * 2)]}»`;
 }
 

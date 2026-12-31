@@ -18,9 +18,11 @@ import { PARROQUIANOS, conocido, elParroquiano, mesaCerca, presentes, quererMas 
 import { empezarPinas } from './pinas.ts';
 import { companero } from './seguidores.ts';
 import { elSitio } from './sitios.ts';
+import { seVende } from './alambre-traza.ts';
 import { azar, fechaDe } from './tiempo.ts';
 import type { AccionPosible, Articulo, Deuda, Mirada, Mundo, Pedido } from './tipos.ts';
 import { choque, lugarLibre } from './vivo.ts';
+import { valorPorRaza } from './razas-zona.ts';
 
 const no = (m: Mundo, texto: string): false => { cartel(m, texto); return false; };
 const fama = (m: Mundo, cuanto: number): void => { m.fama = Math.max(-100, Math.min(100, m.fama + cuanto)); };
@@ -169,6 +171,7 @@ const alcanza = (m: Mundo, d: Deuda): boolean => {
   return s ? dist(s.pos, pos) < s.radio + 500 : !!mesaCerca(m, 900);
 };
 function llevarseAnimal(m: Mundo, d: Deuda): boolean {
+  let porVaca = FIADO.vaca;
   const caballo = m.caballos.find((c) => c.dueno === 'mio' && c.estado !== 'montado' && c.estado !== 'enlazado');
   if (caballo) {
     m.caballos = m.caballos.filter((c) => c !== caballo);
@@ -179,9 +182,10 @@ function llevarseAnimal(m: Mundo, d: Deuda): boolean {
     const vaca = m.vacas.find((v) => v.mia && v.estado === 'suelta');
     if (!vaca) return false;
     vaca.mia = false; vaca.conDueno = true;
+    porVaca = Math.round(FIADO.vaca * valorPorRaza(vaca));
     cartel(m, 'Se cansaron de esperarte: se llevaron una vaca de tu marca por la deuda.');
   }
-  d.cuanto -= caballo ? FIADO.caballo : FIADO.vaca;
+  d.cuanto -= caballo ? FIADO.caballo : porVaca;
   if (d.cuanto <= 0) saldar(m, d.con);
   else { d.faltas = FIADO.patota; d.plazo = m.minuto + FIADO.plazo; }
   return true;
@@ -351,7 +355,7 @@ export function trasPinasCobro(m: Mundo, quien: string, gano: boolean | null): v
 function fiar(m: Mundo, articulo: Articulo): boolean {
   const p = pulperoCerca(m);
   const precio = (PRECIOS.venta as Partial<Record<Articulo, number>>)[articulo];
-  if (!p || !precio) return false;
+  if (!p || !precio || !seVende(articulo, fechaDe(m.minuto).anio)) return false;
   if (credito(m, p.con) < precio) return no(m, m.deudas.some((d) => apuro(m, d) > 0) ? '«Primero lo que debe.»' : '«Hasta ahí no llega mi confianza.»');
   if (!dar(m, articulo, 1)) return no(m, 'No entra más en la bolsa.');
   deber(m, p.con, precio, 'fiado');

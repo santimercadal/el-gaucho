@@ -13,6 +13,7 @@ import { ofrecerHuerfano } from './hijos.ts';
 import { dist } from './lugares.ts';
 import type { Punto } from './mapa.ts';
 import { ANIO, APRECIO, EDADES, GENTE, LEGADO } from './numeros-familia.ts';
+import { OTRA_GENTE } from './numeros-anos.ts';
 import { RADIO } from './numeros.ts';
 import { opcionesDeNoviazgo } from './pareja.ts';
 import { apuntar } from './salud.ts';
@@ -73,8 +74,9 @@ export function junto(m: Mundo): Punto | null {
 // ---------- Quiénes son ----------
 /** Los del pago: que nadie se llame igual. */
 const DEL_PAGO = ['Sabina', 'Mosquera', 'Eusebio', 'Rosa', 'Candelaria', 'Domingo', 'Anselmo'];
+const DEL_PAGO_DESPUES = ['Braulia', 'Etchart', 'Goyo', 'Liborio', 'Nemesia', 'Ceferino', 'Assunta', 'Bautista'];
 const primero = (nombre: string): string => nombre.split(' ')[0]!;
-export const nombresUsados = (m: Mundo): string[] => [...DEL_PAGO, primero(m.nombre), ...m.personas.map((p) => primero(p.nombre)), ...m.hijos.map((h) => primero(h.nombre))];
+export const nombresUsados = (m: Mundo): string[] => [...(fecha(m).anio >= OTRA_GENTE ? DEL_PAGO_DESPUES : DEL_PAGO), primero(m.nombre), ...m.personas.map((p) => primero(p.nombre)), ...m.hijos.map((h) => primero(h.nombre))];
 /** Entero si entra en el largo de un nombre; si no, sin el apellido. */
 function corto(nombre: string): string {
   const partes = nombre.split(' ');
@@ -120,11 +122,12 @@ function llega(m: Mundo, semilla: number, minuto: number, enPago: boolean, mujer
     casa, aprecio: 0, recuerdos: [], conocio: -1, estado: 'libre', murio: 0, pos: null, mirada: { vista: 'frente', espejo: false, paso: 0 },
   });
 }
-/** Las primeras, con la semilla de la partida. Una partida vieja las recibe al abrirse. */
-export function sembrar(m: Mundo): void {
-  if (m.personas.length) return;
+/** Las primeras, con la semilla de la partida. Una partida vieja las recibe al abrirse. ademas: aunque ya esté la familia. */
+export function sembrar(m: Mundo, ademas = false): void {
+  const ya = m.personas.length;
+  if (ya && !ademas) return;
   const base = m.semilla % 1_000_003;
-  for (let i = 0; m.personas.length < GENTE.solteras && i < 24; i++) llega(m, base + i * 977, m.minuto, m.personas.length < GENTE.pago, i % 2 === 0, i);
+  for (let i = 0; m.personas.length - ya < GENTE.solteras && i < 24; i++) llega(m, base + i * 977, m.minuto, m.personas.length - ya < GENTE.pago, i % 2 === 0, i);
 }
 
 export function nombreDeCasa(casa: string): string {

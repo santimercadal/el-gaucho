@@ -3,6 +3,8 @@ import { multaEnGuardia, papeleta } from '../sim/cabildo.ts';
 import { sitiada } from '../sim/bandos.ts';
 import { arcon } from './paneles-ciudad-arcon.ts';
 import { ASIENTO, DESTINO, TAMBORES_TEXTO, comentario, estadoJoao, historiaJoao, josefa, obra, quienCuida } from '../sim/charla-ciudad.ts';
+import { comedias as teatro, llamaCiudad } from '../sim/ciudad-despues.ts';
+import { otraGente, sinMuros } from '../sim/epoca.ts';
 import { jaumeEnojado, precioJoao, faltaJoao } from '../sim/ciudad-joao.ts';
 import { tienePaso, trancado } from '../sim/ciudad-porton.ts';
 import { NOMBRE_FARDO, fardos, pila, porQueNoChanga, soldadoMira, valenFardos } from '../sim/ciudad-trabajo.ts';
@@ -32,6 +34,8 @@ export function botonesCiudad(m: Mundo, g: Forastero): Opcion[] {
   const j = m.ciudad.joao;
   if (g.oficio === 'letrado' && (!j.sabe || j.fin || j.tasado)) return [];
   if (g.oficio === 'escribano' && m.ciudad.casa) return [];
+  // La sobrina nieta de Jacinta no tiene a nadie que comprar.
+  if (g.oficio === 'lavandera' && otraGente()) return [];
   return [{ id: `ciudad-${q[0]}`, rotulo: q[1] }];
 }
 
@@ -67,7 +71,7 @@ function cuarto(m: Mundo, e: Vista): Panel {
   const titulo = c.casa ? 'Tu casa' : 'Tu cuarto';
   const adentro = `En el arcón: ${c.arcon.reduce((s, b) => s + b.cantidad, 0)} cosas y ${reales(c.guardada)}.`;
   if (e.vista === 'guardar' || e.vista === 'sacar') return arcon(m, e, titulo);
-  if (!c.casa && !cuartoPago(m)) return de(e, titulo, [p('El cuarto está vencido y con llave. Doña Encarnación guarda tus cosas un mes.', 'alerta')], [], []);
+  if (!c.casa && !cuartoPago(m)) return de(e, titulo, [p(`El cuarto está vencido y con llave. ${llamaCiudad('patrona')} guarda tus cosas un mes.`, 'alerta')], [], []);
   return de(e, titulo, [p(adentro), ...(c.casa ? [] : [p(`Pago por ${mesesPagos(m)} ${mesesPagos(m) === 1 ? 'mes' : 'meses'}.`, 'tenue')])], [
     si('dormir', 'Dormir', 'bajo techo'), si('ver:guardar', 'Guardar cosas', ''), si('ver:sacar', 'Sacar cosas', ''),
     ...(c.traje ? [si('vestir', c.deCampo ? 'Ponerte la ropa de campo' : 'Vestirte de ciudad', '')] : []),
@@ -118,7 +122,7 @@ function barraca(m: Mundo, e: Vista): Panel {
 }
 
 function contrabando(m: Mundo, e: Vista): Panel {
-  return de(e, 'Sin papeles', [p('Tom: «Good stuff, no stamp. Lo compra afuera y gana. En el portón, cuidado.»'), p(`Llevás ${fardos(m)} de ${CONTRABANDO.tope} fardos. Tenés ${reales(m.jugador.plata)}.`, 'tenue')],
+  return de(e, 'Sin papeles', [p(`${llamaCiudad('marinero')}: «Good stuff, no stamp. ${sinMuros() ? 'Lo vende afuera y gana. Y ni portón hay. Lindo país.' : 'Lo compra afuera y gana. En el portón, cuidado.'}»`), p(`Llevás ${fardos(m)} de ${CONTRABANDO.tope} fardos. Tenés ${reales(m.jugador.plata)}.`, 'tenue')],
     FARDOS.map((k) => si(`fardo:${k}`, NOMBRE_FARDO[k], reales(CONTRABANDO.compra[k]), fardos(m) < CONTRABANDO.tope && m.jugador.plata >= CONTRABANDO.compra[k])));
 }
 
@@ -128,15 +132,15 @@ function colocar(m: Mundo, e: Vista): Panel {
 
 function tienda(m: Mundo, e: Vista): Panel {
   const c = m.ciudad;
-  return de(e, 'La tienda', [p('Doña Rita: «Con esa ropa lo atienden en la vereda. Con esta, adentro.»'), plata(m)],
+  return de(e, 'La tienda', [p(`${llamaCiudad('tendera')}: «Con esa ropa lo atienden en la vereda. Con esta, adentro.»`), plata(m)],
     [c.traje ? si('vestir', c.deCampo ? 'Ponerte la ropa de campo' : 'Vestirte de ciudad', '') : si('traje', 'Ropa de ciudad', reales(TRAJE.precio), m.jugador.plata >= TRAJE.precio)]);
 }
 
 function comedias(m: Mundo, e: Vista): Panel {
   const a = asiento(m);
   const visto = m.ciudad.funcion === Math.floor(m.minuto / MINUTOS_DIA);
-  if (visto) return de(e, 'La Casa de Comedias', [p(comentario(m)), p(josefa(m))]);
-  return de(e, 'La Casa de Comedias', [p(`Hoy dan ${obra(m)}.`), p(`Te toca ${ASIENTO[a].nombre}. ${ASIENTO[a].que}`, 'tenue'), ...(porQueNoFuncion(m) ? [p(porQueNoFuncion(m)!, 'tenue')] : [])],
+  if (visto) return de(e, teatro(), [p(comentario(m)), p(josefa(m))]);
+  return de(e, teatro(), [p(`Hoy dan ${obra(m)}.`), p(`Te toca ${ASIENTO[a].nombre}. ${ASIENTO[a].que}`, 'tenue'), ...(porQueNoFuncion(m) ? [p(porQueNoFuncion(m)!, 'tenue')] : [])],
     [si('funcion', 'Ver la función', reales(COMEDIAS.precio[a]), !porQueNoFuncion(m) && m.jugador.plata >= COMEDIAS.precio[a])]);
 }
 

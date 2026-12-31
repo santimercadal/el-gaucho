@@ -1,6 +1,7 @@
 /** Los papeles y lo que se debe. Liviano: lo miran las partidas, la visita y los paneles. */
 import { puede } from './destrezas.ts';
 import { PAPELES, PARTIDA } from './numeros-cabildo.ts';
+import { tieneConchabo } from './sueltos-conchabo.ts';
 import { azar } from './tiempo.ts';
 import type { Mundo } from './tipos.ts';
 import type { ClasePapel } from './tipos-cabildo.ts';
@@ -24,7 +25,8 @@ export function cuelaPapel(m: Mundo, clase: ClasePapel): boolean {
 
 /** Lo que la partida suma o perdona por tus papeles, aparte de lo que te encuentre encima. */
 export function porPapeles(m: Mundo, k: { buscado: boolean; cueros: number; caballo: unknown }): { vago: number; perdonado: boolean; pendiente: number } {
-  const tiene = papeleta(m) !== null;
+  // Haber trabajado para alguien vale como el papel.
+  const tiene = papeleta(m) !== null || tieneConchabo(m);
   return {
     vago: !tiene && !k.buscado && (m.buscado >= PARTIDA.vagoBuscado || m.fama <= PARTIDA.vagoFama) ? PARTIDA.vago : 0,
     perdonado: tiene && k.buscado && !k.cueros && !k.caballo && m.buscado < PARTIDA.perdona,

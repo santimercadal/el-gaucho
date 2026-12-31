@@ -1,6 +1,8 @@
 /** Lo que se dice en los paneles de Montevideo. Puro: no cambia el Mundo ni gasta azar. Lo histórico dudoso está anotado en docs/etapa-8.md. */
 import { noticia } from './charla-pais.ts';
 import { asiento, type Asiento } from './ciudad-vida.ts';
+import { llamaCiudad } from './ciudad-despues.ts';
+import { otraGente } from './epoca.ts';
 import { fecha } from './tiempo.ts';
 import type { Joao } from './tipos-ciudad.ts';
 import type { Mundo } from './tipos.ts';
@@ -9,7 +11,7 @@ const elegir = <T>(m: Mundo, l: readonly T[]): T => l[fecha(m).dia % l.length]!;
 
 export const obra = (m: Mundo): string => {
   const { anio } = fecha(m);
-  const propias = anio >= 1825 ? ['una pieza patriótica, con el público de pie'] : anio >= 1817 ? ['una loa a la corte, en dos idiomas'] : anio >= 1811 ? ['una pieza de la patria, según quién mande la sala'] : ['una loa al Rey, larga como un invierno'];
+  const propias = anio >= 1855 ? ['una zarzuela, con tres finales y ninguno corto'] : anio >= 1825 ? ['una pieza patriótica, con el público de pie'] : anio >= 1817 ? ['una loa a la corte, en dos idiomas'] : anio >= 1811 ? ['una pieza de la patria, según quién mande la sala'] : ['una loa al Rey, larga como un invierno'];
   return elegir(m, ['un sainete de enredos, con un marido adentro de un baúl', 'un drama de espada, con un traidor de bigote pintado', ...propias]);
 };
 
@@ -22,13 +24,13 @@ export const ASIENTO: Record<Asiento, { nombre: string; que: string }> = {
 
 /** Lo que se comenta a la salida: nadie celebra cómo está repartida la sala. */
 export const comentario = (m: Mundo): string => ({
-  luneta: 'Josefa, en voz baja: «Buen banco. Mire quién quedó arriba, y pregúntese quién lo decidió».',
+  luneta: otraGente() ? `${llamaCiudad('comica')}, en voz baja: «Buen banco. Ahora se sienta el que paga. No es justicia, pero se le parece de lejos».` : 'Josefa, en voz baja: «Buen banco. Mire quién quedó arriba, y pregúntese quién lo decidió».',
   parado: 'Un changador: «El de levita paga cuatro y se duerme. Yo pago uno y me entero de todo».',
   cazuela: 'Una vecina: «Nos encierran en la cazuela por decencia. Qué decentes, los de abajo».',
   arriba: 'Jacinta, a tu lado: «Nuestra plata vale igual en la puerta. Adentro, se ve que no».',
 })[asiento(m)];
 
-export const josefa = (m: Mundo): string => `Josefa: «¿Se enteró? ${noticia(fecha(m))}»`;
+export const josefa = (m: Mundo): string => `${llamaCiudad('comica')}: «¿Se enteró? ${noticia(fecha(m))}»`;
 
 export const TAMBORES_TEXTO = [
   'En el recinto cada nación arma su ronda, con sus mayores al frente. Te señalan dónde pararte, y de ahí mirás.',

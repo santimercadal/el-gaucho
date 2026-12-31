@@ -2,6 +2,8 @@
 import type { Aspecto } from '../arte/personaje.ts';
 import { accionPosible, actuar, gesto, robando, soltarGestos } from './acciones.ts';
 import { CUADRO_INICIAL, PASO_MAXIMO, elegirCuadro, mover, type Cuadro } from './andar.ts';
+import { saltaron } from './anos.ts';
+import { LLEGA, asentar, candidatos, recordar } from './anos-salto.ts';
 import { avisosDe, cartel } from './avisos.ts';
 import { dar, peso } from './bolsa.ts';
 import { cupo, prepararCaminos } from './camino.ts';
@@ -11,6 +13,7 @@ import { pideGalope, sinCreciente } from './caballos.ts';
 import { DE_LEJOS, moverGanado, vacasNuevas } from './ganado.ts';
 import { bajoTecho, dist, miradaDe } from './lugares.ts';
 import { CASAS, INICIO, adentroDe, type Punto } from './mapa.ts';
+import { SALTO } from './numeros-anos.ts';
 import { BUSCADO, CARNEADAS, CLIMA, COMIDA, DORMIR, ENTIERRO, HERENCIA, MINGA, MONTON, NECESIDAD, PASOS, PEON, TOPES } from './numeros.ts';
 import { correrFaenas, faenasNuevas, heredarFaenas, moverFaenas } from './faenas.ts';
 import { correrFamilia, familiaNueva, heredarFamilia, moverFamilia, quienSigue } from './familia.ts';
@@ -21,6 +24,7 @@ import { correrPulperia, heredarPulperia, moverPulperia, pulperiaNueva, trasPulp
 import { lastreGuerra } from './guerra.ts';
 import { bandosNuevo, correrBandos, heredarBandos, moverBandos, trasBandos } from './bandos.ts';
 import { campanaNueva, correrCampana, heredarCampana, moverCampana, trasCampana } from './campana.ts';
+import { heredarTropa } from './tropa.ts';
 import { cabildoNuevo, correrCabildo, heredarCabildo, moverCabildo, trasCabildo } from './cabildo.ts';
 import { ciudadNuevo, correrCiudad, heredarCiudad, lastreCiudad, moverCiudad, trasCiudad } from './ciudad.ts';
 import { mojarYSecar } from './ropa.ts';
@@ -32,7 +36,7 @@ import { PRENDAS_CUERPO, type Articulo, type Aviso, type EstadoPrenda, type Juga
 import { atender, empezarCarneada, terminarCarneada, vecinosNuevos } from './vecinos.ts';
 import { moverViboras, sembrarViboras } from './viboras.ts';
 import { cabalgar, correrViaje, heredarViaje, montado, moverViaje, prepararMapa, viajeNuevo } from './viaje.ts';
-import { cambioTodo, choque, lugarLibre } from './vivo.ts';
+import { cambioTodo, choque, choqueVaca, lugarLibre } from './vivo.ts';
 import { anioDelMapa } from './zonas.ts';
 
 export { accionPosible, avisosDe, fecha, precios };
@@ -94,16 +98,54 @@ export function heredar(m: Mundo, nombre: string, aspecto: Aspecto, quien: Suces
     pos, nombre: m.nombre, minuto: m.muerte.minuto, enterrada, tela: m.aspecto.tela,
     bolsa: j.bolsa.filter((b) => PERDURA.includes(b.articulo)).map((b) => ({ ...b })), plata: j.plata,
   });
-  while (m.tumbas.length > TOPES.tumbas) m.tumbas.shift();
-  m.nombre = sigue?.nombre ?? nombre;
-  m.aspecto = { ...(sigue?.aspecto ?? aspecto) };
+  while (m.tumbas.length > (saltaron(m) ? TOPES.cruces : TOPES.tumbas)) m.tumbas.shift();
+  const minuto = (Math.floor(m.minuto / MINUTOS_DIA) + HERENCIA.dias) * MINUTOS_DIA + HERENCIA.hora * 60;
+  relevar(m, { nombre: sigue?.nombre ?? nombre, aspecto: sigue?.aspecto ?? aspecto, minuto, familia: !!sigue, quien: sigue?.quien ?? null, asentar: () => heredarFamilia(m, sigue), cartel: 'Pasaron dos años.' });
+}
+
+/** Los años hasta 1872, con todo lo que se llevan. Llega ya aceptado por pedidoAnos. */
+function saltarAnos(m: Mundo, clave: string): void {
+  const c = candidatos(m).find((q) => q.clave === clave);
+  if (!c) return;
+  const antes = recordar(m);
+  // Los animales no viven tanto: quedan unas pocas vacas, hijas de las tuyas.
+  m.caballos = [];
+  m.companeros = [];
+  m.perro = pagoNuevo().perro;
+  m.deudas = [];
+  m.cabildo.conocidos = [];
+  let quedan = SALTO.vacas;
+  m.vacas = m.vacas.filter((v) => !v.mia || quedan-- > 0);
+  for (const o of m.obras) if (o.clase === 'noque') o.cueros = [];
+  relevar(m, { nombre: c.nombre, aspecto: c.aspecto, minuto: LLEGA, familia: true, quien: null, cartel: '', asentar: () => {
+    // La gente nueva se busca en el país como es ahora.
+    anioDelMapa(SALTO.anio);
+    cambioTodo(m);
+    // De los bandos y la tropa de antes no queda ni el vale.
+    heredarBandos(m, false);
+    heredarTropa(m, false);
+    asentar(m, c, antes);
+    // La puerta queda despejada: ahí está el banco.
+    const casa = antes.lugar;
+    for (const v of m.vacas) if (v.estado === 'suelta' && Math.hypot(v.pos.x - casa.x, v.pos.y - casa.y) < 110) {
+      v.pos = lugarLibre({ x: casa.x + (v.pos.x < casa.x ? -170 : 170), y: v.pos.y + 40 }, choqueVaca(m));
+      v.casa = { ...v.pos };
+    }
+  } });
+}
+
+type Relevo = { nombre: string; aspecto: Aspecto; /** Cuándo se despierta. */ minuto: number; /** Sigue alguien de la casa. */ familia: boolean; quien: Sucesor | null; /** Lo último: qué fue de la gente y quién es quien sigue. */ asentar: () => void; cartel: string };
+/** Empieza otra vida en el mismo mundo: lo comparten la herencia de dos años y el salto a 1872. El orden importa: gasta el azar de la partida. */
+function relevar(m: Mundo, r: Relevo): void {
+  m.nombre = r.nombre;
+  m.aspecto = { ...r.aspecto };
   m.jugador = jugadorNuevo(m.aspecto);
   equipar(m);
   m.muerte = null;
   m.buscado = 0;
   m.fama = 0;
   m.sabidos = [];
-  m.minuto = (Math.floor(m.minuto / MINUTOS_DIA) + HERENCIA.dias) * MINUTOS_DIA + HERENCIA.hora * 60;
+  m.minuto = r.minuto;
   m.clima = 'despejado';
   m.carneada = { activa: false, avance: 0, ayudaste: false };
   // Las tuyas siguen en el pago; las demás se repusieron.
@@ -118,23 +160,23 @@ export function heredar(m: Mundo, nombre: string, aspecto: Aspecto, quien: Suces
   heredarViaje(m);
   heredarSalud(m);
   heredarFaenas(m);
-  heredarPulperia(m, !!sigue);
-  heredarSeguidores(m, sigue?.quien ?? null);
-  heredarCiudad(m, !!sigue);
-  heredarCabildo(m, !!sigue);
-  heredarBandos(m, !!sigue);
-  heredarCampana(m, !!sigue);
+  heredarPulperia(m, r.familia);
+  heredarSeguidores(m, r.quien);
+  heredarCiudad(m, r.familia);
+  heredarCabildo(m, r.familia);
+  heredarBandos(m, r.familia);
+  heredarCampana(m, r.familia);
   // Al final: devuelve a quien sigue lo que conserva de trato, renombre y mapa.
-  heredarFamilia(m, sigue);
+  r.asentar();
   anioDelMapa(fecha(m).anio);
   cambioTodo(m);
   soltarGestos(m);
   pasos.delete(m);
   avisosDe(m).length = 0;
   // Quien es de la familia amanece en la puerta de su rancho.
-  const rancho = sigue && m.obras.find((o) => o.clase === 'rancho' && o.avance >= 1);
+  const rancho = r.familia && m.obras.find((o) => o.clase === 'rancho' && o.avance >= 1);
   if (rancho) m.jugador.pos = lugarLibre({ x: rancho.pos.x, y: rancho.pos.y + 18 }, choque(m));
-  cartel(m, 'Pasaron dos años.');
+  if (r.cartel) cartel(m, r.cartel);
   atender(m);
 }
 
@@ -149,6 +191,7 @@ export function pedir(m: Mundo, pedido: Pedido): boolean {
   if (hecho && (pedido.tipo === 'esconder' || pedido.tipo === 'cavar')) pasarMinutos(m, MONTON.cavarMinutos);
   if (hecho && pedido.tipo === 'llamarGente') pasarMinutos(m, MINGA.minutos);
   if (hecho && pedido.tipo === 'pasarEstacion') dejarPasar(m, pasarMinutos);
+  if (hecho && pedido.tipo === 'campana' && pedido.de === 'anos' && pedido.que === 'saltar') { saltarAnos(m, String(pedido.dato)); return true; }
   if (hecho) { trasPulperia(m, pedido, pasarMinutos); trasSeguidores(m, pedido, pasarMinutos); trasCiudad(m, pedido, pasarMinutos); trasCabildo(m, pedido, pasarMinutos); trasBandos(m, pedido, pasarMinutos); trasCampana(m, pedido, pasarMinutos); }
   return hecho;
 }

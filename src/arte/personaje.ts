@@ -48,8 +48,10 @@ export type Figura = {
   enRistre?: boolean;
   /** La cinta del bando en el sombrero o la vincha: índice de TELAS. */
   divisa?: number;
+  /** Bombacha en vez de chiripá: cuestión de años. Con pollera, uniforme o sin chiripá puesto no cambia nada. */
+  bombacha?: boolean;
 };
-const COMO_SIEMPRE: Figura = { puesta: { sombrero: true, torso: true, panuelo: true, chiripa: true, botas: true }, mojado: 0, postura: 'parado', arma: 'nada' };
+export const COMO_SIEMPRE: Figura = { puesta: { sombrero: true, torso: true, panuelo: true, chiripa: true, botas: true }, mojado: 0, postura: 'parado', arma: 'nada' };
 /** Acostado (dormido o muerto) usa un cuadro apaisado: de perfil, boca arriba, cabeza a la izquierda. */
 export const ACOSTADO_AN = CUADRO_AL;
 export const ACOSTADO_AL = CUADRO_AN;
@@ -84,6 +86,10 @@ const CAMISA_F = ['....OPPP', '..OOPPPP', '.OPPOPPP', '.OPPOPPP', '.OPPOPPP', '.
 const CAMISA_C = ['.....OPPPPO.....', '....OPPPPPPO....', '....OPOPPOPO....', '....OPOPPOPO....', '....OPOPPOPO....', '....OPOPPOPO....', '....OFOSSOFO....', '....OFOSSOFO....', '....OCCOOCCO....'];
 const PIERNA = ['...OCCCC', '...OCCCC', '...OXXXO', '...OXXXO', '...OBBBO', '..OBBBBO', '..OOOOO.'];
 const PIERNAS_C = ['.....OCCCCO.....', '.....OCCCCO.....', '.....OXXXXO.....', '.....OXXXXO.....', '.....OBBBBO.....', '.....OBBBBBO....', '.....OOOOOO.....'];
+/** La bombacha: ancha hasta la rodilla y metida en la bota. Se escribe con las mismas filas que las piernas de siempre. */
+const BOMBACHA_F = ['..OCCCCC', '.OCCCCCC', '.OCCCCcO', '..OCCcO.', '...OBBBO', '..OBBBBO', '..OOOOO.'];
+const BOMBACHA_C = ['....OCCCCCCO....', '....OCCCCCCO....', '....OCCCCCcO....', '.....OCCCcO.....', '.....OBBBBO.....', '.....OBBBBBO....', '.....OOOOOO.....'];
+const BOMBACHA_PC = ['...OCCCCCCCCO...', '..OCCCCOOCCCCO..', '..OCCCO..OCCCO..', '..OCCO....OCCO..', '..OBBO....OBBO..', '..OBBBO...OBBBO.', '..OOOOO...OOOOO.'];
 const PASO_C = ['....OCCCCCCO....', '...OCCCOOCCCO...', '...OXXO..OXXO...', '..OXXO....OXXO..', '..OBBO....OBBO..', '..OBBBO...OBBBO.', '..OOOOO...OOOOO.'];
 
 // Peinado y prendas sumadas después.
@@ -281,15 +287,17 @@ function ropero(a: Aspecto, { puesta, mojado }: Figura) {
 
 type Ropero = ReturnType<typeof ropero>;
 /** El ropero, ya con el uniforme puesto si lo lleva. */
-function vestuario(a: Aspecto, figura: Figura): Ropero & { u?: RopaUniforme; descalzo: boolean } {
+function vestuario(a: Aspecto, figura: Figura): Ropero & { u?: RopaUniforme; descalzo: boolean; bombacha: boolean } {
   const r = ropero(a, figura);
   const u = figura.uniforme && ROPA_UNIFORME[figura.uniforme];
-  if (!u) return { ...r, descalzo: !figura.puesta.botas };
+  const bombacha = !u && !!figura.bombacha && figura.puesta.chiripa && a.prenda !== 3;
+  // La bombacha es de una sola tela hasta la bota: no asoma el calzoncillo.
+  if (!u) return { ...r, ...(bombacha ? { base: { ...r.base, X: r.chir.base } } : {}), descalzo: !figura.puesta.botas, bombacha };
   const { agua } = r;
   const { casaca, pantalon, descalzo } = uniformar(u, semillaDe(a), agua);
   const bota = descalzo ? r.piel.base : agua(u.calzado ?? u.polaina);
   return {
-    ...r, u, descalzo, tela: casaca, chir: pantalon,
+    ...r, u, descalzo, bombacha, tela: casaca, chir: pantalon,
     pan: { nombre: '', base: agua(u.vueltas), sombra: agua(u.vueltas), luz: agua(u.vueltas) },
     botaSombra: descalzo ? r.piel.sombra : agua(u.calzado === P.tierraSombra ? P.tierraHonda : P.linea),
     base: { ...r.base, P: casaca.base, C: pantalon.base, c: pantalon.sombra, X: agua(u.polaina), B: bota, V: agua(u.vueltas), F: casaca.sombra, Y: u.chapa ?? P.flor },
@@ -321,7 +329,7 @@ const ECHADA_BARBA = ['', '.........LL', '........LHHH', '........HHHH', '......
 function acostado(a: Aspecto, figura: Figura): Lienzo {
   const l = new Lienzo(ACOSTADO_AN, ACOSTADO_AL);
   const { puesta, mojado } = figura;
-  const { agua, piel, pelo, tela, guarda, pan, chir, botaSombra, base, u, descalzo } = vestuario(a, figura);
+  const { agua, piel, pelo, tela, guarda, pan, chir, botaSombra, base, u, descalzo, bombacha } = vestuario(a, figura);
   const pieza = (fn: (t: Lienzo) => void): void => {
     const t = new Lienzo(l.an, l.al);
     fn(t);
@@ -339,7 +347,7 @@ function acostado(a: Aspecto, figura: Figura): Lienzo {
 
   // Pie de punta para arriba
   pieza((t) => {
-    for (const x of [25, 26]) bulto(t, x, 16, base.X!, u ? base.X! : agua(P.calSombra));
+    for (const x of [25, 26]) bulto(t, x, bombacha ? 15 : 16, base.X!, u ? base.X! : bombacha ? chir.sombra : agua(P.calSombra));
     if (!descalzo) {
       for (const x of [27, 28, 29]) bulto(t, x, x === 28 ? 12 : 13, base.B!, botaSombra);
     } else {
@@ -422,7 +430,7 @@ function parado(a: Aspecto, vista: Vista, paso: 0 | 1 | 2, figura: Figura): Lien
   const montado = figura.postura === 'montado';
   const corto = agachado || montado;
   const pollera = a.prenda === 3;
-  const { agua, piel, pelo, somb, tela, guarda, pan, chir, botaSombra, base, u, descalzo } = vestuario(a, figura);
+  const { agua, piel, pelo, somb, tela, guarda, pan, chir, botaSombra, base, u, descalzo, bombacha } = vestuario(a, figura);
   const colSomb: Colores = { O: P.linea, W: somb.base, w: somb.sombra, L: somb.luz, V: pan.base };
   // La divisa: la cinta del sombrero y el gorro pasa a ser del color del bando; en la vincha, la fila de abajo.
   const cinta = figura.divisa === undefined ? undefined : tono(TELAS, figura.divisa);
@@ -450,7 +458,8 @@ function parado(a: Aspecto, vista: Vista, paso: 0 | 1 | 2, figura: Figura): Lien
       }
     } else sello(l, AGACHADO_C[paso]!.map((f) => (!descalzo ? f : f.replaceAll('B', 'S'))), 23, base, false);
   } else if (m) {
-    const pierna = !descalzo ? PIERNA : cambiar(PIERNA, 4, PIE_F);
+    const derecha = bombacha ? BOMBACHA_F : PIERNA;
+    const pierna = !descalzo ? derecha : cambiar(derecha, 4, PIE_F);
     for (const lado of [0, 1]) {
       const alza = paso !== 0 && (paso === 1) === (lado === 0);
       const filas = alza ? pierna.filter((_, i) => i !== 3) : paso === 0 ? pierna : [...pierna.slice(0, 3), pierna[2]!, ...pierna.slice(3)];
@@ -464,15 +473,17 @@ function parado(a: Aspecto, vista: Vista, paso: 0 | 1 | 2, figura: Figura): Lien
     // El chiripá es un paño; el calzoncillo son dos piernas.
     if (!puesta.chiripa || u && !u.chiripa) l.rect(11, arriba + 21, 2, u ? 2 : 1, P.linea);
   } else if (paso === 0) {
-    sello(l, !descalzo ? PIERNAS_C : cambiar(PIERNAS_C, 4, PIE_C), arriba + 20, base, false);
+    const quieta = bombacha ? BOMBACHA_C : PIERNAS_C;
+    sello(l, !descalzo ? quieta : cambiar(quieta, 4, PIE_C), arriba + 20, base, false);
   } else {
-    sello(l, !descalzo ? PASO_C : cambiar(PASO_C, 4, PIE_PASO), arriba + 21, base, false);
+    const andando = bombacha ? BOMBACHA_PC : PASO_C;
+    sello(l, !descalzo ? andando : cambiar(andando, 4, PIE_PASO), arriba + 21, base, false);
     // La pierna de atrás va en sombra: así se distinguen los dos pasos.
     for (let y = arriba + 22; y < CUADRO_AL; y++)
       for (let x = 0; x < CUADRO_AN; x++) {
         if (x < 12 !== (paso === 1)) continue;
         const q = l.leer(x, y);
-        if (q === base.X) l.punto(x, y, u && !u.chiripa ? P.linea : agua(P.calSombra));
+        if (q === base.X) l.punto(x, y, u && !u.chiripa ? P.linea : bombacha ? chir.sombra : agua(P.calSombra));
         else if (q === base.B) l.punto(x, y, botaSombra);
         else if (q === chir.base) l.punto(x, y, chir.sombra);
       }

@@ -2,7 +2,9 @@
 import type { Aspecto } from '../arte/personaje.ts';
 import { azar as deCelda } from '../arte/lienzo.ts';
 import { habitante, nombreOficio, semillaDe } from './charla-pais.ts';
-import { aspectoParroquiano, elParroquiano } from './parroquia.ts';
+import { otraGente } from './epoca.ts';
+import { aspectoParroquiano, elParroquiano, nombreCon } from './parroquia.ts';
+import { sueltoDe } from './sueltos-gente.ts';
 import { SITIOS, abierto, elSitio, type OficioSitio, type Sitio } from './sitios.ts';
 import { INICIO } from './mapa.ts';
 import { SABERES, type Anhelo, type Companero, type Saber } from './tipos.ts';
@@ -46,6 +48,14 @@ export function fichaDe(id: string): Ficha | null {
   if (Object.hasOwn(DE_LA_MESA, id)) return DE_LA_MESA[id]!;
   const ya = fichas.get(id);
   if (ya) return ya;
+  const suelto = sueltoDe(id)?.que.suma;
+  if (suelto) {
+    // Los de rancherío piden primero lo que no tienen: techo, plata u oficio.
+    const quiere = (['techo', 'plata', 'oficio'] as const)[semillaDe(id) % 3]!;
+    const f: Ficha = { quiere, caballo: suelto.caballo ? semillaDe(id) % 10 : -1, sabe: suelto.sabe, viene: suelto.viene.replace(/^«|»$/g, '') };
+    fichas.set(id, f);
+    return f;
+  }
   const q = enSitio(id);
   const o = q && DE_OFICIO[q.s.gente[q.n]!.oficio];
   if (!q || !o) return null;
@@ -61,16 +71,20 @@ export function fichaDe(id: string): Ficha | null {
 export type Retrato = { nombre: string; aspecto: Aspecto; mujer: boolean; que: string };
 const retratos = new Map<string, Retrato>();
 export function retratoDe(id: string): Retrato {
-  let r = retratos.get(id);
+  // Una partida que cruza los años no puede quedarse con las caras de antes.
+  const clave = otraGente() ? `${id}:despues` : id;
+  let r = retratos.get(clave);
   if (r) return r;
   const p = elParroquiano(id);
   const q = enSitio(id);
-  if (p) r = { nombre: p.nombre, aspecto: aspectoParroquiano(p), mujer: p.mujer, que: 'de la mesa de Mosquera' };
+  const s = sueltoDe(id);
+  if (s) r = { nombre: s.nombre, aspecto: s.aspecto, mujer: s.que.mujer, que: `${s.que.fuiste}, sin lugar` };
+  else if (p) r = { nombre: p.nombre, aspecto: aspectoParroquiano(p), mujer: p.mujer, que: `de la mesa de ${nombreCon('pulpero')}` };
   else if (q) {
     const h = habitante(q.s, q.n);
     r = { nombre: h.nombre, aspecto: h.aspecto, mujer: h.mujer, que: `${nombreOficio(q.s.gente[q.n]!.oficio)}, ${q.s.nombre}` };
   } else throw new Error(`Nadie se llama ${id}`);
-  retratos.set(id, r);
+  retratos.set(clave, r);
   return r;
 }
 export const nombreDeCompanero = (id: string): string => retratoDe(id).nombre;

@@ -4,8 +4,10 @@
  * así alcanza con mirar m.sabidos para saber si ya se preguntó.
  */
 import { reales } from './avisos.ts';
+import { GENTE_DESPUES, TRATO_DESPUES, deLosDe } from './charla-despues.ts';
 import { ARROYO, CARNEADA, CASAS, distancia, OBJETOS, PASO, PUESTOS, type Punto } from './mapa.ts';
 import { DUENO, TRATO, VENDIMIA } from './numeros.ts';
+import { otraGente } from './epoca.ts';
 import { fechaDe, MINUTOS_DIA, type Fecha } from './tiempo.ts';
 import type { Causa, Mundo, QuienVecino, Tumba } from './tipos.ts';
 
@@ -40,7 +42,7 @@ type Conocido = {
   difunto: string; perdido: string;
 };
 
-type Persona = {
+export type Persona = {
   nombre: string;
   /** Saludos a quien no conoce: sin nombre. */
   saludos: readonly string[];
@@ -263,6 +265,14 @@ function guerra(t: number): string[] {
     'Guerra con el Brasil, y el puerto ahogado. No entra ni sale nada sin que alguien lo cañonee.',
     'En Florida dicen que esto ya es libre. Los cañones todavía no se enteraron.',
   ];
+  if (t >= 1851.8) return ['Se acabó la guerra grande. Dicen que no ganó nadie. Mire las estancias y va a ver que es cierto.'];
+  if (t >= 1843.16) return [
+    'Montevideo está sitiada otra vez. Oribe afuera, los otros adentro, y yo en el medio, con la reja.',
+    'Mercadería llega la que se escapa. El precio también se escapa.',
+  ];
+  if (t >= 1839.2) return ['Empezó otra, y esta es entre nosotros. Blancos y colorados. Acá la divisa se deja en el palenque.'];
+  if (t >= 1836.7) return ['Rivera y Oribe se pelearon, y ahora hay que elegir color. Yo vendo cinta de los dos.'];
+  if (t >= 1830.6) return ['Tenemos constitución y presidente. El que lee en el mostrador dice que está muy bien escrita.', 'Para votar hay que saber leer y tener con qué. Acá, entre todos, juntamos un voto.'];
   return [
     'Firmaron la paz, con el inglés de por medio. Dicen que ahora somos un país aparte.',
     'Me alegro. Las deudas de antes siguen valiendo, por si alguien se ilusionaba.',
@@ -433,7 +443,11 @@ const PAISANO: Persona = {
     },
     {
       id: 'paisano-charruas', pregunta: '¿Y los charrúas y minuanes?',
-      dice: () => [
+      dice: (c) => c.t >= 1831.33 ? [
+        'Los llamaron a Salsipuedes, a una junta con el gobierno. Fueron, y era para matarlos.',
+        'A las mujeres y a los hijos los trajeron a pie hasta Montevideo y los repartieron por las casas.',
+        'Rivera los conocía por el nombre. Preguntá por qué fueron confiados y ahí tenés.',
+      ] : [
         'Gente de acá, de antes que las vacas y que nosotros. Andan para el norte, con sus tolderías.',
         'Cambian caballos, tratan cuando les conviene y pelean cuando les cierran el campo. ¿Vos qué harías?',
         'Les prometen paz y les corren los límites. Si vas, andá con respeto. Son gente, no un cuento de fogón.',
@@ -478,6 +492,9 @@ const PAISANO: Persona = {
         if (c.t < 1825.3) return [
           'Que Artigas está en Paraguay y que vuelve. Lo segundo lo dicen bajito.',
         ];
+        if (c.t >= 1839.2) return ['Que hay que andar con dos divisas en la bolsa y acordarse de cuál va en cada estancia.'];
+        if (c.t >= 1836.7) return ['Que ahora la gente se mira el sombrero antes que la cara. Blanco o colorado, según el pago.'];
+        if (c.t >= 1828.66) return ['Que Rivera y Lavalleja no se pueden ver. Y que los dos quieren la misma silla.', 'Que los estancieros piden orden. Cuando piden orden, hay que saber dónde está el caballo.'];
         return [
           'Que Lavalleja junta gente. Y que el que tenga caballo, mejor que lo tenga a mano.',
         ];
@@ -940,13 +957,18 @@ const GENTE: Record<QuienVecino, Persona> = {
   puestero: PUESTERO, chacarera: CHACARERA, chacarero: CHACARERO,
 };
 
-export const nombreDe = (quien: QuienVecino): string => GENTE[quien].nombre;
+/** Desde 1850 los mismos puestos los tiene otra gente. */
+export { otraGente };
+const quienEsta = (quien: QuienVecino): Persona => (otraGente() ? GENTE_DESPUES : GENTE)[quien];
+export const nombreDe = (quien: QuienVecino): string => quienEsta(quien).nombre;
+/** Sin el oficio: «Sabina», «el paisano». */
+export const nombreCorto = (quien: QuienVecino): string => { const n = nombreDe(quien).split(',')[0]!; return n.startsWith('El ') ? `el ${n.slice(3)}` : n; };
 
 // --- Lo que se acuerdan de vos ---
 
-type Trato = { amigo: string; regalo: string; putea: string; niega: string; robo: string; baile: string };
+export type Trato = { amigo: string; regalo: string; putea: string; niega: string; robo: string; baile: string };
 
-const TRATOS: Record<QuienVecino, Trato> = {
+const TRATOS_ANTES: Record<QuienVecino, Trato> = {
   curandera: {
     amigo: '{n}, sentate. Para vos siempre hay agua caliente.',
     regalo: 'Tomá estos yuyos, {n}. Usalos antes de necesitarme.',
@@ -1013,6 +1035,9 @@ const TRATOS: Record<QuienVecino, Trato> = {
   },
 };
 
+const TRATOS_DESPUES = TRATO_DESPUES(TRATOS_ANTES);
+const tratosDe = (quien: QuienVecino): Trato => (otraGente() ? TRATOS_DESPUES : TRATOS_ANTES)[quien];
+
 /** Cuánto duran frescos un obsequio y un agravio. */
 const RECIEN = 60;
 const QUEJA = 3 * MINUTOS_DIA;
@@ -1021,7 +1046,7 @@ const robado = (m: Mundo, quien: QuienVecino): boolean => m.hechos.some((h) => h
 
 /** Lo que sale del trato que te tienen: no te atiende, recién te dio algo, te putea o te trata de amigo. null: como siempre. */
 export function saludoTrato(m: Mundo, quien: QuienVecino): string | null {
-  const t = TRATOS[quien], trato = m.trato[quien];
+  const t = tratosDe(quien), trato = m.trato[quien];
   const regalo = m.regalos[quien];
   const frase = trato <= TRATO.niega ? t.niega
     : robado(m, quien) ? t.robo
@@ -1039,7 +1064,7 @@ const RUMORES: Record<Mundo['hechos'][number]['que'], string> = {
   baile: 'Que hubo baile en tu rancho. El que no fue dice que fue.',
   minga: 'Que te levantaron una obra entre varios. Vos cebabas, dicen.',
   pelea: 'Que en tu baile volaron los sombreros. Cada cual cuenta que ganó.',
-  vendimia: 'Que anduviste pisando uva en lo de Candelaria. Con las patas limpias, espero.',
+  vendimia: 'Que anduviste pisando uva en la chacra. Con las patas limpias, espero.',
   faena: 'Que arrimaste el hombro en una faena. Y que después del asado seguías ahí.',
   casorio: 'Que te casaste. Unos dicen que ya era hora; otros, que pobre gente.',
 };
@@ -1061,7 +1086,7 @@ export function fraseVisita(m: Mundo): string {
 
 /** Cómo viene la pelea del baile. */
 export function frasePelea(m: Mundo): string[] {
-  const [a, b] = (m.baile?.invitados ?? []).map((q) => GENTE[q].nombre.split(',')[0]!);
+  const [a, b] = (m.baile?.invitados ?? []).map((q) => nombreDe(q).split(',')[0]!);
   if (!a || !b) return ['Se armó una pelea junto al fuego.'];
   return [`${a} y ${b} se trenzaron junto al fuego.`, 'Una versión dice que fue por una copla. La otra, por una costilla.', 'La guitarra paró. Te miran a vos.'];
 }
@@ -1087,7 +1112,8 @@ const CERCA = 110;
 /** Dónde quedó, contado desde el lugar conocido más a mano. El norte es arriba. */
 function paraje(p: Punto): string {
   const lejos = (q: Punto): number => Math.hypot(p.x - q.x, p.y - q.y);
-  const lugar = LUGARES.reduce((a, b) => (lejos(b) < lejos(a) ? b : a));
+  const cerca = LUGARES.reduce((a, b) => (lejos(b) < lejos(a) ? b : a));
+  const lugar = { ...cerca, de: cerca.de.replace('Sabina', nombreCorto('curandera')) };
   if (lejos(lugar) < CERCA) return `cerca ${lugar.de}`;
   if (distancia(ARROYO, p.x, p.y) < CERCA) return 'por la orilla del arroyo';
   const dx = p.x - lugar.x, dy = p.y - lugar.y;
@@ -1104,7 +1130,7 @@ const PREGUNTA_PERDIDO = 'paisano-difunto';
 function temasDe(m: Mundo, quien: QuienVecino): readonly Tema[] {
   // A quien detestan no le contestan nada.
   if (m.trato[quien] <= TRATO.niega) return [];
-  const fijos = GENTE[quien].temas;
+  const fijos = quienEsta(quien).temas;
   const t = quien === 'paisano' ? perdido(m) : undefined;
   return t ? [...fijos, {
     id: PREGUNTA_PERDIDO, pregunta: `¿Qué fue de ${t.nombre}?`,
@@ -1123,7 +1149,7 @@ const DUELO = 6 * MINUTOS_DIA;
 function conoce(m: Mundo, quien: QuienVecino): boolean {
   if ((quien === 'carneador' || quien === 'carneadora') && m.vida.ayudas > 0) return true;
   if (quien === 'paisano' && m.sabidos.includes(PREGUNTA_PERDIDO)) return true;
-  return GENTE[quien].temas.some((t) => m.sabidos.includes(t.id));
+  return quienEsta(quien).temas.some((t) => m.sabidos.includes(t.id));
 }
 
 function fraseConocido(m: Mundo, p: Persona, c: Contexto, difunto: Tumba | undefined): string {
@@ -1141,17 +1167,21 @@ function fraseConocido(m: Mundo, p: Persona, c: Contexto, difunto: Tumba | undef
 
 /** A quien conoce lo saluda por el nombre. Si hay algo urgente a la vista, lo dice primero. */
 export function saludo(m: Mundo, quien: QuienVecino): string {
-  const p = GENTE[quien], c = contexto(m);
-  if (m.baile?.invitados.includes(quien)) return TRATOS[quien].baile.replace('{n}', () => m.nombre);
+  const p = quienEsta(quien), c = contexto(m);
+  if (m.baile?.invitados.includes(quien)) return tratosDe(quien).baile.replace('{n}', () => m.nombre);
   const porTrato = saludoTrato(m, quien);
   // Lo urgente le gana al cariño, no al enojo.
   if (porTrato && (m.trato[quien] < 0 || !c.estados.some((e) => URGENTES.includes(e)))) return porTrato;
   if (conoce(m, quien)) {
-    const difunto = m.minuto - m.vida.nacio < DUELO ? m.tumbas.at(-1) : undefined;
+    const ultima = m.minuto - m.vida.nacio < DUELO ? m.tumbas.at(-1) : undefined;
+    // Después de dejar correr los años, la última cruz ya es vieja: de esa nadie da el pésame.
+    const difunto = ultima && m.vida.nacio - ultima.minuto < 3 * 12 * MINUTOS_DIA ? ultima : undefined;
     return fraseConocido(m, p, c, difunto).replace('{n}', () => m.nombre).replace('{d}', () => difunto?.nombre ?? '');
   }
   const e = c.estados[0];
   const urgente = e !== undefined && URGENTES.includes(e);
+  const apellido = urgente ? null : deLosDe(m, quien);
+  if (apellido) return apellido;
   // Lo que no es urgente alterna con el saludo de siempre.
   if (e && (urgente || (c.f.dia + c.f.hora) % 2 === 0)) return p.nota[e];
   return c.elegir(p.saludos);
@@ -1161,11 +1191,11 @@ export const temas = (m: Mundo, quien: QuienVecino): { id: string; pregunta: str
   temasDe(m, quien).map(({ id, pregunta }) => ({ id, pregunta }));
 
 export function respuesta(m: Mundo, quien: QuienVecino, id: string): string[] {
-  const p = GENTE[quien];
+  const p = quienEsta(quien);
   const lista = temasDe(m, quien);
   const i = lista.findIndex((t) => t.id === id);
   const tema = lista[i];
-  if (m.trato[quien] <= TRATO.niega) return [TRATOS[quien].niega];
+  if (m.trato[quien] <= TRATO.niega) return [tratosDe(quien).niega];
   if (!tema) return [p.desconocido];
   const c = contexto(m);
   const sabido = m.sabidos.includes(id);

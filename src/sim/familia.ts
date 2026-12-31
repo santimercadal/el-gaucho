@@ -161,7 +161,8 @@ export function correrFamilia(m: Mundo, antes: number): void {
 /** La madre o el padre que quedó en el rancho cuando siguió un hijo. */
 function losDeCasa(m: Mundo): void {
   for (const p of m.personas) {
-    if (p.casa !== 'rancho' || p.estado === 'conmigo' || edadDe(p.nacio, m.minuto) <= 65 || azar(m) >= 0.01) continue;
+    // Quien está a la puerta con el mate tiene su día aparte (anos.ts).
+    if (p.casa !== 'rancho' || p.estado === 'conmigo' || p.id === m.anos.viejo?.id || edadDe(p.nacio, m.minuto) <= 65 || azar(m) >= 0.01) continue;
     cartel(m, `${p.nombre} se durmió anoche y no despertó.`);
     despedir(m, p, 'Por los años');
     return;
@@ -196,7 +197,7 @@ export type Legado = Seguidor & Pick<Mundo, 'trato' | 'renombre' | 'sabe' | 'vis
 
 const contar = (n: number, uno: string, muchos: string): string => (n === 1 ? uno : `${n} ${muchos}`);
 /** Una vida en un renglón, con lo que más se hizo. */
-function vidaDe(m: Mundo): string {
+export function vidaDe(m: Mundo): string {
   const v = m.vida;
   const hijos = m.hijos.filter((h) => h.padres.includes(m.yo.id)).length;
   const hizo: [number, string][] = [[v.obras * 3, `levantó ${contar(v.obras, 'una obra', 'obras')}`], [v.vacas, `carneó ${contar(v.vacas, 'una vaca', 'vacas')}`], [v.vendimias * 6, `hizo ${contar(v.vendimias, 'una vendimia', 'vendimias')}`],
@@ -306,7 +307,7 @@ function quedanEnElPago(m: Mundo, p: Persona | null): void {
 // ---------- El árbol ----------
 export type Rama = { id: number; nombre: string; aspecto: Aspecto; parentesco: string; /** Años del almanaque. */ nacio: number; murio: number | null; causa: string; vida: string; /** Dónde vive o dónde quedó. */ donde: string; vive: boolean; vos: boolean; padres: number[] };
 /** Se deduce de lo que lleva puesto, si no quedó anotado. null: no se sabe, y no se inventa. */
-const generoDe = (q: Ancestro): Genero | null => q.genero ?? (q.aspecto.barba > 0 ? 'el' : q.aspecto.prenda === 3 ? 'ella' : null);
+export const generoDe = (q: Pick<Ancestro, 'aspecto' | 'genero'>): Genero | null => q.genero ?? (q.aspecto.barba > 0 ? 'el' : q.aspecto.prenda === 3 ? 'ella' : null);
 const segun = (g: Genero | null, ella: string, el: string, cual: string): string => (g === 'ella' ? ella : g === 'el' ? el : cual);
 
 function parentesco(m: Mundo, id: number, padres: number[], g: Genero | null): string {

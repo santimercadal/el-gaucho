@@ -180,6 +180,13 @@ function tela(v: number): Lienzo {
     t.linea(1, 0, 29, 19, P.rojo, 2); t.linea(28, 0, 0, 19, P.rojo, 2);
     t.rect(11, 0, 9, 20, P.hueso); t.rect(0, 6, 31, 8, P.hueso);
     t.rect(13, 0, 5, 20, P.rojo); t.rect(0, 8, 31, 4, P.rojo);
+  } else if (v === 6) {
+    // Nueve franjas y el sol en el cantón. En veinte filas, la primera y la última llevan una de más.
+    t.rect(0, 0, 31, 20, P.hueso);
+    for (let i = 0; i < 4; i++) t.rect(0, 3 + i * 4, 31, 2, P.azul);
+    t.rect(0, 0, 12, 11, P.hueso);
+    t.elipse(4, 3, 4, 4, P.flor);
+    for (const [x, y] of [[5, 1], [6, 1], [5, 8], [6, 8], [2, 4], [2, 5], [9, 4], [9, 5], [3, 2], [8, 2], [3, 7], [8, 7]] as Pt[]) t.punto(x, y, P.flor);
   } else {
     t.rect(0, 0, 31, 20, P.hoja);
     pol(t, [[15.5, 1], [29, 10], [15.5, 19], [2, 10]], P.flor);
@@ -196,7 +203,7 @@ const PLIEGUE = (q: number): number => new Map<number, number>([
   [P.hoja, P.hojaSombra], [P.hojaSombra, P.hojaHonda], [P.paja, P.pajaSombra], [P.brasa, P.rojoSombra],
 ]).get(q) ?? q;
 
-/** Mástil con la bandera al viento: 0 España, 1 artiguista, 2 porteña, 3 Portugal, 4 inglesa, 5 Imperio del Brasil. */
+/** Mástil con la bandera al viento: 0 España, 1 artiguista, 2 porteña, 3 Portugal, 4 inglesa, 5 Imperio del Brasil, 6 la de la República. */
 export function mastil(l: Lienzo, v: number): void {
   l.sombra(1, 89, 17, 6);
   parte(l, (t) => { t.rect(3, 90, 10, 4, P.piedra); t.rect(3, 90, 10, 1, P.piedraLuz); t.rect(5, 86, 6, 4, P.piedraLuz); t.rect(9, 86, 2, 4, P.piedra); });

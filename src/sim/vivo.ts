@@ -7,6 +7,7 @@ import { PAREDES, despejado, libre, type Caja, type Punto } from './mapa.ts';
 import type { ClaseObra, Mundo, Obra } from './tipos.ts';
 import { cajasDeCiudad } from './ciudad-cajas.ts';
 import { cajasDeCampana } from './campana-cajas.ts';
+import { pasables } from './alambre-cajas.ts';
 import { nadable } from './terreno.ts';
 import { objeto, versionZonas } from './zonas.ts';
 
@@ -38,6 +39,7 @@ const vivos = new WeakMap<Mundo, Vivo>();
 function rearmar(m: Mundo, v: Vivo): void {
   v.faltan.clear();
   for (const a of m.arboles) if (a.estado === 'tocon') v.faltan.add(a.objeto);
+  for (const id of pasables(m)) v.faltan.add(id);
   v.cajas.length = 0;
   for (const o of m.obras) if (hecha(o)) for (const c of CHOQUES[o.clase]) v.cajas.push(caja(o.pos.x + c.x0, o.pos.x + c.x1, o.pos.y + c.y0, o.pos.y + c.y1));
   v.cajas.push(...cajasDeCiudad(m), ...cajasDeCampana(m));
@@ -65,7 +67,7 @@ function vivo(m: Mundo): Vivo {
     vivos.set(m, v);
     rejillaPropia(v.pie, libre);
     rejillaPropia(v.vaca, fijoVaca);
-    for (const id of faltan) { const q = objeto(id); if (q) olvidar(v, q, 24); }
+    for (const id of faltan) { const q = objeto(id); if (q) olvidar(v, q, q.tipo === 'portera' || q.tipo === 'porteraV' ? 80 : 24); }
     for (const o of m.obras) if (hecha(o)) olvidar(v, o.pos, 90);
   }
   return v;
