@@ -8,6 +8,7 @@ import { tiene } from '../sim/bolsa.ts';
 import { MINUTOS_DIA } from '../sim/tiempo.ts';
 import { CLASES_OBRA, type Articulo, type ClaseObra, type Mundo, type Obra, type Receta } from '../sim/tipos.ts';
 import { NOMBRE_OBRA, laObra } from './mundo-vista.ts';
+import { rotuloMate } from './paneles-mate.ts';
 import { enMano, NOMBRE_ARTICULO, conCalidad, conCantidad, esCueroFresco, icono, kilos, mayuscula, mensaje, pesoBulto, reales } from './paneles-comun.ts';
 import type { Estado, Opcion, Panel, Parrafo } from './paneles.ts';
 
@@ -63,7 +64,7 @@ export function monton(m: Mundo, e: De<'monton'>): Panel {
     id: `${pre}:${i}`, icono: icono(b, m.minuto), rotulo: conCantidad(b),
     detalle: conCalidad(b.articulo) ? `${Math.round(b.calidad * 100)}% · ${pesoBulto(b)}` : pesoBulto(b),
   }));
-  if (plata) lista.push({ id: `${pre}:plata`, rotulo: 'Plata', detalle: reales(plata) });
+  if (plata) lista.push({ id: `${pre}:plata`, icono: 'item-plata', rotulo: 'Plata', detalle: reales(plata) });
   const pie: Opcion[] = [];
   if (sacar && lista.length) pie.push({ id: 'todo', rotulo: 'Sacar todo' });
   // En lo ajeno no se deja nada.
@@ -121,6 +122,7 @@ export function obra(m: Mundo, e: De<'obra'>): Panel {
       case 'fogon': {
         const horas = Math.max(0, Math.ceil((o.hasta - m.minuto) / 60));
         parrafos.push({ texto: horas ? `Prendido: tiene leña para ${horas} ${horas === 1 ? 'hora' : 'horas'}.` : 'Apagado.' });
+        if (rotuloMate(m)) pie.push({ id: 'matear', rotulo: rotuloMate(m), destacado: true });
         pie.push({ id: 'lena', rotulo: 'Echar leña' });
         break;
       }

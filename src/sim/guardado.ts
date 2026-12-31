@@ -13,6 +13,7 @@ import { PAIS } from './pais.ts';
 import { DE_LEJOS } from './ganado.ts';
 import { validarBandos } from './bandos.ts';
 import { validarCampana } from './campana.ts';
+import { validarMate } from './mate.ts';
 import { validarCabildo } from './cabildo.ts';
 import { validarCiudad } from './ciudad.ts';
 import { validarSalud } from './salud.ts';
@@ -223,6 +224,7 @@ export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
     validarCabildo(dato, m);
     validarBandos(dato, m);
     validarCampana(dato, m);
+    validarMate(dato, m);
     if (m.muerte) j.cuerpo.salud = 0;
     else if (j.cuerpo.salud === 0) j.cuerpo.salud = 1;
     return m;

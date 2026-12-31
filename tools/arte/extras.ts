@@ -97,6 +97,21 @@ const CUERO_SECO = [
 ];
 const ITEMS: Record<Articulo | 'carnePasada', () => Lienzo> = {
   ...ITEMS5, ...ITEMS9, tenaza: itemTenaza,
+  // La bolsita de cuero abierta, con la yerba asomando.
+  yerba: patron([
+    '................', '......GHG.......', '....GHHGHGg.....', '...GHGHHGHGgg...', '...UGgGHGgGgt...', '..UUUTTgTTTttt..', '...UUTTTTTttt...', '....UTTTTttt....',
+    '...UUTTTTTttt...', '..UUTTTTTTTttt..', '..UTTTTTTTTttt..', '..UTTTTTTTtttu..', '..TTTTTTTttttu..', '...tttttttuuu...', '................', '................',
+  ], COL),
+  // La calabaza con su boca de plata y la bombilla.
+  mate: patron([
+    '................', '............PP..', '...........Pp...', '..........Pp....', '..........Pp....', '....WPgGHPpp....', '....pWPPPPpq....', '....MlMMMMmm....',
+    '...MllMMMMMmm...', '..MllMMMMMMmmn..', '..MlMMMMMMMmmn..', '..MMMMMMMMmmmn..', '...MMMMMMmmmn...', '....mmmmmmnn....', '................', '................',
+  ], COL),
+  // De cobre, con el asa de hierro arriba y el pico para verter.
+  caldera: patron([
+    '................', '....qqqqqq......', '...q......q.....', '...q..PP..q.....', '...q.PPpp.q..Pp.', '....PPPPppq..pq.', '...PPWPppppqppq.', '..PPWPpppppqpq..',
+    '..PWPppppppqq...', '..PPpppppppqq...', '..Ppppppppqqq...', '..ppppppppqqq...', '...pppppqqqq....', '....qqqqqqq.....', '................', '................',
+  ], { ...COL, P: P.tejaLuz, p: P.teja, q: P.tejaSombra }),
   // Cuchillo grande: hoja ancha, gavilán corto y cabo de plata.
   facon: patron([
     '................', '............WWP.', '...........WPPp.', '..........WPPpq.', '.........WPPpq..', '........WPPpq...', '.......WPPpq....', '......WPPpq.....',
@@ -191,6 +206,8 @@ const ITEMS: Record<Articulo | 'carnePasada', () => Lienzo> = {
 // ───────────────────────── Estado: íconos de 9×9, sobre fondo oscuro ─────────────────────────
 
 const CHICOS: Record<string, () => Lienzo> = {
+  // Un real de plata, con su cruz.
+  plata: patron(['.........', '..WPPPp..', '.WPPqPPp.', '.PPPqPpp.', '.PqqqqqP.', '.PPPqPpp.', '.PPpqppq.', '..ppppq..', '.........'], COL),
   comida: patron(['.........', '..lll....', '.llMMM...', '.lMMMM...', '.MMMMm...', '..Mmmm...', '.....WW..', '......WW.', '.........'], COL),
   agua: patron(['.........', '....C....', '...CCA...', '..CEAAA..', '..CEAAA..', '..CAAAA..', '..AAAAa..', '...Aaa...', '.........'], COL),
   sueno: patron(['.........', '...iii...', '..ii.....', '.iif.....', '.iif.....', '.iiff..f.', '..iffffi.', '...ffff..', '.........'], COL),
@@ -233,7 +250,25 @@ const EFECTOS: Record<string, () => Lienzo> = {
   ], COL, P.brasa),
 };
 
+// ───────────────────────── Monedas ─────────────────────────
+
+/** Acostada sobre la mesa: la cara, un punto de luz y el canto abajo. Se apilan de a dos píxeles. */
+const moneda = (luz: string, cara: string, media: string, canto: string) => patron([
+  '.............', `...${luz.repeat(5)}${cara.repeat(2)}...`, `..${luz}${cara.repeat(2)}${media.repeat(3)}${cara.repeat(3)}..`, `.${luz}${cara.repeat(2)}${media}${luz}${media.repeat(2)}${cara.repeat(3)}${media}.`,
+  `.${cara.repeat(3)}${media.repeat(4)}${cara.repeat(2)}${media.repeat(2)}.`, `.${canto}${cara.repeat(7)}${media}${canto.repeat(2)}.`, `..${canto.repeat(2)}${media.repeat(5)}${canto.repeat(2)}..`, `....${canto.repeat(5)}....`, '.............',
+], COL);
+const MONEDAS: Record<string, () => Lienzo> = {
+  'moneda-onza': moneda('i', 'Y', 'J', 'j'), 'moneda-peso': moneda('W', 'P', 'p', 'q'),
+  'moneda-real': patron(['.........', '..WWPPP..', '.WPPpPPp.', '.PPppPpp.', '.qPPPppq.', '..qqqqq..', '.........'], COL),
+  // El montoncito de la bolsa: plata, y una onza que asoma.
+  'item-plata': patron([
+    '................', '................', '................', '......WPPPp.....', '.....WPPpPPp....', '.....qPPPPpq....', '.....WqqqqqP....', '.....qPPPPpq....',
+    '.....WqqqqqPii..', '..WPPqPPPPpqYJ..', '.WPPpPqqqqqYJYj.', '.qPPPPpqYYYYYJj.', '.Wqqqqqqjjjjjj..', '.qPPPPpq........', '..qqqqq.........', '................',
+  ], COL),
+};
+
 export const EXTRAS: Extra[] = [
+  ...Object.entries(MONEDAS).map(([nombre, dibujar]) => ({ nombre, dibujar })),
   ...DEL_PAIS,
   ...ETAPA5,
   ...COSAS,

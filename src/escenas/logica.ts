@@ -165,7 +165,7 @@ export function disponer(an: number, al: number, css: number, tactil: boolean): 
     ? { x: Math.floor((an - Math.min(libre, 300)) / 2), y: 3, an: Math.min(libre, 300), al: 80 }
     : hueco >= 120 ? { x: 76, y: 3, an: Math.min(hueco, 300), al: 80 }
       // Pantalla angosta: debajo de las barras y los males.
-      : { x: 6, y: 112, an: an - 12, al: 80 };
+      : { x: 6, y: 128, an: an - 12, al: 80 };
   const accionAl = 30;
   return {
     barras, reloj, carteles, boton: t,

@@ -52,6 +52,7 @@ function surtido(m: Mundo): { bolsa: Bulto[]; plata: number } {
   const nacio = Math.floor(m.minuto);
   const hay = (articulo: Articulo, cantidad: number): Bulto => ({ articulo, cantidad, nacio, calidad: 1 });
   const bolsa = [hay('galleta', 2 + Math.floor(azar(m) * 3)), hay('carneAsada', 1 + Math.floor(azar(m) * 2))];
+  bolsa.push(hay('yerba', 2));
   if (azar(m) < CASA.alhaja) bolsa.push(hay('alhaja', 1));
   return { bolsa, plata: 2 + Math.floor(azar(m) * 9) };
 }

@@ -19,7 +19,7 @@ export const COMIDA = { carneAsada: 45, carneCruda: 20, galleta: 15, charque: 35
 /** Kilos. */
 export const PESO = { facon: 0.5, lazo: 1.5, chifle: 1, carneCruda: 3, carneAsada: 2.5, galleta: 0.2, cuero: 12, cueroMarcado: 12, yuyos: 0.1,
   hacha: 2, palo: 8, vara: 3, lena: 4, paja: 2, corteza: 1, cueroSeco: 7, cueroSecoMarcado: 7, suela: 5, sarmiento: 0.2, damajuana: 20, alhaja: 0.5, recado: 14,
-  charque: 1, pan: 0.4, leche: 1, queso: 1, lana: 2, marcela: 0.1, guaco: 0.1, lanza: 3, boleadoras: 1.5, tenaza: 1.5 };
+  charque: 1, pan: 0.4, leche: 1, queso: 1, lana: 2, marcela: 0.1, guaco: 0.1, lanza: 3, boleadoras: 1.5, tenaza: 1.5, yerba: 0.1, mate: 0.2, caldera: 1.2 };
 /** Minutos de juego hasta que se pasa la carne, desde que se obtuvo. */
 export const CARNE = { cruda: 1440, crudaVerano: 720, asada: 2880, /** La leche no espera. */ leche: 1440, enferma: 0.5 };
 export const TOPES = { bultos: 24, cantidad: 99, sabidos: 120, largoTema: 40, tumbas: 6, /** Con las de la familia, después de dejar correr los años. */ cruces: 14, plata: 99999, viboras: 8,
@@ -129,7 +129,7 @@ export const CARNEADAS = { probabilidad: 0.85, desde: 480, hasta: 720, segundos:
 /** En reales. compra: lo que paga el pulpero; venta: lo que cobra. */
 export const PRECIOS = {
   compra: { cuero: 8, cueroMarcado: 4, cueroSeco: 14, cueroSecoMarcado: 7, suela: 24, damajuana: 18, alhaja: 15, lana: 5, queso: 4, charque: 3 },
-  venta: { galleta: 1, yuyos: 3, lazo: 8, facon: 10, hacha: 12, recado: 14, boleadoras: 7, tenaza: 9 },
+  venta: { galleta: 1, yuyos: 3, lazo: 8, facon: 10, hacha: 12, recado: 14, boleadoras: 7, tenaza: 9, yerba: 1, mate: 2, caldera: 6 },
 };
 
 /** --- Etapa 3: el rancho y el oficio --- */
@@ -173,6 +173,12 @@ export const CUERO = {
 };
 /** Una carga de leña, en minutos de fuego. */
 export const FUEGO = { carga: 300, tope: 1440 };
+/** Minutos de juego hasta que el agua está a punto y hasta que hierve. No hay termo: se toma al lado del fuego. */
+export const MATE = {
+  lista: 24, hierve: 96, /** Lo que lleva tomarlo. */ minutos: 20, alcance: 46, oye: 160, brasa: 24, rueda: 74, cuantos: 6,
+  /** Dónde se apoya, desde el fuego. */ lado: { x: 12, y: 3 },
+  da: { agua: 25, calor: 25, sueno: 8, comida: 4 }, /** Lo que rinde con el agua hervida. */ quemado: 0.5, quiere: 3, niega: -25,
+};
 export const CAMA = { catre: 1.6, cueros: 1.2 };
 export const RECETAS = { lazo: { suela: 1 }, botas: { suela: 1 }, charque: { carneCruda: 1 }, panuelo: { lana: 1 }, poncho: { lana: 4 }, lanza: { vara: 1 }, boleadoras: { cueroSeco: 1 } } as const;
 /** arcon y estante: kilos que entran. suelo: a qué distancia se junta con lo que ya está tirado. */

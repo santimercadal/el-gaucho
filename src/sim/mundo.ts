@@ -14,7 +14,8 @@ import { DE_LEJOS, moverGanado, vacasNuevas } from './ganado.ts';
 import { bajoTecho, dist, miradaDe } from './lugares.ts';
 import { CASAS, INICIO, adentroDe, type Punto } from './mapa.ts';
 import { SALTO } from './numeros-anos.ts';
-import { BUSCADO, CARNEADAS, CLIMA, COMIDA, DORMIR, ENTIERRO, HERENCIA, MINGA, MONTON, NECESIDAD, PASOS, PEON, TOPES } from './numeros.ts';
+import { correrMate, mateNuevo, moverMate } from './mate.ts';
+import { BUSCADO, CARNEADAS, CLIMA, COMIDA, DORMIR, ENTIERRO, HERENCIA, MATE, MINGA, MONTON, NECESIDAD, PASOS, PEON, TOPES } from './numeros.ts';
 import { correrFaenas, faenasNuevas, heredarFaenas, moverFaenas } from './faenas.ts';
 import { correrFamilia, familiaNueva, heredarFamilia, moverFamilia, quienSigue } from './familia.ts';
 import { correrOficio, heredarOficio, moverOficio, oficioNuevo } from './oficio.ts';
@@ -67,7 +68,7 @@ export function crearMundo(semilla: number, nombre: string, aspecto: Aspecto): M
     buscado: 0, fama: 0, sabidos: [], carneada: { activa: false, avance: 0, ayudaste: false },
     vida: vidaNueva(7 * 60), muerte: null, ...oficioNuevo(), ...pagoNuevo(), ...viajeNuevo(),
     ...saludNueva(), ...faenasNuevas(), ...familiaNueva(), ...pulperiaNueva(), ...seguidoresNuevos(),
-    ...ciudadNuevo(), ...cabildoNuevo(), ...bandosNuevo(), ...campanaNueva(),
+    ...ciudadNuevo(), ...cabildoNuevo(), ...bandosNuevo(), ...campanaNueva(), ...mateNuevo(),
   };
   anioDelMapa(fecha(m).anio, mesDe(m.minuto));
   prepararCaminos();
@@ -78,7 +79,7 @@ export function crearMundo(semilla: number, nombre: string, aspecto: Aspecto): M
 }
 
 /** Lo que aguanta dos años a la intemperie. La comida ya no existe y los cueros y yuyos se arruinan. */
-const PERDURA: readonly Articulo[] = ['facon', 'lazo', 'chifle'];
+const PERDURA: readonly Articulo[] = ['facon', 'lazo', 'chifle', 'mate', 'caldera'];
 
 /**
  * Pasan dos años y sigue otra persona en el mismo pago. De quien murió queda la cruz, si había gente
@@ -155,6 +156,7 @@ function relevar(m: Mundo, r: Relevo): void {
   m.viboras = [];
   sembrarViboras(m);
   m.vida = vidaNueva(Math.floor(m.minuto));
+  Object.assign(m, mateNuevo());
   heredarOficio(m);
   heredarPago(m);
   heredarViaje(m);
@@ -189,6 +191,7 @@ export function pedir(m: Mundo, pedido: Pedido): boolean {
   }
   // Cavar, sea para esconder o para buscar, también lleva su rato.
   if (hecho && (pedido.tipo === 'esconder' || pedido.tipo === 'cavar')) pasarMinutos(m, MONTON.cavarMinutos);
+  if (hecho && pedido.tipo === 'mate' && pedido.que === 'cebar') pasarMinutos(m, MATE.minutos);
   if (hecho && pedido.tipo === 'llamarGente') pasarMinutos(m, MINGA.minutos);
   if (hecho && pedido.tipo === 'pasarEstacion') dejarPasar(m, pasarMinutos);
   if (hecho && pedido.tipo === 'campana' && pedido.de === 'anos' && pedido.que === 'saltar') { saltarAnos(m, String(pedido.dato)); return true; }
@@ -222,6 +225,7 @@ function pasarTiempo(m: Mundo, largo: number, andando: boolean): void {
   correrCabildo(m, antes);
   correrBandos(m, antes);
   correrCampana(m, antes);
+  correrMate(m);
 }
 
 const pasos = new WeakMap<Mundo, Cuadro>();
@@ -331,5 +335,6 @@ function simular(m: Mundo, pedida: Orden, dt: number): void {
   moverCabildo(m, dt);
   moverBandos(m, dt);
   moverCampana(m, dt);
+  moverMate(m);
   atender(m);
 }

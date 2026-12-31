@@ -1,5 +1,5 @@
 /** La mesa de juego a pantalla completa: truco, conga y taba. Muestra de a uno lo que pasó, pide el turno de los demás y manda lo que se elige. */
-import { reales } from '../sim/avisos.ts';
+import { enMonedas, reales } from '../sim/avisos.ts';
 import { CASILLEROS, cuadroNaipe, hojaDeNaipes, type Talle } from '../arte/naipes.ts';
 import { P } from '../arte/paleta.ts';
 import type { Accion } from '../plataforma/entrada.ts';
@@ -20,6 +20,10 @@ const RUMBOS: Partial<Record<Accion, Rumbo>> = { arriba: 'arriba', abajo: 'abajo
 /** Lo que piensa cada uno antes de jugar, y lo que tarda en ir y venir la marca del pulso. */
 const PIENSA = 420, VUELO = 900, VAIVEN = 1150;
 export type Salida = { a: 'levantarse' } | { a: 'otra' };
+
+/** La plata que hay arriba de la mesa: la de cada rival, lo que pusiste en monedas y el pozo. */
+const enLaMesa = (q: Mesa): number =>
+  q.vale * (q.sillas.length - 1) + (q.apuesta.clase === 'plata' ? q.vale : q.apuesta.clase === 'lote' ? q.apuesta.plata : 0) + q.pozo;
 
 export class MesaJuego {
   private escena: Phaser.Scene;
@@ -324,6 +328,18 @@ export class MesaJuego {
     this.naipe(k.pozo.x, k.pozo.y, t.muestra, 'chica');
     this.abanico(k.mias, t.mesa[0]!, ultima);
     this.tablero(q, k.tantos);
+    this.monedas(k.mazo.x, k.mazo.y - 5, enLaMesa(q));
+  }
+  /** Lo que se juega, en monedas apiladas: el oro atrás, la plata adelante. x, y: donde apoya la primera. */
+  private monedas(x: number, y: number, cuanto: number): void {
+    const { onzas, pesos, reales: chicas } = enMonedas(cuanto);
+    let px = x;
+    for (const [cual, n, an] of [['onza', Math.min(onzas, 10), 13], ['peso', pesos, 13], ['real', chicas, 9]] as const) {
+      if (!n) continue;
+      // Cada pila se corre un pelo, como quien las deja caer.
+      for (let i = 0; i < n; i++) this.poner(this.escena.add.image(px + (i % 3 === 1 ? 1 : 0), y - i * 2, OBJETOS_ATLAS, `moneda-${cual}`).setOrigin(0, 1));
+      px += an + 1;
+    }
   }
   /** Los tantos con palitos: cada cinco se cierra un cuadrado, con la raya entre malas y buenas. */
   private tablero(q: Mesa & { juego: 'truco' }, r: Rect): void {
@@ -366,6 +382,7 @@ export class MesaJuego {
     const arriba = c.pozo.at(-1);
     if (arriba !== undefined) this.naipe(k.pozo.x, k.pozo.y, arriba, 'grande');
     else this.borde(k.pozo, P.maderaSombra);
+    this.monedas(k.mazo.x, k.mazo.y - 6, enLaMesa(q));
     this.rotulo(k.nota.x, k.nota.y + 28, `Vos: ${c.puntos[0]} · suelto ${sueltoDe(q)}`, P.pajaLuz);
     this.rotulo(k.nota.x, k.nota.y - 13, `Van ${q.vale}${q.pozo ? ` + ${q.pozo}` : ''}, a ${c.hasta}`, P.calSombra);
   }
@@ -373,6 +390,7 @@ export class MesaJuego {
   private cancha(q: Mesa & { juego: 'taba' }, k: MedidasMesa): void {
     this.poner(this.escena.add.image(k.cancha.x, k.cancha.y, OBJETOS_ATLAS, 'cancha-taba').setOrigin(0).setScale(2));
     if (this.cayo) this.poner(this.escena.add.image(k.cancha.x + 14 + k.cancha.an - 60, k.cancha.y + 46, OBJETOS_ATLAS, `taba-${this.cayo}`).setOrigin(0.5, 1).setScale(2));
+    this.monedas(k.cancha.x - 30, k.cancha.y + k.cancha.al - 4, enLaMesa(q));
     k.asientos.forEach((a) => this.rotulo(a.nombre.x, a.nombre.y + (a.retrato.escala === 2 ? 13 : 11), `${q.partida.suertes[a.silla]} de ${q.partida.tiros[a.silla]}`, P.calSombra));
     this.rotulo(k.pulso.x, k.pulso.y - 13, `Tenés ${reales(this.m.jugador.plata)}. Van ${q.vale} por tiro.`, P.pajaLuz);
     if (this.pulso !== null) { this.marca = this.grafico(); this.pintarPulso(); }

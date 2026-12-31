@@ -4,6 +4,7 @@ import { montado } from '../sim/caballos.ts';
 import { CABALLO, NECESIDAD } from '../sim/numeros.ts';
 import { fecha } from '../sim/mundo.ts';
 import { MESES } from '../sim/tiempo.ts';
+import { debeEnTotal } from '../sim/deudas.ts';
 import type { Caballo, Mal, Mundo } from '../sim/tipos.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
 import { caja, centradoY, medidor, rgb, texto } from './dibujo.ts';
@@ -13,6 +14,10 @@ const PROFUNDIDAD = 1e6;
 const BARRAS = [['salud', 'icono-salud', P.rojo], ['comida', 'icono-comida', P.paja], ['agua', 'icono-agua', P.aguaLuz], ['sueno', 'icono-sueno', P.florVioleta], ['calor', 'icono-calor', P.fuego]] as const;
 /** Las del caballo que se monta, debajo de las propias. */
 const FLETE = [['aire', 'icono-aire', P.pastoLuz, CABALLO.minimoAire], ['fondo', 'icono-fondo', P.paja, CABALLO.cansado]] as const;
+/** Cuánto queda a la vista lo que entró o salió, en ms. */
+const CAMBIO_PLATA = 2200;
+/** Alto del renglón de la plata, con su aire. */
+const RENGLON_PLATA = 16;
 const MALES: Record<Mal, string> = { veneno: 'Veneno', sangrado: 'Sangrás', empacho: 'Empacho', enfriado: 'Fiebre', borracho: 'Mareado',
   infeccion: 'Infección', descompostura: 'Descompostura', pulmonia: 'Pulmonía', viruela: 'Viruela', coral: 'Ves doble' };
 
@@ -34,6 +39,10 @@ export class Hud {
   private barras: Phaser.GameObjects.Graphics;
   private iconos: Phaser.GameObjects.Image[];
   private males: Cosa[] = [];
+  private plata: Cosa[] = [];
+  /** La última plata vista, y lo que cambió hace poco. */
+  private tenia: number | null = null;
+  private cambio = { cuanto: 0, queda: 0 };
   private flete: Phaser.GameObjects.Graphics;
   private iconosFlete: Phaser.GameObjects.Image[];
   private reloj: Phaser.GameObjects.Graphics;
@@ -42,7 +51,7 @@ export class Hud {
   private carteles: Cosa[] = [];
   private accion: Cosa[] = [];
   private botones: Cosa[] = [];
-  private claves = { barras: '', flete: '-', reloj: '', accion: '-', botones: '', males: '-' };
+  private claves = { barras: '', flete: '-', reloj: '', accion: '-', botones: '', males: '-', plata: '' };
   private sucio = true;
 
   constructor(escena: Phaser.Scene) {
@@ -68,7 +77,7 @@ export class Hud {
   acomodar(css: number, tactil: boolean): void {
     this.tactil = tactil;
     this.disposicion = disponer(this.escena.scale.width, this.escena.scale.height, css, tactil);
-    this.claves = { barras: '', flete: '-', reloj: '', accion: '-', botones: '', males: '-' };
+    this.claves = { barras: '', flete: '-', reloj: '', accion: '-', botones: '', males: '-', plata: '' };
     this.sucio = true;
   }
 
@@ -92,6 +101,7 @@ export class Hud {
   actualizar(m: Mundo, ms: number, pie: Pie, reducido: boolean): void {
     if (correrCola(this.cola, ms, this.entran)) this.sucio = true;
     this.pintarBarras(m, reducido);
+    this.pintarPlata(m, ms);
     this.pintarReloj(m);
     this.pintarAccion(pie);
     this.pintarBotones(pie);
@@ -129,7 +139,7 @@ export class Hud {
     this.claves.males = males;
     for (const o of this.males) o.destroy();
     this.males = [];
-    let y = this.disposicion.barras.y + BARRAS.length * 11 + 2 + alto;
+    let y = this.disposicion.barras.y + BARRAS.length * 11 + 2 + alto + RENGLON_PLATA;
     for (const mal of Object.keys(m.jugador.males) as Mal[]) {
       const g = this.fijo(this.escena.add.graphics());
       caja(g, 3, y, Math.ceil(this.medir(MALES[mal])) + 18, 13, P.rojoSombra, P.linea);
@@ -150,6 +160,37 @@ export class Hud {
       const nivel = Math.ceil(m.buscado / 20);
       for (let i = 0; i < 5; i++) caja(g, rx + an - 32 + i * 6, ry + 3, 5, 7, i < nivel ? P.flor : P.maderaHonda, P.linea);
       this.males.push(g, this.fijo(texto(this.escena, rx + 4, centradoY(ry, 13), 'Te buscan', P.hueso), 1));
+    }
+  }
+
+  /** La plata que se lleva y lo que se debe, debajo de las barras. Lo que entra o sale se muestra un momento al lado. */
+  private pintarPlata(m: Mundo, ms: number): void {
+    const hay = m.jugador.plata;
+    if (this.tenia !== null && hay !== this.tenia) this.cambio = { cuanto: (this.cambio.queda > 0 ? this.cambio.cuanto : 0) + hay - this.tenia, queda: CAMBIO_PLATA };
+    this.tenia = hay;
+    this.cambio.queda = Math.max(0, this.cambio.queda - ms);
+    const debe = debeEnTotal(m);
+    const cambio = this.cambio.queda && this.cambio.cuanto ? `${this.cambio.cuanto > 0 ? '+' : ''}${this.cambio.cuanto}` : '';
+    const y = this.disposicion.barras.y + BARRAS.length * 11 + 2 + (montado(m) ? FLETE.length * 11 + 3 : 0);
+    const clave = `${hay}|${debe}|${cambio}|${y}`;
+    if (clave === this.claves.plata) return;
+    this.claves.plata = clave;
+    for (const o of this.plata) o.destroy();
+    const g = this.fijo(this.escena.add.graphics());
+    this.plata = [g, this.fijo(this.escena.add.image(5, y + 2, OBJETOS_ATLAS, 'icono-plata').setOrigin(0), 1)];
+    let x = 17;
+    const escribir = (s: string, color: number): void => {
+      this.plata.push(this.fijo(texto(this.escena, x, centradoY(y, 13), s, color), 1));
+      x += Math.ceil(this.medir(s)) + 5;
+    };
+    escribir(`${hay}`, P.hueso);
+    if (debe) escribir(`debés ${debe}`, P.rosado);
+    caja(g, 3, y, x - 3, 13, P.maderaHonda, debe ? P.rojo : P.linea);
+    x += 3;
+    if (cambio) {
+      const x0 = x - 3;
+      escribir(cambio, this.cambio.cuanto > 0 ? P.pajaLuz : P.rosado);
+      caja(g, x0, y, x - x0, 13, P.linea, P.linea);
     }
   }
 

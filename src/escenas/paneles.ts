@@ -23,9 +23,11 @@ import { noPagaElJuego } from '../sim/mesa.ts';
 import { llevaBombacha } from '../sim/epoca.ts';
 import { temporada } from '../sim/vendimia.ts';
 import { laObra, obraCercana } from './mundo-vista.ts';
+import { contarMonedas } from '../sim/avisos.ts';
 import { enContra, enMano, NOMBRE_ARTICULO, conCalidad, conCantidad, esComida, esCuero, icono, kilos, mensaje, pesoBulto, reales } from './paneles-comun.ts';
 import { bautizarCaballo, caballo, cruce, gente } from './paneles-etapa4.ts';
 import { almanaque, faena, familia, haySalud, hijo, opcionesFaena, persona, salud, sigue } from './paneles-etapa5.ts';
+import { mate, type EstadoMate } from './paneles-mate.ts';
 import { botonFiado, cobrador, cuantoFia, libreta, mesa, mostrador, pinas, tragos } from './paneles-etapa6.ts';
 import { bautizar, construir, fabricar, marca, monton, obra, pelea, perro, regalo, tieneFacon, visita } from './paneles-etapa3.ts';
 
@@ -44,6 +46,7 @@ export type Estado =
   | { tipo: 'charla'; quien: QuienVecino; paginas: string[] | null; pagina: number; mensaje: string }
   /** fiado: lo que se compre va a la libreta. */
   | { tipo: 'trato'; modo: 'comprar' | 'vender'; elegido: number; mensaje: string; fiado?: boolean }
+  | EstadoMate
   | { tipo: 'muerte' }
   | { tipo: 'anios'; paso: number }
   | { tipo: 'saqueo'; tumba: number; mensaje: string }
@@ -121,7 +124,7 @@ function bolsa(m: Mundo, e: Estado & { tipo: 'bolsa' }): Panel {
     detalle: q.articulo === 'chifle' ? `${j.chifle} tragos` : q.cantidad > 1 ? `×${q.cantidad}` : conCalidad(q.articulo) ? `${Math.round(q.calidad * 100)}%` : undefined,
     destacado: pasada(q, m.minuto),
   }));
-  if (j.plata) lista.push({ id: 'b:-1', rotulo: 'Plata', detalle: reales(j.plata) });
+  if (j.plata) lista.push({ id: 'b:-1', icono: 'item-plata', rotulo: 'Plata', detalle: reales(j.plata) });
   if (m.deudas.length) lista.push({ id: 'deudas', rotulo: 'Deudas', detalle: `-${reales(debeEnTotal(m))}`, destacado: noPagaElJuego(m) });
   const pie: Opcion[] = [];
   if (b) {
@@ -129,6 +132,7 @@ function bolsa(m: Mundo, e: Estado & { tipo: 'bolsa' }): Panel {
     if (b.articulo === 'chifle') pie.push({ id: 'trago', rotulo: 'Tomar un trago', activo: j.chifle > 0 });
     if (b.articulo === 'yuyos') pie.push({ id: 'yuyos', rotulo: 'Usar yuyos' });
     if (b.articulo === 'damajuana') pie.push({ id: 'vino', rotulo: 'Tomar vino' });
+    if (b.articulo === 'yerba' || b.articulo === 'mate' || b.articulo === 'caldera') pie.push({ id: 'matear', rotulo: 'Hacer mate' });
     if (b.articulo === 'suela') pie.push({ id: 'fabricar', rotulo: 'Fabricar' });
     pie.push({ id: 'tirar', rotulo: e.tirando ? '¿Seguro? Tirar' : b.cantidad > 1 ? 'Tirar todo' : 'Tirar' });
   }
@@ -138,7 +142,7 @@ function bolsa(m: Mundo, e: Estado & { tipo: 'bolsa' }): Panel {
   const cerca = obraCercana(m);
   if (cerca) pie.push({ id: 'ver-obra', rotulo: `Ver ${laObra(cerca.clase)}` });
   pie.push({ id: 'construir', rotulo: 'Construir (C)' }, { id: 'cavar', rotulo: 'Cavar acá' }, { id: 'ver-ropa', rotulo: 'Ropa' }, { id: 'almanaque', rotulo: 'Almanaque (L)' }, { id: 'saberes', rotulo: 'Lo que sabés (H)' }, { id: 'menu', rotulo: 'Menú' });
-  const detalle: Parrafo[] = enPlata ? [{ texto: `Plata: ${reales(j.plata)}.` }]
+  const detalle: Parrafo[] = enPlata ? [{ texto: `En el tirador: ${contarMonedas(j.plata)}.` }]
     : b ? [{ texto: `${NOMBRE_ARTICULO[b.articulo]}: ${pesoBulto(b)}${pasada(b, m.minuto) ? '. Está pasada: comerla puede enfermar.' : ''}`, tono: pasada(b, m.minuto) ? 'alerta' : undefined }]
       : [{ texto: j.bolsa.length ? 'Elegí algo.' : 'No llevás nada.' }];
   return {
@@ -208,7 +212,7 @@ function charla(m: Mundo, e: Estado & { tipo: 'charla' }): Panel {
   };
 }
 
-const EN_VENTA: Articulo[] = ['galleta', 'yuyos', 'lazo', 'facon', 'hacha', 'recado', 'boleadoras', 'tenaza'];
+const EN_VENTA: Articulo[] = ['galleta', 'yuyos', 'lazo', 'facon', 'hacha', 'recado', 'boleadoras', 'tenaza', 'yerba', 'mate', 'caldera'];
 /** Lo que el pulpero compra de lo que llevás. */
 export const vendibles = (m: Mundo): { indice: number; bulto: Bulto }[] => {
   const compra = precios(m).compra;
@@ -254,7 +258,7 @@ function saqueo(m: Mundo, e: Estado & { tipo: 'saqueo' }): Panel {
     rotulo: conCantidad(q),
     detalle: pesoBulto(q),
   }));
-  if (t?.plata) lista.push({ id: 'l:plata', rotulo: 'Plata', detalle: reales(t.plata) });
+  if (t?.plata) lista.push({ id: 'l:plata', icono: 'item-plata', rotulo: 'Plata', detalle: reales(t.plata) });
   const pie: Opcion[] = [];
   if (lista.length) pie.push({ id: 'todo', rotulo: 'Llevar todo' });
   if (t && !t.enterrada) pie.push({ id: 'enterrar', rotulo: lista.length ? 'Enterrar con sus cosas' : 'Enterrar' });
@@ -370,6 +374,7 @@ export function armar(m: Mundo, e: Estado): Panel {
     case 'mesa': return mesa(m, e);
     case 'tragos': return tragos(m, e);
     case 'libreta': return libreta(m, e);
+    case 'mate': return mate(m, e);
     case 'cobrador': return cobrador(m, e);
     case 'pinas': return pinas(m, e);
     case 'tuGente': return deTuGente(m, e);

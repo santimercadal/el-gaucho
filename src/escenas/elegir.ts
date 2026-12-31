@@ -18,6 +18,7 @@ import { desdeAlmanaque } from './elegir-anos.ts';
 import { desdeCharlaCampana, eligeCampana } from './elegir-campana.ts';
 import { desdeCharlaCabildo, eligeCabildo } from './elegir-cabildo.ts';
 import { desdeCharlaCiudad, eligeCiudad } from './elegir-ciudad.ts';
+import { abrirMate, deMate } from './paneles-mate.ts';
 import type { Estado } from './paneles.ts';
 
 export type { Respuesta };
@@ -40,6 +41,7 @@ export function responder(m: Mundo, e: Estado, id: string): Respuesta | null {
   switch (e.tipo) {
     case 'bolsa': {
       if (clase === 'b') return panel({ ...e, elegido: Number(dato), tirando: false, mensaje: '' });
+      if (id === 'matear') return panel(abrirMate(), true);
       if (id === 'deudas') return panel({ tipo: 'libreta', mensaje: '' }, true);
       if (id === 'ver-ropa') return panel({ tipo: 'ropa', elegida: 'torso', mensaje: '' }, true);
       if (id === 'menu') return { a: 'menu' };
@@ -173,6 +175,7 @@ export function responder(m: Mundo, e: Estado, id: string): Respuesta | null {
       if (id === 'poner') return pedir({ tipo: 'poner', obra }, (ok, dicho) => decir(ok, dicho));
       if (id === 'llamar') return pedir({ tipo: 'llamarGente', obra }, oCerrar);
       if (id === 'baile') return pedir({ tipo: 'baile', obra }, oCerrar);
+      if (id === 'matear') return panel(abrirMate(), true);
       if (id === 'lena') return pedir({ tipo: 'echarLena', obra }, (ok, dicho) => decir(ok, dicho, 'Echaste leña.'));
       if (id === 'sacar-cueros') return pedir({ tipo: 'sacarCueros', obra }, (ok, dicho) => decir(ok, dicho));
       if (clase === 'cu') return pedir({ tipo: 'cargarCuero', obra, bulto: Number(dato) }, (ok, dicho) => decir(ok, dicho));
@@ -249,6 +252,7 @@ export function responder(m: Mundo, e: Estado, id: string): Respuesta | null {
     case 'mesa': return deMesa(m, e, id);
     case 'tragos': return deTragos(m, e, id);
     case 'libreta': return deLibreta(m, e, id);
+    case 'mate': return deMate(id);
     case 'cobrador': return deCobrador(m, e, id);
     case 'pinas': return dePinas(e, id);
   }

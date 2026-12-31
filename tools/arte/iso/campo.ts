@@ -339,6 +339,32 @@ export function caldera(m: Modelo, p: V3, t = 1): void {
     const asa = liso(P.linea, P.lineaSuave); m.hueso(asa, [0, -3.4 * t, 4 * t], [0, -2 * t, 8.4 * t], 0.5); m.hueso(asa, [0, -2 * t, 8.4 * t], [0, 2 * t, 8.4 * t], 0.5); m.hueso(asa, [0, 2 * t, 8.4 * t], [0, 3.4 * t, 4 * t], 0.5);
   });
 }
+/** Puesta al fuego. vapor: 0 nada, 1 un hilo cuando canta, 2 a borbotones cuando hierve. */
+export function calderaAlFuego(vapor: 0 | 1 | 2, v = 0): Cuadro {
+  // De cobre: contra las piedras del fogón, una de hierro no se ve.
+  const f = liso(P.maderaHonda, P.tejaSombra, P.teja, P.tejaLuz), asa = liso(P.linea, P.lineaSuave, P.maderaSombra);
+  const q = sacar((m) => m.en([0, 0, 0.6], matriz(-Math.PI / 4), () => {
+    m.juntas(() => { m.tronco(f, [0, 0, 0], 4.2, 4.8, 2.4, 14); m.elipsoide(f, [0, 0, 3], [4.8, 4.8, 3.2]); });
+    m.hueso(f, [3.8, 0, 3], [7.4, 0, 6.6], 1.2, 0.8); m.elipsoide(FIERRO, [0, 0, 6.4], [1, 1, 0.8]);
+    // El asa cruza de lado a lado, en arco.
+    const arco = [[-4, 4.6], [-3.6, 9], [0, 10.8], [3.6, 9], [4, 4.6]] as const;
+    m.juntas(() => { for (let i = 0; i < 4; i++) m.hueso(asa, [arco[i]![0], 0, arco[i]![1]], [arco[i + 1]![0], 0, arco[i + 1]![1]], 0.45); });
+  }));
+  if (!vapor) return q;
+  // El vapor va suelto y sin contorno, desde el pico: sube, se ondea y se corta.
+  const sube = 13, l = new Lienzo(q.l.an + 4, q.l.al + sube);
+  for (let y = 0; y < q.l.al; y++) for (let x = 0; x < q.l.an; x++) l.punto(x, y + sube, q.l.leer(x, y));
+  const x0 = q.l.an - 6, y0 = sube + 6;
+  for (let h = 0; h < y0; h++) {
+    if ((h + v * 3) % 9 > (vapor === 2 ? 6 : 4)) continue;
+    const x = x0 + Math.round(Math.sin((h + v * 3) * 0.55) * (0.6 + h * 0.06)), color = h > y0 * 0.6 ? P.calSombra : P.hueso;
+    l.punto(x, y0 - h, color);
+    if (vapor === 2) { l.punto(x - 1, y0 - h, P.calSombra); if (h > 4) l.punto(x + 1, y0 - h, P.hueso); }
+  }
+  // Hirviendo, el agua salta de la tapa.
+  if (vapor === 2) { const c = Math.round(q.ox); for (const [dx, dy] of [[-3, 5], [2, 4], [-1, 7]] as const) l.punto(c + dx + (v % 2), sube + dy - v % 3, P.espuma); }
+  return { l, ox: q.ox, oy: q.oy + sube };
+}
 const ronda = (m: Modelo, cy = 0, r = 8.6): void => { for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5; m.elipsoide(PIEDRA, [Math.cos(a) * r, cy + Math.sin(a) * r, 1], [2.5, 2.4, entre(i, 3, 1.6, 2.4)]); } };
 export const fogon = (v: number, prendido = true): Cuadro => sacar((m) => m.en([0, -3, 0], matriz(v * 0.6), () => {
   const quemado = liso(P.linea, P.linea, P.lineaSuave, prendido ? P.brasa : P.lineaSuave);

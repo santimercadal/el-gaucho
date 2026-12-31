@@ -5,6 +5,7 @@ import { P } from '../arte/paleta.ts';
 import { Palanca, RADIO_PALANCA, conectarTeclado, type Accion } from '../plataforma/entrada.ts';
 import { medirPantalla } from '../plataforma/pantalla.ts';
 import { faltaAvisarGuardado, guardarPartida, movimientoReducido, pedirPermanencia, seguirPartida } from '../plataforma/partida.ts';
+import { calderaCerca } from '../sim/mate.ts';
 import { caballoAlLado, elCaballo, montado, nombreCaballo } from '../sim/caballos.ts';
 import { fraseGrito } from '../sim/charla.ts';
 import { limpiarNombre, LARGO_NOMBRE } from '../sim/guardado.ts';
@@ -31,6 +32,7 @@ import { ayudaDeSabina, figuraDe, herramienta, laObra, lugarColocar, obraCercana
 import { Mapa } from './Mapa.ts';
 import { MesaJuego } from './MesaJuego.ts';
 import { Paisaje } from './Paisaje.ts';
+import { abrirMate, rotuloMate } from './paneles-mate.ts';
 import { NOMBRE_ARTICULO, armar, type Estado } from './paneles.ts';
 import { Ventana } from './Ventana.ts';
 import { Vida } from './Vida.ts';
@@ -253,6 +255,7 @@ export class Campo extends motor.Scene {
     if (a !== 'obra') return;
     const lado = this.alLado();
     if (lado?.tipo === 'caballo') this.abrir({ tipo: 'caballo', caballo: lado.id, vista: 'caballo', lado: 'cargar', mensaje: '' });
+    else if (lado?.tipo === 'mate') this.abrir(abrirMate());
     else if (lado?.tipo === 'faena') this.abrir({ tipo: 'faena', mensaje: '' });
     else if (lado) this.abrir({ tipo: 'obra', obra: lado.id, vista: 'obra', mensaje: '' });
   }
@@ -301,15 +304,17 @@ export class Campo extends motor.Scene {
   }
 
   /** Lo que abre la F: el caballo que se monta, o lo que quede más cerca entre un caballo tuyo y una obra. */
-  private alLado(): { tipo: 'caballo' | 'obra' | 'faena'; id: number; rotulo: string } | null {
+  private alLado(): { tipo: 'caballo' | 'obra' | 'faena' | 'mate'; id: number; rotulo: string } | null {
     const m = this.mundo;
     if (m.faena) return { tipo: 'faena', id: 0, rotulo: 'La faena' };
+    // La caldera que ya está en el fuego no espera.
+    if (calderaCerca(m)) return { tipo: 'mate', id: 0, rotulo: rotuloMate(m) };
     const { pos } = m.jugador;
     const c = caballoAlLado(m);
     const o = obraCercana(m);
     const lejos = (p: Punto): number => Math.hypot(p.x - pos.x, p.y - pos.y);
     if (c && (c.estado === 'montado' || !o || lejos(c.pos) <= lejos(o.pos))) return { tipo: 'caballo', id: c.id, rotulo: `Ver ${nombreCaballo(c)}` };
-    return o ? { tipo: 'obra', id: o.id, rotulo: `Ver ${laObra(o.clase)}` } : null;
+    return o ? { tipo: 'obra', id: o.id, rotulo: `Ver ${laObra(o.clase)}` } : rotuloMate(m) ? { tipo: 'mate', id: 0, rotulo: rotuloMate(m) } : null;
   }
 
   private apoyar(p: Phaser.Input.Pointer): void {

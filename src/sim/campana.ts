@@ -6,6 +6,7 @@ import { accionAnos, correrAnos, figurantesAnos, gestarAnos, heredarAnos, moverA
 import { accionAlambre, correrAlambre, figurantesAlambre, gestarAlambre, heredarAlambre, moverAlambre, pedidoAlambre, trasAlambre, utileriaAlambre, validarAlambre, alambreNuevo } from './alambre.ts';
 import { accionRazas, correrRazas, figurantesRazas, gestarRazas, heredarRazas, moverRazas, pedidoRazas, trasRazas, utileriaRazas, validarRazas, razasNuevo } from './razas.ts';
 import { accionSueltos, correrSueltos, figurantesSueltos, gestarSueltos, heredarSueltos, moverSueltos, pedidoSueltos, trasSueltos, utileriaSueltos, validarSueltos, sueltosNuevo } from './sueltos.ts';
+import { utileriaMate } from './mate.ts';
 import type { AccionCampana, Figurante, Utileria } from './tipos-campana.ts';
 import type { AccionPosible, Mundo, Orden, Pedido } from './tipos.ts';
 
@@ -24,4 +25,4 @@ export function trasCampana(m: Mundo, p: Pedido, pasar: (m: Mundo, minutos: numb
 export function heredarCampana(m: Mundo, sigue: boolean): void { heredarGuerra(m, sigue); heredarTropa(m, sigue); heredarHechos(m, sigue); heredarAnos(m, sigue); heredarAlambre(m, sigue); heredarRazas(m, sigue); heredarSueltos(m, sigue); }
 export function validarCampana(dato: unknown, m: Mundo): void { validarGuerra(dato, m); validarTropa(dato, m); validarHechos(dato, m); validarAnos(dato, m); validarAlambre(dato, m); validarRazas(dato, m); validarSueltos(dato, m); }
 export const figurantes = (m: Mundo): Figurante[] => [...figurantesGuerra(m), ...figurantesTropa(m), ...figurantesHechos(m), ...figurantesAnos(m), ...figurantesAlambre(m), ...figurantesRazas(m), ...figurantesSueltos(m)];
-export const utileria = (m: Mundo): Utileria[] => [...utileriaGuerra(m), ...utileriaTropa(m), ...utileriaHechos(m), ...utileriaAnos(m), ...utileriaAlambre(m), ...utileriaRazas(m), ...utileriaSueltos(m)];
+export const utileria = (m: Mundo): Utileria[] => [...utileriaGuerra(m), ...utileriaTropa(m), ...utileriaHechos(m), ...utileriaAnos(m), ...utileriaAlambre(m), ...utileriaRazas(m), ...utileriaSueltos(m), ...utileriaMate(m)];

@@ -11,6 +11,8 @@ const entre = (v: number): number => Math.max(-100, Math.min(100, v));
 /** Los que te detestan no te atienden. */
 export const atiende = (m: Mundo, quien: QuienVecino): boolean => m.trato[quien] > TRATO.niega;
 
+/** Un gesto chico: te quiere un poco más, sin que haya nada para contar. */
+export const estimar = (m: Mundo, quien: QuienVecino, cuanto: number): void => { m.trato[quien] = entre(m.trato[quien] + cuanto); };
 /** Cambia el trato de uno solo y queda anotado, sin que corra la voz. */
 export function anotar(m: Mundo, quien: QuienVecino, que: Hecho['que'], cuanto: number): void {
   m.trato[quien] = entre(m.trato[quien] + cuanto);

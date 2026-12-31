@@ -26,7 +26,7 @@ export type EstadoPrenda = { donde: 'puesta' | 'colgada' | 'guardada' | 'perdida
 
 export const ARTICULOS = ['facon', 'lazo', 'chifle', 'carneCruda', 'carneAsada', 'galleta', 'cuero', 'cueroMarcado', 'yuyos',
   'hacha', 'palo', 'vara', 'lena', 'paja', 'corteza', 'cueroSeco', 'cueroSecoMarcado', 'suela', 'sarmiento', 'damajuana', 'alhaja', 'recado',
-  'charque', 'pan', 'leche', 'queso', 'lana', 'marcela', 'guaco', 'lanza', 'boleadoras', 'tenaza'] as const;
+  'charque', 'pan', 'leche', 'queso', 'lana', 'marcela', 'guaco', 'lanza', 'boleadoras', 'tenaza', 'yerba', 'mate', 'caldera'] as const;
 export type Articulo = (typeof ARTICULOS)[number];
 /** nacio: minuto de juego en que se obtuvo; decide si la carne se pasó. calidad 0 a 1, para cueros. */
 export type Bulto = { articulo: Articulo; cantidad: number; nacio: number; calidad: number };
@@ -351,6 +351,9 @@ export type Mundo = {
   /** pico: lo más borracho de esta vuelta. resaca: hasta qué minuto. convido y rumor: último día. */
   tragos: { pico: number; resaca: number; convido: number; rumor: number };
 
+  /** La caldera puesta al fuego, desde cuándo se calienta, y quiénes ya tomaron con vos hoy. */
+  mate: { caldera: { pos: Punto; desde: number } | null; dia: number; tomaron: string[] };
+
   companeros: Companero[];
   /** minuto: desde cuándo se espera un reparto. plata: con la que te quedaste. dio: la última vez que repartiste, o -1. */
   reparto: { minuto: number; plata: number; dio: number };
@@ -399,6 +402,7 @@ export type Tarea = 'talar' | 'paja' | 'levantar' | 'reparar' | 'marcar' | 'cose
 
 /** Pedidos desde los paneles. Devuelven false si no se puede. */
 export type Pedido =
+  | { tipo: 'mate'; que: 'poner' | 'sacar' | 'enfriar' | 'cebar' }
   | { tipo: 'comer'; bulto: number } | { tipo: 'tirar'; bulto: number } | { tipo: 'tomarChifle' } | { tipo: 'usarYuyos' } | { tipo: 'vendarse' }
   | { tipo: 'sacarse'; prenda: PrendaCuerpo } | { tipo: 'ponerse'; prenda: PrendaCuerpo } | { tipo: 'colgar'; prenda: PrendaCuerpo }
   | { tipo: 'vender'; bulto: number } | { tipo: 'comprar'; articulo: Articulo } | { tipo: 'curarse' } | { tipo: 'preguntar'; tema: string } | { tipo: 'despertar' }

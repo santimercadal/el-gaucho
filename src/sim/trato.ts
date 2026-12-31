@@ -4,6 +4,7 @@ import { dar, esCarne, gastar, pasada, tiene } from './bolsa.ts';
 import { ponerMal } from './cuerpo.ts';
 import { pedidoSaberes, regateo } from './destrezas.ts';
 import { cercaDeFogon, dist, perchaEn } from './lugares.ts';
+import { pedidoMate } from './mate.ts';
 import { dejarEn } from './montones.ts';
 import { juntoAMesa } from './obras.ts';
 import { enterrar, llevar } from './muertos.ts';
@@ -153,7 +154,7 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
       const a = p.articulo;
       if (!junto(m, 'pulpero', RADIO.trato)) return no('El pulpero no está.');
       if (!atiende(m, 'pulpero')) return no('«Con usted no hay trato.»');
-      if (a !== 'galleta' && a !== 'yuyos' && a !== 'lazo' && a !== 'facon' && a !== 'hacha' && a !== 'recado' && a !== 'boleadoras' && a !== 'tenaza') return false;
+      if (!Object.hasOwn(PRECIOS.venta, a)) return false;
       const precio = precios(m).venta[a];
       if (precio === undefined) return no('«De eso no tengo.»');
       if (j.plata < precio) return no('No te alcanza la plata.');
@@ -187,6 +188,6 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
       return true;
     }
     default:
-      return pedidoOficio(m, p) ?? pedidoPago(m, p) ?? pedidoViaje(m, p) ?? pedidoSalud(m, p) ?? pedidoFaenas(m, p) ?? pedidoFamilia(m, p) ?? pedidoPulperia(m, p) ?? pedidoSeguidores(m, p) ?? pedidoSaberes(m, p) ?? pedidoCiudad(m, p) ?? pedidoCabildo(m, p) ?? pedidoBandos(m, p) ?? pedidoCampana(m, p) ?? false;
+      return pedidoMate(m, p) ?? pedidoOficio(m, p) ?? pedidoPago(m, p) ?? pedidoViaje(m, p) ?? pedidoSalud(m, p) ?? pedidoFaenas(m, p) ?? pedidoFamilia(m, p) ?? pedidoPulperia(m, p) ?? pedidoSeguidores(m, p) ?? pedidoSaberes(m, p) ?? pedidoCiudad(m, p) ?? pedidoCabildo(m, p) ?? pedidoBandos(m, p) ?? pedidoCampana(m, p) ?? false;
   }
 }
