@@ -5,7 +5,7 @@ import { montado, nombreCaballo } from '../sim/caballos.ts';
 import { LIMITES, type Aspecto, type Figura } from '../arte/personaje.ts';
 import { nombreCorto, nombreDe, otraGente } from '../sim/charla.ts';
 import { haciaDonde } from '../sim/lugares.ts';
-import type { Punto } from '../sim/mapa.ts';
+import type { Caja, Punto } from '../sim/mapa.ts';
 import { mojado } from '../sim/mundo.ts';
 import { CUERO, PESO, VENDIMIA } from '../sim/numeros.ts';
 import { MINUTOS_DIA, fechaDe } from '../sim/tiempo.ts';
@@ -150,27 +150,29 @@ export function rotuloAccion(m: Mundo, a: AccionPosible, apuntando: boolean): st
 
 // ───────── Obras, montones y perro ─────────
 
-/** Un cuadro de una obra, desde su punto de apoyo. prof: corrimiento de profundidad respecto de su y. */
-export type PiezaObra = { cuadro: string; dx: number; dy: number; prof: number; techo?: boolean };
-const pieza = (cuadro: string, prof = 0, dx = 0, dy = 0): PiezaObra => ({ cuadro, dx, dy, prof });
+/** Un cuadro de una obra, corrido en el suelo desde su punto de apoyo. planta: lo que ocupa, si es ancha; clase: cómo tapa. techo: va con el frente. */
+export type PiezaObra = { cuadro: string; dx: number; dy: number; techo?: boolean; planta?: Caja; clase?: 'cuerpo' | 'abierto' | 'fondo' };
+const pieza = (cuadro: string, dx = 0, dy = 0): PiezaObra => ({ cuadro, dx, dy });
+const ancha = (cuadro: string, x: number, fondo: number, clase: 'cuerpo' | 'abierto' | 'fondo' = 'cuerpo'): PiezaObra => ({ cuadro, dx: 0, dy: 0, planta: { x0: -x, x1: x, y0: -fondo, y1: 0 }, clase });
 
-export const piezasCasa = (): PiezaObra[] => [pieza('casa-fondo', -64), pieza('casa-frente'), { ...pieza('casa-techo', 0.1), techo: true }];
+/** Con alguien adentro, sin techo y con las paredes de adelante bajitas. */
+export const piezasCasa = (adentro = false): PiezaObra[] => [ancha('casa-fondo', 56, 62, 'fondo'), ancha(adentro ? 'casa-baja' : 'casa-frente', 56, 62), ...(adentro ? [] : [{ ...pieza('casa-techo'), techo: true }])];
 
-/** Cómo se ve una obra terminada. abierta: el arcón, mientras se mira. adentro: quien juega está bajo la enramada. */
+/** Cómo se ve una obra terminada. abierta: el arcón, mientras se mira. adentro: quien juega está bajo techo. */
 export function piezasHecha(clase: ClaseObra, o: Obra | null, minuto: number, abierta = false, adentro = false): PiezaObra[] {
   switch (clase) {
-    case 'rancho': return piezasCasa();
-    case 'corral': return [pieza('corral-obra-fondo', -63), pieza('corral-obra-frente')];
-    // Con alguien debajo se dibuja por detrás, así no lo tapa.
-    case 'enramada': return [pieza('enramada-0', adentro ? -41 : 0)];
+    case 'rancho': return piezasCasa(adentro);
+    case 'corral': return [ancha('corral-obra-fondo', 56, 70, 'fondo'), ancha('corral-obra-frente', 56, 70)];
+    // Con alguien debajo se le ven los palos y no la paja.
+    case 'enramada': return [adentro ? ancha('enramada-abierta', 37, 37, 'abierto') : ancha('enramada-0', 37, 37)];
     case 'fogon': return [pieza(o && o.hasta <= minuto ? 'fogon-apagado' : 'fogon-0')];
     case 'pozo': return [pieza('pozo-0')];
     case 'estaqueadero': {
       const c = o?.cueros[0];
-      return [pieza(`estaqueadero-${!c ? 0 : c.articulo === 'cueroSeco' || c.articulo === 'cueroSecoMarcado' || (o?.sol ?? 0) >= CUERO.sol ? 2 : 1}`)];
+      return [ancha(`estaqueadero-${!c ? 0 : c.articulo === 'cueroSeco' || c.articulo === 'cueroSecoMarcado' || (o?.sol ?? 0) >= CUERO.sol ? 2 : 1}`, 20, 26, 'abierto')];
     }
     case 'noque': return [pieza(`noque-${o?.cueros.length ? 1 : 0}`)];
-    case 'parral': return [pieza(`parral-${etapaParral(o, minuto)}`)];
+    case 'parral': return [ancha(`parral-${etapaParral(o, minuto)}`, 30, 6)];
     case 'arcon': return [pieza(`arcon-${abierta ? 1 : 0}`)];
     default: return [pieza(`${clase}-0`)];
   }
@@ -181,10 +183,10 @@ export function piezasObra(m: Mundo, o: Obra, abierta: boolean, adentro: boolean
   if (o.avance >= 1) return piezasHecha(o.clase, o, m.minuto, abierta, adentro);
   const c = PLANTA[o.clase];
   const chica = c.x1 - c.x0 < 30;
-  const estacas = chica ? [pieza('planta-obra')] : [c.x0 + 8, c.x1 - 8].flatMap((dx) => [c.y0 + 14, c.y1].map((dy) => pieza('planta-obra', dy, dx, dy)));
-  if (o.clase === 'rancho' && o.avance > 0) return [pieza(`rancho-obra-${Math.min(3, 1 + Math.floor(o.avance * 3))}`)];
+  const estacas = chica ? [pieza('planta-obra')] : [c.x0 + 8, c.x1 - 8].flatMap((dx) => [c.y0 + 14, c.y1].map((dy) => pieza('planta-obra', dx, dy)));
+  if (o.clase === 'rancho' && o.avance > 0) return [ancha(`rancho-obra-${Math.min(3, 1 + Math.floor(o.avance * 3))}`, 56, 62)];
   const puestos = Object.entries(o.puesto).filter(([, n]) => n! > 0);
-  return [...estacas, ...puestos.map(([a], i) => pieza(`item-${a}`, -1, (i - (puestos.length - 1) / 2) * 14, -1))];
+  return [...estacas, ...puestos.map(([a], i) => pieza(`item-${a}`, (i - (puestos.length - 1) / 2) * 14, -4))];
 }
 
 export function cuadroMonton(q: Monton): string {

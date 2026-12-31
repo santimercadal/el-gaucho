@@ -7,16 +7,17 @@ import { FAROLES, portonEn } from '../sim/traza.ts';
 import { tapadosPorObras } from '../sim/alambre-cajas.ts';
 import { cortado } from '../sim/lugares.ts';
 import { CASAS, adentroDe, objeto, type Punto } from '../sim/mapa.ts';
+import type { Caja } from '../sim/mapa.ts';
 import type { ClaseObra, Mundo } from '../sim/tipos.ts';
 import { conUva } from '../sim/vendimia.ts';
 import { PLANTA, enCaja } from '../sim/vivo.ts';
 import { SOBRE_NOCHE } from './Actores.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
-import { rgb } from './dibujo.ts';
+import { apoyar, cuadroEn, rgb } from './dibujo.ts';
+import { bordeDe, enPantalla, filasDe, hondo, hondura } from './iso.ts';
 import type { Fijas, Pieza } from './Zonas.ts';
 import { cuadroMonton, piezasCasa, piezasHecha, piezasObra, type PiezaObra } from './mundo-vista.ts';
 
-type Puesta = { img: Phaser.GameObjects.Image; casa: Punto | null; techo: boolean; llama: boolean };
 /** Cuánto tiembla el árbol con cada hachazo y cuánto se ve volteado, en milisegundos. */
 const GOLPE = 180;
 const CAIDO = 1600;
@@ -30,8 +31,10 @@ export class Paisaje {
   private tapados = new Map<number, Pieza>();
   private golpeados = new Map<number, number>();
   private caidos: { img: Phaser.GameObjects.Image; queda: number }[] = [];
-  private casas: { puestas: Puesta[]; arcon: Phaser.GameObjects.Image | null }[];
-  private puestas: Puesta[] = [];
+  private puestas: { img: Phaser.GameObjects.Image; llama: boolean; /** Lo chico, que pregunta su lugar cada vez que se reordena lo grande. */ p?: Punto; sobre?: number }[] = [];
+  private orden = -1;
+  /** Las plantas anotadas para saber qué tapa a qué. */
+  private plantas: string[] = [];
   private clave = '';
   private silueta: { img: Phaser.GameObjects.Image; dx: number; dy: number }[] = [];
   private claveSilueta: ClaseObra | null = null;
@@ -41,26 +44,28 @@ export class Paisaje {
     this.escena = escena;
     this.fijas = fijas;
     this.cuadros = new Set(escena.textures.get(OBJETOS_ATLAS).getFrameNames());
-    this.casas = CASAS.map((c) => ({
-      puestas: piezasCasa().flatMap((p) => this.poner(p, c, c) ?? []),
-      arcon: this.imagen('arcon-0', c.arcon.x, c.arcon.y, c.arcon.y),
-    }));
     this.planta = escena.add.graphics().setDepth(SOBRE_NOCHE + 1);
   }
 
-  /** Apoyo centro abajo, con 2 px libres. Si el atlas no trae el cuadro, nada: dibujaría otro. */
-  private imagen(cuadro: string, x: number, y: number, prof: number): Phaser.GameObjects.Image | null {
-    if (!this.cuadros.has(cuadro)) return null;
-    const img = this.escena.add.image(x, y, OBJETOS_ATLAS, cuadro);
-    return img.setOrigin(0.5, (img.height - 2) / img.height).setDepth(prof);
+  /** Si el atlas no trae el cuadro, nada: dibujaría otro. */
+  private imagen(cuadro: string, p: Punto, sobre = 0): Phaser.GameObjects.Image | null {
+    return this.cuadros.has(cuadro) ? apoyar(cuadroEn(this.escena.add.image(0, 0, OBJETOS_ATLAS), cuadro), p, 0, sobre) : null;
   }
 
-  private poner(p: PiezaObra, de: Punto, casa: Punto | null): Puesta | null {
-    const x = Math.round(de.x) + Math.round(p.dx);
-    const y = Math.round(de.y) + p.dy;
-    // Los íconos de materiales son chicos y se apoyan en su borde.
-    const img = this.imagen(p.cuadro, x, y, Math.round(de.y) + p.prof);
-    return img && { img, casa: p.techo ? casa : null, techo: !!p.techo, llama: p.cuadro === 'fogon-0' };
+  /** Las piezas de una casa o una obra. Las de planta ancha se ordenan por su planta; el techo va con el frente. */
+  private armar(clave: string, piezas: PiezaObra[], de: Punto): void {
+    const en = { x: Math.round(de.x), y: Math.round(de.y) };
+    let techo: Phaser.GameObjects.Image | null = null;
+    for (const p of [...piezas].reverse()) {
+      const img = this.imagen(p.cuadro, { x: en.x + p.dx, y: en.y + p.dy });
+      if (!img) continue;
+      this.puestas.push({ img, llama: p.cuadro === 'fogon-0', ...(p.planta || p.techo ? {} : { p: { x: en.x + p.dx, y: en.y + p.dy } }) });
+      if (p.techo) techo = img;
+      if (!p.planta) continue;
+      const { planta: c } = p, k = `obra-${clave}-${p.cuadro}`, arriba = p.clase === 'cuerpo' ? techo : null;
+      hondura.registrar(k, { x0: en.x + c.x0, x1: en.x + c.x1, y0: en.y + c.y0, y1: en.y + c.y1, clase: p.clase ?? 'cuerpo', poner: (d) => { img.setDepth(d); arriba?.setDepth(d + 0.5); } });
+      this.plantas.push(k);
+    }
   }
 
   golpe(m: Mundo, donde: Punto): void {
@@ -80,14 +85,8 @@ export class Paisaje {
     const q = objeto(id);
     if (!q) return;
     const lado = m.arboles.find((a) => a.objeto === id)?.lado ?? 1;
-    const img = this.imagen(`caido-${q.tipo}`, q.x + lado * 24, q.y + 3, q.y + 0.5);
-    if (img) this.caidos.push({ img: img.setFlipX(lado < 0), queda: CAIDO });
-  }
-
-  private cambiarCuadro(p: Pieza, cuadro: string): void {
-    if (!this.cuadros.has(cuadro)) return;
-    p.img.setFrame(cuadro, true, false);
-    p.img.setOrigin(0.5, (p.img.height - 2) / p.img.height).setFlipX(cuadro === p.cuadro && p.objeto.espejo);
+    const img = this.imagen(`caido-${q.tipo}${lado < 0 ? '-e' : ''}`, q, 0.5);
+    if (img) this.caidos.push({ img, queda: CAIDO });
   }
 
   private monte(m: Mundo, ms: number, reloj: number): void {
@@ -117,22 +116,22 @@ export class Paisaje {
       const p = piezas.get(i);
       if (p === t.pieza && ahora.has(i)) continue;
       if (p === t.pieza) {
-        this.cambiarCuadro(p, p.cuadro);
-        p.img.x = p.x;
+        this.fijas.vestir(p, p.cuadro);
+        p.img.x = p.u;
       }
       this.tocados.delete(i);
     }
     for (const [i, q] of ahora) {
       const p = piezas.get(i)!;
       if (this.tocados.get(i)?.cuadro !== q.cuadro) {
-        this.cambiarCuadro(p, q.cuadro);
+        this.fijas.vestir(p, q.cuadro);
         this.tocados.set(i, { pieza: p, cuadro: q.cuadro });
       }
       const resto = Math.max(0, (this.golpeados.get(i) ?? 0) - ms);
       if (resto) this.golpeados.set(i, resto);
       else this.golpeados.delete(i);
       // Un píxel a cada lado: con el golpe y mientras cruje.
-      p.img.x = p.x + (resto || q.tiembla ? (Math.floor(reloj / 60) % 2 ? 1 : -1) : 0);
+      p.img.x = p.u + (resto || q.tiembla ? (Math.floor(reloj / 60) % 2 ? 1 : -1) : 0);
     }
   }
 
@@ -156,41 +155,36 @@ export class Paisaje {
 
     const { pos } = m.jugador;
     const mirado = abierto === null ? undefined : m.montones.find((q) => q.id === abierto);
-    this.casas.forEach((c, i) => {
-      const casa = CASAS[i]!;
-      for (const p of c.puestas) if (p.techo) p.img.setVisible(!adentroDe(casa, pos));
-      const cuadro = mirado?.casa === casa.id ? 'arcon-1' : 'arcon-0';
-      if (c.arcon && this.cuadros.has(cuadro)) c.arcon.setFrame(cuadro, false, false);
-    });
-
-    // Las obras y los montones se rearman solo cuando cambia algo de lo que se ve.
-    const obras = m.obras.map((o) => ({ o, piezas: piezasObra(m, o, mirado?.obra === o.id, o.clase === 'enramada' && enCaja(PLANTA.enramada, o.pos, pos)) }));
+    // Las casas, las obras y los montones se rearman solo cuando cambia algo de lo que se ve.
+    const obras = [
+      ...CASAS.map((c) => ({ k: c.id, pos: c, piezas: [...piezasCasa(adentroDe(c, pos)), { cuadro: mirado?.casa === c.id ? 'arcon-1' : 'arcon-0', dx: c.arcon.x - c.x, dy: c.arcon.y - c.y }] })),
+      ...m.obras.map((o) => ({ k: `${o.id}`, pos: o.pos, piezas: piezasObra(m, o, mirado?.obra === o.id, o.clase === 'enramada' ? enCaja(PLANTA.enramada, o.pos, pos) : o.clase === 'rancho' && adentroDe(o.pos, pos)) })),
+    ];
     // Los escondites no se dibujan nunca; arcones y estantes son su propio mueble.
     const montones = m.montones.filter((q) => q.clase === 'suelo' || q.clase === 'pila').map((q) => ({ q, cuadro: cuadroMonton(q) }));
-    const clave = obras.map(({ o, piezas }) => `${o.id},${o.pos.x},${o.pos.y},${piezas.map((p) => `${p.cuadro}${p.dy}${p.prof}`).join()}`).join(';')
+    const clave = obras.map(({ k, pos: d, piezas }) => `${k},${d.x},${d.y},${piezas.map((p) => `${p.cuadro}${p.dx}`).join()}`).join(';')
       + '|' + montones.map(({ q, cuadro }) => `${q.pos.x},${q.pos.y},${cuadro}`).join(';');
     if (clave !== this.clave) {
       this.clave = clave;
       for (const p of this.puestas) p.img.destroy();
+      for (const k of this.plantas) hondura.sacar(k);
       this.puestas = [];
-      for (const { o, piezas } of obras)
-        for (const p of piezas) {
-          const puesta = this.poner(p, o.pos, o.pos);
-          if (puesta) this.puestas.push(puesta);
-        }
+      this.plantas = [];
+      for (const { k, pos: d, piezas } of obras) this.armar(k, piezas, d);
+      hondura.ordenar();
       for (const { q, cuadro } of montones) {
-        const x = Math.round(q.pos.x);
-        const y = Math.round(q.pos.y);
-        // En el suelo: quien se para al lado queda por delante.
-        const img = this.imagen(cuadro, x, y, y - 6);
-        if (img) this.puestas.push({ img, casa: null, techo: false, llama: false });
+        const img = this.imagen(cuadro, q.pos, -0.3);
+        if (img) this.puestas.push({ img, llama: false, p: q.pos, sobre: -0.3 });
       }
+      this.orden = -1;
+    }
+    hondura.ordenar();
+    if (this.orden !== hondura.version) {
+      this.orden = hondura.version;
+      for (const q of this.puestas) if (q.p) q.img.setDepth(hondo(q.p) + (q.sobre ?? 0));
     }
     const llama = `fogon-${Math.floor(reloj / 140) % 3}`;
-    for (const p of this.puestas) {
-      if (p.llama) p.img.setFrame(llama, false, false);
-      if (p.casa) p.img.setVisible(!adentroDe(p.casa, pos));
-    }
+    for (const p of this.puestas) if (p.llama) cuadroEn(p.img, llama);
   }
 
   /** Lo que se va a plantar, medio transparente; todo rojo si ahí no se puede. null lo saca. */
@@ -199,7 +193,7 @@ export class Paisaje {
       this.claveSilueta = clase;
       for (const s of this.silueta) s.img.destroy();
       this.silueta = clase === null ? [] : piezasHecha(clase, null, minuto).flatMap((p) => {
-        const img = this.imagen(p.cuadro, 0, 0, SOBRE_NOCHE);
+        const img = this.imagen(p.cuadro, p.techo ? { x: 0, y: 0 } : { x: p.dx, y: p.dy })?.setDepth(SOBRE_NOCHE);
         return img ? [{ img, dx: p.dx, dy: p.dy }] : [];
       });
     }
@@ -209,19 +203,18 @@ export class Paisaje {
     const x = Math.round(en.x);
     const y = Math.round(en.y);
     for (const s of this.silueta) {
-      s.img.setPosition(x + s.dx, y + s.dy).setAlpha(puede ? 0.75 : 0.5);
+      const e = enPantalla({ x: x + s.dx, y: y + s.dy });
+      s.img.setPosition(e.x, e.y).setAlpha(puede ? 0.75 : 0.5);
       if (puede) s.img.clearTint();
       else s.img.setTint(color).setTintMode(motor.TintModes.FILL);
     }
-    const c = PLANTA[clase];
-    const an = c.x1 - c.x0;
-    const al = c.y1 - c.y0;
+    const c: Caja = PLANTA[clase], planta = { x0: x + c.x0, x1: x + c.x1, y0: y + c.y0, y1: y + c.y1 };
     // El lugar que ocupa, con borde doble: se ve sobre cualquier fondo.
-    g.fillStyle(color, 0.2).fillRect(x + c.x0, y + c.y0, an, al);
+    g.fillStyle(color, 0.2);
+    filasDe(planta, (a, b, an) => { g.fillRect(a, b, an, 1); });
     for (const [d, tono] of [[0, rgb(P.linea)], [1, color]] as const) {
       g.fillStyle(tono);
-      g.fillRect(x + c.x0 + d, y + c.y0 + d, an - 2 * d, 1).fillRect(x + c.x0 + d, y + c.y1 - 1 - d, an - 2 * d, 1);
-      g.fillRect(x + c.x0 + d, y + c.y0 + d, 1, al - 2 * d).fillRect(x + c.x1 - 1 - d, y + c.y0 + d, 1, al - 2 * d);
+      bordeDe({ x0: planta.x0 + d, x1: planta.x1 - d, y0: planta.y0 + d, y1: planta.y1 - d }, (a, b, an) => { g.fillRect(a, b, an, 1); });
     }
   }
 }

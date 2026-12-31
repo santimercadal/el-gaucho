@@ -1,18 +1,12 @@
 /** Lo que se le encarga al hilo dibujante. Corre igual en el hilo o, si el navegador no lo deja, en el juego. */
-import { hojaCaballo, hojaDelante, type Montura } from '../arte/caballo.ts';
-import type { Lienzo } from '../arte/lienzo.ts';
 import { dibujarSuelo } from '../arte/suelo.ts';
 
-export type Encargo = { clave: string } & (
-  | { que: 'suelo'; x: number; y: number; lado: number; anio: number }
-  | { que: 'caballo' | 'delante'; pelaje: number; montura: Montura });
+/** Un trozo de suelo: su esquina y su lado, en píxeles de la pantalla. */
+export type Encargo = { clave: string; x: number; y: number; lado: number; anio: number };
 export type Entrega = { clave: string; an: number; al: number; puntos: Uint8ClampedArray<ArrayBuffer> };
 
-const lienzoDe = (e: Encargo): Lienzo =>
-  e.que === 'suelo' ? dibujarSuelo(e.x, e.y, e.lado, e.lado, e.anio) : (e.que === 'caballo' ? hojaCaballo : hojaDelante)(e.pelaje, e.montura);
-
 export function atender(e: Encargo): Entrega {
-  const l = lienzoDe(e);
+  const l = dibujarSuelo(e.x, e.y, e.lado, e.lado, e.anio);
   const puntos = new Uint8ClampedArray(l.px.length * 4);
   for (let i = 0; i < l.px.length; i++) {
     const q = l.px[i]!;

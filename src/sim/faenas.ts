@@ -85,7 +85,7 @@ export const bestia = (clase: Bestia['clase'], pos: Punto, x: number, y: number,
 export function cerco(pos: Punto, ancho: number = CORRAL.ancho, alto: number = CORRAL.alto): Puesto[] {
   const r: Puesto[] = [];
   for (let x = -ancho + 8; x < ancho; x += 16) r.push({ cuadro: 'cerco', x: pos.x + x, y: pos.y - alto }, { cuadro: 'cerco', x: pos.x + x, y: pos.y + alto });
-  for (let y = -alto + 16; y < alto; y += 16) r.push({ cuadro: 'cerco', x: pos.x - ancho, y: pos.y + y }, { cuadro: 'cerco', x: pos.x + ancho, y: pos.y + y });
+  for (let y = -alto + 16; y < alto; y += 16) r.push({ cuadro: 'cerco-v', x: pos.x - ancho, y: pos.y + y }, { cuadro: 'cerco-v', x: pos.x + ancho, y: pos.y + y });
   return r;
 }
 

@@ -9,6 +9,7 @@ import type { Mundo } from '../sim/tipos.ts';
 import { SOBRE_NOCHE } from './Actores.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
 import { rgb, texto, textura } from './dibujo.ts';
+import { enPantalla } from './iso.ts';
 import type { Fijas } from './Zonas.ts';
 import { farolPrendido } from '../sim/ciudad.ts';
 import { utileria } from '../sim/campana.ts';
@@ -20,10 +21,14 @@ type Gota = { img: Phaser.GameObjects.Image; x: number; y: number };
 type Efecto = { img: Phaser.GameObjects.Image | Phaser.GameObjects.BitmapText; queda: number; total: number; sube: number; y: number; x?: number; corre?: number };
 const ASTILLA = 'astilla';
 /** Un fuego que no se ve pero alumbra el borde de la pantalla. */
-const cercaDe = (p: Punto, sx: number, sy: number, an: number, al: number): boolean => p.x > sx - 80 && p.x < sx + an + 80 && p.y > sy - 80 && p.y < sy + al + 90;
+const cercaDe = (q: Punto, sx: number, sy: number, an: number, al: number): boolean => {
+  const p = enPantalla(q);
+  return p.x > sx - 80 && p.x < sx + an + 80 && p.y > sy - 80 && p.y < sy + al + 90;
+};
 
-/** La luz del farol sale del vidrio, 30 px más arriba que la del fogón. */
-const farolesPrendidos = (m: Mundo): Punto[] => FAROLES.flatMap((f, i) => (farolPrendido(m, i) ? [{ x: f.x, y: f.y - 30 }] : []));
+/** La luz del farol sale del vidrio. */
+const ALTO_FAROL = 26;
+const farolesPrendidos = (m: Mundo): Punto[] => FAROLES.flatMap((f, i) => (farolPrendido(m, i) ? [enPantalla(f, ALTO_FAROL)] : []));
 
 export class Ambiente {
   private escena: Phaser.Scene;
@@ -72,8 +77,7 @@ export class Ambiente {
       textura(this.escena, ASTILLA, l);
     }
     for (const [dx, alto] of [[-12, 8], [-6, 13], [5, 11], [11, 6]] as const) {
-      const x = Math.round(donde.x);
-      const y = Math.round(donde.y) - 10;
+      const e = enPantalla(donde), x = e.x, y = e.y - 10;
       const img = this.escena.add.image(x, y, ASTILLA).setDepth(SOBRE_NOCHE);
       this.efectos.push({ img, queda: 420, total: 420, sube: alto, y, x, corre: dx });
     }
@@ -82,25 +86,26 @@ export class Ambiente {
   /** Antes de que la yarará muerda, el pajonal se sacude. Sin movimiento, se marca con un signo. */
   moverPasto(donde: Punto, fijas: Fijas): void {
     const img = [...fijas.de('pajonal')].find((p) => Math.abs(p.x - donde.x) < 14 && Math.abs(p.y - donde.y) < 14)?.img;
+    const q = enPantalla(donde);
     if (this.reducido || !img) {
-      this.efecto('signo-alerta', donde.x, donde.y - 30, 1100, 0);
+      this.efecto('signo-alerta', q.x, q.y - 34, 1100, 0);
       return;
     }
     if (this.pasto) this.pasto.img.x = this.pasto.x;
     this.pasto = { queda: 900, img, x: img.x };
-    for (const dx of [-9, 0, 9]) this.efecto('salpica', donde.x + dx, donde.y - 24 - (dx ? 0 : 5), 900, 6).setTint(rgb(P.pajaLuz));
+    for (const dx of [-9, 0, 9]) this.efecto('salpica', q.x + dx, q.y - 24 - (dx ? 0 : 5), 900, 6).setTint(rgb(P.pajaLuz));
   }
 
   disparo(desde: Punto, hasta: Punto, acerto: boolean): void {
-    const lado = Math.sign(hasta.x - desde.x) || 1;
-    const x = desde.x + lado * 12;
-    const y = desde.y - 13;
+    const a = enPantalla(desde, 12), b = enPantalla(hasta), d = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d;
+    const x = a.x + ux * 14, y = a.y + uy * 11;
     this.efecto('fogonazo', x, y, 130, 0);
     this.efecto('humo', x, y - 2, 900, 14);
-    this.efecto('humo', x + lado * 7, y + 2, 700, 9);
-    if (!acerto) this.efecto('salpica', hasta.x, hasta.y, 280, 0).setTint(rgb(P.tierraLuz));
+    this.efecto('humo', x + ux * 7, y + uy * 5 + 2, 700, 9);
+    if (!acerto) this.efecto('salpica', b.x, b.y, 280, 0).setTint(rgb(P.tierraLuz));
   }
 
+  /** x, y: en pantalla, igual que en las letras. */
   efecto(cuadro: string, x: number, y: number, ms: number, sube: number): Phaser.GameObjects.Image {
     const img = this.escena.add.image(Math.round(x), Math.round(y), OBJETOS_ATLAS, cuadro).setDepth(SOBRE_NOCHE);
     this.efectos.push({ img, queda: ms, total: ms, sube, y: Math.round(y) });
@@ -158,7 +163,7 @@ export class Ambiente {
   private velar(m: Mundo, fijas: Fijas, escalon: number, sx: number, sy: number, an: number, al: number): void {
     const nublado = m.clima === 'despejado' ? 0 : m.clima === 'nublado' ? 0.1 : m.clima === 'lluvia' ? 0.16 : 0.24;
     // Tus fogones alumbran como los demás mientras tengan leña.
-    const fogones: Punto[] = escalon ? [...[...fijas.de('fogon')].filter((p) => p.img.visible || cercaDe(p, sx, sy, an, al)), ...m.obras.filter((o) => o.clase === 'fogon' && o.avance >= 1 && o.hasta > m.minuto).map((o) => o.pos), ...farolesPrendidos(m), ...utileria(m).filter((u) => u.cuadro.startsWith('fogata') && cercaDe(u.pos, sx, sy, an, al)).map((u) => u.pos)] : [];
+    const fogones: Punto[] = escalon ? [...[...fijas.de('fogon')].filter((p) => p.img.visible || cercaDe(p, sx, sy, an, al)).map((p) => enPantalla(p)), ...m.obras.filter((o) => o.clase === 'fogon' && o.avance >= 1 && o.hasta > m.minuto).map((o) => enPantalla(o.pos)), ...farolesPrendidos(m), ...utileria(m).filter((u) => u.cuadro.startsWith('fogata') && cercaDe(u.pos, sx, sy, an, al)).map((u) => enPantalla(u.pos))] : [];
     const clave = `${escalon},${m.clima},${an},${al},${escalon ? `${sx},${sy},${fogones.map((f) => `${f.x}:${f.y}`)}` : ''}`;
     if (clave === this.claveVelo) return;
     this.claveVelo = clave;

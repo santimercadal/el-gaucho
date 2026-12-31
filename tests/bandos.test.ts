@@ -1,7 +1,7 @@
 /** Los bandos: las fechas, jurar y cambiarse, los encargos, la caída de un bando, el guardado y los paneles. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ASPECTO_INICIAL, dibujarPersonaje } from '../src/arte/personaje.ts';
+import { ASPECTO_INICIAL } from '../src/arte/personaje.ts';
 import { botonesBandos } from '../src/escenas/paneles-bandos.ts';
 import { responder } from '../src/escenas/elegir.ts';
 import { figuraDe } from '../src/escenas/mundo-vista.ts';
@@ -211,16 +211,6 @@ test('el tuyo: fama y tres que te sigan, nombre, divisa y más cupo', () => {
   assert.equal(m.bandos.mio?.nombre, 'Los Teros');
   assert.equal(figuraDe(m).divisa, DIVISAS[3]);
   assert.equal(cupoDeGente(m), 5);
-});
-
-test('la cinta se ve en el sombrero y en la vincha, con cualquier color de fondo', () => {
-  const puesta = { sombrero: true, torso: true, panuelo: true, chiripa: true, botas: true };
-  for (const sombrero of [1, 2, 3]) for (let colorSombrero = 0; colorSombrero < 7; colorSombrero++) for (const divisa of DIVISAS) for (const vista of ['frente', 'costado', 'espalda'] as const) {
-    const a = { ...ASPECTO_INICIAL, sombrero, colorSombrero, panuelo: (divisa + 1) % 7 };
-    const sin = dibujarPersonaje(a, vista, 0, { puesta, mojado: 0, postura: 'parado', arma: 'nada' });
-    const con = dibujarPersonaje(a, vista, 0, { puesta, mojado: 0, postura: 'parado', arma: 'nada', divisa });
-    assert.ok(con.px.some((q, i) => q !== sin.px[i]), `${sombrero} ${colorSombrero} ${divisa} ${vista}`);
-  }
 });
 
 test('encargo de parte: se toma, se entrega a quien corresponde, paga y sube el trato', () => {

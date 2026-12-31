@@ -1,5 +1,7 @@
 /**
- * El suelo, píxel por píxel en coordenadas del mundo: los trozos vecinos calzan sin costura.
+ * El suelo en isométrico, píxel por píxel: a cada punto del mundo le toca uno de pantalla, u = x − y, v = (x + y) / 2,
+ * y los trozos vecinos calzan sin costura. Lo que tiene rumbo (surcos, calles, tablas) sigue los ejes del mundo; el grano,
+ * los reflejos y las matas van derechos en pantalla.
  * Todo sale de funciones del punto; lo que se calcula por bloques son cotas, nunca valores aproximados.
  */
 import { Lienzo, azar, ruido } from './lienzo.ts';
@@ -107,7 +109,7 @@ const playa = (x: number, y: number): number => 30 + anchoPlaya(x, y) * 80;
 const PLAYA_MAX = 112;
 
 /** Cuánto monte hay, con el borde deshilachado: de ahí para arriba el piso se oscurece. */
-const bajoMonte = (x: number, y: number): number => espesura(x, y) + (deshilado(x, y) - 0.5) * 0.22 + (azar(x >> 1, y >> 1, 72) - 0.5) * 0.06;
+const bajoMonte = (x: number, y: number): number => espesura(x, y) + (deshilado(x, y) - 0.5) * 0.22 + (azar((x - y) >> 1, (x + y) >> 2, 72) - 0.5) * 0.06;
 
 /** Las hileras de la viña y dónde hay tierra pisada: delante de cada casa. */
 const HILERAS = [...new Set(OBJETOS.filter((o) => o.tipo === 'parra').map((o) => o.y))].map((y) => {
@@ -121,7 +123,7 @@ const labrado = (x: number, y: number): number => {
     const d = y - h.y + corre;
     if (x < h.x0 + corre * 3 || x > h.x1 + corre * 3 || d < -9 || d > 7) continue;
     // Tierra carpida: terrones sueltos y un surco cortado al pie de las cepas
-    const n = azar(x >> 1, y, 82);
+    const n = azar((x - y) >> 1, (x + y) >> 1, 82);
     if ((d < -6 || d > 4) && n < 0.4) return 0;
     if (d >= -2 && d <= 0 && n < 0.7) return P.tierraHonda;
     return n < 0.22 ? P.tierraHonda : n > 0.88 ? P.tierraLuz : n > 0.6 ? P.tierra : P.tierraSombra;
@@ -137,11 +139,13 @@ function pisoDeMonte(x: number, y: number, cuanto: number): number {
   const sombra = sombraMonte(x, y);
   let q: number = cuanto > 0.3 ? (sombra < 0.42 ? P.hojaHonda : P.pastoHondo) : sombra < 0.45 ? P.pastoHondo : P.pastoSombra;
   // Hojas: rombitos de 2 o 3 px en una grilla corrida
-  const cx = Math.floor((x + Math.floor(y / 4) * 3) / 5);
-  const cy = Math.floor(y / 4);
+  const u = x - y;
+  const v = (x + y) >> 1;
+  const cy = Math.floor(v / 4);
+  const cx = Math.floor((u + cy * 3) / 5);
   if (azar(cx, cy, 76) < 0.2 + cuanto * 0.35) {
-    const dx = x + Math.floor(y / 4) * 3 - cx * 5 - 1;
-    const dy = y - cy * 4 - 1;
+    const dx = u + cy * 3 - cx * 5 - 1;
+    const dy = v - cy * 4 - 1;
     const hoja = [P.secoSombra, P.tierraSombra, P.hojaSombra, P.tierraHonda, P.maderaSombra, P.hojaSombra][Math.floor(azar(cx, cy, 77) * 6)]!;
     if ((dy === 0 && dx >= 0 && dx <= 2) || (dy === 1 && dx >= 1 && dx <= (azar(cx, cy, 78) < 0.5 ? 3 : 2))) q = hoja;
   }
@@ -195,12 +199,12 @@ function empedrado(x: number, y: number): number {
   const a = x + (fila & 1) * 3;
   const col = Math.floor(a / 6);
   const [u, v] = [((a % 6) + 6) % 6, ((y % 4) + 4) % 4];
-  if (azar(col, fila, 133) < 0.1 + Math.max(0, manchaCalle(x, y) - 0.55) * 4) return azar(x >> 1, y >> 1, 134) < 0.12 ? P.tierraSombra : P.tierra;
+  if (azar(col, fila, 133) < 0.1 + Math.max(0, manchaCalle(x, y) - 0.55) * 4) return azar((x - y) >> 1, (x + y) >> 2, 134) < 0.12 ? P.tierraSombra : P.tierra;
   if (v === 3 || u === 5) return P.tierraSombra;
   if (v === 0 && u < 4) return P.piedraLuz;
   return azar(col, fila, 135) < 0.3 ? P.piedraSombra : P.piedra;
 }
-const tierraCalle = (x: number, y: number): number => (azar(x >> 1, y, 136) < 0.035 ? P.tierraSombra : manchaCalle(x, y) > 0.6 ? P.tierraLuz : P.tierra);
+const tierraCalle = (x: number, y: number): number => (azar((x - y) >> 1, (x + y) >> 1, 136) < 0.035 ? P.tierraSombra : manchaCalle(x, y) > 0.6 ? P.tierraLuz : P.tierra);
 /** El tablado del muelle: tablas atravesadas, con el borde y los pilotes. */
 function tablado(x: number, y: number): number {
   const [u, v] = [x - MUELLE.x0, y - MUELLE.y0];
@@ -314,33 +318,34 @@ function pisoDeSierra(x: number, y: number): number {
   const calvo = pelado(x, y);
   // Pasto ralo: asoman la tierra y el pedregullo.
   if (calvo > 0.76) {
-    q = calvo > 0.82 ? P.tierraSombra : azar(x >> 1, y >> 1, 48) < 0.5 ? P.tierraSombra : P.secoSombra;
-    const g = azar(x >> 1, y >> 1, 49);
+    q = calvo > 0.82 ? P.tierraSombra : azar((x - y) >> 1, (x + y) >> 2, 48) < 0.5 ? P.tierraSombra : P.secoSombra;
+    const g = azar((x - y) >> 1, (x + y) >> 2, 49);
     if (g < 0.06) q = P.piedra;
     else if (g < 0.085) q = P.piedraLuz;
     else if (g < 0.13) q = P.tierra;
   } else {
-    const g = azar(x >> 1, y >> 1, 50);
+    const g = azar((x - y) >> 1, (x + y) >> 2, 50);
     if (g < 0.005) q = P.piedraLuz;
-    else if (azar(x >> 1, (y >> 1) - 1, 50) < 0.005) q = P.secoSombra;
+    else if (azar((x - y) >> 1, ((x + y) >> 2) - 1, 50) < 0.005) q = P.secoSombra;
   }
   return q;
 }
 function pisoDeBanado(x: number, y: number, b: number): [number, boolean] {
   const c = enCharco(x, y, b);
   if (c > 0) {
-    if (c < 0.022) return [azar(x >> 1, y, 52) < 0.6 ? P.tierraHonda : P.hojaHonda, false];
+    if (c < 0.022) return [azar((x - y) >> 1, (x + y) >> 1, 52) < 0.6 ? P.tierraHonda : P.hojaHonda, false];
     // El borde de arriba refleja el pasto; adentro, rayas de cielo.
-    if (enCharco(x, y - 3, b) < 0.01) return [P.hojaSombra, false];
+    if (enCharco(x - 3, y - 3, b) < 0.01) return [P.hojaSombra, false];
     if (c < 0.045) return [P.aguaHonda, false];
-    const fila = Math.floor(y / 4);
-    const raya = y - fila * 4 === 1 && azar(Math.floor((x + fila * 7) / 9), fila, 53) < 0.28;
+    const v = (x + y) >> 1;
+    const fila = Math.floor(v / 4);
+    const raya = v - fila * 4 === 1 && azar(Math.floor((x - y + fila * 7) / 9), fila, 53) < 0.28;
     return [raya ? P.aguaLuz : P.agua, false];
   }
-  if (c > -0.03) return [azar(x >> 1, y >> 1, 54) < 0.45 ? P.tierraHonda : P.pastoHondo, false];
+  if (c > -0.03) return [azar((x - y) >> 1, (x + y) >> 2, 54) < 0.45 ? P.tierraHonda : P.pastoHondo, false];
   const n = loma(x, y);
   let q: number = n < 0.42 ? P.pastoHondo : n > 0.74 ? P.pasto : P.pastoSombra;
-  const g = azar(x >> 1, y >> 2, 55);
+  const g = azar((x - y) >> 1, (x + y) >> 3, 55);
   if (g < 0.02) q = P.hojaHonda;
   else if (g < 0.035) q = P.pastoLuz;
   return [q, true];
@@ -348,7 +353,7 @@ function pisoDeBanado(x: number, y: number, b: number): [number, boolean] {
 function pisoDePalmar(x: number, y: number): number {
   const n = loma(x, y);
   let q: number = n < 0.34 ? P.seco : n > 0.66 ? P.pajaLuz : P.secoLuz;
-  const g = azar(x, y >> 2, 57);
+  const g = azar(x - y, (x + y) >> 3, 57);
   if (g < 0.035) q = P.paja;
   else if (g < 0.055) q = P.secoSombra;
   return q;
@@ -356,14 +361,14 @@ function pisoDePalmar(x: number, y: number): number {
 function pisoDeArena(x: number, y: number, d: number): number {
   if (d < 9) {
     // Franja mojada: oscura, con el brillo que dejó la última ola.
-    if (d < 3) return azar(x >> 1, y, 58) < 0.18 ? P.espuma : P.arenaSombra;
-    return azar(x >> 2, y, 59) < 0.07 ? P.tierraSombra : azar(x, y >> 1, 59) > 0.93 ? P.arena : P.arenaSombra;
+    if (d < 3) return azar((x - y) >> 1, (x + y) >> 1, 58) < 0.18 ? P.espuma : P.arenaSombra;
+    return azar((x - y) >> 2, (x + y) >> 1, 59) < 0.07 ? P.tierraSombra : azar(x - y, (x + y) >> 2, 59) > 0.93 ? P.arena : P.arenaSombra;
   }
   const n = tonoPisado(x, y);
   let q: number = n > 0.68 ? P.arenaLuz : P.arena;
-  if (d < 14 && azar(x >> 1, y >> 1, 60) < (14 - d) / 6) q = P.arenaSombra;
+  if (d < 14 && azar((x - y) >> 1, (x + y) >> 2, 60) < (14 - d) / 6) q = P.arenaSombra;
   // Rizos del viento
-  if ((y + Math.floor(ondaVado(x, y) * 7)) % 9 === 0 && azar(Math.floor(x / 6), y >> 3, 65) < 0.4) q = n > 0.68 ? P.arena : P.arenaSombra;
+  if ((((x + y) >> 1) + Math.floor(ondaVado(x, y) * 7)) % 9 === 0 && azar(Math.floor((x - y) / 6), (x + y) >> 4, 65) < 0.4) q = n > 0.68 ? P.arena : P.arenaSombra;
   const g = azar(x, y, 66);
   if (g < 0.0016) q = P.hueso;
   else if (g < 0.006) q = P.tierraSombra;
@@ -386,15 +391,16 @@ function colorMar(x: number, y: number, d: number): number {
       if (w <= -32.5 && w > -35 && c < 0.55) return P.aguaHonda;
     }
   }
-  if (d > -7) return azar(x >> 1, y >> 1, 67) < (d + 7) / 9 ? P.arenaSombra : P.aguaLuz;
+  if (d > -7) return azar((x - y) >> 1, (x + y) >> 2, 67) < (d + 7) / 9 ? P.arenaSombra : P.aguaLuz;
   const h = d + (hondura(x, y) - 0.5) * 14;
-  const fila = Math.floor(y / 7);
-  const celda = Math.floor((x + fila * 13) / 23);
-  const dentro = x + fila * 13 - celda * 23;
+  const v = (x + y) >> 1;
+  const fila = Math.floor(v / 7);
+  const celda = Math.floor((x - y + fila * 13) / 23);
+  const dentro = x - y + fila * 13 - celda * 23;
   const largo = 5 + Math.floor(azar(celda, fila, 68) * 10);
-  const raya = y - fila * 7 === 3 && dentro < largo && azar(celda, fila, 69) < 0.3 + oleaje * 0.15;
+  const raya = v - fila * 7 === 3 && dentro < largo && azar(celda, fila, 69) < 0.3 + oleaje * 0.15;
   // Las puntas de la raya bajan un píxel: se lee como onda.
-  const punta = y - fila * 7 === 4 && (dentro === 0 || dentro === largo - 1) && azar(celda, fila, 69) < 0.3 + oleaje * 0.15;
+  const punta = v - fila * 7 === 4 && (dentro === 0 || dentro === largo - 1) && azar(celda, fila, 69) < 0.3 + oleaje * 0.15;
   if (h > -22) return raya || punta ? P.espuma : P.aguaLuz;
   if (h > -55) return raya || punta ? P.aguaLuz : P.agua;
   if (h > -104) return raya || punta ? P.agua : P.aguaHonda;
@@ -402,12 +408,12 @@ function colorMar(x: number, y: number, d: number): number {
 }
 /** La cañada: un hilo de agua playa sobre barro y piedritas. Se cruza por cualquier lado. */
 function colorCanada(x: number, y: number, da: number): number {
-  if (da > -2.2) return azar(x >> 1, y, 70) < 0.25 ? P.tierraHonda : P.tierraSombra;
-  const g = azar(x >> 1, y >> 1, 83);
+  if (da > -2.2) return azar((x - y) >> 1, (x + y) >> 1, 70) < 0.25 ? P.tierraHonda : P.tierraSombra;
+  const g = azar((x - y) >> 1, (x + y) >> 2, 83);
   if (g < 0.045) return P.piedra;
-  if (azar(x >> 1, (y >> 1) - 1, 83) < 0.045) return P.aguaHonda;
-  const fila = y + Math.floor(ondaVado(x, y) * 3);
-  if (fila % 5 === 0 && azar(Math.floor(x / 5), Math.floor(fila / 5), 84) < 0.4) return P.espuma;
+  if (azar((x - y) >> 1, ((x + y) >> 2) - 1, 83) < 0.045) return P.aguaHonda;
+  const fila = ((x + y) >> 1) + Math.floor(ondaVado(x, y) * 3);
+  if (fila % 5 === 0 && azar(Math.floor((x - y) / 5), Math.floor(fila / 5), 84) < 0.4) return P.espuma;
   const n = arenaVado(x, y);
   return n > 0.72 ? P.tierra : n > 0.62 ? P.tierraSombra : da < -6 ? P.agua : P.aguaLuz;
 }
@@ -437,29 +443,54 @@ const JUNCOS = [
   ['l...', 'h.l.', 'h.h.', 'ohho'],
 ];
 
+/** El pedazo de mundo que asoma en una ventana de pantalla: el rectángulo que lo encierra y qué bloques la tocan. */
+type Ventana = { u0: number; v0: number; an: number; al: number; x0: number; y0: number; x1: number; y1: number };
+function ventana(u0: number, v0: number, an: number, al: number): Ventana {
+  const u1 = u0 + an - 1;
+  return { u0, v0, an, al, x0: v0 + Math.ceil(u0 / 2), y0: v0 - Math.floor(u1 / 2), x1: v0 + al + Math.ceil(u1 / 2), y1: v0 + al - Math.floor(u0 / 2) };
+}
+const tocan = (q: Ventana, bx: number, by: number, aire: number): boolean =>
+  bx + B - by > q.u0 - aire && bx - by - B < q.u0 + q.an + aire && (bx + by) / 2 + B > q.v0 - aire && (bx + by) / 2 < q.v0 + q.al + aire;
+/** Las celdas de lado C que pueden asomar, con aire para lo que se dibuja más grande que la celda. */
+function porCeldas(q: Ventana, C: number, aire: number, hacer: (cx: number, cy: number) => void): void {
+  for (let cy = Math.floor((q.y0 - aire) / C); cy * C < q.y1 + aire; cy++)
+    for (let cx = Math.floor((q.x0 - aire) / C); cx * C < q.x1 + aire; cx++) {
+      const u = (cx - cy) * C;
+      const v = ((cx + cy) * C) / 2;
+      if (u + C > q.u0 - aire && u - C < q.u0 + q.an + aire && v + C > q.v0 - aire && v < q.v0 + q.al + aire) hacer(cx, cy);
+    }
+}
+/** Dónde cae en la ventana un punto del mundo. */
+const enVentana = (q: Ventana, x: number, y: number): [number, number] => [x - y - q.u0, ((x + y) >> 1) - q.v0];
+
 /**
- * El suelo de la ventana (x0, y0, an, al) del mundo. anio: los pueblos todavía sin fundar no dejan marca.
+ * El suelo de la ventana (u0, v0, an, al) de pantalla. anio: los pueblos todavía sin fundar no dejan marca.
  */
-export function dibujarSuelo(x0: number, y0: number, an: number, al: number, anio = 1797): Lienzo {
+export function dibujarSuelo(u0: number, v0: number, an: number, al: number, anio = 1797): Lienzo {
   const l = new Lienzo(an, al);
   const px = l.px;
-  const w = an + M * 2;
-  const agua = new Float32Array(w * (al + M * 2));
+  const q0 = ventana(u0, v0, an, al);
+  const { x0, y0 } = q0;
+  const wan = q0.x1 - x0;
+  const wal = q0.y1 - y0;
+  const w = wan + M * 2;
+  const agua = new Float32Array(w * (wal + M * 2));
   // Agua, por bloques: lejos de la orilla alcanza con saber de qué lado se está.
   // La torcedura corre la orilla menos de 19 px y el centro está a menos de 12 de cualquier punto del bloque:
   // ninguno puede diferir en más de 50 de lo que se mide en el centro.
-  for (let by = Math.floor((y0 - M) / B) * B; by < y0 + al + M; by += B)
-    for (let bx = Math.floor((x0 - M) / B) * B; bx < x0 + an + M; bx += B) {
+  for (let by = Math.floor((y0 - M) / B) * B; by < y0 + wal + M; by += B)
+    for (let bx = Math.floor((x0 - M) / B) * B; bx < x0 + wan + M; bx += B) {
+      if (!tocan(q0, bx, by, M * 2)) continue;
       const d = orillaAgua(bx + B / 2, by + B / 2);
       const todo = d > 60 ? LEJOS : d < -72 ? -LEJOS : 0;
-      for (let y = Math.max(by, y0 - M); y < Math.min(by + B, y0 + al + M); y++)
-        for (let x = Math.max(bx, x0 - M); x < Math.min(bx + B, x0 + an + M); x++) agua[(y - y0 + M) * w + (x - x0 + M)] = todo || orillaAgua(x, y);
+      for (let y = Math.max(by, y0 - M); y < Math.min(by + B, y0 + wal + M); y++)
+        for (let x = Math.max(bx, x0 - M); x < Math.min(bx + B, x0 + wan + M); x++) agua[(y - y0 + M) * w + (x - x0 + M)] = todo || orillaAgua(x, y);
     }
   /** Distancia a la orilla, en coordenadas del mundo (dentro del trozo y su margen). */
   const A = (x: number, y: number): number => agua[(y - y0 + M) * w + (x - x0 + M)]!;
-  const pasto = new Uint8Array(an * al); // 1 = pasto verde, 2 = seco, 3 = sierra, 4 = palmar, 5 = bañado, 6 = médano
+  const pasto = new Uint8Array(an * al); // en pantalla. 1 = pasto verde, 2 = seco, 3 = sierra, 4 = palmar, 5 = bañado, 6 = médano
 
-  const pasos = PASOS_RIO.filter((p) => p.pos !== PASO && cerca(p, x0, y0, an, al));
+  const pasos = PASOS_RIO.filter((p) => p.pos !== PASO && cerca(p, x0, y0, wan, wal));
   /** Qué tan adentro de un vado está el agua: menos de RADIO_PASO es vado. */
   const enVado = (x: number, y: number): number => {
     let r = LEJOS;
@@ -469,21 +500,24 @@ export function dibujarSuelo(x0: number, y0: number, an: number, al: number, ani
 
   // La tierra pisada de los lugares que caen en la ventana: el menor valor de todas sus huellas.
   let pisadas: Float32Array | null = null;
-  const lugares = SITIOS.filter((s) => abierto(s, anio) && s.pos.x > x0 - 1100 && s.pos.x < x0 + an + 1100 && s.pos.y > y0 - 1100 && s.pos.y < y0 + al + 1100);
+  const lugares = SITIOS.filter((s) => abierto(s, anio) && s.pos.x > x0 - 1100 && s.pos.x < x0 + wan + 1100 && s.pos.y > y0 - 1100 && s.pos.y < y0 + wal + 1100);
   for (const s of lugares)
     for (const h of huellas(s)) {
       const [a, b, c, d] = cajaDe(h);
-      for (let y = Math.max(y0, Math.floor(b)); y < Math.min(y0 + al, d); y++)
-        for (let x = Math.max(x0, Math.floor(a)); x < Math.min(x0 + an, c); x++) {
+      for (let y = Math.max(y0, Math.floor(b)); y < Math.min(y0 + wal, d); y++)
+        for (let x = Math.max(x0, Math.floor(a)); x < Math.min(x0 + wan, c); x++) {
+          const [eu, ev] = [x - y - u0, ((x + y) >> 1) - v0];
+          if (eu < 0 || ev < 0 || eu >= an || ev >= al) continue;
           pisadas ??= new Float32Array(an * al).fill(9);
-          const i = (y - y0) * an + (x - x0);
+          const i = ev * an + eu;
           const v = enHuella(h, x, y);
           if (v < pisadas[i]!) pisadas[i] = v;
         }
     }
 
-  for (let by = Math.floor(y0 / B) * B; by < y0 + al; by += B)
-    for (let bx = Math.floor(x0 / B) * B; bx < x0 + an; bx += B) {
+  for (let by = Math.floor(y0 / B) * B; by < y0 + wal; by += B)
+    for (let bx = Math.floor(x0 / B) * B; bx < x0 + wan; bx += B) {
+      if (!tocan(q0, bx, by, 1)) continue;
       // Cotas del bloque: en la mayoría se sabe de entrada qué no puede haber.
       const [secoMin, secoMax] = cotasMancha(bx, by, 120, 13);
       const [claroMin, claroMax] = cotasMancha(bx, by, 56, 11);
@@ -506,9 +540,12 @@ export function dibujarSuelo(x0: number, y0: number, an: number, al: number, ani
       const hayBanado = Math.max(t00.banado, t10.banado, t01.banado, t11.banado) > 0.04;
       const hayPalmar = Math.max(t00.palmar, t10.palmar, t01.palmar, t11.palmar) > 0.04;
 
-      for (let y = Math.max(by, y0); y < Math.min(by + B, y0 + al); y++)
-        for (let x = Math.max(bx, x0); x < Math.min(bx + B, x0 + an); x++) {
-          const i = (y - y0) * an + (x - x0);
+      for (let y = by; y < by + B; y++)
+        for (let x = bx; x < bx + B; x++) {
+          const eu = x - y - u0;
+          const ev = ((x + y) >> 1) - v0;
+          if (eu < 0 || ev < 0 || eu >= an || ev >= al) continue;
+          const i = ev * an + eu;
           const da = A(x, y);
           let q: number;
           const dm = marAdentro ? -LEJOS : hayCosta ? costa(x, y) : LEJOS;
@@ -531,8 +568,8 @@ export function dibujarSuelo(x0: number, y0: number, an: number, al: number, ani
               if (dc > -2) q = P.tierraSombra;
               else if (eje > 4 && eje < 6.6) q = camSurco(x, y) > 0.25 ? P.tierraSombra : P.tierra;
               else if (eje >= 6.6 && eje < 7.8) q = P.tierraLuz;
-              else if (eje < 1.8 && camPasto(x, y) > 0.62) q = azar(x >> 1, y, 24) < 0.5 ? P.seco : q;
-              const g = azar(x >> 1, y >> 1, 25);
+              else if (eje < 1.8 && camPasto(x, y) > 0.62) q = azar((x - y) >> 1, (x + y) >> 1, 24) < 0.5 ? P.seco : q;
+              const g = azar((x - y) >> 1, (x + y) >> 2, 25);
               if (dc < -2 && g < 0.008) q = y & 1 ? P.tierraSombra : P.tierraLuz;
             } else {
               const seco = seco0 === 2 ? esSeco(x, y) : seco0 === 1;
@@ -560,13 +597,13 @@ export function dibujarSuelo(x0: number, y0: number, an: number, al: number, ani
                 } else if (s > 0.45) { q = pisoDeSierra(x, y); clase = 3; }
                 else if (p > 0.45) { q = pisoDePalmar(x, y); clase = 4; }
                 // Antes de entrar del todo, el campo ya se va poniendo de ese color, salpicado.
-                else if (b > 0.3 && azar(x >> 2, y >> 1, 91) < (b - 0.3) * 4) { q = P.pastoSombra; clase = 1; }
-                else if (s > 0.28 && azar(x >> 2, y >> 1, 92) < (s - 0.28) * 4) { q = P.seco; clase = 2; }
-                else if (p > 0.28 && azar(x >> 2, y >> 1, 93) < (p - 0.28) * 4) { q = P.seco; clase = 2; }
+                else if (b > 0.3 && azar((x - y) >> 2, (x + y) >> 2, 91) < (b - 0.3) * 4) { q = P.pastoSombra; clase = 1; }
+                else if (s > 0.28 && azar((x - y) >> 2, (x + y) >> 2, 92) < (s - 0.28) * 4) { q = P.seco; clase = 2; }
+                else if (p > 0.28 && azar((x - y) >> 2, (x + y) >> 2, 93) < (p - 0.28) * 4) { q = P.seco; clase = 2; }
               }
               if (dm < PLAYA_MAX + 16) {
                 const borde = playa(x, y);
-                const n = azar(x >> 1, y >> 1, 94);
+                const n = azar((x - y) >> 1, (x + y) >> 2, 94);
                 // El pasto entra en la arena en lenguas salpicadas.
                 if (dm < borde - 14 || (dm < borde && n > (dm - borde + 14) / 14)) {
                   q = pisoDeArena(x, y, dm);
@@ -582,11 +619,11 @@ export function dibujarSuelo(x0: number, y0: number, an: number, al: number, ani
               if (pisadas && pisadas[i]! < 1.6) {
                 const v = pisadas[i]! + (bordePisado(x, y) - 0.5) * 0.7;
                 if (v < 1) dura = true;
-                else if (v < 1.22 && azar(x >> 1, y >> 1, 95) < (1.22 - v) * 3.2) orla = azar(x >> 1, y >> 1, 96) < 0.5 ? P.tierraSombra : P.tierra;
+                else if (v < 1.22 && azar((x - y) >> 1, (x + y) >> 2, 95) < (1.22 - v) * 3.2) orla = azar((x - y) >> 1, (x + y) >> 2, 96) < 0.5 ? P.tierraSombra : P.tierra;
               }
               if (orla && !arena) { q = orla; pasto[i] = 0; }
               if (dura || (monte > 0.1 && !arena)) {
-                q = surco || (monte > 0.1 ? pisoDeMonte(x, y, monte) : azar(x >> 1, y, 80) < 0.03 ? P.tierraSombra : tonoPisado(x, y) > 0.6 ? P.tierraLuz : P.tierra);
+                q = surco || (monte > 0.1 ? pisoDeMonte(x, y, monte) : azar((x - y) >> 1, (x + y) >> 1, 80) < 0.03 ? P.tierraSombra : tonoPisado(x, y) > 0.6 ? P.tierraLuz : P.tierra);
                 pasto[i] = 0;
               }
               if (dc < 1.6) q = monte > 0.1 ? P.pastoHondo : seco ? P.secoSombra : arena ? P.arenaSombra : P.pastoSombra;
@@ -603,17 +640,18 @@ export function dibujarSuelo(x0: number, y0: number, an: number, al: number, ani
         }
     }
 
-  const sobre = (x: number, y: number): number => (x < x0 || y < y0 || x >= x0 + an || y >= y0 + al ? 0 : pasto[(y - y0) * an + (x - x0)]!);
+  /** La clase de suelo en un píxel de la ventana. */
+  const sobre = (u: number, v: number): number => (u < 0 || v < 0 || u >= an || v >= al ? 0 : pasto[v * an + u]!);
   const libreDeBorde = (x: number, y: number): boolean => orillaAgua(x, y) > 8 && orillaCamino(x, y) > 5;
 
   // Matitas, una como mucho por celda: quedan con aire entre ellas.
   const C = 17;
-  for (let cy = Math.floor((y0 - C) / C); cy * C < y0 + al; cy++)
-    for (let cx = Math.floor((x0 - C) / C); cx * C < x0 + an; cx++) {
+  porCeldas(q0, C, 8, (cx, cy) => {
       const x = cx * C + Math.floor(azar(cx, cy, 31) * (C - 5));
       const y = cy * C + Math.floor(azar(cx, cy, 32) * (C - 3));
       const tupido = ruido(x, y, 90, 34);
-      if (azar(cx, cy, 33) > 0.12 + tupido * 0.55 || !libreDeBorde(x + 2, y + 1)) continue;
+      if (azar(cx, cy, 33) > 0.12 + tupido * 0.55 || !libreDeBorde(x + 2, y + 1)) return;
+      const [u, v] = enVentana(q0, x, y);
       const forma = MATITAS[Math.floor(azar(cx, cy, 35) * MATITAS.length)]!;
       const seco = esSeco(x + 2, y + 1);
       const oscuro = !seco && esOscuro(x + 2, y + 1);
@@ -621,31 +659,31 @@ export function dibujarSuelo(x0: number, y0: number, an: number, al: number, ani
       const luz = seco ? P.secoLuz : oscuro ? P.pasto : esClaro(x + 2, y + 1) ? P.pasto : P.pastoLuz;
       forma.forEach((f, j) => {
         for (let i = 0; i < f.length; i++) {
-          const clase = sobre(x + i, y + j);
-          if (f[i] !== '.' && clase > 0 && clase < 3) l.punto(x + i - x0, y + j - y0, f[i] === 'l' ? luz : sombra);
+          const clase = sobre(u + i, v + j);
+          if (f[i] !== '.' && clase > 0 && clase < 3) l.punto(u + i, v + j, f[i] === 'l' ? luz : sombra);
         }
       });
-    }
+    });
 
   // Flores en grupitos, solo donde el ruido dice que hay manchón.
   const F = 11;
-  for (let cy = Math.floor((y0 - F) / F); cy * F < y0 + al; cy++)
-    for (let cx = Math.floor((x0 - F) / F); cx * F < x0 + an; cx++) {
+  porCeldas(q0, F, 8, (cx, cy) => {
       const x = cx * F + Math.floor(azar(cx, cy, 41) * (F - 3));
       const y = cy * F + Math.floor(azar(cx, cy, 42) * (F - 3));
       const manchon = ruido(x, y, 70, 43) > 0.7;
-      if (azar(cx, cy, 44) > (manchon ? 0.4 : 0.008) || !libreDeBorde(x, y) || esSeco(x, y)) continue;
+      if (azar(cx, cy, 44) > (manchon ? 0.4 : 0.008) || !libreDeBorde(x, y) || esSeco(x, y)) return;
+      const [u, v] = enVentana(q0, x, y);
       const color = [P.flor, P.hueso, P.florVioleta][Math.floor(ruido(x, y, 160, 45) * 2.999)]!;
-      const poner = (i: number, j: number, q: number) => { const k = sobre(x + i, y + j); if (k > 0 && k < 3) l.punto(x + i - x0, y + j - y0, q); };
+      const poner = (i: number, j: number, q: number) => { const k = sobre(u + i, v + j); if (k > 0 && k < 3) l.punto(u + i, v + j, q); };
       poner(1, 0, color); poner(0, 1, color); poner(2, 1, color); poner(1, 2, color);
       poner(1, 1, color === P.flor ? P.fuego : P.flor);
       poner(1, 3, P.pastoHondo); poner(2, 3, P.pastoHondo);
-    }
+    });
 
-  matas(l, x0, y0, lugares);
-  lajas(l, x0, y0, lugares);
-  if (cerca({ pos: PASO, largo: 34 } as Paso, x0, y0, an, al)) piedrasDelPaso(l, x0, y0);
-  for (const p of pasos) if (p.camino) piedrasDeVado(l, p, x0, y0);
+  matas(l, q0, lugares);
+  lajas(l, q0, lugares);
+  if (cerca({ pos: PASO, largo: 34 } as Paso, x0, y0, wan, wal)) piedrasDelPaso(l, q0);
+  for (const p of pasos) if (p.camino) piedrasDeVado(l, p, q0);
   return l;
 }
 
@@ -660,40 +698,40 @@ const hondoPago = (x: number, y: number): number => Math.hypot(x - PASO.x, (y - 
 const enPasoPago = (x: number, y: number): boolean => Math.abs(x - PASO.x) < 45 && Math.abs(y - PASO.y) < 36 && enPaso(x, y);
 
 /** Matas altas del palmar y el médano, y juncos del bañado: enteras, si el pie cae en su terreno. */
-function matas(l: Lienzo, x0: number, y0: number, lugares: readonly Sitio[]): void {
+function matas(l: Lienzo, q0: Ventana, lugares: readonly Sitio[]): void {
   const C = 11;
-  const { an, al } = l;
-  for (let cy = Math.floor((y0 - 8) / C); cy * C < y0 + al + 8; cy++)
-    for (let cx = Math.floor((x0 - 8) / C); cx * C < x0 + an; cx++) {
+  porCeldas(q0, C, 12, (cx, cy) => {
       const x = cx * C + Math.floor(azar(cx, cy, 101) * (C - 3));
       const y = cy * C + Math.floor(azar(cx, cy, 102) * (C - 2));
       // Se decide con funciones del punto, no con lo pintado: la ventana vecina dibuja la otra mitad.
-      const clase = claseEn(x + 3, y + 5);
-      if (clase < 3) continue;
+      const clase = claseEn(x, y);
+      if (clase < 3) return;
       const suerte = azar(cx, cy, 103);
       let formas: string[][] = ALTAS;
       let col: Record<string, number>;
       if (clase === 4) {
-        if (suerte > 0.7) continue;
+        if (suerte > 0.7) return;
         formas = PAJONES;
         col = suerte < 0.18 ? { l: P.pajaLuz, m: P.paja, o: P.pajaHonda } : suerte < 0.45 ? { l: P.secoLuz, m: P.paja, o: P.pajaSombra } : { l: P.pajaLuz, m: P.seco, o: P.secoSombra };
       } else if (clase === 5) {
-        if (suerte > 0.34) continue;
+        if (suerte > 0.34) return;
         formas = JUNCOS;
         col = { l: P.hojaLuz, h: P.hojaSombra, b: P.tierraHonda, o: P.hojaHonda };
       } else if (clase === 6) {
-        if (suerte > 0.16) continue;
+        if (suerte > 0.16) return;
         col = { l: P.pajaLuz, m: P.paja, o: P.arenaSombra };
       } else {
         // En la sierra, matas duras y ralas de paja brava.
-        if (suerte > 0.11) continue;
+        if (suerte > 0.11) return;
         col = { l: P.secoLuz, m: P.secoSombra, o: P.tierraSombra };
       }
-      if (orillaAgua(x + 3, y + 5) < 8 || orillaCamino(x + 3, y + 5) < 5 || enLoPisado(lugares, x + 3, y + 5)) continue;
-      formas[Math.floor(azar(cx, cy, 104) * formas.length)]!.forEach((f, j) => {
-        for (let i = 0; i < f.length; i++) if (f[i] !== '.') l.punto(x + i - x0, y + j - y0, col[f[i]!]!);
+      if (orillaAgua(x, y) < 8 || orillaCamino(x, y) < 5 || enLoPisado(lugares, x, y)) return;
+      const forma = formas[Math.floor(azar(cx, cy, 104) * formas.length)]!;
+      const [u, v] = enVentana(q0, x, y);
+      forma.forEach((f, j) => {
+        for (let i = 0; i < f.length; i++) if (f[i] !== '.') l.punto(u + i - (f.length >> 1), v + j - forma.length + 1, col[f[i]!]!);
       });
-    }
+    });
 }
 const enLoPisado = (lugares: readonly Sitio[], x: number, y: number): boolean =>
   lugares.some((q) => Math.hypot(q.pos.x - x, q.pos.y - y) < 1100 && huellas(q).some((h) => enHuella(h, x, y) < 1.5));
@@ -705,7 +743,7 @@ function claseEn(x: number, y: number): number {
   const dm = enLaCosta ? costa(x, y) : LEJOS;
   if (dm < PLAYA_MAX + 16) {
     const borde = playa(x, y);
-    if (dm < borde - 14 || (dm < borde && azar(x >> 1, y >> 1, 94) > (dm - borde + 14) / 14)) return dm > 34 && dm > borde - 34 ? 6 : 0;
+    if (dm < borde - 14 || (dm < borde && azar((x - y) >> 1, (x + y) >> 2, 94) > (dm - borde + 14) / 14)) return dm > 34 && dm > borde - 34 ? 6 : 0;
   }
   if (cuantoBanado(t.banado, x, y) > 0.45) return enCharco(x, y, cuantoBanado(t.banado, x, y)) > -0.03 ? 0 : 5;
   if (cuantaSierra(t.sierra, x, y) > 0.45) return 3;
@@ -713,18 +751,18 @@ function claseEn(x: number, y: number): number {
 }
 
 /** Lajas que asoman en la sierra, con su sombra. */
-function lajas(l: Lienzo, x0: number, y0: number, lugares: readonly Sitio[]): void {
+function lajas(l: Lienzo, q0: Ventana, lugares: readonly Sitio[]): void {
   const C = 31;
-  for (let cy = Math.floor((y0 - 20) / C); cy * C < y0 + l.al + 20; cy++)
-    for (let cx = Math.floor((x0 - 24) / C); cx * C < x0 + l.an + 4; cx++) {
+  porCeldas(q0, C, 34, (cx, cy) => {
       const x = cx * C + Math.floor(azar(cx, cy, 111) * (C - 8));
       const y = cy * C + Math.floor(azar(cx, cy, 112) * (C - 6));
       const s = tierraAhi(x, y).sierra;
-      if (s <= 0.04 || azar(cx, cy, 113) > s * 0.36 || cuantaSierra(s, x, y) <= 0.5) continue;
-      if (cuantoBanado(tierraAhi(x, y).banado, x, y) > 0.3 || orillaAgua(x, y) < 24 || orillaCamino(x, y) < 18 || orillaCosta(x, y) < 130) continue;
-      if (enLoPisado(lugares, x, y)) continue;
-      laja(l, x - x0, y - y0, cx, cy);
-    }
+      if (s <= 0.04 || azar(cx, cy, 113) > s * 0.36 || cuantaSierra(s, x, y) <= 0.5) return;
+      if (cuantoBanado(tierraAhi(x, y).banado, x, y) > 0.3 || orillaAgua(x, y) < 24 || orillaCamino(x, y) < 18 || orillaCosta(x, y) < 130) return;
+      if (enLoPisado(lugares, x, y)) return;
+      const [u, v] = enVentana(q0, x, y);
+      laja(l, u, v, cx, cy);
+    });
 }
 function laja(l: Lienzo, x: number, y: number, cx: number, cy: number): void {
   const grande = azar(cx, cy, 114);
@@ -754,44 +792,48 @@ function laja(l: Lienzo, x: number, y: number, cx: number, cy: number): void {
 function colorAgua(x: number, y: number, da: number, A: (x: number, y: number) => number, vadoLejos: number): number {
   // Barranca: hay tierra a pocos píxeles hacia arriba.
   let k = 1;
-  while (k <= M - 1 && A(x, y - k) < 0) k++;
+  while (k <= M - 1 && A(x - k, y - k) < 0) k++;
+  const su = x - y;
+  const sv = (x + y) >> 1;
   const pago = Math.abs(x - PASO.x) < 50 && Math.abs(y - PASO.y) < 42 && (enPaso(x, y) || hondoPago(x, y) < RADIO_PASO);
   if (pago || vadoLejos < RADIO_PASO) {
     const hondo = pago ? hondoPago(x, y) : vadoLejos;
     if (k <= 1) return P.tierra;
     if (hondo > RADIO_PASO - 4) return P.aguaLuz;
     // Fondo de arena que se trasluce y ondas cortas: agua playa.
-    const onda = Math.floor((y + Math.floor(ondaVado(x, y) * 3)) / 4);
-    const trazo = (y + Math.floor(ondaVado(x, y) * 3)) % 4 === 0 && azar(Math.floor((x + onda * 5) / 7), onda, 63) < 0.45;
+    const corre = sv + Math.floor(ondaVado(x, y) * 3);
+    const onda = Math.floor(corre / 4);
+    const trazo = corre % 4 === 0 && azar(Math.floor((su + onda * 5) / 7), onda, 63) < 0.45;
     if (trazo) return P.espuma;
     const arena = arenaVado(x, y);
     const banco = pago ? 0 : 0.07;
     return arena > 0.74 + banco ? P.tierraLuz : arena > 0.66 + banco ? P.tierra : P.aguaLuz;
   }
   if (k <= 2) return P.tierra;
-  if (k <= 4) return (x + Math.floor(azar(x >> 2, 0, 51) * 3)) % 5 === 0 ? P.maderaHonda : P.tierraHonda;
+  if (k <= 4) return (su + Math.floor(azar(su >> 2, 0, 51) * 3)) % 5 === 0 ? P.maderaHonda : P.tierraHonda;
   if (k === 5) return P.maderaHonda;
   if (k <= 7) return P.aguaHonda;
   // Orillas de los costados y de abajo
   if (da > -1.3) return P.espuma;
-  const izquierda = A(x - 4, y) >= 0;
+  const izquierda = A(x - 2, y + 2) >= 0;
   if (izquierda) return P.aguaHonda;
   if (da > -4) return P.aguaLuz;
   // Reflejos: rayas horizontales cortas
-  const fila = Math.floor(y / 6);
-  const celda = Math.floor((x + fila * 11) / 19);
+  const fila = Math.floor(sv / 6);
+  const celda = Math.floor((su + fila * 11) / 19);
   const largo = 4 + Math.floor(azar(celda, fila, 52) * 8);
   const desde = Math.floor(azar(celda, fila, 53) * (19 - largo));
-  const dentro = (((x + fila * 11) % 19) + 19) % 19;
-  if (y - fila * 6 === 2 && dentro >= desde && dentro < desde + largo && azar(celda, fila, 54) < 0.55) return azar(celda, fila, 55) < 0.25 ? P.espuma : P.aguaLuz;
+  const dentro = (((su + fila * 11) % 19) + 19) % 19;
+  if (sv - fila * 6 === 2 && dentro >= desde && dentro < desde + largo && azar(celda, fila, 54) < 0.55) return azar(celda, fila, 55) < 0.25 ? P.espuma : P.aguaLuz;
   return da < -13 + (hondura(x, y) - 0.5) * 6 ? P.aguaHonda : P.agua;
 }
 
 /** Una piedra de cruce en el agua, centrada en (cx, cy) del mundo. */
-function piedraDeCruce(l: Lienzo, cx: number, cy: number, a: number, h: number, x0: number, y0: number): void {
-  const x = cx - (a >> 1);
-  const y = cy - (h >> 1);
-  if (x - 2 - x0 >= l.an || y - 2 - y0 >= l.al || x + a + 2 - x0 < 0 || y + h + 4 - y0 < 0 || orillaAgua(cx, cy) >= -2) return;
+function piedraDeCruce(l: Lienzo, cx: number, cy: number, a: number, h: number, q0: Ventana): void {
+  const [u, v] = enVentana(q0, cx, cy);
+  const x = u - (a >> 1);
+  const y = v - (h >> 1);
+  if (x - 2 >= l.an || y - 2 >= l.al || x + a + 2 < 0 || y + h + 4 < 0 || orillaAgua(cx, cy) >= -2) return;
   const t = new Lienzo(a + 4, h + 6);
   t.elipse(2, 2, a, h, P.piedra);
   t.elipse(3, 2, a - 3, h - 3, P.piedraLuz);
@@ -800,18 +842,18 @@ function piedraDeCruce(l: Lienzo, cx: number, cy: number, a: number, h: number, 
   // Estela: sombra en el agua debajo y espuma a los lados.
   for (let i = 3; i < a + 1; i++) t.punto(i, h + 3, P.aguaHonda);
   for (const [i, j] of [[0, h], [1, h + 2], [2, h + 3], [a + 2, h + 2], [a + 3, h], [a + 1, h + 3]] as [number, number][]) t.punto(i, j, P.espuma);
-  l.pegar(t, x - 2 - x0, y - 2 - y0);
+  l.pegar(t, x - 2, y - 2);
 }
 
 /** Piedras de cruce del pago, en dos hileras alternadas siguiendo el camino. */
-function piedrasDelPaso(l: Lienzo, x0: number, y0: number): void {
+function piedrasDelPaso(l: Lienzo, q0: Ventana): void {
   const piedras: [number, number, number, number][] = [
     [-27, 1, 9, 6], [-17, -5, 10, 7], [-9, 4, 11, 7], [2, -4, 11, 8], [11, 4, 10, 7], [20, -3, 9, 6], [-20, 11, 6, 4], [8, -14, 6, 4], [27, 5, 7, 5], [-4, 15, 5, 4],
   ];
-  for (const [dx, dy, a, h] of piedras) piedraDeCruce(l, PASO.x + dx, PASO.y + dy, a, h, x0, y0);
+  for (const [dx, dy, a, h] of piedras) piedraDeCruce(l, PASO.x + dx, PASO.y + dy, a, h, q0);
 }
 /** Las de los otros pasos de camino: a lo largo del cruce, alternadas, con alguna suelta. */
-function piedrasDeVado(l: Lienzo, p: Paso, x0: number, y0: number): void {
+function piedrasDeVado(l: Lienzo, p: Paso, q0: Ventana): void {
   const n = Math.ceil((p.largo + 6) / 11);
   const lista: [number, number, number, number][] = [];
   for (let i = -n; i <= n; i++) {
@@ -825,6 +867,6 @@ function piedrasDeVado(l: Lienzo, p: Paso, x0: number, y0: number): void {
     }
   }
   // Las de más abajo tapan a las de arriba.
-  lista.sort((a, b) => a[1] - b[1]);
-  for (const [x, y, a, h] of lista) piedraDeCruce(l, x, y, a, h, x0, y0);
+  lista.sort((a, b) => a[0] + a[1] - b[0] - b[1]);
+  for (const [x, y, a, h] of lista) piedraDeCruce(l, x, y, a, h, q0);
 }

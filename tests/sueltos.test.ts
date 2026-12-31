@@ -1,3 +1,4 @@
+import { dibujarAnimal } from '../src/arte/iso/animales.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -262,5 +263,5 @@ test('todo cuadro usado está en el atlas', () => {
   assert.ok(DESDE.rancherios > 0);
   for (let k = 0; k < RANCHERIO.cuantos; k++)
     for (const u of cosasDe(en(hora(1884, 1), k), k))
-      for (const c of u.cuadros ? Array.from({ length: u.cuadros }, (_, i) => `${u.cuadro}-${i}`) : [u.cuadro]) assert.ok(c in atlas, c);
+      for (const c of u.cuadros ? Array.from({ length: u.cuadros }, (_, i) => `${u.cuadro}-${i}`) : [u.cuadro]) assert.ok(c in atlas || dibujarAnimal(c, 0), c);
 });

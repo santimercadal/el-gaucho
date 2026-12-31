@@ -67,7 +67,7 @@ Diez batallas en su lugar y su mes (`campanas.ts`): el Cardal, Las Piedras, el C
 | Guerra | `src/sim/guerra*.ts`, `tipos-guerra.ts`, `numeros-guerra.ts`, `charla-guerra.ts`, `src/escenas/{paneles,elegir}-guerra.ts`, `tests/guerra*.test.ts` |
 | Tropa | `src/sim/tropa*.ts`, `tipos-tropa.ts`, `numeros-tropa.ts`, `charla-tropa.ts`, `src/escenas/{paneles,elegir}-tropa.ts`, `tests/tropa*.test.ts` |
 | Hechos | `src/sim/hechos*.ts`, `tipos-hechos.ts`, `numeros-hechos.ts`, `charla-hechos.ts`, `src/escenas/{paneles,elegir}-hechos.ts`, `tests/hechos*.test.ts` |
-| Dibujo | `tools/arte/etapa9*.ts`, `src/arte/personaje.ts`, `src/arte/uniformes.ts`, `src/escenas/Campana.ts`, `tests/arte9.test.ts` |
+| Dibujo | `tools/arte/etapa9*.ts`, `src/arte/iso/persona.ts`, `src/arte/uniformes.ts`, `src/escenas/Campana.ts`, `tests/arte9.test.ts` |
 
 Ya está conectado, y no se toca: `campanas.ts` (calendario), `campana.ts` (reparte), `campana-cajas.ts` (choques), `tipos-campana.ts` (lo que se dibuja y los botones), `paneles-campana.ts`, `elegir-campana.ts`. El estado se guarda en `m.guerra`, `m.tropa` y `m.gesta`.
 

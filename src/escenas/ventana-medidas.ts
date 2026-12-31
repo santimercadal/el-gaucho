@@ -49,7 +49,7 @@ export function medirPanel(p: Panel, an: number, al: number, fila: number, medir
   const escala = !p.retrato ? 0 : al >= 460 ? 3 : 2;
   const columna = retratoAlLado ? 24 * escala + 8 : 0;
   const anTexto = w - pad * 2 - columna;
-  const altoRetrato = p.retrato && !retratoAlLado ? 32 * escala + 4 : 0;
+  const altoRetrato = p.retrato && !retratoAlLado ? 36 * escala + 4 : 0;
 
   const renglones: Medidas['renglones'] = [];
   let altoTexto = 0;
@@ -98,7 +98,7 @@ export function medirPanel(p: Panel, an: number, al: number, fila: number, medir
   const filasVisibles = hojas > 1 && !solo ? porPagina : visibles.length;
   const altoLista = filasVisibles * (fila + 2) + (paginas > 1 ? fila + 3 : 0);
 
-  const altoCuerpo = retratoAlLado ? Math.max(altoTexto + altoLista, 32 * escala + 4) : altoRetrato + altoTexto + altoLista + altoGrilla + altoCampo;
+  const altoCuerpo = retratoAlLado ? Math.max(altoTexto + altoLista, 36 * escala + 4) : altoRetrato + altoTexto + altoLista + altoGrilla + altoCampo;
   const h = Math.min(hMax, cabeza + altoCuerpo + altoPie + pad);
   const y = Math.floor((al - h) / 2);
 
@@ -106,8 +106,8 @@ export function medirPanel(p: Panel, an: number, al: number, fila: number, medir
   let retrato: Medidas['retrato'] = null;
   if (p.retrato) {
     retrato = retratoAlLado
-      ? { x: x + w - pad - 24 * escala, y: cy, an: 24 * escala, al: 32 * escala, escala }
-      : { x: x + Math.floor((w - 24 * escala) / 2), y: cy, an: 24 * escala, al: 32 * escala, escala };
+      ? { x: x + w - pad - 24 * escala, y: cy, an: 24 * escala, al: 36 * escala, escala }
+      : { x: x + Math.floor((w - 24 * escala) / 2), y: cy, an: 24 * escala, al: 36 * escala, escala };
     cy += altoRetrato;
   }
   for (const r of renglones) r.y += cy;

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { RAZAS10 } from '../tools/arte/etapa10-razas.ts';
+import { dibujarAnimal } from '../src/arte/iso/animales.ts';
 import { desdeCharlaRazas, eligeRazas } from '../src/escenas/elegir-razas.ts';
 import { botonesRazas } from '../src/escenas/paneles-razas.ts';
 import { armar } from '../src/escenas/paneles.ts';
@@ -266,9 +266,10 @@ test('el guardado va y vuelve; lo roto se descarta', () => {
   }
 });
 
-test('todos los nombres de cuadro posibles están en el atlas', () => {
+test('todos los nombres de cuadro posibles tienen dibujo: los vivos se arman, los huesos están en el atlas', () => {
   const atlas = (JSON.parse(readFileSync(new URL('../public/arte/objetos.json', import.meta.url), 'utf8')) as { frames: Record<string, unknown> }).frames;
-  for (const q of RAZAS10) assert.ok(atlas[q.nombre], `${q.nombre}: falta correr npm run arte`);
+  const hechos = new Map<string, boolean>();
+  const hay = (n: string): boolean => hechos.get(n) ?? hechos.set(n, Boolean(atlas[n] ?? dibujarAnimal(n, 0))).get(n)!;
   for (const raza of [undefined, ...RAZAS])
     for (const variante of [0, 1, 2])
       for (const estado of ['suelta', 'enlazada', 'asustada', 'muerta', 'osamenta'] as const)
@@ -277,7 +278,7 @@ test('todos los nombres de cuadro posibles están en el atlas', () => {
             for (const ternera of [false, true])
               for (const id of [-7, -2, 3, 1004]) {
                 const nombre = cuadroVaca({ id, variante, paso, estado, ...(raza ? { raza } : {}), ...(mocha ? { mocha: true as const } : {}), ...(ternera ? { ternera: 0 } : {}) });
-                assert.ok(atlas[nombre], nombre);
+                assert.ok(hay(nombre), nombre);
               }
 });
 

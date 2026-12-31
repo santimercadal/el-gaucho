@@ -1,13 +1,10 @@
 /** Ayudas de dibujo comunes a las escenas. */
-import { Lienzo, SOMBRA } from '../arte/lienzo.ts';
-import { COMO_SIEMPRE, CUADRO_AL, CUADRO_AN, LANZA_ARRIBA, LANZA_LADO, VISTAS, hojaPersonaje, type Aspecto, type Figura } from '../arte/personaje.ts';
-import { dibujarGuri } from '../arte/guri.ts';
-import { llevaBombacha } from '../sim/epoca.ts';
+import type { Lienzo } from '../arte/lienzo.ts';
+import type { Punto } from '../sim/pais.ts';
+import { enPantalla, hondo } from './iso.ts';
 import type { Medir } from './logica.ts';
 
 export const FUENTE = 'fuente';
-export const PERSONAJE = 'personaje';
-export const SOMBRITA = 'sombrita';
 export const rgb = (color: number): number => color & 0xffffff;
 
 /** Crea la textura la primera vez y después la repinta en el mismo canvas. */
@@ -22,37 +19,15 @@ export function textura(escena: Phaser.Scene, clave: string, l: Lienzo): Phaser.
   return t;
 }
 
-/** Hoja de 3 vistas × 3 pasos. Una clave usa siempre la misma postura: así los cuadros no cambian de medida. */
-export function texturaFigura(escena: Phaser.Scene, clave: string, aspecto: Aspecto, figura?: Figura): void {
-  // Lo que se lleva abajo depende del año: se decide acá, para todos los que se dibujan.
-  const hoja = hojaPersonaje(aspecto, llevaBombacha(aspecto) ? { ...(figura ?? COMO_SIEMPRE), bombacha: true } : figura);
-  const t = textura(escena, clave, hoja);
-  const an = hoja.an / 3;
-  const al = hoja.al / 3;
-  VISTAS.forEach((vista, j) => {
-    for (let paso = 0; paso < 3; paso++)
-      if (!t.has(`${vista}-${paso}`)) {
-        const cuadro = t.add(`${vista}-${paso}`, 0, paso * an, j * al, an, al);
-        // Con la lanza el dibujo es más grande, pero el cuadro sigue midiendo lo mismo: lo demás asoma afuera.
-        if (al > CUADRO_AL) cuadro?.setTrim(CUADRO_AN, CUADRO_AL, -LANZA_LADO, -LANZA_ARRIBA, an, al);
-      }
-  });
+/** Pone un cuadro del atlas con su apoyo. Los dibujos planos, sin apoyo propio, se paran sobre su borde de abajo. */
+export function cuadroEn(img: Phaser.GameObjects.Image, nombre: string): Phaser.GameObjects.Image {
+  if (img.texture.key !== 'objetos' || img.frame.name !== nombre) img.setTexture('objetos', nombre);
+  return img.frame.customPivot ? img : img.setOrigin(0.5, (img.height - 2) / img.height);
 }
-/** La hoja de un chico, con los mismos cuadros que la de un grande. */
-export function texturaChico(escena: Phaser.Scene, clave: string, aspecto: Aspecto, talle: 'guri' | 'grande'): void {
-  const hoja = new Lienzo(CUADRO_AN * 3, CUADRO_AL * 3);
-  VISTAS.forEach((vista, j) => { for (const paso of [0, 1, 2] as const) hoja.pegar(dibujarGuri(aspecto, vista, paso, talle), paso * CUADRO_AN, j * CUADRO_AL); });
-  const t = textura(escena, clave, hoja);
-  VISTAS.forEach((vista, j) => { for (let paso = 0; paso < 3; paso++) if (!t.has(`${vista}-${paso}`)) t.add(`${vista}-${paso}`, 0, paso * CUADRO_AN, j * CUADRO_AL, CUADRO_AN, CUADRO_AL); });
-}
-export const texturaPersonaje = (escena: Phaser.Scene, aspecto: Aspecto): void => texturaFigura(escena, PERSONAJE, aspecto);
-
-export const SOMBRA_AN = 14;
-export const SOMBRA_AL = 5;
-export function texturaSombra(escena: Phaser.Scene): void {
-  const l = new Lienzo(SOMBRA_AN, SOMBRA_AL);
-  l.elipse(0, 0, SOMBRA_AN, SOMBRA_AL, SOMBRA);
-  textura(escena, SOMBRITA, l);
+/** Lo apoya en ese punto del mundo. alto: cuánto está levantado; sobre: apenas por delante (o por detrás) de lo que está ahí mismo. */
+export function apoyar(img: Phaser.GameObjects.Image, p: Punto, alto = 0, sobre = 0): Phaser.GameObjects.Image {
+  const e = enPantalla(p, alto);
+  return img.setPosition(e.x, e.y).setDepth(hondo(p) + sobre);
 }
 
 export const texto = (escena: Phaser.Scene, x: number, y: number, s: string, color: number): Phaser.GameObjects.BitmapText =>

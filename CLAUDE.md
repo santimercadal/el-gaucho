@@ -14,13 +14,14 @@ Node ejecuta los `.ts` directo: imports con extensión `.ts`, sin enums ni param
 
 ## Estructura
 
-- `src/arte/`: lienzo, paleta y personaje. Puro, se usa en Node y en el navegador.
+- `src/arte/`: lienzo, paleta y suelo. `src/arte/iso/`: modelos de gente, caballos y animales. Puro, se usa en Node y en el navegador.
 - `src/sim/`: reglas del juego, sin Phaser, con pruebas.
-- `src/escenas/`, `src/plataforma/`: Phaser, pantalla y entrada.
-- `tools/arte/`: generadores de imágenes y muestras.
+- `src/escenas/`, `src/plataforma/`: Phaser, pantalla y entrada. `iso.ts` pasa del mundo a la pantalla; `Album.ts` y `Elenco.ts` dibujan y guardan las figuras.
+- `tools/arte/`: generadores de imágenes y muestras. `tools/arte/iso/`: modelos de casas, ciudad y campo.
 
 ## Reglas
 
+- **Isométrico:** las reglas del juego andan en el mundo plano; solo `src/escenas/` proyecta. Lo que tiene volumen se modela una vez y se dibuja desde ahí; planos quedan solo los íconos y artículos.
 - **Píxeles:** ampliación entera en píxeles físicos, posiciones de dibujo enteras, sin rotar ni escalar a medias. Lo simétrico se escribe por la mitad y se espeja. Colores solo de `paleta.ts`. Todo dibujo nuevo se mira ampliado antes de darlo por bueno.
 - **Seguridad:** sin `eval`, `innerHTML` ni recursos de terceros; lo que viene de `localStorage` se valida entero.
 - **Pantalla:** se desarrolla y se prueba para la compu. El celular queda para más adelante: no sumarle trabajo ahora, y no romper lo que ya anda.

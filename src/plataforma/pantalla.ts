@@ -3,7 +3,8 @@ export type Pantalla = { an: number; al: number; zoom: number };
 
 /** El teléfono más común (360 a 412 de ancho, densidad 2,6 a 3) queda con cuatro píxeles físicos por píxel del juego. */
 export const AN_MINIMO = 270;
-export const AL_MINIMO = 190;
+/** En isométrico las casas suben: a la compu se le da más alto a la vista. */
+export const AL_MINIMO = 216;
 
 /** Píxeles físicos enteros que entran en una medida CSS. */
 const fisicos = (css: number, dpr: number): number => Math.max(1, Math.floor(css * dpr + 1e-6));

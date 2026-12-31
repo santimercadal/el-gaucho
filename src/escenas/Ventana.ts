@@ -20,8 +20,8 @@ export class Ventana {
   private medir: Medir;
   private escena: Phaser.Scene;
   private fila: () => number;
-  /** Textura y cuadro del retrato, si el panel lo pide. */
-  retrato: { clave: string; cuadro: string } | null = null;
+  /** La textura del retrato, si el panel lo pide. */
+  retrato: string | null = null;
 
   constructor(escena: Phaser.Scene, fila: () => number) {
     this.escena = escena;
@@ -145,7 +145,7 @@ export class Ventana {
     if (m.retrato && this.retrato) {
       const g = this.poner(this.escena.add.graphics());
       caja(g, m.retrato.x - 2, m.retrato.y - 2, m.retrato.an + 4, m.retrato.al + 4, P.pasto, P.pajaHonda);
-      this.poner(this.escena.add.image(m.retrato.x, m.retrato.y, this.retrato.clave, this.retrato.cuadro).setOrigin(0).setScale(m.retrato.escala));
+      this.poner(this.escena.add.image(m.retrato.x, m.retrato.y, this.retrato).setOrigin(0).setScale(m.retrato.escala));
     }
 
     if (m.grilla.length) this.cuadricula(m.grilla, panel.grilla!);

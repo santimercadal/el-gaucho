@@ -2,7 +2,7 @@
 import { Lienzo, azar } from '../../src/arte/lienzo.ts';
 import { P } from '../../src/arte/paleta.ts';
 import type { Extra } from './extras.ts';
-import { dibujarObjeto, palo, parte, pol, tenir, volumen, type Pt } from './objetos.ts';
+import { parte, pol, tenir, volumen, type Pt } from './objetos.ts';
 
 function hoja(nombre: string, an: number, al: number, fn: (l: Lienzo) => void): Extra {
   return { nombre, dibujar: () => { const l = new Lienzo(an, al); fn(l); return l; } };
@@ -231,36 +231,6 @@ function monedas(l: Lienzo): void {
 
 // ───────────────────────── El patio de la pulpería ─────────────────────────
 
-/** Banco de tablón: asiento grueso y dos patas abiertas. */
-function banco(l: Lienzo, x: number, y: number): void {
-  parte(l, (t) => { palo(t, x + 1, y + 4, 2, 6); palo(t, x + 10, y + 4, 2, 6); });
-  parte(l, (t) => {
-    t.rect(x, y, 13, 3, P.madera);
-    t.rect(x, y, 13, 1, P.maderaLuz);
-    t.rect(x, y + 3, 13, 2, P.maderaSombra);
-  });
-}
-
-export function mesita(l: Lienzo): void {
-  l.sombra(1, 28, 54, 11);
-  banco(l, 2, 24);
-  banco(l, 41, 24);
-  parte(l, (t) => { for (const x of [17, 36]) palo(t, x, 24, 3, 13); t.rect(20, 29, 16, 2, P.maderaSombra); });
-  parte(l, (t) => {
-    pol(t, [[16, 14], [40, 14], [43, 24], [13, 24]], P.madera);
-    t.rect(16, 14, 24, 1, P.maderaLuz);
-    for (const y of [17, 20]) t.rect(14, y, 29, 1, P.maderaSombra);
-    t.rect(13, 24, 30, 3, P.maderaSombra);
-    t.rect(13, 24, 30, 1, P.maderaLuz);
-  });
-  // Naipes tirados: dos boca arriba y el mazo
-  const naipe = (x: number, y: number, marca: number): void =>
-    parte(l, (t) => { t.rect(x, y, 4, 5, P.hueso); t.rect(x + 1, y + 2, 2, 2, marca); });
-  naipe(20, 16, P.rojo);
-  naipe(25, 17, P.azul);
-  parte(l, (t) => { t.rect(33, 17, 4, 4, P.rojoSombra); t.rect(33, 17, 4, 1, P.hueso); t.punto(34, 19, P.flor); });
-}
-
 /** La cancha: tierra pisada y la raya al medio. Va en el piso, sin contorno. */
 /** El suelo pisado alrededor de la cancha. Se repite: todo se calcula en redondo. */
 function pasto(l: Lienzo): void {
@@ -300,26 +270,6 @@ function cancha(l: Lienzo): void {
     l.rect(x + 1, y + 1, 3, 1, P.tierraSombra);
     l.rect(x, y + 2, 4, 1, P.tierraLuz);
   }
-}
-
-/** El barril de la puerta, con los vasos y el porrón encima. */
-function barrilVasos(l: Lienzo): void {
-  // El barril de siempre, ensanchado para que la tapa aguante todo
-  l.pegar(dibujarObjeto('barril', 0), 5, 10);
-  const vasito = (x: number, y: number): void =>
-    parte(l, (t) => { t.rect(x, y, 3, 4, P.piedraLuz); t.rect(x, y + 2, 3, 2, P.fuegoLuz); t.punto(x, y, P.hueso); });
-  // Porrón de barro: panza redonda, cuello corto y el asa calada
-  parte(l, (t) => {
-    t.elipse(8, 4, 9, 10, P.tierra);
-    t.rect(11, 2, 3, 3, P.tierraSombra);
-    t.rect(10, 1, 5, 1, P.tierra);
-    t.rect(10, 6, 1, 4, P.tierraLuz);
-    t.rect(15, 7, 1, 4, P.tierraSombra);
-    t.rect(10, 12, 5, 1, P.tierraSombra);
-    trazo(t, [[14, 2], [17, 3], [18, 5], [16, 7]], P.tierraSombra);
-  });
-  vasito(3, 11);
-  vasito(18, 12);
 }
 
 // ───────────────────────── Íconos de bolsa ─────────────────────────
@@ -372,6 +322,5 @@ export const ETAPA6: Extra[] = [
   hoja('moneda', 15, 15, (l) => disco(l, 1, 1)),
   hoja('monedas', 31, 25, monedas),
   hoja('cancha-taba', 96, 32, cancha),
-  hoja('barril-vasos', 26, 34, barrilVasos),
   ...ITEMS6,
 ];

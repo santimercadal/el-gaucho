@@ -3,7 +3,7 @@ import { P } from '../arte/paleta.ts';
 import { ASPECTO_INICIAL } from '../arte/personaje.ts';
 import { cargar } from '../sim/guardado.ts';
 import { crearMundo } from '../sim/mundo.ts';
-import { FUENTE, caja, rgb, texturaSombra } from './dibujo.ts';
+import { FUENTE, caja, rgb } from './dibujo.ts';
 
 export const OBJETOS_ATLAS = 'objetos';
 
@@ -40,7 +40,6 @@ export class Carga extends motor.Scene {
       this.game.canvas.parentElement?.append(aviso);
       return;
     }
-    texturaSombra(this);
     // Armar el pago la primera vez tarda un poco: se hace acá y no al salir al campo.
     // La semilla de cargar solo se usa si hay que rehacer una partida vieja.
     crearMundo(1, '', ASPECTO_INICIAL);

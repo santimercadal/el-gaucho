@@ -126,7 +126,7 @@ El truco es el uruguayo, con muestra, piezas y flor. Se juega en pulperías y fo
 
 Las que faltan, revisadas contra lo hecho para no hacer nada dos veces. **Ya está** no se rehace; **suma** es el trabajo de la etapa.
 
-- **19. Gráficos y estética. Es la que sigue:** va antes de la 15, la 16, la 17 y la 18, para no dibujar dos veces lo de esas cuatro. Conserva su número. Estilo elegido por Santiago: **pixel art isométrico, con arte propio**.
+- **19. Gráficos y estética. (hecha):** todo el juego se mira en isométrico, con gente y caballos en ocho rumbos, casas que se ven por dentro al entrar y paredes que se abren si te tapan. Fue antes de la 15, la 16, la 17 y la 18, para no dibujar dos veces lo de esas cuatro. Conserva su número. Estilo elegido por Santiago: **pixel art isométrico, con arte propio**.
 - **15. Monedas y mate.** Ya está: la plata y la deuda en los paneles (13); el fogón (3); el mate, solo nombrado en charlas y dibujado en la puerta del viejo (10). Suma: la plata a la vista mientras se anda, monedas dibujadas, yerba en la bolsa, y calentar la caldera al fuego para tomar y convidar. Nada de termo.
 - **16. Casa en distintos lugares.** Ya está: talar, hacer el rancho por partes y levantarlo en cualquier campo libre del país (3 y 4). Suma: tener más de uno (hoy el tope es uno), elegir en cuál se vive, y maneras de construir según la zona.
 - **17. Caza.** Ya está: ñandú y venado, que se bolean y dan carne (4 y 9); ovejas, solo en la esquila (5). Suma: tatú, mulita, peludo y chancho cimarrón, ovejas sueltas y majadas, y qué se saca de cada animal: cuero, pluma, grasa. Jabalí no: llegó en 1928.

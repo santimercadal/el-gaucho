@@ -359,5 +359,5 @@ test('lo que hay que dibujar, con sus nombres', () => {
       }
     }
   }
-  assert.deepEqual([...vistos].sort(), ['balde', 'brasero-yerra', 'cerco', 'era', 'gavilla', 'parva', 'trigal-0', 'trigal-1', 'vellon']);
+  assert.deepEqual([...vistos].sort(), ['balde', 'brasero-yerra', 'cerco', 'cerco-v', 'era', 'gavilla', 'parva', 'trigal-0', 'trigal-1', 'vellon']);
 });

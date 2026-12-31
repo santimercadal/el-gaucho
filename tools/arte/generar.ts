@@ -2,14 +2,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Lienzo } from '../../src/arte/lienzo.ts';
-import { TIPOS, type Tipo } from '../../src/sim/mapa.ts';
-import { ETAPA10 } from './etapa10.ts';
 import { ETAPA6 } from './etapa6.ts';
 import { ETAPA8 } from './etapa8.ts';
 import { ETAPA9 } from './etapa9.ts';
 import { EXTRAS } from './extras.ts';
 import { hacerFuente } from './fuente.ts';
-import { VARIANTES, dibujarObjeto } from './objetos.ts';
+import { MUNDO } from './iso/mundo.ts';
 import { aPNG } from './png.ts';
 
 const salida = fileURLToPath(new URL('../../public/arte/', import.meta.url));
@@ -21,13 +19,11 @@ function escribir(nombre: string, datos: Buffer | string): void {
 
 // Atlas por estantes, de más alto a más bajo.
 const SEP = 2;
-const ANCHO = 512;
-const cuadros = [...[...EXTRAS, ...ETAPA6, ...ETAPA8, ...ETAPA9, ...ETAPA10].map((e) => ({ nombre: e.nombre, l: e.dibujar() })), ...(Object.keys(TIPOS) as Tipo[])
-  .flatMap((tipo) => Array.from({ length: VARIANTES(tipo) }, (_, v) => [
-    { nombre: `${tipo}-${v}`, l: dibujarObjeto(tipo, v) },
-    // La vaca además camina: tipo-variante-paso.
-    ...(tipo === 'vaca' ? ([1, 2] as const).map((p) => ({ nombre: `${tipo}-${v}-${p}`, l: dibujarObjeto(tipo, v, p) })) : []),
-  ]).flat())]
+const ANCHO = 1024;
+/** Lo que se ve de frente: íconos, naipes y tabas, banderas, humo. Los bichos y la gente los dibuja el juego mientras anda (src/escenas/Album.ts). */
+const planos = [...EXTRAS, ...ETAPA6, ...ETAPA8, ...ETAPA9].map((e) => ({ nombre: e.nombre, l: e.dibujar() }));
+type Puesto = { nombre: string; l: Lienzo; /** Dónde apoya, si es del mundo. */ ox?: number; oy?: number };
+const cuadros = [...planos as Puesto[], ...[...MUNDO].map(([nombre, hacer]) => ({ nombre, ...hacer() }))]
   .sort((a, b) => b.l.al - a.l.al || b.l.an - a.l.an || (a.nombre < b.nombre ? -1 : 1));
 let x = 0;
 let y = 0;
@@ -45,7 +41,7 @@ for (const p of puestos) {
   // Copia directa: la sombra tiene que quedar tal cual, sin mezclarse.
   for (let j = 0; j < p.l.al; j++) atlas.px.set(p.l.px.subarray(j * p.l.an, (j + 1) * p.l.an), (p.y + j) * atlas.an + p.x);
   const medida = { w: p.l.an, h: p.l.al };
-  frames[p.nombre] = { frame: { x: p.x, y: p.y, ...medida }, rotated: false, trimmed: false, spriteSourceSize: { x: 0, y: 0, ...medida }, sourceSize: medida };
+  frames[p.nombre] = { frame: { x: p.x, y: p.y, ...medida }, rotated: false, trimmed: false, spriteSourceSize: { x: 0, y: 0, ...medida }, sourceSize: medida, ...(p.ox === undefined ? {} : { pivot: { x: p.ox / p.l.an, y: p.oy! / p.l.al } }) };
 }
 escribir('objetos.png', aPNG(atlas));
 escribir('objetos.json', JSON.stringify({ frames, meta: { image: 'objetos.png', size: { w: atlas.an, h: atlas.al }, scale: '1' } }));

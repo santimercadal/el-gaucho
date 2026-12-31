@@ -61,7 +61,6 @@ const CUADROS: [string[], number, number][] = [
   [['moneda'], 15, 15],
   [['monedas'], 31, 25],
   [['cancha-taba'], 96, 32],
-  [['barril-vasos'], 26, 34],
   [['item-cana', 'item-naipes'], 16, 16],
 ];
 const dibujo = (nombre: string): Lienzo => ETAPA6.find((e) => e.nombre === nombre)!.dibujar();

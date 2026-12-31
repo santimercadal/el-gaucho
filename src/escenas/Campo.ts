@@ -22,7 +22,8 @@ import { Actores, SOBRE_NOCHE } from './Actores.ts';
 import { Ambiente } from './Ambiente.ts';
 import { CampoTexto } from './campo-texto.ts';
 import { Criaturas } from './Criaturas.ts';
-import { caja, medidor, rgb, texto, textura, texturaChico, texturaFigura } from './dibujo.ts';
+import { caja, medidor, rgb, texto, textura } from './dibujo.ts';
+import { retratar } from './retrato.ts';
 import { bitMarca, pintar, responder, type Respuesta } from './elegir.ts';
 import { Hud } from './Hud.ts';
 import { adentro, envolver } from './logica.ts';
@@ -33,7 +34,8 @@ import { Paisaje } from './Paisaje.ts';
 import { NOMBRE_ARTICULO, armar, type Estado } from './paneles.ts';
 import { Ventana } from './Ventana.ts';
 import { Vida } from './Vida.ts';
-import { BAJO_TODO, Suelo, type Vista } from './Zonas.ts';
+import { BAJO_TODO, Suelo } from './Zonas.ts';
+import { andarDe, bordeDe, delCuerpo, enPantalla, filasDe, hondo, rumbos, type Vista } from './iso.ts';
 
 const QUIETO: Orden = { dir: { x: 0, y: 0 }, accion: false, agachado: false };
 const CADA_GUARDADO = 10_000;
@@ -122,7 +124,7 @@ export class Campo extends motor.Scene {
     this.cameras.main.setRoundPixels(true);
 
     this.suelo = new Suelo(this);
-    this.actores = new Actores(this, this.mundo);
+    this.actores = new Actores(this);
     this.paisaje = new Paisaje(this, this.actores.fijas);
     this.criaturas = new Criaturas(this, this.mundo);
     this.vida = new Vida(this);
@@ -387,14 +389,14 @@ export class Campo extends motor.Scene {
     if (!e) return;
     this.ventana.retrato = null;
     if (e.tipo === 'ropa') {
-      texturaFigura(this, RETRATO, aspectoDeHoy(this.mundo.aspecto, this.mundo.yo.nacio, this.mundo.minuto), { ...figuraDe(this.mundo), postura: 'parado' });
-      this.ventana.retrato = { clave: RETRATO, cuadro: 'frente-0' };
+      retratar(this, RETRATO, { aspecto: aspectoDeHoy(this.mundo.aspecto, this.mundo.yo.nacio, this.mundo.minuto), figura: { ...figuraDe(this.mundo), postura: 'parado', arma: 'nada', enRistre: false } });
+      this.ventana.retrato = RETRATO;
     }
     const panel = armar(this.mundo, e);
     if (panel.cara) {
-      if (panel.cara.chico) texturaChico(this, CARA, panel.cara.aspecto, panel.cara.chico);
-      else texturaFigura(this, CARA, panel.cara.aspecto);
-      this.ventana.retrato = { clave: CARA, cuadro: 'frente-0' };
+      const { aspecto, chico } = panel.cara;
+      retratar(this, CARA, { aspecto, talle: chico === 'guri' ? 'guri' : chico ? 'mozo' : 'grande' });
+      this.ventana.retrato = CARA;
     }
     this.ventana.mostrar(panel, nuevo);
     if (e.tipo === 'bautizar') this.ponerCampo('Nombre del perro', e.nombre);
@@ -555,7 +557,8 @@ export class Campo extends motor.Scene {
       accion = false;
     }
     const teclas = this.teclado.direccion();
-    const dir = teclas.x || teclas.y ? teclas : this.palanca.direccion();
+    // Las teclas y la palanca van con la pantalla.
+    const dir = andarDe(teclas.x || teclas.y ? teclas : this.palanca.direccion());
     let posible = accionPosible(m);
     const nueva = accion && !this.apretaba;
     this.apretaba = accion;
@@ -624,7 +627,7 @@ export class Campo extends motor.Scene {
           if (!a.canon) { this.ambiente.disparo(a.desde, a.hasta, a.acerto); break; }
           this.actores.campana.disparo(a.desde, a.hasta, true);
           // La bala levanta tierra donde pica.
-          for (const dx of [-12, 0, 12]) this.ambiente.efecto('salpica', a.hasta.x + dx, a.hasta.y - (dx ? 2 : 8), 480, 10).setTint(rgb(P.tierraLuz));
+          for (const dx of [-12, 0, 12]) this.salpicar(a.hasta, dx, dx ? 2 : 8, 480, 10).setTint(rgb(P.tierraLuz));
           if (Math.hypot(a.hasta.x - this.mundo.jugador.pos.x, a.hasta.y - this.mundo.jugador.pos.y) < 120) this.ambiente.sacudir();
           break;
         case 'pastoSeMueve': this.ambiente.moverPasto(a.donde, this.actores.fijas); break;
@@ -642,9 +645,9 @@ export class Campo extends motor.Scene {
           break;
         case 'ladrido': this.criaturas.ladrido(a.donde); break;
         case 'rompio':
-          this.ambiente.efecto('salpica', a.donde.x, a.donde.y - 8, 500, 0).setTint(rgb(P.rojo));
+          this.salpicar(a.donde, 0, 8, 500, 0).setTint(rgb(P.rojo));
           break;
-        case 'chapuzon': for (const dx of [-14, -5, 5, 14]) this.ambiente.efecto('salpica', a.donde.x + dx, a.donde.y - 4 - (Math.abs(dx) < 10 ? 4 : 0), 420, 8); break;
+        case 'chapuzon': for (const dx of [-14, -5, 5, 14]) this.salpicar(a.donde, dx, 4 + (Math.abs(dx) < 10 ? 4 : 0), 420, 8); break;
         case 'corcovo': this.ambiente.sacudir(); break;
         case 'relincho': this.criaturas.globo(a.donde, '¡Hiii!'); break;
         case 'llegada': break;
@@ -653,16 +656,22 @@ export class Campo extends motor.Scene {
     }
   }
 
+  private salpicar(donde: Punto, dx: number, alto: number, ms: number, sube: number): Phaser.GameObjects.Image {
+    const e = enPantalla(donde);
+    return this.ambiente.efecto('salpica', e.x + dx, e.y - alto, ms, sube);
+  }
+
   private gritar(donde: Punto, dicho: string): void {
+    const e = enPantalla(donde);
     const medir = medidor(this);
     const renglones = envolver(dicho, 130, medir);
     const an = Math.ceil(Math.max(...renglones.map(medir))) + 10;
     const al = renglones.length * 11 + 6;
-    const x = Math.round(donde.x - an / 2);
-    const y = Math.round(donde.y) - 48 - al;
+    const x = Math.round(e.x - an / 2);
+    const y = e.y - 50 - al;
     const g = this.grito.fondo.clear().setVisible(true);
     caja(g, x, y, an, al, P.cal, P.linea);
-    g.fillStyle(rgb(P.linea)).fillRect(Math.round(donde.x) - 1, y + al, 2, 3);
+    g.fillStyle(rgb(P.linea)).fillRect(e.x - 1, y + al, 2, 3);
     this.grito.texto.setText(renglones.join('\n')).setPosition(x + 5, y + 1).setVisible(true);
     this.grito.queda = 2200;
   }
@@ -683,6 +692,7 @@ export class Campo extends motor.Scene {
   private mostrarMundo(ms: number, posible: AccionPosible | null, accion: boolean): void {
     const m = this.mundo;
     const j = m.jugador;
+    rumbos.correr();
     this.enfocar();
     const vista = this.vista();
     this.hachazo = Math.max(0, this.hachazo - ms);
@@ -690,7 +700,7 @@ export class Campo extends motor.Scene {
     this.actores.actualizar(m, this.reloj, herramienta(haciendo, this.hachazo > 0), this.mirando(haciendo), vista);
     this.paisaje.actualizar(m, ms, this.reloj, this.estado?.tipo === 'monton' ? this.estado.monton : null);
     this.criaturas.actualizar(m, ms, this.reloj, this.reducido, this.actores.vacas);
-    this.vida.actualizar(m, vista, this.actores.asiento);
+    this.vida.actualizar(m, vista);
     let lugar: { pos: Punto; motivo: string | null } | null = null;
     if (this.colocando) {
       lugar = puedePlantar(m, this.colocando, lugarColocar(m, this.colocando));
@@ -703,7 +713,7 @@ export class Campo extends motor.Scene {
     if (this.grito.queda <= 0) { this.grito.fondo.setVisible(false); this.grito.texto.setVisible(false); }
     if (j.durmiendo) {
       this.ronquido += ms;
-      if (this.ronquido > 900) { this.ronquido = 0; this.ambiente.letra('z', j.pos.x + 10, j.pos.y - 22, P.hueso); }
+      if (this.ronquido > 900) { this.ronquido = 0; const e = enPantalla(j.pos); this.ambiente.letra('z', e.x + 10, e.y - 22, P.hueso); }
     }
 
     this.aro.setVisible(this.palanca.activa).setPosition(this.palanca.origen.x, this.palanca.origen.y);
@@ -747,32 +757,32 @@ export class Campo extends motor.Scene {
   /** Cámara centrada en el personaje. */
   private enfocar(): void {
     const { width: an, height: al } = this.scale;
-    const { pos } = this.mundo.jugador;
+    const pos = enPantalla(this.mundo.jugador.pos);
     const t = this.ambiente.temblor();
     // Con vino encima, el campo se mece apenas, siempre en píxeles enteros.
     const mareo = this.mundo.jugador.males.borracho !== undefined && !this.reducido && !this.mundo.muerte;
     const vx = mareo ? Math.round(Math.sin(this.reloj / 900) * 3) : 0;
     const vy = mareo ? Math.round(Math.sin(this.reloj / 1400) * 2) : 0;
-    const alto = montado(this.mundo) ? 20 : 12;
-    this.cameras.main.setScroll(Math.round(pos.x) + vx - Math.floor(an / 2) + t.x, Math.round(pos.y) - alto + vy - Math.floor(al / 2) + t.y);
+    const alto = montado(this.mundo) ? 24 : 16;
+    this.cameras.main.setScroll(pos.x + vx - Math.floor(an / 2) + t.x, pos.y - alto + vy - Math.floor(al / 2) + t.y);
   }
 
   /** El lazo, el medidor de puntería, los avances y la mira de los peones. */
   private dibujarTrazos(posible: AccionPosible | null, accion: boolean): void {
     const m = this.mundo;
     const j = m.jugador;
-    const x = Math.round(j.pos.x);
-    const y = Math.round(j.pos.y);
-    const lazo = this.lazo.clear().setDepth(y + 0.4);
+    const { x, y } = enPantalla(j.pos);
+    const lazo = this.lazo.clear().setDepth(hondo(j.pos) + 0.4);
     const g = this.medidores.clear();
 
     const arriba = montado(m);
     // De a caballo, la mano que tira el lazo queda más alta.
-    const mano = arriba ? 27 : 11;
+    const mano = arriba ? 34 : 15;
     const vaca = m.vacas.find((v) => v.estado === 'enlazada');
     const bagual = m.caballos.find((c) => c.estado === 'enlazado');
-    const cuello = vaca ? { x: Math.round(vaca.pos.x) + (vaca.espejo ? -8 : 8), y: Math.round(vaca.pos.y) - 17 }
-      : bagual ? { x: Math.round(bagual.pos.x) + (bagual.mirada.vista !== 'costado' ? 0 : bagual.mirada.espejo ? -13 : 13), y: Math.round(bagual.pos.y) - 25 } : null;
+    const enlazado = vaca ? { p: vaca.pos, k: `vaca-${vaca.id}`, adelante: 12, alto: 15 } : bagual ? { p: bagual.pos, k: `caballo-${bagual.id}`, adelante: 13, alto: 25 } : null;
+    const e = enlazado && enPantalla(enlazado.p), d = enlazado && delCuerpo(rumbos.ver(enlazado.k), enlazado.adelante, 0, enlazado.alto);
+    const cuello = e && d ? { x: e.x + d.x, y: e.y + d.y } : null;
     if (cuello) {
       const lado = cuello.x >= x ? 1 : -1;
       this.soga(lazo, { x: x + lado * 6, y: y - mano }, cuello, posible?.tipo === 'sujetar' || posible?.tipo === 'sujetarCaballo' ? 0 : 7);
@@ -783,20 +793,19 @@ export class Campo extends motor.Scene {
       const blanco = posible.tipo === 'enlazar' ? m.vacas.find((v) => v.id === posible.vaca)?.pos : elCaballo(m, posible.caballo)?.pos;
       if (blanco) {
         // Marca sobre el animal al que se le tira.
-        const vx = Math.round(blanco.x);
-        const vy = Math.round(blanco.y) - (posible.tipo === 'enlazar' ? 36 : 50);
+        const e = enPantalla(blanco), vx = e.x, vy = e.y - (posible.tipo === 'enlazar' ? 42 : 58);
         g.fillStyle(rgb(P.linea)).fillRect(vx - 4, vy - 1, 9, 3).fillRect(vx - 2, vy + 2, 5, 2).fillRect(vx - 1, vy + 4, 3, 1);
         g.fillStyle(rgb(P.flor)).fillRect(vx - 3, vy, 7, 1).fillRect(vx - 2, vy + 1, 5, 1).fillRect(vx - 1, vy + 2, 3, 1).fillRect(vx, vy + 3, 1, 1);
       }
       if (accion && posible.punteria > 0) {
         const giro = [-2, 0, 2, 0][Math.floor(this.reloj / 90) % 4]!;
-        const sube = mano - 11;
-        this.anillo(lazo, x + giro, y - 35 - sube, 8, 3);
-        this.soga(lazo, { x, y: y - 14 - sube }, { x: x + giro, y: y - 32 - sube }, 0);
+        const sube = mano - 15;
+        this.anillo(lazo, x + giro, y - 45 - sube, 10, 4);
+        this.soga(lazo, { x, y: y - 18 - sube }, { x: x + giro, y: y - 41 - sube }, 0);
         // La franja clara es donde conviene soltar (los mismos límites que usa el lazo). Con vino encima se achica.
         const mareo = j.males.borracho === undefined ? 0 : VINO.franja;
         const [desde, hasta] = franjaLazo(m);
-        this.medidor(g, x, y - 52 - sube, desde + mareo, hasta - mareo, posible.punteria);
+        this.medidor(g, x, y - 64 - sube, desde + mareo, hasta - mareo, posible.punteria);
       }
     }
 
@@ -807,7 +816,7 @@ export class Campo extends motor.Scene {
       const doma = posible.tipo === 'jineteada';
       const mareo = doma && j.males.borracho !== undefined ? VINO.franja : 0;
       const [desde, hasta] = doma ? CABALLO.franja : VENDIMIA.franja;
-      const by = y - (doma ? 74 : 52);
+      const by = y - (doma ? 84 : 58);
       this.medidor(g, x, by, desde! + mareo, hasta! - mareo, posible.pulso);
       caja(g, x - 17, by + 11, 34, 5, P.maderaHonda, P.linea);
       g.fillStyle(rgb(P.pajaLuz)).fillRect(x - 16, by + 12, Math.round(32 * posible.avance), 3);
@@ -819,15 +828,15 @@ export class Campo extends motor.Scene {
 
     const avance = posible && (posible.tipo === 'carnear' || posible.tipo === 'ayudar' || posible.tipo === 'enterrar' || posible.tipo === 'trabajar') ? posible.avance : 0;
     if (avance > 0 && avance < 1) {
-      caja(g, x - 17, y - 42, 34, 7, P.maderaHonda, P.linea);
-      g.fillStyle(rgb(P.pajaLuz)).fillRect(x - 16, y - 41, Math.round(32 * avance), 5);
+      caja(g, x - 17, y - 52, 34, 7, P.maderaHonda, P.linea);
+      g.fillStyle(rgb(P.pajaLuz)).fillRect(x - 16, y - 51, Math.round(32 * avance), 5);
     }
 
     for (const p of m.peones) {
       if (p.estado !== 'apunta') continue;
       // Puntos que van llenando el camino del tiro: cuando llegan, dispara.
-      const de = { x: Math.round(p.pos.x), y: Math.round(p.pos.y) - 13 };
-      const a = { x, y: y - 13 };
+      const q = enPantalla(p.pos), de = { x: q.x, y: q.y - 17 };
+      const a = { x, y: y - 17 };
       const largo = Math.hypot(a.x - de.x, a.y - de.y);
       for (let d = 12; d < largo - 6; d += 7) {
         const px = Math.round(de.x + ((a.x - de.x) * d) / largo);
@@ -838,7 +847,7 @@ export class Campo extends motor.Scene {
         } else g.fillStyle(rgb(P.hueso), 0.7).fillRect(px - 1, py - 1, 1, 1);
       }
       // Y una barra bajo la mira, sobre su cabeza.
-      const arriba = Math.round(p.pos.y) - 30;
+      const arriba = q.y - 38;
       caja(g, de.x - 11, arriba, 22, 5, P.maderaHonda, P.linea);
       g.fillStyle(rgb(P.rojo)).fillRect(de.x - 10, arriba + 1, Math.round(20 * p.apunta), 3);
     }
@@ -850,23 +859,22 @@ export class Campo extends motor.Scene {
     if (!f) return;
     const b = f.bestias[f.hechos];
     if (f.clase === 'yerra' && b) {
-      const bx = Math.round(b.pos.x) + (b.espejo ? -9 : 9);
-      const by = Math.round(b.pos.y) - 13;
+      const e = enPantalla(b.pos), d = delCuerpo(rumbos.ver(`faena-${f.hechos}`), 8, 0, 10), bx = e.x + d.x, by = e.y + d.y;
       if (f.paso === 'enlazar' && a.pulso !== null) {
         const giro = [-2, 0, 2, 0][Math.floor(this.reloj / 90) % 4]!;
-        this.anillo(lazo, x + giro, y - 35, 8, 3);
-        this.soga(lazo, { x, y: y - 14 }, { x: x + giro, y: y - 32 }, 0);
+        this.anillo(lazo, x + giro, y - 45, 10, 4);
+        this.soga(lazo, { x, y: y - 18 }, { x: x + giro, y: y - 41 }, 0);
       } else if (f.paso !== 'enlazar') {
         // Tirante cuando tira; con panza cuando afloja.
-        this.soga(lazo, { x: x + (bx >= x ? 6 : -6), y: y - 11 }, { x: bx, y: by }, f.paso === 'voltear' && f.fuerza > 0.5 ? 0 : 6);
+        this.soga(lazo, { x: x + (bx >= x ? 6 : -6), y: y - 15 }, { x: bx, y: by }, f.paso === 'voltear' && f.fuerza > 0.5 ? 0 : 6);
         if (f.paso === 'voltear') this.anillo(lazo, bx, by + 1, 4, 4);
       }
     }
     // Por dónde sigue la hilera, o a qué animal hay que ir.
     const meta = f.clase === 'trigo' && f.paso === 'segar' ? trozo(f, segados(f)) : f.clase === 'tambo' ? buscado(f) : null;
     if (meta) {
-      const tx = Math.round(meta.x);
-      const ty = Math.round(meta.y) - (f.clase === 'trigo' ? 22 : 42) - (Math.floor(this.reloj / 400) % 2);
+      const e = enPantalla(meta), tx = e.x;
+      const ty = e.y - (f.clase === 'trigo' ? 26 : 46) - (Math.floor(this.reloj / 400) % 2);
       lazo.fillStyle(rgb(P.linea));
       for (let i = 0; i < 6; i++) lazo.fillRect(tx - 6 + i, ty - 1 + i, 13 - i * 2, 2);
       lazo.fillStyle(rgb(P.pajaLuz));
@@ -874,7 +882,7 @@ export class Campo extends motor.Scene {
     }
     if (f.clase === 'trigo' && f.paso === 'aventar' && f.fuerza > 0.3) {
       // El viento se ve en la paja que vuela: cuanto más sopla, más paja y más lejos.
-      const c = era(f);
+      const c = enPantalla(era(f));
       const van = Math.round(f.fuerza * 26);
       for (let i = 0; i < van; i++) {
         const t = ((this.reducido ? 0 : this.reloj) / 1100 + i * 0.381) % 1;
@@ -883,7 +891,7 @@ export class Campo extends motor.Scene {
         lazo.fillStyle(rgb(i % 3 ? P.pajaLuz : P.paja)).fillRect(px, py, i % 2 ? 3 : 2, 1);
       }
     }
-    const arriba = y - (montado(this.mundo) ? 74 : 52);
+    const arriba = y - (montado(this.mundo) ? 84 : 58);
     if (a.pulso !== null) this.medidor(g, x, arriba, a.franja[0], a.franja[1], a.pulso);
     if (a.avance > 0) {
       caja(g, x - 17, arriba + 11, 34, 5, P.maderaHonda, P.linea);
@@ -899,16 +907,22 @@ export class Campo extends motor.Scene {
       const q = objeto(a.objeto);
       if (!q) continue;
       const desde = a.lado > 0 ? q.x : q.x - TALA.largo;
-      suelo.fillStyle(rgb(P.rojo), 0.4).fillRect(desde, q.y - TALA.ancho, TALA.largo, TALA.ancho * 2);
+      const franja = { x0: desde, x1: desde + TALA.largo, y0: q.y - TALA.ancho, y1: q.y + TALA.ancho };
+      suelo.fillStyle(rgb(P.rojo), 0.4);
+      filasDe(franja, (x, y, an) => { suelo.fillRect(x, y, an, 1); });
       suelo.fillStyle(rgb(P.flor));
-      for (let x = desde; x < desde + TALA.largo; x += 6) suelo.fillRect(x, q.y - TALA.ancho, 3, 1).fillRect(x, q.y + TALA.ancho - 1, 3, 1);
-      // La flecha, arriba de todo: se ve aunque sea de noche.
-      const punta = q.x + a.lado * (TALA.largo - 4);
-      const y = q.y - 14;
+      bordeDe(franja, (x, y, an) => { if (y % 4 < 2) suelo.fillRect(x, y, an, 1); });
+      // La flecha, arriba de todo: se ve aunque sea de noche. Al este es abajo a la derecha.
+      const punta = enPantalla({ x: q.x + a.lado * (TALA.largo - 4), y: q.y }, 11);
       for (const [color, borde] of [[P.linea, 1], [P.flor, 0]] as const) {
         g.fillStyle(rgb(color));
-        for (let i = 0; i <= 6 + borde; i++) g.fillRect(punta - a.lado * i, y - i - borde, 1, i * 2 + 1 + borde * 2);
-        g.fillRect(punta - a.lado * 17 - borde, y - 2 - borde, 11 + borde * 2, 5 + borde * 2);
+        for (let i = -borde; i <= 9 + borde; i++) {
+          const y = punta.y - a.lado * (i >> 1);
+          g.fillRect(punta.x - a.lado * i, y - 2 - borde, 1, 4 + borde * 2);
+        }
+        // La punta, en ángulo recto: una pata horizontal y una parada.
+        g.fillRect(Math.min(punta.x, punta.x - a.lado * 9) - borde, punta.y - 1 - borde, 10 + borde * 2, 3 + borde * 2);
+        g.fillRect(punta.x - 1 - borde, Math.min(punta.y, punta.y - a.lado * 8) - borde, 3 + borde * 2, 9 + borde * 2);
       }
     }
   }

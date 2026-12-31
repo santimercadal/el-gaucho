@@ -2,7 +2,7 @@ import motor from 'motor-phaser';
 import { Lienzo, azar } from '../arte/lienzo.ts';
 import { P, PELOS, PIELES, TELAS, type Tono } from '../arte/paleta.ts';
 import {
-  ASPECTO_INICIAL, BARBAS, CUADRO_AL, CUADRO_AN, DISENOS, LIMITES, PEINADOS, PIES, PRENDAS, SOMBREROS, VISTAS, type Aspecto,
+  ASPECTO_INICIAL, BARBAS, DISENOS, LIMITES, PEINADOS, PRENDAS, SOMBREROS, type Aspecto,
 } from '../arte/personaje.ts';
 import { conectarTeclado, type Accion } from '../plataforma/entrada.ts';
 import { AN_MINIMO, medirPantalla } from '../plataforma/pantalla.ts';
@@ -10,7 +10,8 @@ import { guardarPartida } from '../plataforma/partida.ts';
 import { LARGO_NOMBRE, NOMBRE_INICIAL, limpiarNombre } from '../sim/guardado.ts';
 import { crearMundo, heredar } from '../sim/mundo.ts';
 import type { Mundo } from '../sim/tipos.ts';
-import { PERSONAJE, SOMBRA_AL, SOMBRA_AN, SOMBRITA, caja, centradoY, rgb, texto, textura, texturaPersonaje } from './dibujo.ts';
+import { caja, centradoY, rgb, texto, textura } from './dibujo.ts';
+import { PARADO, RETRATO, retratar } from './retrato.ts';
 
 type Campo = keyof Aspecto;
 type Opcion = { campo: Campo; rotulo: (a: Aspecto) => string; nombres?: string[]; tonos?: Tono[]; aplica?: (a: Aspecto) => boolean };
@@ -38,9 +39,8 @@ const GRUPOS: { titulo: string; opciones: Opcion[] }[] = [
   ] },
 ];
 
-/** Las vistas al girar; la cuarta es el costado espejado. */
-const GIROS = [{ vista: 0, espejo: false }, { vista: 1, espejo: false }, { vista: 2, espejo: false }, { vista: 1, espejo: true }];
-const PASOS = [1, 0, 2, 0];
+const PERSONAJE = 'personaje';
+const PASOS = [1, 0, 2, 0] as const;
 const FONDO = 'fondo-creador';
 
 type Zona = { x: number; y: number; an: number; al: number; foco: string; accion: () => void };
@@ -50,7 +50,9 @@ type Borrador = { nombre: string; aspecto: Aspecto };
 
 export class Creador extends motor.Scene {
   private partida!: Borrador;
-  private giro = 0;
+  /** Para dónde mira: 1 es de frente. */
+  private giro = 1;
+  private pintado = '';
   private grupo = 0;
   private foco = 'f:piel';
   private conTeclas = false;
@@ -58,7 +60,6 @@ export class Creador extends motor.Scene {
   private piezas: Phaser.GameObjects.GameObject[] = [];
   private zonas: Zona[] = [];
   private orden: string[] = [];
-  private muneco!: Phaser.GameObjects.Image;
   private entradaNombre!: HTMLInputElement;
   private cursorNombre: Phaser.GameObjects.Graphics | null = null;
 
@@ -72,7 +73,7 @@ export class Creador extends motor.Scene {
     this.registry.set('borrador', this.partida);
     this.piezas = [];
     this.tiempo = 0;
-    texturaPersonaje(this, this.partida.aspecto);
+    this.pintar();
     this.crearCampoNombre();
     const teclado = conectarTeclado((a) => this.tecla(a));
     const redibujar = (): void => this.dibujar();
@@ -96,8 +97,7 @@ export class Creador extends motor.Scene {
 
   update(_: number, delta: number): void {
     this.tiempo += Math.min(delta, 100);
-    const g = GIROS[this.giro]!;
-    this.muneco.setFrame(`${VISTAS[g.vista]}-${PASOS[Math.floor(this.tiempo / 170) % PASOS.length]}`);
+    this.pintar();
     this.cursorNombre?.setVisible(Math.floor(this.tiempo / 500) % 2 === 0);
   }
 
@@ -115,13 +115,21 @@ export class Creador extends motor.Scene {
     this.actualizar();
   }
 
+  /** Se dibuja de nuevo solo cuando cambia algo de lo que se ve. */
+  private pintar(): void {
+    const paso = PASOS[Math.floor(this.tiempo / 170) % PASOS.length]!, clave = `${this.giro}${paso}${Object.values(this.partida.aspecto).join()}`;
+    if (clave === this.pintado && this.textures.exists(PERSONAJE)) return;
+    this.pintado = clave;
+    retratar(this, PERSONAJE, { aspecto: this.partida.aspecto }, this.giro, paso, PARADO);
+  }
+
   private actualizar(): void {
-    texturaPersonaje(this, this.partida.aspecto);
+    this.pintar();
     this.dibujar();
   }
 
   private girar(paso: number): void {
-    this.giro = (this.giro + paso + GIROS.length) % GIROS.length;
+    this.giro = (this.giro - paso + 8) % 8;
     this.dibujar();
   }
 
@@ -274,10 +282,10 @@ export class Creador extends motor.Scene {
 
     // Reparto: el personaje a la izquierda, o arriba en pantallas paradas.
     const izq = vertical ? an : Math.max(104, Math.min(200, Math.floor(an * 0.36)));
-    const porAlto = Math.floor((vertical ? al * 0.28 : al - 34) / CUADRO_AL);
-    const porAncho = Math.floor((izq - 8) / CUADRO_AN);
+    const porAlto = Math.floor((vertical ? al * 0.28 : al - 34) / RETRATO.al);
+    const porAncho = Math.floor((izq - 8) / RETRATO.an);
     const escala = Math.max(2, Math.min(vertical ? 8 : 6, porAncho, vertical ? Math.max(4, porAlto) : porAlto));
-    const alVista = vertical ? CUADRO_AL * escala + 36 : al;
+    const alVista = vertical ? RETRATO.al * escala + 36 : al;
     this.dibujarVista(izq, alVista, escala);
 
     const px = vertical ? 0 : izq;
@@ -361,21 +369,16 @@ export class Creador extends motor.Scene {
     this.poner(this.add.image(0, 0, FONDO).setOrigin(0).setScale(escala));
 
     const cx = Math.floor(an / 2);
-    const arriba = Math.max(2, Math.floor((al - (CUADRO_AL * escala + 20)) / 2));
-    const pie = arriba + PIES * escala;
-    this.poner(this.add.image(cx - (SOMBRA_AN / 2) * escala, pie - Math.ceil(SOMBRA_AL / 2) * escala, SOMBRITA).setOrigin(0).setScale(escala));
-    const g = GIROS[this.giro]!;
-    this.muneco = this.poner(
-      this.add.image(cx - (CUADRO_AN / 2) * escala, arriba, PERSONAJE, `${VISTAS[g.vista]}-0`).setOrigin(0).setScale(escala).setFlipX(g.espejo),
-    );
+    const arriba = Math.max(2, Math.floor((al - (RETRATO.al * escala + 20)) / 2));
+    this.poner(this.add.image(cx - PARADO.x * escala, arriba + (RETRATO.y - PARADO.y) * escala, PERSONAJE).setOrigin(0).setScale(escala));
 
     const botones = this.poner(this.add.graphics());
-    const y = arriba + CUADRO_AL * escala + 1;
+    const y = arriba + RETRATO.al * escala + 1;
     const lado = Math.min(36, Math.floor(an / 2) - 6);
     this.boton(botones, { x: cx - lado - 3, y, an: lado, al: 18, foco: 'girar', accion: () => this.girar(-1) }, '←');
     this.boton(botones, { x: cx + 3, y, an: lado, al: 18, foco: 'girar', accion: () => this.girar(1) }, '→');
     // Tocar al personaje también lo gira.
-    this.zonas.push({ x: 0, y: arriba, an, al: CUADRO_AL * escala, foco: 'girar', accion: () => this.girar(1) });
+    this.zonas.push({ x: 0, y: arriba, an, al: RETRATO.al * escala, foco: 'girar', accion: () => this.girar(1) });
   }
 
   private dibujarNombre(g: Phaser.GameObjects.Graphics, x: number, y: number, an: number, al: number): void {

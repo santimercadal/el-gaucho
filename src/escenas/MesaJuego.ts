@@ -9,7 +9,8 @@ import { malPulso } from '../sim/tragos.ts';
 import type { Mesa, Mundo, Pedido } from '../sim/tipos.ts';
 import type { CaraTaba } from '../sim/tipos-juegos.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
-import { caja, centradoY, medidor, rgb, texto, textura, texturaFigura } from './dibujo.ts';
+import { caja, centradoY, medidor, rgb, texto, textura } from './dibujo.ts';
+import { RETRATO, retratar } from './retrato.ts';
 import { adentro, envolver, moverFoco, type Enfocable, type Medir, type Rect, type Rumbo } from './logica.ts';
 import { CARTA, CHICA, apilar, medirMesa, repartirMano, type Fila, type MedidasMesa } from './mesa-medidas.ts';
 import { botones, contar, corto, jugadaDeCarta, manoDe, ordenada, queDecidir, sueltoDe, type BotonMesa, type Modo } from './mesa-textos.ts';
@@ -59,7 +60,7 @@ export class MesaJuego {
     this.plata = m.jugador.plata;
     for (const talle of ['grande', 'chica'] as const) this.hoja(talle);
     const q = m.mesa!;
-    q.sillas.forEach((id) => { const p = elParroquiano(id); if (p) texturaFigura(escena, `mesa-${id}`, aspectoParroquiano(p)); });
+    q.sillas.forEach((id) => { const p = elParroquiano(id); if (p) retratar(escena, `mesa-${id}`, { aspecto: aspectoParroquiano(p) }); });
     if (q.juego === 'truco') this.tantos = [...q.partida.puntos];
     this.dibujar();
   }
@@ -300,7 +301,7 @@ export class MesaJuego {
       caja(g, r.x, r.y, r.an, r.al, P.maderaHonda, toca === a.silla ? P.fuegoLuz : amigo ? P.hojaLuz : P.linea);
       // De la cabeza al pecho.
       const alto = Math.floor((r.al - 2) / r.escala);
-      this.poner(this.escena.add.image(r.x, r.y + 1, `mesa-${q.sillas[a.silla]}`, 'frente-0').setOrigin(0).setCrop(0, 3, 24, alto).setScale(r.escala)).y -= 3 * r.escala;
+      this.poner(this.escena.add.image(r.x, r.y + 1, `mesa-${q.sillas[a.silla]}`).setOrigin(0).setCrop(0, 1, RETRATO.an, alto).setScale(r.escala)).y -= r.escala;
       const fuera = q.juego === 'conga' && q.partida.afuera[a.silla];
       const nombre = q.juego === 'conga' ? `${corto(q, a.silla)}: ${fuera ? 'afuera' : q.partida.puntos[a.silla]}` : corto(q, a.silla);
       this.rotulo(a.nombre.x, a.nombre.y, this.cortar(nombre, a.nombre.an), fuera ? P.calHonda : amigo ? P.pastoLuz : P.hueso);

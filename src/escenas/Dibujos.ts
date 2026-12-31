@@ -10,7 +10,6 @@ export class Dibujos {
   private pendientes = new Map<string, Encargo>();
   private espera = new Map<string, Encargo>();
   private llegadas: Entrega[] = [];
-  private alLlegar = new Map<string, (t: Phaser.Textures.CanvasTexture) => void>();
 
   constructor(juego: Phaser.Game) {
     this.juego = juego;
@@ -36,15 +35,14 @@ export class Dibujos {
   }
 
   /** Encarga una textura si todavía no está. Lo último que se pide en el cuadro es lo menos urgente. */
-  pedir(e: Encargo, alLlegar?: (t: Phaser.Textures.CanvasTexture) => void): void {
+  pedir(e: Encargo): void {
     if (this.hay(e.clave) || this.pendientes.has(e.clave) || this.espera.has(e.clave) || this.llegadas.some((q) => q.clave === e.clave)) return;
     this.espera.set(e.clave, e);
-    if (alLlegar) this.alLlegar.set(e.clave, alLlegar);
   }
 
   /** Lo que estaba en espera y ya no hace falta. */
   olvidar(sirve: (clave: string) => boolean): void {
-    for (const k of this.espera.keys()) if (!sirve(k)) { this.espera.delete(k); this.alLlegar.delete(k); }
+    for (const k of this.espera.keys()) if (!sirve(k)) this.espera.delete(k);
   }
 
   /** Una vez por cuadro: sube una textura terminada y manda los encargos que siguen. */
@@ -72,8 +70,6 @@ export class Dibujos {
     t.context.putImageData(new ImageData(e.puntos, e.an, e.al), 0, 0);
     t.refresh();
     t.setFilter(1); // NEAREST
-    this.alLlegar.get(e.clave)?.(t);
-    this.alLlegar.delete(e.clave);
   }
 
   tirar(clave: string): void {
