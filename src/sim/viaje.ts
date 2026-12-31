@@ -1,7 +1,7 @@
 /** Entrada del país: caballos, ríos, carta, fauna, gente y cruces. El núcleo llama solo a esto. Contrato en docs/etapa-4.md. */
 import { cabalgar, correrCaballos, heredarCaballos, montado, moverCaballos, nadando, pedidoCaballo, validarCaballos } from './caballos.ts';
 import { cartel } from './avisos.ts';
-import { cartaVacia, moverCarta, validarCarta } from './carta.ts';
+import { cartaVacia, moverCarta, rumbear, validarCarta } from './carta.ts';
 import { correrCruces, moverCruce, pedidoCruce } from './cruces.ts';
 import { danar } from './cuerpo.ts';
 import { moverFauna } from './fauna.ts';
@@ -16,9 +16,9 @@ import { aliviarZonas, anioDelMapa } from './zonas.ts';
 
 export { cabalgar, montado };
 
-export type EstadoViaje = Pick<Mundo, 'caballos' | 'bichos' | 'gente' | 'cruce' | 'tomados' | 'crecida' | 'visto' | 'sabe' | 'renombre'>;
+export type EstadoViaje = Pick<Mundo, 'caballos' | 'bichos' | 'gente' | 'cruce' | 'tomados' | 'crecida' | 'visto' | 'sabe' | 'rumbo' | 'renombre'>;
 export const viajeNuevo = (): EstadoViaje => ({
-  caballos: [], bichos: [], gente: [], cruce: null, tomados: [], crecida: { chica: 0, grande: 0 }, visto: cartaVacia(), sabe: [], renombre: {},
+  caballos: [], bichos: [], gente: [], cruce: null, tomados: [], crecida: { chica: 0, grande: 0 }, visto: cartaVacia(), sabe: [], rumbo: null, renombre: {},
 });
 
 /** Antes de cada cuadro: el mapa del año que corre, y tirar lo armado que quedó lejos. */
@@ -55,7 +55,7 @@ export function correrViaje(m: Mundo, antes: number): void {
   if (!m.jugador.durmiendo) correrCruces(m, antes);
 }
 /** null: ese pedido no es de acá. */
-export const pedidoViaje = (m: Mundo, p: Pedido): boolean | null => pedidoCaballo(m, p) ?? pedidoGente(m, p) ?? pedidoCruce(m, p);
+export const pedidoViaje = (m: Mundo, p: Pedido): boolean | null => (p.tipo === 'rumbo' ? rumbear(m, p.sitio) : null) ?? pedidoCaballo(m, p) ?? pedidoGente(m, p) ?? pedidoCruce(m, p);
 
 /** Quien sigue conoce solo su pago, y encuentra los caballos que quedaron en el rancho. */
 export function heredarViaje(m: Mundo): void {

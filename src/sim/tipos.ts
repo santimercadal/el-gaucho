@@ -339,6 +339,8 @@ export type Mundo = {
   visto: number[];
   /** Sitios que conocés, por id. */
   sabe: string[];
+  /** El sitio para el que se va, elegido en el mapa. */
+  rumbo: string | null;
   /** Cómo te tienen en cada sitio, de -100 a 100. Solo los que cambiaron. */
   renombre: Record<string, number>;
 
@@ -412,6 +414,7 @@ export type Tarea = 'talar' | 'paja' | 'levantar' | 'reparar' | 'marcar' | 'cose
 
 /** Pedidos desde los paneles. Devuelven false si no se puede. */
 export type Pedido =
+  | /** null: ya no se va para ningún lado. */ { tipo: 'rumbo'; sitio: string | null }
   | { tipo: 'mate'; que: 'poner' | 'sacar' | 'enfriar' | 'cebar' }
   | { tipo: 'comer'; bulto: number } | { tipo: 'tirar'; bulto: number } | { tipo: 'tomarChifle' } | { tipo: 'usarYuyos' } | { tipo: 'vendarse' }
   | { tipo: 'sacarse'; prenda: PrendaCuerpo } | { tipo: 'ponerse'; prenda: PrendaCuerpo } | { tipo: 'colgar'; prenda: PrendaCuerpo }

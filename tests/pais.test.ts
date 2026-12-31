@@ -1,13 +1,14 @@
 /** El país: zonas siempre iguales, sitios en tierra firme, caminos que cruzan el agua por los pasos. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { conocido, descubrir } from '../src/sim/carta.ts';
+import { conocido, descubrir, destino, leguas, lugares } from '../src/sim/carta.ts';
+import { enLeguas, enRumbo } from '../src/escenas/logica.ts';
 import { cargar, guardar, validarMundo, type Almacen } from '../src/sim/guardado.ts';
 import { objeto, objetosDeZona, limpiarZonas, anioDelMapa } from '../src/sim/zonas.ts';
 import { CAMINOS_REALES, PAIS, enTierra } from '../src/sim/pais.ts';
 import { SITIOS, abierto, autoridad } from '../src/sim/sitios.ts';
 import { nadable, orillaHonda, pasoEn, terreno } from '../src/sim/terreno.ts';
-import { avanzar, crearMundo } from '../src/sim/mundo.ts';
+import { avanzar, crearMundo, pedir } from '../src/sim/mundo.ts';
 import { cerrado, correrRios } from '../src/sim/rios.ts';
 import { PASOS_RIO } from '../src/sim/pais.ts';
 import { choque } from '../src/sim/vivo.ts';
@@ -137,4 +138,32 @@ test('una partida de la etapa 3 se abre con todo lo suyo', () => {
   assert.deepEqual(otro.jugador, m.jugador);
   assert.deepEqual(otro.caballos, []);
   correr(otro, 1);
+});
+
+test('el mapa sabe desde el principio dónde queda cada pueblo, y se elige para cuál ir', () => {
+  const m = nuevo(5);
+  const l = lugares(m);
+  assert.ok(l.filter((s) => s.clase === 'pueblo').length >= 10 && l.every((s) => s.clase !== 'ciudad'));
+  for (let i = 1; i < l.length; i++) assert.ok(leguas(l[i]!.pos, m.jugador.pos) >= leguas(l[i - 1]!.pos, m.jugador.pos), 'del más cercano al más lejano');
+  assert.equal(destino(m), null);
+  assert.equal(pedir(m, { tipo: 'rumbo', sitio: 'no-existe' }), false);
+  // Uno que todavía no se fundó no se puede elegir.
+  const futuro = SITIOS.find((s) => s.desde > 1800)!;
+  assert.equal(pedir(m, { tipo: 'rumbo', sitio: futuro.id }), false);
+  const s = l[3]!;
+  assert.ok(pedir(m, { tipo: 'rumbo', sitio: s.id }));
+  assert.equal(destino(m)!.pos, s.pos);
+  const crudo = JSON.parse(JSON.stringify({ version: 4, ...m })) as Record<string, unknown>;
+  assert.equal(validarMundo(crudo)!.rumbo, s.id);
+  assert.equal(validarMundo({ ...crudo, rumbo: 'cualquiera' })!.rumbo, null);
+  // Al llegar, se deja de marcar.
+  poner(m, { x: s.pos.x, y: s.pos.y + 60 });
+  correr(m, 0.2);
+  assert.equal(m.rumbo, null);
+  assert.ok(pedir(m, { tipo: 'rumbo', sitio: null }));
+});
+
+test('las distancias y los rumbos se dicen con palabras', () => {
+  assert.deepEqual([0.2, 0.6, 1.1, 1.5, 2.4, 9.7].map(enLeguas), ['menos de media legua', 'media legua', 'una legua', 'legua y media', '2 leguas y media', '10 leguas']);
+  assert.deepEqual([[1, 0], [0, 1], [-1, 0], [0, -1], [1, -1]].map(([x, y]) => enRumbo(x!, y!)), ['este', 'sur', 'oeste', 'norte', 'noreste']);
 });

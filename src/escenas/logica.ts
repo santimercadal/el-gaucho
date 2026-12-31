@@ -174,10 +174,19 @@ export function disponer(an: number, al: number, css: number, tactil: boolean): 
   };
 }
 
+const RUMBOS = ['este', 'sudeste', 'sur', 'sudoeste', 'oeste', 'noroeste', 'norte', 'noreste'] as const;
+/** Para dónde queda, en el mundo: x al este, y al sur. */
+export const enRumbo = (dx: number, dy: number): string => RUMBOS[(Math.round((Math.atan2(dy, dx) * 4) / Math.PI) + 8) % 8]!;
+export function enLeguas(n: number): string {
+  if (n < 0.5) return 'menos de media legua';
+  const q = n < 3 ? Math.round(n * 2) / 2 : Math.round(n);
+  return q === 0.5 ? 'media legua' : q === 1 ? 'una legua' : `${Math.floor(q)} leguas${q % 1 ? ' y media' : ''}`.replace('1 leguas y media', 'legua y media');
+}
+
 /** Escribe cada nombre al lado de su punto, sin pisar a otro ni salirse. El que no entra queda afuera. */
-export function acomodarNombres(l: readonly { nombre: string; x: number; y: number }[], medir: Medir, marco: Rect, ocupado: readonly Rect[]): { nombre: string; x: number; y: number }[] {
+export function acomodarNombres<T extends { nombre: string; x: number; y: number }>(l: readonly T[], medir: Medir, marco: Rect, ocupado: readonly Rect[]): T[] {
   const tomado = [...ocupado];
-  const r: { nombre: string; x: number; y: number }[] = [];
+  const r: T[] = [];
   for (const q of l) {
     const an = Math.ceil(medir(q.nombre));
     if (!adentro(marco, q.x, q.y)) continue;
@@ -185,7 +194,7 @@ export function acomodarNombres(l: readonly { nombre: string; x: number; y: numb
       const caja = { x: x - 1, y: y + 1, an: an + 2, al: 12 };
       if (caja.x < marco.x || caja.y < marco.y || caja.x + caja.an > marco.x + marco.an || caja.y + caja.al > marco.y + marco.al || tomado.some((t) => seTocan(t, caja))) continue;
       tomado.push(caja);
-      r.push({ nombre: q.nombre, x, y });
+      r.push({ ...q, x, y });
       break;
     }
   }

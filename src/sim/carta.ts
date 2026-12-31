@@ -7,8 +7,8 @@ import { DESTREZA } from './numeros-gente.ts';
 import { entero, lista, propio } from './guardado.ts';
 import type { Punto } from './mapa.ts';
 import { CARTA, TOPES } from './numeros.ts';
-import { PAIS, PASOS_RIO } from './pais.ts';
-import { SITIOS, abierto, elSitio, nombreSitio, sitioEn, sitiosCerca } from './sitios.ts';
+import { PAIS, PASOS_RIO, POR_KM } from './pais.ts';
+import { SITIOS, abierto, elSitio, nombreSitio, sitioEn, sitiosCerca, type Sitio } from './sitios.ts';
 import { aguaAhi, tierraAhi } from './terreno.ts';
 import { fechaDe } from './tiempo.ts';
 import type { Mundo } from './tipos.ts';
@@ -54,6 +54,30 @@ export function contar(m: Mundo, p: Punto, radio: number = CARTA.cuenta): string
   return SITIOS.filter((s) => abierto(s, anio) && Math.hypot(s.pos.x - p.x, s.pos.y - p.y) < radio && aprender(m, s.id)).map((s) => nombreSitio(s, anio));
 }
 
+// ---------- Para dónde se va ----------
+/** La legua de antes, de 5,15 km. */
+const LEGUA = POR_KM * 5.15;
+export const leguas = (a: Punto, b: Punto): number => Math.hypot(a.x - b.x, a.y - b.y) / LEGUA;
+/** Los lugares del país que existen ese año, del más cercano al más lejano. Dónde queda cada uno lo sabe cualquiera. */
+export function lugares(m: Mundo): Sitio[] {
+  const { anio } = fechaDe(m.minuto);
+  const { pos } = m.jugador;
+  return SITIOS.filter((s) => s.clase !== 'ciudad' && abierto(s, anio)).sort((a, b) => leguas(a.pos, pos) - leguas(b.pos, pos));
+}
+/** Elige para dónde se va, o deja de ir. */
+export function rumbear(m: Mundo, sitio: string | null): boolean {
+  const s = sitio === null ? null : elSitio(sitio);
+  if (sitio !== null && (!s || s.clase === 'ciudad' || !abierto(s, fechaDe(m.minuto).anio))) return false;
+  m.rumbo = sitio;
+  return true;
+}
+/** El lugar al que se va, si sigue existiendo. */
+export function destino(m: Mundo): { nombre: string; pos: Punto; leguas: number } | null {
+  const s = m.rumbo === null ? null : elSitio(m.rumbo);
+  const { anio } = fechaDe(m.minuto);
+  return s && abierto(s, anio) ? { nombre: nombreSitio(s, anio), pos: s.pos, leguas: leguas(s.pos, m.jugador.pos) } : null;
+}
+
 export type Marca = { pos: Punto; signo: 'tropa' | 'baguales' | 'paso' | 'cerrado' | 'rancho' | 'hogar' };
 /** Lo que quien sabe anota en la carta: tus ranchos, los rastros de alrededor y los pasos antes de llegar. */
 export function anotaciones(m: Mundo): Marca[] {
@@ -81,6 +105,7 @@ export function moverCarta(m: Mundo): void {
   const s = sitioEn(pos, anio);
   if (s && s.id !== u.sitio) { avisar(m, { tipo: 'llegada', sitio: s.id }); cartel(m, `${nombreSitio(s, anio)}.`); }
   u.sitio = s?.id ?? null;
+  if (s && s.id === m.rumbo) m.rumbo = null;
 }
 
 /** Cómo se llama donde se está, para la carta: el sitio, el agua cercana o el tipo de campo. */
@@ -101,4 +126,7 @@ export function validarCarta(dato: unknown, m: Mundo): void {
   if (Array.isArray(v) && v.length === PALABRAS) m.visto = v.map((q) => entero(q, 0, 0xffffffff, 0));
   m.sabe = [];
   for (const s of lista(propio(dato, 'sabe'), TOPES.sitios)) if (typeof s === 'string' && s.length < 40) aprender(m, s);
+  const rumbo = propio(dato, 'rumbo');
+  m.rumbo = null;
+  if (typeof rumbo === 'string') rumbear(m, rumbo);
 }

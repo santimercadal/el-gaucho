@@ -267,7 +267,7 @@ export class Campo extends motor.Scene {
     this.palanca.soltar();
     this.dedoAccion = null;
     this.pulso = false;
-    this.mapa = new Mapa(this, this.mundo);
+    this.mapa = new Mapa(this, this.mundo, (sitio) => this.pedido({ tipo: 'rumbo', sitio }));
   }
   /** Se abre sola cuando hay partida: también al volver a una guardada. */
   private abrirMesa(): void {

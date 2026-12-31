@@ -28,7 +28,8 @@ test('lo no visto queda en blanco, con la costa y los ríos apenas', () => {
   const lleno = dibujarCarta(general());
   assert.equal(cuantos(blanco, P.tintaAzul), 0);
   assert.equal(cuantos(blanco, P.papelMar), 0);
-  assert.equal(cuantos(blanco, P.tinta), 0);
+  assert.ok(cuantos(blanco, P.tinta) < 60, 'solo el pago lleva tinta plena');
+  assert.ok(cuantos(blanco, P.tintaSuave) > 300, 'los caminos se ven aunque no se hayan andado');
   assert.ok(cuantos(blanco, P.tintaAzulSuave) > 200, 'los ríos grandes se insinúan');
   assert.ok(cuantos(lleno, P.tintaAzul) > 800 && cuantos(lleno, P.tinta) > 1500);
 });

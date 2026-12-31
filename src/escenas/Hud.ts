@@ -6,9 +6,11 @@ import { fecha } from '../sim/mundo.ts';
 import { MESES } from '../sim/tiempo.ts';
 import { debeEnTotal } from '../sim/deudas.ts';
 import type { Caballo, Mal, Mundo } from '../sim/tipos.ts';
+import { destino } from '../sim/carta.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
 import { caja, centradoY, medidor, rgb, texto } from './dibujo.ts';
-import { colaNueva, correrCola, disponer, encolar, envolver, type Disposicion, type Medir, type Rect } from './logica.ts';
+import { enPantalla, rumboHacia } from './iso.ts';
+import { colaNueva, correrCola, disponer, encolar, enLeguas, envolver, type Disposicion, type Medir, type Rect } from './logica.ts';
 
 const PROFUNDIDAD = 1e6;
 const BARRAS = [['salud', 'icono-salud', P.rojo], ['comida', 'icono-comida', P.paja], ['agua', 'icono-agua', P.aguaLuz], ['sueno', 'icono-sueno', P.florVioleta], ['calor', 'icono-calor', P.fuego]] as const;
@@ -18,6 +20,17 @@ const FLETE = [['aire', 'icono-aire', P.pastoLuz, CABALLO.minimoAire], ['fondo',
 const CAMBIO_PLATA = 2200;
 /** Alto del renglón de la plata, con su aire. */
 const RENGLON_PLATA = 16;
+/** La flecha del rumbo, para arriba y para arriba a la derecha: las otras seis salen girando estas dos. */
+const FLECHAS = [
+  ['....f....', '...fff...', '..fffff..', '.fffffff.', '...fff...', '...fff...', '...fff...', '...fff...', '.........'],
+  ['.........', '..ffffff.', '...fffff.', '....ffff.', '...fffff.', '..fff.ff.', '.fff...f.', '..f......', '.........'],
+] as const;
+/** ¿Va pintado ese píxel de la flecha, mirando para ese rumbo de pantalla (0 este, en el sentido del reloj)? */
+function enFlecha(rumbo: number, x: number, y: number): boolean {
+  let a = x, b = y;
+  for (let k = Math.floor(((rumbo + 2) % 8) / 2); k > 0; k--) [a, b] = [b, 8 - a];
+  return FLECHAS[rumbo % 2 ? 1 : 0]![b]![a] === 'f';
+}
 const MALES: Record<Mal, string> = { veneno: 'Veneno', sangrado: 'Sangrás', empacho: 'Empacho', enfriado: 'Fiebre', borracho: 'Mareado',
   infeccion: 'Infección', descompostura: 'Descompostura', pulmonia: 'Pulmonía', viruela: 'Viruela', coral: 'Ves doble' };
 
@@ -48,10 +61,11 @@ export class Hud {
   private reloj: Phaser.GameObjects.Graphics;
   private hora: Phaser.GameObjects.BitmapText;
   private cielo: Phaser.GameObjects.BitmapText;
+  private rumbo: Cosa[] = [];
   private carteles: Cosa[] = [];
   private accion: Cosa[] = [];
   private botones: Cosa[] = [];
-  private claves = { barras: '', flete: '-', reloj: '', accion: '-', botones: '', males: '-', plata: '' };
+  private claves = { barras: '', flete: '-', reloj: '', accion: '-', botones: '', males: '-', plata: '', rumbo: '' };
   private sucio = true;
 
   constructor(escena: Phaser.Scene) {
@@ -77,7 +91,7 @@ export class Hud {
   acomodar(css: number, tactil: boolean): void {
     this.tactil = tactil;
     this.disposicion = disponer(this.escena.scale.width, this.escena.scale.height, css, tactil);
-    this.claves = { barras: '', flete: '-', reloj: '', accion: '-', botones: '', males: '-', plata: '' };
+    this.claves = { barras: '', flete: '-', reloj: '', accion: '-', botones: '', males: '-', plata: '', rumbo: '' };
     this.sucio = true;
   }
 
@@ -103,6 +117,7 @@ export class Hud {
     this.pintarBarras(m, reducido);
     this.pintarPlata(m, ms);
     this.pintarReloj(m);
+    this.pintarRumbo(m);
     this.pintarAccion(pie);
     this.pintarBotones(pie);
     if (this.sucio) this.pintarCarteles();
@@ -235,6 +250,31 @@ export class Hud {
     const cy = reloj.y + reloj.al + 16;
     if (cielo) caja(g, cx, cy, anCielo, 13, P.maderaHonda, P.linea);
     this.cielo.setText(cielo).setPosition(cx + 4, centradoY(cy, 13));
+  }
+
+  /** Para dónde queda el lugar elegido en el mapa, debajo del reloj. */
+  private pintarRumbo(m: Mundo): void {
+    const va = destino(m);
+    const cerca = va && enPantalla({ x: va.pos.x - m.jugador.pos.x, y: va.pos.y - m.jugador.pos.y });
+    const hacia = cerca ? rumboHacia(cerca.x, cerca.y * 2) : 0;
+    const { reloj } = this.disposicion;
+    const y = reloj.y + reloj.al + 2 + (m.clima !== 'despejado' ? 28 : m.buscado > 0 ? 14 : 0);
+    const clave = va ? `${va.nombre}|${enLeguas(va.leguas)}|${hacia}|${y}` : '';
+    if (clave === this.claves.rumbo) return;
+    this.claves.rumbo = clave;
+    for (const o of this.rumbo) o.destroy();
+    this.rumbo = [];
+    if (!va) return;
+    const renglones = [...envolver(va.nombre, reloj.an - 24, this.medir), ...envolver(enLeguas(va.leguas), reloj.an - 24, this.medir)];
+    const an = Math.max(...renglones.map((r) => Math.ceil(this.medir(r)))) + 23;
+    const al = renglones.length * 11 + 4;
+    const x = reloj.x + reloj.an - an;
+    const g = this.fijo(this.escena.add.graphics());
+    caja(g, x, y, an, al, P.maderaHonda, P.paja);
+    const fy = y + Math.floor((al - 9) / 2);
+    g.fillStyle(rgb(P.pajaLuz));
+    for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) if (enFlecha(hacia, i, j)) g.fillRect(x + 5 + i, fy + j, 1, 1);
+    this.rumbo.push(g, ...renglones.map((r, i) => this.fijo(texto(this.escena, x + 18, y + 1 + i * 11, r, P.hueso), 1)));
   }
 
   private pintarAccion(pie: Pie): void {

@@ -18,7 +18,7 @@ export type PedidoCarta = {
   /** Esquina en coordenadas del mundo. */
   x0: number; y0: number; an: number; al: number;
   visto: (x: number, y: number) => boolean;
-  /** Los sitios que se conocen. */
+  /** Los sitios que se dibujan. */
   sabe: ReadonlySet<string>;
   anio: number;
   /** Lo que se anotó encima: rastros y pasos. */
@@ -187,13 +187,13 @@ export function dibujarCarta(o: PedidoCarta): Lienzo {
       else signo(poner, chico ? PALMA : PALMA_GRANDE);
     }
 
-  // Caminos: línea de puntos; de cerca, de rayitas.
+  // Caminos: línea de puntos; de cerca, de rayitas. Los no andados, en tinta suave.
   for (const c of [...CAMINOS_REALES, ...CAMINOS_PAGO.slice(0, 1)])
     trazar(c, (x, y, s) => {
-      if (se(x, y) && seco(x, y) && (cerca ? Math.floor(s) % 5 < 3 : Math.floor(s) % 3 === 0)) l.punto(x, y, P.tinta);
+      if (seco(x, y) && x >= 0 && y >= 0 && x < an && y < al && (cerca ? Math.floor(s) % 5 < 3 : Math.floor(s) % 3 === 0)) l.punto(x, y, se(x, y) ? P.tinta : P.tintaSuave);
     });
 
-  // Los lugares que se conocen. Primero los chicos, para que los pueblos queden encima.
+  // Los lugares. Primero los chicos, para que los pueblos queden encima.
   const lugares = SITIOS.filter((s) => o.sabe.has(s.id) && abierto(s, o.anio)).sort((a, b) => peso(a) - peso(b) || a.pos.y - b.pos.y);
   for (const s of lugares) {
     const x = Math.floor(s.pos.x / escala) - cx0;
@@ -206,7 +206,7 @@ export function dibujarCarta(o: PedidoCarta): Lienzo {
   const poner = (casas: boolean): void => { for (const q of o.marcas ?? []) if ((q.signo === 'rancho' || q.signo === 'hogar') === casas) estampar(l, Math.floor(q.pos.x / escala) - cx0, Math.floor(q.pos.y / escala) - cy0, SIGNOS_MARCA[q.signo]); };
   if (cerca) poner(false);
   // El pago propio.
-  if (visto(1024, 768)) estampar(l, Math.floor(1024 / escala) - cx0, Math.floor(768 / escala) - cy0, cerca ? PAGO_GRANDE : PAGO);
+  estampar(l, Math.floor(1024 / escala) - cx0, Math.floor(768 / escala) - cy0, cerca ? PAGO_GRANDE : PAGO);
   // Tus ranchos se ven siempre: son a donde se vuelve.
   poner(true);
   return l;
@@ -281,7 +281,8 @@ const PAGO = ['..t..', '.ttt.', 'ttttt', '.tct.', '.ttt.'];
 const PAGO_GRANDE = ['....t....', '...trt...', '..trrrt..', '.trrrrrt.', 'ttcccccct', '.tcctcct.', '.tcctcct.', '.ttttttt.'];
 
 const talle = (s: Sitio): number => PUEBLOS.find((p) => p.id === s.id)?.talle ?? 0;
-const peso = (s: Sitio): number => (s.clase === 'pueblo' ? 3 + talle(s) : s.clase === 'toldos' ? 2 : s.clase === 'posta' ? 1 : 0);
+/** Cuánto importa un lugar: las plazas grandes arriba de todo. */
+export const peso = (s: Sitio): number => (s.clase === 'pueblo' ? 3 + talle(s) : s.clase === 'toldos' ? 2 : s.clase === 'posta' ? 1 : 0);
 function filasDe(s: Sitio, grande: boolean): string[] {
   if (s.clase === 'posta') return grande ? POSTA_GRANDE : POSTA;
   if (s.clase === 'estancia') return grande ? ESTANCIA_GRANDE : ESTANCIA;
