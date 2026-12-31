@@ -2,9 +2,9 @@
 import { aMano, pulperoCerca } from '../sim/deudas.ts';
 import { seNiega } from '../sim/mesa.ts';
 import { elParroquiano, mesaCerca, nombreCon } from '../sim/parroquia.ts';
-import type { Golpe, Mundo, Pedido, Trago } from '../sim/tipos.ts';
+import type { Apuesta, Golpe, Mundo, Pedido, Trago } from '../sim/tipos.ts';
 import { CERRAR, NO, panel, pedir, queDecir, type Respuesta } from './elegir-comun.ts';
-import { CUPO, estanEn, marcados, puestas, seArma } from './paneles-etapa6.ts';
+import { CUPO, apuestaDe, estanEn, marcados, poner, puestas, seArma } from './paneles-etapa6.ts';
 import { proponerle } from './elegir-gente.ts';
 import type { Estado } from './paneles.ts';
 
@@ -30,15 +30,17 @@ export function deTragos(m: Mundo, e: De<'tragos'>, id: string): Respuesta | nul
 }
 
 /** El pago de una deuda, sea en la libreta o frente a quien la cobra. */
-const pagar = (con: string, que: 'plata' | 'trabajo' | number, luego: (ok: boolean, dicho: string) => Respuesta): Respuesta => pedir({ tipo: 'pagarDeuda', con, que }, luego);
+const pagar = (con: string, que: 'plata' | 'mitad' | 'trabajo' | 'nada' | number, luego: (ok: boolean, dicho: string) => Respuesta): Respuesta => pedir({ tipo: 'pagarDeuda', con, que }, luego);
 
 export function deLibreta(m: Mundo, e: De<'libreta'>, id: string): Respuesta | null {
   const [clase, ...resto] = id.split(':');
   const dato = resto.join(':');
   const d = m.deudas.find((q) => q.con === e.con);
   if (id === 'volver') {
+    if (e.trasMesa !== undefined && !e.pagando) return e.trasMesa ? panel(mesaNueva(e.trasMesa), true) : CERRAR;
+    if (e.pagando) return panel({ ...e, pagando: false, mensaje: '' }, true);
     if (!d) return alPulpero(m, pulperoCerca(m)?.con);
-    return panel(e.pagando ? { tipo: 'libreta', con: e.con, mensaje: '' } : { tipo: 'libreta', mensaje: '' }, true);
+    return panel({ tipo: 'libreta', mensaje: '' }, true);
   }
   if (clase === 'd') return panel({ tipo: 'libreta', con: dato, mensaje: '' }, true);
   if (clase === 'h') {
@@ -52,9 +54,11 @@ export function deLibreta(m: Mundo, e: De<'libreta'>, id: string): Respuesta | n
   const luego = (ok: boolean, dicho: string): Respuesta => {
     const mensaje = queDecir(ok, dicho);
     const sigue = m.deudas.some((q) => q.con === d.con);
-    return panel(sigue ? { ...e, mensaje } : { tipo: 'libreta', mensaje }, !sigue);
+    return panel(sigue ? { ...e, confirma: false, mensaje } : { tipo: 'libreta', mensaje, trasMesa: e.trasMesa }, !sigue);
   };
-  if (id === 'plata' || id === 'trabajo') return pagar(d.con, id, luego);
+  if (id === 'nada' || id === 'no') return panel({ ...e, confirma: id === 'nada', mensaje: '' }, true);
+  if (id === 'negarse') return pagar(d.con, 'nada', luego);
+  if (id === 'plata' || id === 'mitad' || id === 'trabajo') return pagar(d.con, id, luego);
   return clase === 'b' ? pagar(d.con, Number(dato), luego) : null;
 }
 
@@ -98,7 +102,7 @@ export function deMesa(m: Mundo, e: De<'mesa'>, id: string): Respuesta | null {
     case 'con': {
       if (id === 'volver' || !e.juego) return inicio();
       const con = marcados(m, e);
-      if (id === 'apostar') return seArma(e.juego, con.length) ? panel({ ...e, paso: 'apuesta', con, mensaje: '' }, true) : decir('Así no se arma la mesa.');
+      if (id === 'apostar') return seArma(e.juego, con.length) ? panel({ ...e, paso: 'apuesta', con, pone: [], mensaje: '' }, true) : decir('Así no se arma la mesa.');
       if (clase !== 'c') return null;
       if (con.includes(dato)) return panel({ ...e, con: con.filter((x) => x !== dato), mensaje: '' });
       const no = seNiega(m, dato, 2);
@@ -108,11 +112,14 @@ export function deMesa(m: Mundo, e: De<'mesa'>, id: string): Respuesta | null {
     case 'apuesta': {
       if (id === 'volver' || !e.juego) return panel({ ...e, paso: 'con', mensaje: '' }, true);
       if (id === 'hasta') return panel({ ...e, hasta: e.hasta === 30 ? 40 : 30, mensaje: '' });
-      if (clase !== 'ap') return null;
       const con = marcados(m, e);
       const q = puestas(m, e.juego, con).find((x) => x.id === id);
-      if (!q) return decir(NO);
-      const pedido: Pedido = { tipo: 'sentarse', juego: e.juego, con, apuesta: q.apuesta, ...(e.juego === 'truco' ? { hasta: e.hasta } : {}) };
+      if (id !== 'jugar' && clase !== 'ap') return null;
+      if (id !== 'jugar' && !q) return decir(NO);
+      if (q && e.juego !== 'taba') return panel({ ...e, pone: poner(e.pone ?? [], q), mensaje: '' });
+      const apuesta: Apuesta | null = q ? { clase: 'plata', cuanto: Number(dato.split(':')[1]) } : apuestaDe(m, e.pone ?? [], con);
+      if (!apuesta) return decir('Poné algo arriba de la mesa.');
+      const pedido: Pedido = { tipo: 'sentarse', juego: e.juego, con, apuesta, ...(e.juego === 'truco' ? { hasta: e.hasta } : {}) };
       return pedir(pedido, (ok, dicho) => (ok ? CERRAR : decir(dicho || NO)));
     }
     case 'reglas': {
@@ -124,6 +131,7 @@ export function deMesa(m: Mundo, e: De<'mesa'>, id: string): Respuesta | null {
     case 'quien': {
       if (id === 'volver') return inicio();
       if (id === 'no') return panel({ ...e, confirma: false, mensaje: '' }, true);
+      if (id === 'saldar') return panel({ tipo: 'libreta', con: e.quien, mensaje: '', trasMesa: e.lugar }, true);
       const quien = e.quien;
       if (id === 'proponer' && quien) return proponerle(quien, (dicho) => panel({ ...e, mensaje: dicho }));
       if (!quien || !elParroquiano(quien)) return inicio();

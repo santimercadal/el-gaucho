@@ -13,7 +13,7 @@ import { AUDIENCIA, LETRADO, PAPEL, PASQUIN } from '../sim/numeros-cabildo.ts';
 import { MINUTOS_DIA } from '../sim/tiempo.ts';
 import type { Forastero, Mundo } from '../sim/tipos.ts';
 import { CLASES_PAPEL, type Celda, type ClasePapel, type EstadoCabildo } from '../sim/tipos-cabildo.ts';
-import { NOMBRE_ARTICULO, mensaje, reales } from './paneles-comun.ts';
+import { enMano, NOMBRE_ARTICULO, mensaje, reales } from './paneles-comun.ts';
 import type { Opcion, Panel, Parrafo } from './paneles.ts';
 
 type De<T extends EstadoCabildo['tipo']> = Extract<EstadoCabildo, { tipo: T }>;
@@ -27,7 +27,7 @@ const BOTON: Partial<Record<Forastero['oficio'], Opcion>> = {
 export const botonesCabildo = (_m: Mundo, g: Forastero): Opcion[] => (BOTON[g.oficio] ? [BOTON[g.oficio]!] : []);
 
 const tenue = (texto: string): Parrafo => ({ texto, tono: 'tenue' });
-const tenes = (m: Mundo): Parrafo => tenue(`Tenés ${reales(m.jugador.plata)}.`);
+const tenes = (m: Mundo): Parrafo => tenue(enMano(m));
 const caro = (m: Mundo, n: number): boolean => m.jugador.plata < n;
 const meses = (n: number): string => (n <= 1 ? 'Te queda un mes.' : `Te quedan ${n} meses.`);
 

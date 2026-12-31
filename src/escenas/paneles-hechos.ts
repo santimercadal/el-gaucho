@@ -8,7 +8,7 @@ import { GENEROS, PLAYA, TIERRA } from '../sim/numeros-hechos.ts';
 import { mes, mesDe } from '../sim/tiempo.ts';
 import type { EstadoCampana } from '../sim/tipos-campana.ts';
 import type { Forastero, Mundo } from '../sim/tipos.ts';
-import { mensaje, reales } from './paneles-comun.ts';
+import { enMano, mensaje, reales } from './paneles-comun.ts';
 import type { Opcion, Panel, Parrafo } from './paneles.ts';
 
 type Vista = (m: Mundo, e: EstadoCampana) => Panel;
@@ -77,7 +77,7 @@ const suerte: Vista = (m, e) => {
 
 // ---------- Los ingleses ----------
 const generos: Vista = (m, e) => (!hayIngleses(m.minuto) ? de(e, 'Los géneros', [p('Ya no queda nada.')]) : de(e, 'Los géneros', [
-  p('«Cheap, cheap. Good English iron.»'), p(`Tenés ${reales(m.jugador.plata)}.`, 'tenue'),
+  p('«Cheap, cheap. Good English iron.»'), p(enMano(m), 'tenue'),
 ], (Object.keys(GENEROS) as (keyof typeof GENEROS)[]).map((a) => si(`comprar:${a}`, { facon: 'Un facón', hacha: 'Un hacha', chifle: 'Un chifle' }[a], reales(GENEROS[a]), m.jugador.plata >= GENEROS[a]))));
 
 const diario: Vista = (m, e) => de(e, 'El diario', [

@@ -274,10 +274,13 @@ export class Campo extends motor.Scene {
       fila: () => (this.tactil ? Math.max(18, Math.ceil(40 / this.css())) : 18),
       reducido: this.reducido,
       salir: (s) => {
-        const lugar = this.mundo.mesa?.lugar ?? '';
+        const { lugar = '', sillas = [] } = this.mundo.mesa ?? {};
         this.pedido({ tipo: 'levantarse' });
         this.guardarMesa();
-        if (s.a === 'otra') this.abrir({ tipo: 'mesa', lugar, paso: 'juego', juego: null, con: [], hasta: 30, pagina: 0, mensaje: '' });
+        // Quien quedó debiendo decide ahí mismo, con el otro enfrente.
+        const debe = this.mundo.deudas.find((d) => sillas.includes(d.con));
+        if (debe) this.abrir({ tipo: 'libreta', con: debe.con, mensaje: '', trasMesa: s.a === 'otra' ? lugar : '' });
+        else if (s.a === 'otra') this.abrir({ tipo: 'mesa', lugar, paso: 'juego', juego: null, con: [], hasta: 30, pagina: 0, mensaje: '' });
       },
     });
   }

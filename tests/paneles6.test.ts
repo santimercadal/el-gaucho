@@ -102,7 +102,8 @@ test('de la mesa a la apuesta: el pedido de sentarse lo acepta la simulación', 
     assert.equal(armar(m, e).lista[0]!.detalle, juego === 'truco' ? 'en contra' : 'juega');
     e = estadoDe(apretar(m, e, 'apostar'));
     if (juego === 'truco') e = estadoDe(apretar(m, e, 'hasta'));
-    const r = apretar(m, e, juego === 'taba' ? 'ap:plata:1' : 'ap:plata:2');
+    if (juego !== 'taba') e = estadoDe(apretar(m, e, 'ap:plata:2'));
+    const r = apretar(m, e, juego === 'taba' ? 'ap:plata:1' : 'jugar');
     assert.deepEqual(r, { a: 'cerrar' }, juego);
     assert.equal(m.mesa?.juego, juego);
     if (m.mesa?.juego === 'truco') assert.equal(m.mesa.partida.hasta, 40);

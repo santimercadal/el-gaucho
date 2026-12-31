@@ -11,7 +11,7 @@ import { CABALLO, PAISANOS, PRECIOS } from '../sim/numeros.ts';
 import { pesoDe } from '../sim/bolsa.ts';
 import { credito } from '../sim/deudas.ts';
 import { PELAJES, type Articulo, type Caballo, type Mundo } from '../sim/tipos.ts';
-import { NOMBRE_ARTICULO, conCalidad, conCantidad, icono, kilos, mayuscula, mensaje, pesoBulto, reales } from './paneles-comun.ts';
+import { enMano, NOMBRE_ARTICULO, conCalidad, conCantidad, icono, kilos, mayuscula, mensaje, pesoBulto, reales } from './paneles-comun.ts';
 import { botonFiado, cuantoFia, mostrador } from './paneles-etapa6.ts';
 import { botonEnsena } from './elegir-etapa7.ts';
 import { hayVacuna, opcionesFaena } from './paneles-etapa5.ts';
@@ -157,7 +157,7 @@ export function gente(m: Mundo, e: De<'gente'>): Panel {
   }
   const volver: Opcion = { id: 'volver', rotulo: 'Volver' };
   const fiado = e.vista === 'comprar' && g.oficio === 'pulpero' && !!e.fiado;
-  const tenes: Parrafo = fiado ? cuantoFia(m, e.quien) : { texto: `Tenés ${reales(m.jugador.plata)}.`, tono: 'tenue' };
+  const tenes: Parrafo = fiado ? cuantoFia(m, e.quien) : { texto: enMano(m), tono: 'tenue' };
   let lista: Opcion[] = [];
   let vacio = '';
   const avisos: Parrafo[] = [];

@@ -46,14 +46,18 @@ const deudaCon = (m: Mundo, con: string): Deuda | undefined => m.deudas.find((d)
 /** 0: recién. 1: atrasada. 2: ya mandan a cobrar. */
 export function apuro(m: Mundo, d: Deuda): 0 | 1 | 2 {
   if (m.minuto < d.plazo) return 0;
+  if (d.niega) return 2;
   const hace = m.minuto - Math.max(d.desde, d.plazo) + (d.plazo > d.desde ? FIADO.atrasa : 0);
   const pronto = d.clase === 'juego' ? FIADO.juego : 0;
   return hace >= FIADO.mucha - pronto ? 2 : hace >= FIADO.atrasa - pronto ? 1 : 0;
 }
+/** Lo que se debe en total. Se muestra en negativo, al lado de la plata que se lleva encima. */
+export const debeEnTotal = (m: Mundo): number => m.deudas.reduce((s, d) => s + d.cuanto, 0);
+export const deudaDeJuego = (m: Mundo): number => m.deudas.reduce((s, d) => s + (d.clase === 'juego' ? d.cuanto : 0), 0);
 /** Lo que todavía te fían. 0 si estás atrasado, aunque sea con otro: se cuentan todo. */
 export function credito(m: Mundo, con: string): number {
   if (m.deudas.some((d) => apuro(m, d) > 0)) return 0;
-  if (elParroquiano(con)) return Math.max(0, Math.round(10 + conocido(m, con).aprecio * 0.2 + m.fama * FIADO.fama) - (deudaCon(m, con)?.cuanto ?? 0));
+  if (elParroquiano(con)) return Math.max(0, Math.round(10 + conocido(m, con).aprecio * 0.2 + m.fama * FIADO.fama) - deudaDeJuego(m));
   const trato = con === 'pulpero' ? m.trato.pulpero : renombreDe(m, con.split(':')[0]!);
   if (trato <= TRATO.putea) return 0;
   return Math.max(0, Math.min(FIADO.tope, Math.round(FIADO.base + trato * FIADO.trato + m.fama * FIADO.fama)) - (deudaCon(m, con)?.cuanto ?? 0));
@@ -95,13 +99,25 @@ export function aMano(m: Mundo, con: string): boolean {
   const mesa = mesaCerca(m, 120);
   return !!mesa && presentes(m, mesa.id).some((q) => q.quien.id === con);
 }
-function pagar(m: Mundo, con: string, que: 'plata' | 'trabajo' | number): boolean {
+/** Decir que no: se queda con la plata, pierde el nombre y desde hoy lo buscan. */
+function negarse(m: Mundo, d: Deuda): boolean {
+  if (d.niega) return no(m, 'Eso ya se lo dijiste.');
+  d.niega = true;
+  d.plazo = 0;
+  fama(m, FIADO.niega.fama);
+  if (elParroquiano(d.con)) quererMas(m, d.con, FIADO.niega.trato); else quererPulpero(m, d.con, FIADO.niega.trato);
+  if (m.cobrador?.con === d.con) irse(m);
+  cartel(m, '«Está bien. Pero esto se va a saber.»');
+  return true;
+}
+function pagar(m: Mundo, con: string, que: 'plata' | 'mitad' | 'trabajo' | 'nada' | number): boolean {
   const d = deudaCon(m, con);
   if (!d) return false;
   if (!aMano(m, con)) return no(m, 'No está acá para cobrarte.');
+  if (que === 'nada') return negarse(m, d);
   let vale = 0;
-  if (que === 'plata') {
-    vale = Math.min(m.jugador.plata, d.cuanto);
+  if (que === 'plata' || que === 'mitad') {
+    vale = Math.min(m.jugador.plata, que === 'mitad' ? Math.ceil(d.cuanto / 2) : d.cuanto);
     if (!vale) return no(m, 'No tenés ni un real.');
     m.jugador.plata -= vale;
     embolsa(m, con, vale);
@@ -118,6 +134,8 @@ function pagar(m: Mundo, con: string, que: 'plata' | 'trabajo' | number): boolea
   }
   const cobroMal = apuro(m, d) === 2;
   d.cuanto -= vale;
+  // Algo puso: ya no es que no quiere pagar.
+  delete d.niega;
   if (d.cuanto > 0) { darAire(m, d, FIADO.mucha); cartel(m, `Quedan ${reales(d.cuanto)}. Algo es algo.`); if (m.cobrador?.con === con) irse(m); return true; }
   saldar(m, con);
   if (elParroquiano(con)) quererMas(m, con, cobroMal ? 1 : 6);
@@ -386,7 +404,7 @@ export function validarDeudas(dato: unknown, m: Mundo): void {
     const con = propio(q, 'con');
     const cuanto = entero(propio(q, 'cuanto'), 1, TOPES.plata, 0);
     if (conocida(con) && cuanto && !deudaCon(m, con)) m.deudas.push({ con, cuanto, clase: uno(propio(q, 'clase'), ['fiado', 'juego'] as const, 'fiado'),
-      desde: num(propio(q, 'desde'), 0, m.minuto, m.minuto), plazo: num(propio(q, 'plazo'), 0, m.minuto + FIADO.plazo * 2, 0), faltas: entero(propio(q, 'faltas'), 0, 99, 0) });
+      desde: num(propio(q, 'desde'), 0, m.minuto, m.minuto), plazo: num(propio(q, 'plazo'), 0, m.minuto + FIADO.plazo * 2, 0), faltas: entero(propio(q, 'faltas'), 0, 99, 0), ...(propio(q, 'niega') === true ? { niega: true as const } : {}) });
   }
   for (const q of lista(propio(dato, 'deben'), PARROQUIANOS.length)) {
     const quien = propio(q, 'quien');

@@ -20,7 +20,7 @@ export const FIADO = {
   /** Minutos hasta que se atrasa y hasta que mandan a cobrar. */ atrasa: 2880, mucha: 5760, plazo: 2880, juego: 1440,
   /** Por hora, de que te cruce quien cobra. */ cruza: 0.22, lejos: 190, pierde: 460, espera: 90, anda: 62,
   /** Faltas desde las que viene con otros, y desde las que se lleva un animal. */ patota: 2, animal: 4,
-  trabajo: 14, minutos: 480, /** Lo que cuesta hacerse el distraído. */ falta: { fama: -2, trato: -6 }, desde: 7, hasta: 20,
+  trabajo: 14, minutos: 480, /** Lo que cuesta decir que no se paga. */ niega: { fama: -5, trato: -25 }, /** Lo que cuesta hacerse el distraído. */ falta: { fama: -2, trato: -6 }, desde: 7, hasta: 20,
   /** Lo que vale un animal para saldar. */ caballo: 40, vaca: 22,
 };
 export const PINAS = {
@@ -31,6 +31,7 @@ export const PINAS = {
 };
 export const MESA = {
   radio: 40, /** Más lejos que esto, se dejó la partida. */ deja: 110, /** Minutos que se van: por mano, o por tiro de taba. */ minutos: { truco: 8, conga: 15, taba: 2 },
-  plata: [2, 5, 10, 20], tiro: [1, 2, 5], /** Un parroquiano apuesta hasta su plata por esto. */ estira: 1.5, /** Con menos aprecio no se sienta. */ aprecio: -55,
+  plata: [2, 5, 10, 20], tiro: [1, 2, 5], /** Lo que se puede poner de palabra, si le alcanza la confianza. */ palabra: [5, 10, 20, 40], /** Lo que vale el poncho arriba de la mesa. */ poncho: 12,
+  /** Un parroquiano apuesta hasta su plata por esto. */ estira: 1.5, /** Con menos aprecio no se sienta. */ aprecio: -55,
   gana: 1, pesco: -2, ofende: -5, /** Lo que devuelve el tramposo, en apuestas. */ devuelve: 6,
 };

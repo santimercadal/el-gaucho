@@ -1,7 +1,9 @@
 /** Lo que comparten los paneles: cómo se nombran las cosas y cómo se escriben. */
 import { PESO } from '../sim/numeros.ts';
 import { pasada } from '../sim/mundo.ts';
-import type { Articulo, Bulto } from '../sim/tipos.ts';
+import { reales } from '../sim/avisos.ts';
+import { debeEnTotal } from '../sim/deudas.ts';
+import type { Articulo, Bulto, Mundo } from '../sim/tipos.ts';
 import type { Parrafo } from './paneles.ts';
 
 export const NOMBRE_ARTICULO: Record<Articulo, string> = {
@@ -18,7 +20,10 @@ export const esCuero = (a: Articulo): boolean => esCueroFresco(a) || a === 'cuer
 export const conCalidad = (a: Articulo): boolean => esCuero(a) || a === 'suela' || a === 'damajuana';
 
 export const kilos = (k: number): string => `${(Math.round(k * 10) / 10).toString().replace('.', ',')} kg`;
-export { reales } from '../sim/avisos.ts';
+export { reales };
+/** La plata que se lleva encima y, aparte, lo que se debe, en negativo. */
+export const enContra = (m: Mundo): string => { const d = debeEnTotal(m); return d ? `Deudas: -${d}` : ''; };
+export const enMano = (m: Mundo): string => `Tenés ${reales(m.jugador.plata)}.${enContra(m) ? ` ${enContra(m)}.` : ''}`;
 export const icono = (b: Bulto, minuto: number): string => `item-${pasada(b, minuto) ? 'carnePasada' : b.articulo}`;
 export const mensaje = (texto: string): Parrafo[] => (texto ? [{ texto, tono: 'alerta' }] : []);
 export const mayuscula = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);

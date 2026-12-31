@@ -121,13 +121,13 @@ El truco es el uruguayo, con muestra, piezas y flor. Se juega en pulperías y fo
 10. **El alambrado** ([detalle](etapa-10.md)): dejar correr los años hasta 1872 y seguir con un nieto, el viejo a la puerta y el libro «Lo que quedó». Potreros con porteras, la cuadrilla de alambradores, el mayordomo que reclama la tierra, los toros ingleses, los rancheríos y la partida de Latorre.
 11. **Correcciones históricas** del alambrado (hecha): fechas, mestizaje y precios de la mestiza en [etapa-10.md](etapa-10.md).
 12. **Conga en los boliches** (hecha): apuestas, comodines y reglas de cada mesa, en [etapa-6.md](etapa-6.md).
-13. Apostar el inventario y endeudarse: plata negativa y efectivo a la vez, y decidir si pagar.
+13. **Apostar el inventario y endeudarse** (hecha): plata y deuda a la vez, y decidir si se paga, en [etapa-6.md](etapa-6.md).
 14. Rumores de la deuda por pueblos y caminos.
 15. Monedas visibles; mate con caldera al fuego.
 16. Talar y hacerse la casa en distintos lugares.
 17. Caza: tatú, mulita, peludo, ñandú, chancho cimarrón y ovejas. Jabalí no: llegó en 1928.
 18. Mejor generación del mapa.
-19. Gráficos y estética.
+19. Gráficos y estética. Estilo elegido por Santiago: **pixel art isométrico, con arte propio**.
 20. Hacia la Guerra Grande: seguir al patrón, leva de Rivera (16/1/1843), Guardia Nacional, esclavos liberados, legiones extranjeras.
 21. Guerra Grande jugable: blancos y colorados, tierra arrasada, caballadas, guerrillas, convoyes de familias, deserción tras India Muerta (27/3/1845), fin en 1851.
 22. Pulido general.

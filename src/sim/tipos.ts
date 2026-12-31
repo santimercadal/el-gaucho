@@ -244,14 +244,16 @@ export type Ancestro = { id: number; nombre: string; aspecto: Aspecto; nacio: nu
 export const TRAGOS = ['cana', 'vino', 'ginebra', 'cerveza'] as const;
 export type Trago = (typeof TRAGOS)[number];
 /** con: 'pulpero', 'idDelSitio:n' o un parroquiano. plazo: hasta cuándo te esperan. faltas: veces que te hiciste el distraído. */
-export type Deuda = { con: string; cuanto: number; clase: 'fiado' | 'juego'; desde: number; plazo: number; faltas: number };
+export type Deuda = { con: string; cuanto: number; clase: 'fiado' | 'juego'; desde: number; plazo: number; faltas: number; /** Le dijiste en la cara que no pagás. */ niega?: true };
 /** Viene a pie a cobrar una deuda. cuantos: contando al que habla. */
 export type Cobrador = { con: string; pos: Punto; mirada: Mirada; estado: 'viene' | 'espera' | 'seVa'; cuantos: number; hasta: number };
 export const GOLPES = ['pegar', 'cubrirse', 'agarrar'] as const;
 export type Golpe = (typeof GOLPES)[number];
 /** A las piñas. Nadie se muere de esto. vos y otro: aguante, de 0 a 100. viene: lo que va a hacer; amaga: lo que parece. */
 export type Pinas = { contra: string; motivo: 'deuda' | 'cobro' | 'trampa'; vos: number; otro: number; ronda: number; cuantos: number; viene: Golpe; amaga: Golpe };
-export type Apuesta = { clase: 'plata' | 'palabra'; cuanto: number } | { clase: 'bulto'; articulo: Articulo; cantidad: number; cuanto: number } | { clase: 'caballo'; caballo: number; cuanto: number };
+export type Apuesta = { clase: 'plata' | 'palabra'; cuanto: number } | { clase: 'bulto'; articulo: Articulo; cantidad: number; cuanto: number } | { clase: 'caballo'; caballo: number; cuanto: number }
+  /** Un poco de cada cosa. palabra: la parte que se pone de fiado. caballo: su id, o 0. */
+  | { clase: 'lote'; plata: number; palabra: number; cosas: Bulto[]; poncho: boolean; caballo: number; cuanto: number };
 /** Una partida en curso. sillas: quién está en cada una; la 0 es quien juega y va vacía. */
 export type Mesa = { lugar: string; sillas: string[]; apuesta: Apuesta; /** Lo que está en juego por cabeza, en reales. En la taba, por tiro. */ vale: number;
   /** Conga: lo que se fue sumando por reenganches. */ pozo: number; /** Ya terminó y se pagó. */ fin: 'gano' | 'perdio' | null }
@@ -429,7 +431,7 @@ export type Pedido =
   | { tipo: 'persona'; persona: number; que: string; bulto?: number } | { tipo: 'hijo'; hijo: number; que: string; nombre?: string }
   /** Etapa 6: la pulpería. con y quien: como en Deuda. */
   | { tipo: 'trago'; que: Trago; fiado: boolean } | { tipo: 'convidar' } | { tipo: 'fiar'; articulo: Articulo }
-  | { tipo: 'pagarDeuda'; con: string; que: 'plata' | 'trabajo' | number }
+  | /** 'nada' es decirle en la cara que no se paga. */ { tipo: 'pagarDeuda'; con: string; que: 'plata' | 'mitad' | 'trabajo' | 'nada' | number }
   | { tipo: 'cobrador'; que: 'plazo' | 'mentir' | 'pelear' } | { tipo: 'deudor'; quien: string; que: 'cobrar' | 'perdonar' | 'pelear' }
   | { tipo: 'pina'; que: Golpe | 'correr' }
   | { tipo: 'sentarse'; juego: Mesa['juego']; con: string[]; apuesta: Apuesta; hasta?: 30 | 40 }

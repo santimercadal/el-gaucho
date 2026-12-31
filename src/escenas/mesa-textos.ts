@@ -160,7 +160,8 @@ export function contar(q: Mesa, s: SucesoMesa, hablo: number): Escena {
   const dice = (silla: number, texto: string, nota: string | undefined, ms: number): Escena => ({ ...(hablo === silla ? {} : { globo: { silla, texto } }), nota, ms });
   if (s.de === 'mesa') {
     if (s.que.tipo === 'paga') {
-      const perdido = { plata: `Dejaste ${reales(-s.que.cuanto)} en la mesa.`, palabra: `Quedás debiendo ${reales(-s.que.cuanto)}, de palabra.`, caballo: 'Perdiste el caballo.', bulto: 'Lo que pusiste se queda en la mesa.' }[q.apuesta.clase];
+      const perdido = { plata: `Dejaste ${reales(-s.que.cuanto)} en la mesa.`, palabra: `Quedás debiendo ${reales(-s.que.cuanto)}, de palabra.`, caballo: 'Perdiste el caballo.', bulto: 'Lo que pusiste se queda en la mesa.',
+        lote: `Lo que pusiste se queda en la mesa.${q.apuesta.clase === 'lote' && q.apuesta.palabra ? ` Y quedás debiendo ${reales(q.apuesta.palabra)}.` : ''}` }[q.apuesta.clase];
       return { nota: s.que.cuanto >= 0 ? `Te llevás ${reales(s.que.cuanto)}.` : perdido, ms: LENTO };
     }
     const { silla, frase, gesto } = s.que;

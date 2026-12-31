@@ -40,6 +40,7 @@ export function responder(m: Mundo, e: Estado, id: string): Respuesta | null {
   switch (e.tipo) {
     case 'bolsa': {
       if (clase === 'b') return panel({ ...e, elegido: Number(dato), tirando: false, mensaje: '' });
+      if (id === 'deudas') return panel({ tipo: 'libreta', mensaje: '' }, true);
       if (id === 'ver-ropa') return panel({ tipo: 'ropa', elegida: 'torso', mensaje: '' }, true);
       if (id === 'menu') return { a: 'menu' };
       if (id === 'ver-obra') {

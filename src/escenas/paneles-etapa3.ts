@@ -8,7 +8,7 @@ import { tiene } from '../sim/bolsa.ts';
 import { MINUTOS_DIA } from '../sim/tiempo.ts';
 import { CLASES_OBRA, type Articulo, type ClaseObra, type Mundo, type Obra, type Receta } from '../sim/tipos.ts';
 import { NOMBRE_OBRA, laObra } from './mundo-vista.ts';
-import { NOMBRE_ARTICULO, conCalidad, conCantidad, esCueroFresco, icono, kilos, mayuscula, mensaje, pesoBulto, reales } from './paneles-comun.ts';
+import { enMano, NOMBRE_ARTICULO, conCalidad, conCantidad, esCueroFresco, icono, kilos, mayuscula, mensaje, pesoBulto, reales } from './paneles-comun.ts';
 import type { Estado, Opcion, Panel, Parrafo } from './paneles.ts';
 
 type De<T extends Estado['tipo']> = Extract<Estado, { tipo: T }>;
@@ -191,7 +191,7 @@ export function bautizar(_m: Mundo, e: De<'bautizar'>): Panel {
 export function visita(m: Mundo, e: De<'visita'>): Panel {
   return {
     titulo: 'El hombre del papel',
-    parrafos: [{ texto: fraseVisita(m) }, { texto: `Pide ${reales(m.visita?.pide ?? 0)}. Tenés ${reales(m.jugador.plata)}.`, tono: 'tenue' }, ...mensaje(e.mensaje)],
+    parrafos: [{ texto: fraseVisita(m) }, { texto: `Pide ${reales(m.visita?.pide ?? 0)}. ${enMano(m)}`, tono: 'tenue' }, ...mensaje(e.mensaje)],
     lista: [], pie: [{ id: 'pagar', rotulo: 'Pagarle' }, { id: 'hablar', rotulo: 'Hablarle' }, { id: 'negarse', rotulo: 'Decirle que no' }], cerrar: true,
   };
 }

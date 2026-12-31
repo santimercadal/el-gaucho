@@ -13,7 +13,7 @@ import { CASA, CHANGA, COMEDIAS, CONTRABANDO, GUARDIA, JOAO, TRAJE } from '../si
 import { MINUTOS_DIA } from '../sim/tiempo.ts';
 import { FARDOS, type ClaseChanga, type EstadoCiudad } from '../sim/tipos-ciudad.ts';
 import type { Forastero, Mundo } from '../sim/tipos.ts';
-import { mensaje, reales } from './paneles-comun.ts';
+import { enMano, mensaje, reales } from './paneles-comun.ts';
 import type { Opcion, Panel, Parrafo } from './paneles.ts';
 
 type De<T extends EstadoCiudad['tipo']> = Extract<EstadoCiudad, { tipo: T }>;
@@ -41,7 +41,7 @@ export function botonesCiudad(m: Mundo, g: Forastero): Opcion[] {
 
 const VOLVER: Opcion = { id: 'volver', rotulo: 'Volver' };
 const p = (texto: string, tono?: Parrafo['tono']): Parrafo => (tono ? { texto, tono } : { texto });
-const plata = (m: Mundo): Parrafo => p(`Tenés ${reales(m.jugador.plata)}.`, 'tenue');
+const plata = (m: Mundo): Parrafo => p(enMano(m), 'tenue');
 const de = (e: Vista, titulo: string, parrafos: Parrafo[], lista: Opcion[] = [], pie: Opcion[] = [VOLVER]): Panel =>
   ({ titulo, parrafos: [...parrafos, ...mensaje(e.mensaje)], lista, pie, cerrar: true });
 /** Una opción apagada dice por qué en su detalle. */
@@ -122,7 +122,7 @@ function barraca(m: Mundo, e: Vista): Panel {
 }
 
 function contrabando(m: Mundo, e: Vista): Panel {
-  return de(e, 'Sin papeles', [p(`${llamaCiudad('marinero')}: «Good stuff, no stamp. ${sinMuros() ? 'Lo vende afuera y gana. Y ni portón hay. Lindo país.' : 'Lo compra afuera y gana. En el portón, cuidado.'}»`), p(`Llevás ${fardos(m)} de ${CONTRABANDO.tope} fardos. Tenés ${reales(m.jugador.plata)}.`, 'tenue')],
+  return de(e, 'Sin papeles', [p(`${llamaCiudad('marinero')}: «Good stuff, no stamp. ${sinMuros() ? 'Lo vende afuera y gana. Y ni portón hay. Lindo país.' : 'Lo compra afuera y gana. En el portón, cuidado.'}»`), p(`Llevás ${fardos(m)} de ${CONTRABANDO.tope} fardos. ${enMano(m)}`, 'tenue')],
     FARDOS.map((k) => si(`fardo:${k}`, NOMBRE_FARDO[k], reales(CONTRABANDO.compra[k]), fardos(m) < CONTRABANDO.tope && m.jugador.plata >= CONTRABANDO.compra[k])));
 }
 
@@ -163,7 +163,7 @@ function letrado(m: Mundo, e: Vista): Panel {
   const j = m.ciudad.joao;
   if (!j.sabe) return de(e, 'El letrado', [p('«¿Pleito? Cuando tenga uno, venga.»')]);
   if (j.fin || j.tasado) return de(e, 'El letrado', [p('«Lo de João está resuelto en los papeles.»')]);
-  return de(e, 'El letrado', [p('«El defensor puede pedir que un juez le ponga precio a su libertad. No la regala: la fija.»'), p(j.pleito ? 'Ya está presentado. Falta el fallo.' : `Don Jaume se va a ofender. Tenés ${reales(m.jugador.plata)}.`, 'tenue')],
+  return de(e, 'El letrado', [p('«El defensor puede pedir que un juez le ponga precio a su libertad. No la regala: la fija.»'), p(j.pleito ? 'Ya está presentado. Falta el fallo.' : `Don Jaume se va a ofender. ${enMano(m)}`, 'tenue')],
     j.pleito ? [] : [si('pleito', 'Presentar el pedido', reales(JOAO.letrado), m.jugador.plata >= JOAO.letrado)]);
 }
 

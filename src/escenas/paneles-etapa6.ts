@@ -2,7 +2,7 @@
 import { nombreCaballo } from '../sim/caballos.ts';
 import { apuro, aMano, aspectoCobrador, credito, debeJuego, nombreCobrador, pulperoCerca, valeEnPago } from '../sim/deudas.ts';
 import { dist } from '../sim/lugares.ts';
-import { seNiega, valeApuesta } from '../sim/mesa.ts';
+import { noPagaElJuego, ponchoPuesto, seNiega, valeApuesta, valeEnMesa } from '../sim/mesa.ts';
 import { reglasConga } from '../sim/conga.ts';
 import { RADIO } from '../sim/numeros.ts';
 import { FIADO, MESA, MONA, PINAS, TRAGO } from '../sim/numeros-pulperia.ts';
@@ -10,7 +10,7 @@ import { aspectoParroquiano, conocido, elParroquiano, nombreCon, presentes } fro
 import { LEE } from '../sim/pinas.ts';
 import { NOMBRE_TRAGO, carta, mareo } from '../sim/tragos.ts';
 import type { Apuesta, Deuda, Mesa, Mundo } from '../sim/tipos.ts';
-import { NOMBRE_ARTICULO, icono, mayuscula, mensaje, reales } from './paneles-comun.ts';
+import { enMano, NOMBRE_ARTICULO, icono, mayuscula, mensaje, reales } from './paneles-comun.ts';
 import { invitar } from './paneles-gente.ts';
 import type { Estado, Opcion, Panel, Parrafo } from './paneles.ts';
 
@@ -48,7 +48,7 @@ export function tragos(m: Mundo, e: De<'tragos'>): Panel {
     titulo: 'El mostrador',
     parrafos: [
       { texto: !hay.length ? 'No hay quién sirva.' : mareado ? 'El mostrador se mueve solo. Vos sabrás.' : '¿Qué va a ser?' },
-      e.fiado ? cuantoFia(m, e.con) : { texto: `Tenés ${reales(m.jugador.plata)}.`, tono: 'tenue' },
+      e.fiado ? cuantoFia(m, e.con) : { texto: enMano(m), tono: 'tenue' },
       ...mensaje(e.mensaje),
     ],
     lista, pie: [...botonFiado(m, e.con, e.fiado), VOLVER], cerrar: true,
@@ -66,15 +66,17 @@ const enPago = (m: Mundo, prefijo: string): Opcion[] => m.jugador.bolsa.flatMap(
 
 export function libreta(m: Mundo, e: De<'libreta'>): Panel {
   const d = m.deudas.find((q) => q.con === e.con);
+  const d0 = m.deudas.length > 0;
   if (!d) {
     const lista: Opcion[] = [
-      ...m.deudas.map((q) => ({ id: `d:${q.con}`, rotulo: nombreCon(q.con), detalle: `${q.cuanto} · ${q.clase} · ${comoViene(m, q)}`, destacado: apuro(m, q) > 0 })),
+      ...m.deudas.map((q) => ({ id: `d:${q.con}`, rotulo: nombreCon(q.con), detalle: `-${q.cuanto} · ${q.clase} · ${comoViene(m, q)}`, destacado: apuro(m, q) > 0 })),
       ...m.deben.map((q) => ({ id: `h:${q.quien}`, rotulo: nombreCon(q.quien), detalle: `te debe ${q.cuanto}` })),
     ];
     return {
       titulo: 'La libreta',
       parrafos: [
         { texto: lista.length ? 'Las cuentas, en reales.' : 'No debés ni te deben. Raro.' },
+        ...(d0 ? [{ texto: `${enMano(m)}`, tono: 'tenue' as const }] : []),
         ...(debeJuego(m) ? [{ texto: 'La deuda de juego es la peor vista.', tono: 'alerta' as const }] : []),
         ...mensaje(e.mensaje),
       ],
@@ -91,19 +93,28 @@ export function libreta(m: Mundo, e: De<'libreta'>): Panel {
       lista, pie: [VOLVER], cerrar: true,
     };
   }
+  if (aca && e.confirma) return {
+    titulo, cerrar: true, lista: [],
+    parrafos: [{ texto: `¿Le decís en la cara que no le pagás los ${reales(d.cuanto)}?`, tono: 'alerta' }, { texto: 'Te quedás con la plata. Perdés el nombre, no te fía nadie y va a salir a buscarte.' }, ...mensaje(e.mensaje)],
+    pie: [{ id: 'no', rotulo: 'No, volver' }, { id: 'negarse', rotulo: 'No le pago', destacado: true }],
+  };
   const pulpero = !elParroquiano(d.con);
   const parrafos: Parrafo[] = [
-    { texto: `Debés ${reales(d.cuanto)}, de ${d.clase}.` },
-    { texto: ['Viene al día.', 'Está atrasada.', 'Ya te mandan a buscar.'][apuro(m, d)]!, tono: apuro(m, d) ? 'alerta' : 'tenue' },
+    { texto: `Debés ${reales(d.cuanto)}, de ${d.clase}. ${d.niega ? 'Le dijiste que no pagás.' : ['Viene al día.', 'Está atrasada.', 'Ya te mandan a buscar.'][apuro(m, d)]!}`, ...(apuro(m, d) ? { tono: 'alerta' as const } : {}) },
+    { texto: enMano(m), tono: 'tenue' },
   ];
   if (!aca) parrafos.push({ texto: 'No está acá. Se paga en la cara.' });
   else if (pulpero) parrafos.push({ texto: `Trabajando se descuentan hasta ${reales(FIADO.trabajo)}, y se te va el día.`, tono: 'tenue' });
-  const pie: Opcion[] = aca ? [
-    { id: 'plata', rotulo: 'Pagar con plata' },
-    ...(pulpero ? [{ id: 'trabajo', rotulo: 'Trabajar por la deuda' }] : []),
+  const { plata } = m.jugador;
+  const mitad = Math.ceil(d.cuanto / 2);
+  const lista: Opcion[] = aca ? [
+    { id: 'plata', rotulo: plata > 0 && plata < d.cuanto ? 'Pagar lo que tenés' : 'Pagar todo', detalle: reales(Math.min(d.cuanto, plata || d.cuanto)), tenue: !plata },
+    ...(mitad < d.cuanto && plata > mitad ? [{ id: 'mitad', rotulo: 'Pagar la mitad', detalle: reales(mitad) }] : []),
     { id: 'cosas', rotulo: 'Pagar con cosas' },
+    ...(pulpero ? [{ id: 'trabajo', rotulo: 'Trabajar por la deuda' }] : []),
   ] : [];
-  return { titulo, parrafos: [...parrafos, ...mensaje(e.mensaje)], lista: [], pie: [...pie, VOLVER], cerrar: true };
+  const pie: Opcion[] = [e.trasMesa === undefined ? VOLVER : { id: 'volver', rotulo: 'Quedar debiendo' }, ...(aca && !d.niega ? [{ id: 'nada', rotulo: 'No le pago' }] : [])];
+  return { titulo, parrafos: [...parrafos, ...mensaje(e.mensaje)], lista, pie, cerrar: true };
 }
 
 // ---------- Quien viene a cobrar ----------
@@ -234,15 +245,17 @@ function quien(m: Mundo, e: De<'mesa'>): Panel {
     pie: [{ id: 'no', rotulo: 'No, volver' }, { id: 'pelear-si', rotulo: 'Sí, a las piñas', destacado: true }],
   };
   const aca = aMano(m, p.id);
+  const debes = m.deudas.find((q) => q.con === p.id);
   return {
     ...base,
     parrafos: [
       { texto: p.dicen },
       { texto: c.jugadas ? `Jugaron ${c.jugadas} y ganaste ${c.ganadas}. ${miradaDe(c.aprecio)}` : `Todavía no jugaron. ${miradaDe(c.aprecio)}`, tono: 'tenue' },
       ...(debe ? [{ texto: `Te debe ${reales(debe.cuanto)}.`, tono: 'titulo' as const }] : []),
+      ...(debes ? [{ texto: `Le debés ${reales(debes.cuanto)}.`, tono: 'alerta' as const }] : []),
       ...mensaje(e.mensaje),
     ],
-    pie: [...(debe && aca ? [{ id: 'cobrar', rotulo: 'Cobrar' }, { id: 'perdonar', rotulo: 'Perdonar' }, { id: 'pelear', rotulo: 'Pelear' }] : []), ...(aca ? invitar(m, p.id) : []), VOLVER],
+    pie: [...(debes ? [{ id: 'saldar', rotulo: 'Lo que le debés' }] : []), ...(debe && aca ? [{ id: 'cobrar', rotulo: 'Cobrar' }, { id: 'perdonar', rotulo: 'Perdonar' }, { id: 'pelear', rotulo: 'Pelear' }] : []), ...(aca ? invitar(m, p.id) : []), VOLVER],
   };
 }
 
@@ -280,43 +293,68 @@ function quienes(m: Mundo, e: De<'mesa'>, juego: Juego): Panel {
   };
 }
 
-export type Puesta = { id: string; rotulo: string; detalle: string; apuesta: Apuesta };
-/** Lo que podés poner arriba de la mesa hoy. */
+export type Puesta = { id: string; rotulo: string; detalle: string; icono?: string; /** Cuántas veces se puede sumar. */ hay: number };
+/** Lo que podés poner arriba de la mesa hoy. En la taba, cada una es una apuesta entera; en lo demás se van sumando. */
 export function puestas(m: Mundo, juego: Juego, con: readonly string[]): Puesta[] {
-  const r: Puesta[] = [];
-  const sumar = (id: string, rotulo: string, detalle: string, apuesta: Apuesta): void => { if (valeApuesta(m, apuesta, con)) r.push({ id, rotulo, detalle, apuesta }); };
-  if (juego === 'taba') {
-    // Cada tiro tiene que alcanzar para cubrir a toda la rueda.
-    for (const n of MESA.tiro) if (n * con.length <= m.jugador.plata) sumar(`ap:plata:${n}`, reales(n), 'por tiro', { clase: 'plata', cuanto: n });
-    return r;
-  }
-  for (const n of MESA.plata) sumar(`ap:plata:${n}`, reales(n), 'plata', { clase: 'plata', cuanto: n });
-  for (const n of [5, 10]) sumar(`ap:palabra:${n}`, `Tu palabra: ${n}`, 'fiado', { clase: 'palabra', cuanto: n });
-  for (const articulo of new Set(m.jugador.bolsa.map((b) => b.articulo))) {
-    const b = m.jugador.bolsa.find((q) => q.articulo === articulo)!;
-    const vale = valeEnPago(articulo, b.calidad);
-    if (vale) sumar(`ap:bulto:${articulo}`, NOMBRE_ARTICULO[articulo], `vale ${vale}`, { clase: 'bulto', articulo, cantidad: 1, cuanto: vale });
-  }
-  for (const c of m.caballos) sumar(`ap:caballo:${c.id}`, mayuscula(nombreCaballo(c)), `vale ${FIADO.caballo}`, { clase: 'caballo', caballo: c.id, cuanto: FIADO.caballo });
+  const { plata, bolsa } = m.jugador;
+  // Cada tiro de taba tiene que alcanzar para cubrir a toda la rueda.
+  if (juego === 'taba') return MESA.tiro.filter((n) => n * con.length <= plata).map((n) => ({ id: `ap:plata:${n}`, rotulo: reales(n), detalle: 'por tiro', hay: 1 }));
+  const r: Puesta[] = MESA.plata.filter((n) => n <= plata).map((n) => ({ id: `ap:plata:${n}`, rotulo: reales(n), detalle: 'plata', hay: 1 }));
+  if (plata && !MESA.plata.includes(plata)) r.push({ id: `ap:plata:${plata}`, rotulo: `Toda la plata: ${plata}`, detalle: 'plata', hay: 1 });
+  for (const n of MESA.palabra) if (valeApuesta(m, { clase: 'palabra', cuanto: n }, con)) r.push({ id: `ap:palabra:${n}`, rotulo: `Tu palabra: ${n}`, detalle: 'a deber', hay: 1 });
+  bolsa.forEach((b, i) => {
+    const vale = valeEnMesa(b);
+    if (vale) r.push({ id: `ap:cosa:${i}`, rotulo: NOMBRE_ARTICULO[b.articulo], detalle: b.cantidad > 1 ? `hay ${b.cantidad} · ${vale} c/u` : `vale ${vale}`, icono: `item-${b.articulo}`, hay: b.cantidad });
+  });
+  if (ponchoPuesto(m)) r.push({ id: 'ap:poncho:1', rotulo: 'El poncho', detalle: `vale ${MESA.poncho}`, hay: 1 });
+  for (const c of m.caballos) if (valeApuesta(m, { clase: 'caballo', caballo: c.id, cuanto: 0 }, con)) r.push({ id: `ap:caballo:${c.id}`, rotulo: mayuscula(nombreCaballo(c)), detalle: `vale ${FIADO.caballo}`, hay: 1 });
   return r;
+}
+/** Tocar algo lo pone; una cosa repetida suma otra, y pasado el tope vuelve toda. De plata, palabra y caballo va uno solo. */
+export function poner(pone: readonly string[], q: Puesta): string[] {
+  const van = pone.filter((x) => x === q.id).length;
+  const clase = q.id.split(':')[1]!;
+  const queda = pone.filter((x) => (clase === 'cosa' ? x !== q.id || van < q.hay : x.split(':')[1] !== clase));
+  return clase !== 'cosa' && van ? queda : clase === 'cosa' && van >= q.hay ? queda : [...queda, q.id];
+}
+/** Lo puesto, hecho apuesta; o null si no hay nada. */
+export function apuestaDe(m: Mundo, pone: readonly string[], con: readonly string[]): Apuesta | null {
+  const de = (clase: string): number[] => pone.map((x) => x.split(':')).filter((x) => x[1] === clase).map((x) => Number(x[2]));
+  const plata = de('plata')[0] ?? 0;
+  const palabra = de('palabra')[0] ?? 0;
+  const caballo = de('caballo')[0] ?? 0;
+  const poncho = de('poncho').length > 0;
+  const indices = de('cosa');
+  const cosas = [...new Set(indices)].flatMap((i) => { const b = m.jugador.bolsa[i]; return b ? [{ ...b, cantidad: indices.filter((k) => k === i).length }] : []; });
+  const solo = !cosas.length && !poncho && !caballo;
+  const a: Apuesta = solo && !palabra ? { clase: 'plata', cuanto: plata } : solo && !plata ? { clase: 'palabra', cuanto: palabra } : { clase: 'lote', plata, palabra, cosas, poncho, caballo, cuanto: 0 };
+  const cuanto = valeApuesta(m, a, con);
+  return cuanto ? { ...a, cuanto } : null;
 }
 
 function apuesta(m: Mundo, e: De<'mesa'>, juego: Juego): Panel {
   const con = marcados(m, e);
-  const lista: Opcion[] = seArma(juego, con.length) ? puestas(m, juego, con).map((q) => ({
-    id: q.id, rotulo: q.rotulo, detalle: q.detalle,
-    ...(q.apuesta.clase === 'bulto' ? { icono: `item-${q.apuesta.articulo}` } : {}),
-    tenue: con.some((id) => seNiega(m, id, q.apuesta.cuanto) !== null),
-  })) : [];
+  const arma = seArma(juego, con.length);
+  const pone = e.pone ?? [];
+  const va = juego === 'taba' ? null : apuestaDe(m, pone, con);
+  const chico = va ? con.find((id) => seNiega(m, id, va.cuanto)) : undefined;
+  const lista: Opcion[] = arma ? puestas(m, juego, con).map((q) => {
+    const van = pone.filter((x) => x === q.id).length;
+    return { id: q.id, rotulo: q.rotulo, detalle: van ? (q.hay > 1 ? `van ${van} de ${q.hay}` : 'va') : q.detalle, ...(q.icono ? { icono: q.icono } : {}), destacado: van > 0,
+      tenue: juego === 'taba' && con.some((id) => seNiega(m, id, Number(q.id.split(':')[2])) !== null) };
+  }) : [];
   return {
     titulo: `${NOMBRE_JUEGO[juego]}: ¿por cuánto?`,
     parrafos: [
-      { texto: !seArma(juego, con.length) ? 'Alguno se levantó. Volvé a armar la mesa.' : lista.length ? `Contra ${enFrase(con.filter((_, i) => juego !== 'truco' || i % 2 === 0).map(nombreCon))}.`
+      { texto: !arma ? 'Alguno se levantó. Volvé a armar la mesa.' : lista.length ? `Contra ${enFrase(con.filter((_, i) => juego !== 'truco' || i % 2 === 0).map(nombreCon))}.`
         : 'No tenés nada que poner. Ni la palabra te toman.' },
       ...avisoConga(e.lugar, juego),
+      ...(chico ? [{ texto: `${nombreCon(chico)}: ${seNiega(m, chico, va!.cuanto)!.toLowerCase()}`, tono: 'alerta' as const }] : []),
       ...mensaje(e.mensaje),
     ],
-    lista, pie: [...(juego === 'truco' ? [{ id: 'hasta', rotulo: `A ${e.hasta}` }] : []), VOLVER], cerrar: true,
+    lista,
+    pie: [...(juego === 'taba' ? [] : [{ id: 'jugar', rotulo: va ? `Jugar por ${va.cuanto}` : 'Jugar', activo: !!va && !chico, destacado: !!va && !chico }]),
+      ...(juego === 'truco' ? [{ id: 'hasta', rotulo: `A ${e.hasta}` }] : []), VOLVER], cerrar: true,
   };
 }
 
@@ -331,7 +369,7 @@ export function mesa(m: Mundo, e: De<'mesa'>): Panel {
     titulo: 'La mesa',
     parrafos: [
       { texto: estan.length ? `${estan.length > 1 ? 'Están' : 'Está'} ${enFrase(estan.map(nombreCon))}.` : 'La mesa está vacía.' },
-      ...(debeJuego(m) ? [{ texto: 'Debés plata de juego: con vos no se sienta nadie.', tono: 'alerta' as const }] : []),
+      ...(noPagaElJuego(m) ? [{ texto: 'No pagaste lo del juego: con vos no se sienta nadie.', tono: 'alerta' as const }] : debeJuego(m) ? [{ texto: enMano(m), tono: 'tenue' as const }] : []),
       ...mensaje(e.mensaje),
     ],
     lista: [

@@ -5,7 +5,7 @@ import { claveDe } from '../sim/razas-zona.ts';
 import { descornables, juntoAlBrasero, porQueNo, servibles, vendedor } from '../sim/razas.ts';
 import type { EstadoCampana } from '../sim/tipos-campana.ts';
 import type { Mundo } from '../sim/tipos.ts';
-import { mayuscula, mensaje, reales } from './paneles-comun.ts';
+import { enMano, mayuscula, mensaje, reales } from './paneles-comun.ts';
 import type { Opcion, Panel, Parrafo } from './paneles.ts';
 
 const p = (texto: string, tono?: Parrafo['tono']): Parrafo => (tono ? { texto, tono } : { texto });
@@ -26,7 +26,7 @@ function toros(m: Mundo, e: EstadoCampana): Panel {
   return de(e, 'Toros de raza', [
     // Lo que aguantan se dice al cerrar trato: las dos cosas juntas no dejan lugar para la lista.
     p(e.mensaje ? AVISO_FINA : SOBRE_EL_TORO[v.toros[v.toros.length - 1]!]),
-    p(`Tenés ${reales(m.jugador.plata)}. Vacas para servir: ${n}.`, 'tenue'),
+    p(`${enMano(m)} Vacas para servir: ${n}.`, 'tenue'),
   ], lista);
 }
 

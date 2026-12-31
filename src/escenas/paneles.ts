@@ -18,11 +18,12 @@ import { heredar, pasada, peso, precios } from '../sim/mundo.ts';
 import { MESES, MINUTOS_DIA, fecha, fechaDe } from '../sim/tiempo.ts';
 import { PRENDAS_CUERPO, type Articulo, type Bulto, type ClaseObra, type Mesa, type Mundo, type PrendaCuerpo, type QuienVecino, type Sucesor } from '../sim/tipos.ts';
 import type { Aspecto } from '../arte/personaje.ts';
-import { credito } from '../sim/deudas.ts';
+import { credito, debeEnTotal } from '../sim/deudas.ts';
+import { noPagaElJuego } from '../sim/mesa.ts';
 import { llevaBombacha } from '../sim/epoca.ts';
 import { temporada } from '../sim/vendimia.ts';
 import { laObra, obraCercana } from './mundo-vista.ts';
-import { NOMBRE_ARTICULO, conCalidad, conCantidad, esComida, esCuero, icono, kilos, mensaje, pesoBulto, reales } from './paneles-comun.ts';
+import { enContra, enMano, NOMBRE_ARTICULO, conCalidad, conCantidad, esComida, esCuero, icono, kilos, mensaje, pesoBulto, reales } from './paneles-comun.ts';
 import { bautizarCaballo, caballo, cruce, gente } from './paneles-etapa4.ts';
 import { almanaque, faena, familia, haySalud, hijo, opcionesFaena, persona, salud, sigue } from './paneles-etapa5.ts';
 import { botonFiado, cobrador, cuantoFia, libreta, mesa, mostrador, pinas, tragos } from './paneles-etapa6.ts';
@@ -75,10 +76,11 @@ export type Estado =
   /** Después de morir: con quién se sigue. */
   | { tipo: 'sigue'; mensaje: string; quien?: Sucesor }
   /** La mesa de la pulpería. con: los marcados, en orden. confirma: está preguntando si les pega. */
-  | { tipo: 'mesa'; lugar: string; paso: 'juego' | 'con' | 'apuesta' | 'reglas' | 'quien'; juego: Mesa['juego'] | null; con: string[]; hasta: 30 | 40; quien?: string; pagina: number; mensaje: string; confirma?: boolean }
+  | { tipo: 'mesa'; lugar: string; paso: 'juego' | 'con' | 'apuesta' | 'reglas' | 'quien'; juego: Mesa['juego'] | null; con: string[]; hasta: 30 | 40; quien?: string; pagina: number; mensaje: string; confirma?: boolean; /** Lo que se va poniendo arriba de la mesa. */ pone?: string[] }
   | { tipo: 'tragos'; con: string; fiado: boolean; mensaje: string }
   /** con: la deuda que se está mirando. pagando: eligiendo con qué cosa. */
-  | { tipo: 'libreta'; con?: string; pagando?: boolean; mensaje: string }
+  | { tipo: 'libreta'; con?: string; pagando?: boolean; mensaje: string; /** ¿Seguro que no pagás? */ confirma?: boolean;
+    /** Recién levantado de una partida: la mesa a la que se vuelve, o '' si se va. */ trasMesa?: string }
   | { tipo: 'cobrador'; vista: 'habla' | 'cosas'; mensaje: string }
   | { tipo: 'pinas'; mensaje: string }
   /** Los que te siguen. quien: el que se está mirando. */
@@ -120,6 +122,7 @@ function bolsa(m: Mundo, e: Estado & { tipo: 'bolsa' }): Panel {
     destacado: pasada(q, m.minuto),
   }));
   if (j.plata) lista.push({ id: 'b:-1', rotulo: 'Plata', detalle: reales(j.plata) });
+  if (m.deudas.length) lista.push({ id: 'deudas', rotulo: 'Deudas', detalle: `-${reales(debeEnTotal(m))}`, destacado: noPagaElJuego(m) });
   const pie: Opcion[] = [];
   if (b) {
     if (esComida(b.articulo)) pie.push({ id: 'comer', rotulo: 'Comer' });
@@ -141,7 +144,7 @@ function bolsa(m: Mundo, e: Estado & { tipo: 'bolsa' }): Panel {
   return {
     titulo: 'Bolsa',
     parrafos: [
-      { texto: `Peso: ${kilos(carga)}${carga > PASOS.pesoLibre ? ' (te frena)' : ''} · Plata: ${reales(j.plata)}`, tono: carga > PASOS.pesoLibre ? 'alerta' : 'tenue' },
+      { texto: `Peso: ${kilos(carga)}${carga > PASOS.pesoLibre ? ' (te frena)' : ''} · Plata: ${reales(j.plata)}${enContra(m) ? ` · ${enContra(m)}` : ''}`, tono: carga > PASOS.pesoLibre ? 'alerta' : 'tenue' },
       ...detalle,
       ...(m.deudas.length ? [{ texto: `Debés ${reales(m.deudas.reduce((s, d) => s + d.cuanto, 0))}.`, tono: 'tenue' as const }] : []),
       ...mensaje(e.mensaje),
@@ -231,7 +234,7 @@ function trato(m: Mundo, e: Estado & { tipo: 'trato' }): Panel {
   return {
     titulo: comprar ? 'Pulpería: comprar' : 'Pulpería: vender',
     parrafos: [
-      fiado ? cuantoFia(m, 'pulpero') : { texto: `Tenés ${reales(m.jugador.plata)}.`, tono: 'tenue' },
+      fiado ? cuantoFia(m, 'pulpero') : { texto: enMano(m), tono: 'tenue' },
       ...(comprar ? [] : [{ texto: lista.length ? 'Paga por pieza según la calidad. Tocá una para venderla.'
         : 'Compra cueros, suela, vino, lana, queso, charque y alhajas. No llevás nada de eso.' }]),
       ...mensaje(e.mensaje),

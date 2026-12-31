@@ -6,7 +6,7 @@ import type { JugadaConga, SucesoConga } from './tipos-juegos.ts';
 /** Turnos por silla antes de cerrar la mano sin que nadie corte: así ninguna mano es eterna. */
 export const TOPE_TURNOS = 40;
 export const CORTE = 5;
-/** Lo que cuesta quedarse con un comodín suelto. [a confirmar] */
+/** Lo que cuesta quedarse con un comodín suelto. */
 export const COMODIN_SUELTO = 25;
 /** Lo que cambia de un boliche a otro. */
 export type ReglasConga = { hasta: 50 | 100; /** Con cuánto suelto se puede cortar. */ corte: 0 | 5; /** 0: una partida guardada de antes. */ comodines: 0 | 1 | 2 };

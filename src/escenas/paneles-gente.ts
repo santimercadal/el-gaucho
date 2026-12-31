@@ -5,7 +5,7 @@ import { PLATA_PEDIDA, REPARTO } from '../sim/numeros-seguidores.ts';
 import { caballosParaDar, companero, cupoDeGente, herido, paraEnsenar, porQueNo, tuGente } from '../sim/seguidores.ts';
 import { dist } from '../sim/lugares.ts';
 import { SABERES, type Companero, type Mundo, type Saber } from '../sim/tipos.ts';
-import { mensaje, reales } from './paneles-comun.ts';
+import { enMano, mensaje, reales } from './paneles-comun.ts';
 import type { Estado, Opcion, Panel, Parrafo } from './paneles.ts';
 
 type De<T extends Estado['tipo']> = Extract<Estado, { tipo: T }>;
@@ -81,7 +81,7 @@ export function deTuGente(m: Mundo, e: De<'tuGente'>): Panel {
   const van = tuGente(m);
   if (e.vista === 'repartir') return {
     titulo: 'Repartir', cerrar: true, lista: [],
-    parrafos: [{ texto: `Entre los que están acá, en partes iguales. Tenés ${reales(m.jugador.plata)}.` }, ...mensaje(e.mensaje)],
+    parrafos: [{ texto: `Entre los que están acá, en partes iguales. ${enMano(m)}` }, ...mensaje(e.mensaje)],
     pie: [...REPARTO.opciones.map((n) => ({ id: `r:${n}`, rotulo: reales(n), tenue: m.jugador.plata < n })), VOLVER],
   };
   const parrafos: Parrafo[] = van.length

@@ -42,7 +42,8 @@ Reglas dadas por Santiago. Baraja de 40 más comodines, de dos a cuatro jugadore
 - **Conga:** escalera de siete del mismo palo. Termina la partida. Con comodín no vale ni termina: es un corte en cero.
 - **Cada mesa** (`reglasConga(lugar)`): a 50 o a 100, corte con 5 o solo en cero, uno o dos comodines. Se avisa antes de sentarse y en «Cómo se juega». El pago juega a 100, con 5 y un comodín.
 - **Reenganche:** quien llega a la meta puede volver una vez, con el puntaje del más alto que sigue, pagando otra apuesta.
-- **[a confirmar]:** el comodín suelto cuesta 25, y va uno solo por juego.
+- El comodín suelto cuesta 25, y va uno solo por juego (confirmado).
+- **Un solo mazo por partida:** no puede haber dos cartas iguales.
 - El comodín es de juego: en la época no existía en estas barajas **[a verificar]**.
 
 ### Taba
@@ -59,9 +60,18 @@ Se tira por turnos a una raya. **Suerte** gana, **culo** pierde, de costado se r
 
 Un vaso abriga, suelta la lengua (la gente cuenta un rumor de más) y acerca. De más: falla el pulso, se te notan las mentiras, se camina torcido, y con mucho encima uno se cae dormido y despierta a la intemperie, quizás sin el caballo o sin la plata. Al otro día hay resaca. No quita la sed. Nadie te frena por no tomar.
 
+### Apuestas (etapa 13)
+
+- **El montón:** en el truco y la conga se junta lo que uno quiera: plata, palabra, cosas de la bolsa, el poncho puesto y un caballo. El panel dice por cuánto se juega. En la taba sigue siendo plata por tiro.
+- **Lo que vale cada cosa:** lo que da un pulpero, o la mitad de lo que la cobra. El poncho vale 12. Los valores son dato de juego.
+- **Al ganar** vuelve todo igual, con su calidad. **Al perder**, cada cosa va a quien ganó, y la palabra queda debiendo.
+- **Plata y deuda a la vez:** perder de palabra no toca la plata que se lleva encima. La deuda se ve aparte, en negativo: «Tenés 50 reales. Deudas: -60.»
+- **Decidir si se paga:** al levantarse se elige pagar todo, la mitad, con cosas, quedar debiendo o decir que no. Quien se niega guarda la plata, pierde fama y trato, no consigue fiado y lo salen a buscar. Poner algo después lo arregla.
+- **Quién se sienta:** el que te cobra no juega hasta que le pagues; los demás, mientras la deuda no esté vencida ni negada.
+
 ### Deudas
 
-Como en [gente-y-ciudad.md](gente-y-ciudad.md): recién, atrasada, mucha, distraído, seguís. Se paga con plata, cueros, vino o días de trabajo. La deuda de juego es la peor vista: nadie más se sienta con vos. También te deben: cobrar, perdonar o pegar.
+Como en [gente-y-ciudad.md](gente-y-ciudad.md): recién, atrasada, mucha, distraído, seguís. Se paga con plata, cueros, vino o días de trabajo. La deuda de juego es la peor vista: vencida o negada, nadie más se sienta con vos. También te deben: cobrar, perdonar o pegar.
 
 **Las piñas** no matan. Son rondas cortas en las que se elige pegar, cubrirse o agarrar, y el otro muestra algo de lo que va a hacer. Quien pierde se despierta en el suelo, y la deuda se cobró con lo que tenía. Nunca contra chicos ni contra la familia.
 
