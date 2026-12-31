@@ -3,7 +3,7 @@ import { cuanto, haciaDonde } from '../sim/charla-pais.ts';
 import { ALCAHUETE, TRAMA } from '../sim/charla-sueltos.ts';
 import { rancho } from '../sim/casas.ts';
 import { DAR } from '../sim/numeros-sueltos.ts';
-import { SITIOS, abierto } from '../sim/sitios.ts';
+import { SITIOS, abierto, nombreSitio } from '../sim/sitios.ts';
 import { comidaQueDar, delatado, esNoche, porQueNoFogon, rancherioCerca, vecinosDe } from '../sim/sueltos.ts';
 import { sueltoDe, type Suelto } from '../sim/sueltos-gente.ts';
 import { MINUTOS_DIA, fechaDe } from '../sim/tiempo.ts';
@@ -26,7 +26,7 @@ export function dondeHayTrabajo(m: Mundo): string {
   const { pos } = m.jugador;
   const lejos = (q: { pos: { x: number; y: number } }): number => Math.hypot(q.pos.x - pos.x, q.pos.y - pos.y);
   const s = SITIOS.filter((q) => q.clase === 'estancia' && abierto(q, anio)).sort((a, b) => lejos(a) - lejos(b))[0];
-  return `«${faena}${s ? ` Probá en ${s.nombre}, para el ${haciaDonde(pos, s.pos)}, ${cuanto(pos, s.pos)}.` : ''} Con eso tenés papel por un tiempo.»`;
+  return `«${faena}${s ? ` Probá en ${nombreSitio(s, anio)}, para el ${haciaDonde(pos, s.pos)}, ${cuanto(pos, s.pos)}.` : ''} Con eso tenés papel por un tiempo.»`;
 }
 
 const gente = (m: Mundo, e: EstadoCampana): Panel => {

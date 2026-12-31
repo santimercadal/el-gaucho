@@ -234,6 +234,24 @@ test('el mayordomo ofrece cuatro salidas y el panel entra', () => {
   assert.equal(lugarDelMayordomo(m), null);
 });
 
+test('la mitad del vecino se cobra recién con el Código Rural, en 1876', () => {
+  const m = en(1874);
+  m.gesta.tierra.estado = 'dada';
+  m.gesta.hizo.push('revalido');
+  const o = rancho(m);
+  poner(m, { x: o.pos.x, y: o.pos.y + 60 });
+  correr(m, 1);
+  assert.equal(m.alambre.campo.estado, 'medianero');
+  const e = { tipo: 'campana', de: 'alambre', vista: 'mayordomo', mensaje: '' } as const;
+  assert.match(JSON.stringify(armar(m, e)), /Ley que lo obligue no hay/);
+  for (let i = 0; i < 5; i++) pasarMes(m);
+  assert.equal(m.alambre.campo.estado, 'medianero');
+  m.minuto = en(1876).minuto;
+  assert.match(JSON.stringify(armar(m, e)), /Lo dice el Código Rural/);
+  correr(m, 0.6);
+  assert.equal(m.alambre.campo.estado, 'arreglado');
+});
+
 test('de puestero se cobra, y hay que arreglar lo cortado', () => {
   const m = conMayordomo();
   m.jugador.plata = 0;

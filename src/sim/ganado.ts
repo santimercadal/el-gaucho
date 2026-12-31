@@ -8,7 +8,7 @@ import { dist } from './lugares.ts';
 import { FAENA, LAZO, VACA } from './numeros.ts';
 import { tomar } from './fauna.ts';
 import { soltarRaza, valorPorRaza } from './razas-zona.ts';
-import { azar } from './tiempo.ts';
+import { azar, fechaDe } from './tiempo.ts';
 import type { Mundo, Vaca } from './tipos.ts';
 import { choqueVaca } from './vivo.ts';
 
@@ -135,7 +135,7 @@ export function carnear(m: Mundo, v: Vaca): void {
   const calidad = puede(m, 'cuchilloParejo') ? 1 : Math.max(FAENA.calidadMinima, 1 - FAENA.porCorte * Math.max(0, v.cortes - 1));
   // La marca propia tapa la ajena: el cuero sale limpio.
   const cuero = v.conDueno && !v.mia ? 'cueroMarcado' : 'cuero';
-  for (const [articulo, cantidad, c] of [[cuero, 1, calidad], ['carneCruda', Math.round(FAENA.carne * valorPorRaza(v)), 1]] as const) {
+  for (const [articulo, cantidad, c] of [[cuero, 1, calidad], ['carneCruda', Math.round(FAENA.carne * valorPorRaza(v, fechaDe(m.minuto).anio)), 1]] as const) {
     if (dar(m, articulo, cantidad, c)) avisar(m, { tipo: 'consiguio', articulo, cantidad });
     else cartel(m, 'No entra más en la bolsa.');
   }

@@ -24,7 +24,7 @@ Estado: **terminada**. Sale de [diseno.md](diseno.md) y de [historia](historia-b
 
 - **Durham** (colorada, blanca o rosilla), **Hereford** (colorada de cara blanca, desde 1864-65) y **Aberdeen Angus** (negra y mocha de nacimiento). Primero en las cabañas del litoral.
 - **Mestizar:** pagar un servicio, comprar un torito o dejar una portera mal cerrada. La cría sale a los dos, y vale más por la carne. La criolla sigue: aguanta la seca y la garrapata; la fina, no tanto.
-- **Descornar.** En la yerra, de ternera, con hierro. Es posterior a 1880 en el juego **[fecha a verificar: no se encontró fuente]**. La vaca criolla conserva los cuernos si no la tocás. Nunca aparece antes.
+- **Descornar.** En la yerra, de ternera, con hierro. Es posterior a 1880 en el juego (sin fuente: dato de juego). La vaca criolla conserva los cuernos si no la tocás. Nunca aparece antes.
 - **El rumor se cierra:** quien lo oyó en 1800 lo cuenta ahora. «Yo dije que las iban a traer. Nadie me creyó.»
 
 ## 4. La gente que sobra
@@ -47,7 +47,7 @@ Pueblos y departamentos (los 19 salen recién en 1885), Montevideo sin murallas 
 - Estancieros del litoral y mestizaje: [Arregui, El desarrollo ganadero del litoral](https://www.montevideo.com.uy/El-nacimiento-del-Uruguay-moderno/El-desarrollo-ganadero-del-litoral-del-rio-Uruguay-por-iniciativa-de-los-inmigrantes-uc895842).
 - Hereford en 1864-65: [El Observador](https://www.elobservador.com.uy/lifestyle/video-genetica-unica-y-alta-productividad-como-son-los-toros-obsequiados-uruguay-china-n6034717/amp). Durham, Angus y Hereford desde 1860-70: [Montevideo Portal](https://www.montevideo.com.uy/El-nacimiento-del-Uruguay-moderno/Las-exportaciones-de-carnes-congeladas-se-volvieron-habituales-en-la-decada-de-1880-uc920342).
 - Latorre y los «hombres sueltos»: [El Observador](https://www.elobservador.com.uy/nota/el-gaucho-del-odio-a-la-reivindicacion-201597500).
-- Sin fuente todavía: quién pagaba el medianero, cifras de alambre por año, y cuándo se empezó a descornar.
+- Correcciones de fechas y mestizaje: las dio Santiago (etapa 11).
 
 ## Cómo se arma
 
@@ -89,13 +89,14 @@ Cuatro piezas nuevas en el mismo reparto de las campañas (`campana.ts`, `panele
 
 Lo dudoso:
 
-- Todos los precios, y que el medianero se pagara a medias antes del Código Rural de 1875 **[a verificar]**.
+- **Medianero:** el Código Rural rige desde 1876. Antes el vecino pide su mitad, pero no la cobra.
+- Precios: sin fuente, son dato de juego.
 - El año en que se cerró cada zona es de juego: se sabe el orden general, no el detalle **[a verificar]**.
-- Que las cuadrillas fueran sobre todo vascas **[a verificar]**. Los nombres de los capataces son inventados.
+- Las cuadrillas eran sobre todo vascas. Los nombres de los capataces son inventados.
 
 ## Las razas: cómo quedó, y lo dudoso
 
-- **De dónde salen:** toros en las estancias desde 1860 junto al Uruguay y la costa, hasta 1872 bien adentro; hereford desde 1865. El ganado con dueño de las zonas tiene una parte mestiza que crece con los años.
+- **De dónde salen:** toros en las estancias desde 1860 junto al Uruguay y la costa, hasta 1872 bien adentro; hereford desde 1865. Del ganado con dueño, es mestizo del 2 al 5 % en 1880 y el 10 % en 1900. Alrededor de cuatro estancias que compraron ingleses en 1862, mucho más (`parteMestiza`, en `razas-zona.ts`; los nombres son inventados).
 - **Mestizar:** servicio (20 reales) o torito (90). La cría nace a los nueve meses y «sale a los dos»: mestiza. Otra cruza con el mismo toro la deja pura. Es ternera doce meses.
 - **Precio:** mestiza 1,5 y fina 2 veces la criolla, en carne, requisa y deudas.
 - **Seca e invierno:** solo sufre la fina sin aguada ni corral cerca; primero enflaquece y recién el mes malo siguiente puede morir.
@@ -103,19 +104,19 @@ Lo dudoso:
 
 Lo dudoso:
 
-- Precios de servicios y toritos, y cuánto más valía la mestiza **[a verificar]**.
-- El ritmo del mestizaje por región y por año, y qué años fueron de seca **[a verificar]**: son inventados.
-- La fecha del descorne **[a verificar]**.
+- Hasta 1890 la mestiza vale casi igual que la criolla; después, la mitad más. Los precios de servicios y toritos son dato de juego.
+- Qué años fueron de seca: dato de juego.
+- La fecha del descorne: sin fuente, dato de juego.
 - La cruza de angus nace mocha, porque el carácter mocho se impone; la cara blanca del hereford, igual **[a verificar en campo de la época]**.
 
 ## La gente que sobra: cómo quedó, y lo dudoso
 
 - Doce rancheríos fijos desde 1876, uno a menos de 2 km del pago; crecen hasta 1882 (de 4 a 7 ranchos y de 6 a 10 personas). Gente inventada, con nombres que se repiten entre rancheríos lejanos.
-- La partida pide trabajo de marzo de 1876 a 1880: avisa la primera vez; después multa de 12 reales, un mes de obra pública o calabozo. A las mujeres no se lo pide, como la leva **[a verificar]**. La multa, el mes de obra y sus plazos son de juego **[a verificar]**.
+- La partida pide trabajo de marzo de 1876 a 1880: avisa la primera vez; después multa de 12 reales, un mes de obra pública o calabozo. A las mujeres no se lo pide, como la leva **[a verificar]**. La multa, el mes de obra y sus plazos son dato de juego.
 - Entre 1829 y 1876 quedó la regla de siempre: la papeleta solo se mira a quien ya da que hablar.
 - Dan conchabo (desde 1872): yerra, trigo, esquila, tambo, carneada, arrear con un tropero y la obra pública. No hay doma pagada para otros en el juego.
 - Cuatrerear: la salida se arregla de noche y se corta donde haya hilo; la mitad de la carne y el cuero quedan en el rancherío.
-- Rancheríos de lata en 1876: la chapa acanalada en el campo oriental tan temprano es **[a verificar]**, igual que la pensión a soldados de la Guerra Grande y del Paraguay.
+- Rancheríos de lata en 1876: la chapa en el campo tan temprano no tiene fuente y queda como dato de juego, igual que la pensión a soldados de la Guerra Grande y del Paraguay.
 
 ## Los años: cómo quedó, y lo dudoso
 
@@ -123,19 +124,18 @@ Lo dudoso:
 - **Quién sigue:** nieto o nieta de 20 a 30, el propio hijo si no pasa de 37, o el hijo de alguien criado en el rancho. Comparte camino con heredar (`relevar`, en `mundo.ts`).
 - **El viejo:** a la puerta de 6 a 21, con el almanaque propio contado en primera persona y algún año corrido. Entre 1873 y 1879 no amanece; se elige rancho, árbol o agua, y a los tres días lo entierra la familia.
 - **«Lo que quedó»:** en la puerta desde la primera vida anterior, en cualquier año. Una página por vida, hasta 30.
-- **Desde 1829:** sin bandos (tampoco el propio), sin murallas ni papeles en los portones; la Ciudadela queda en pie hasta 1877. Bandera de la República. En la ciudad se puede escribir solo contra quien gobierna. Desde 1830 el alcalde es jefe político y los soldados, policías.
+- **Desde 1829:** sin bandos (tampoco el propio), sin murallas ni papeles en los portones; la Ciudadela queda en pie hasta 1877. Bandera de la República. En la ciudad se puede escribir solo contra quien gobierna. Desde el 18 de diciembre de 1829 el alcalde es jefe político y los soldados, policías.
 - **Desde 1832:** sin tolderías. Si alguien de los que quedaron se cruza en el camino, habla de Salsipuedes. Son pocos, y ya no solo en el norte.
 - **Diciembre de 1842:** la ley libera a João, si nadie lo hizo antes.
 - **Desde 1850:** otra gente en los puestos del pago, la ciudad y la mesa de juego, con otro nombre, cara y charla. Quien llega viviendo pierde a los que lo seguían y las deudas de entonces.
-- **Desde 1860:** bombacha para casi todos. Se decide en un solo lugar (`llevaBombacha`, en `epoca.ts`).
+- **Desde 1875:** bombacha para casi todos. Se decide en un solo lugar (`llevaBombacha`, en `epoca.ts`).
 
 Lo dudoso:
 
 - 1850 como año del cambio de gente es criterio del juego. Lo mismo la edad a la que muere cada uno.
-- Desde cuándo la bombacha fue más común que el chiripá **[a verificar]**: se puso 1860.
 - Que el cargo de jefe político y el de alcalde no hayan convivido en la ciudad: convivieron, con otra función. Se simplificó **[a verificar]**.
-- La Ciudadela como mercado y su demolición en 1877; el San Felipe como nombre de la vieja Casa de Comedias; el gas en los faroles hacia 1857 y las aguas corrientes de 1871 **[a verificar]**.
-- Que la separación de los negros en el teatro terminara hacia 1850 **[a verificar]**: seguro terminó más tarde de lo que decía la ley.
-- El mes de cada noticia: derribo de murallas (agosto de 1829), abolición en el Cerrito (octubre de 1846), tren a Las Piedras (enero de 1869) y la revolución de las lanzas (1870) **[a verificar]**.
+- Confirmados: murallas en 1829, gas el 22 de julio de 1853, aguas corrientes en 1871, Ciudadela en 1877. El San Felipe como nombre de la vieja Casa de Comedias es dato de juego.
+- Que la separación de los negros en el teatro terminara hacia 1850: sin fuente, dato de juego. Seguro terminó más tarde de lo que decía la ley.
+- Confirmados: abolición en el Cerrito, 26 de octubre de 1846; tren, 1 de enero de 1869; revolución de las Lanzas, 1870.
 - Desde 1862 la moneda es el peso de cien centésimos. El juego sigue contando en reales, y el pulpero lo dice.
 - La Guerra Grande y el sitio de Montevideo se cuentan, no se juegan. En esos años no suben los precios.

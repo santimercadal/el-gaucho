@@ -10,6 +10,7 @@ import { PAIS, type Punto } from './pais.ts';
 import { abierto, objetoDeSitio, sitiosCerca } from './sitios.ts';
 import { enRancherio } from './sueltos-lugares.ts';
 import { enCiudad, enCiudadela } from './traza.ts';
+import { mes } from './tiempo.ts';
 import { RADIO_PASO, hondoEnPaso, orillaAgua, orillaCamino, orillaCosta, pasoEn, tierraAhi } from './terreno.ts';
 
 export const TROZO = 512;
@@ -34,9 +35,11 @@ const CAMBIOS = [1801, 1804, 1805, 1809, 1812, 1817, 1821, 1829, 1830, 1832, 187
 /** El último año en que cambió el mapa: con el mismo, el suelo es el mismo. */
 export const epocaDe = (a: number): number => CAMBIOS.reduce((u, q) => (q <= a ? q : u), 1797);
 let anio = 1797;
+let mesHoy = 0;
 let fundados = 1797;
-/** Avisa el año en que se está. Devuelve true si cambió algo del mapa. */
-export function anioDelMapa(a: number): boolean {
+/** Avisa el año en que se está, y el mes para lo que cambió a mitad de año. Devuelve true si cambió algo del mapa. */
+export function anioDelMapa(a: number, k: number = mes(a, 1)): boolean {
+  mesHoy = k;
   if (a === anio) return false;
   anio = a;
   const ahora = epocaDe(a);
@@ -46,6 +49,8 @@ export function anioDelMapa(a: number): boolean {
   return true;
 }
 export const anioActual = (): number => anio;
+/** El mes de juego en que se está, como lo cuenta tiempo.ts. */
+export const mesActual = (): number => mesHoy;
 
 const enPago = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < PAGO_AN && y < PAGO_AL;
 const AIRE: Partial<Record<Tipo, number>> = { sauce: 32, tala: 26, coronilla: 26, ceibo: 32, palmera: 26, espinillo: 22, roca: 40, ombu: 64, piedra: 18 };

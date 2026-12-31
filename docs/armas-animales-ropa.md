@@ -82,13 +82,13 @@ Investigación para el juego. Período: 1797-1828 (Banda Oriental, actual Urugua
 | Bota de potro | Hecha con cuero de vaca o de yegua (dato de Billiken); "cuero de potro" según Infocampo **[a verificar]** | **Abierta** / contradicción entre fuentes | Billiken (abierta); Infocampo (abierta) |
 | Sombrero | Tipos históricos: gorro de manga, "panza de burra", galera, boina, chambergo. Billiken dice que hoy solo se usan la boina y el chambergo | **Abierta** (Billiken) | Misma fuente |
 | Vincha, pañuelo | **No investigados** | **[a verificar]** | Sin fuente |
-| Bombacha | Billiken dice que reemplazó al chiripá en **1843**, fuera del rango | Dato de una sola fuente de divulgación **[a verificar]** | Billiken (abierta) |
+| Bombacha | Billiken dice que reemplazó al chiripá en **1843**, fuera del rango | En el juego aparece desde 1875 | Billiken (abierta); fecha del juego, Santiago |
 
 **Anacronismos a evitar en 1797-1828:**
 
 | Elemento | Motivo | Estado |
 |---|---|---|
-| Bombacha | Reemplaza al chiripá según Billiken en 1843 | **[a verificar]**, pero conviene evitarla |
+| Bombacha | Reemplaza al chiripá según Billiken en 1843 | En el juego, desde 1875 |
 | Alpargatas, boina como prenda general, alambrado de púa, Remington | Posteriores o no típicos del período. **No verificado** en esta búsqueda | **[a verificar]** |
 
 **Contexto de la palabra "gaucho":** Infocampo indica que el término empezó a usarse a fines del siglo XVIII ([Infocampo](https://www.infocampo.com.ar/?p=623691), abierta). **[a verificar]**: la fecha exacta.

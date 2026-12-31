@@ -25,7 +25,7 @@ import { regateo } from './destrezas.ts';
 import { dist } from './lugares.ts';
 import { PASOS_RIO, POR_KM, elPueblo, type Punto } from './pais.ts';
 import { CABALLO, CARTA, PAISANOS, PRECIOS, RENOMBRE, RIO, TRATOS } from './numeros.ts';
-import { SITIOS, abierto, elSitio, type ClaseSitio, type OficioSitio, type Sitio } from './sitios.ts';
+import { SITIOS, abierto, elSitio, nombreSitio, type ClaseSitio, type OficioSitio, type Sitio } from './sitios.ts';
 import { CIUDADANOS } from './traza.ts';
 import { fechaDe, mes, type Fecha } from './tiempo.ts';
 import { PELAJES, type Articulo, type Caballo, type Cruce, type Forastero, type Mundo, type Pedido } from './tipos.ts';
@@ -142,7 +142,7 @@ export function cuanto(de: Punto, a: Punto): string {
   const km = dist(de, a) / POR_KM;
   return km < 6 ? 'acá nomás' : km < 22 ? 'un par de horas al trote' : km < 45 ? 'medio día al trote' : km < 85 ? 'un día entero de caballo' : 'varios días de camino';
 }
-const rumboA = (de: Punto, s: { nombre: string; pos: Punto }): string => `${s.nombre}, para el ${haciaDonde(de, s.pos)}, ${cuanto(de, s.pos)}`;
+const rumboA = (m: Mundo, de: Punto, s: Sitio): string => `${nombreSitio(s, fechaDe(m.minuto).anio)}, para el ${haciaDonde(de, s.pos)}, ${cuanto(de, s.pos)}`;
 
 /** Cuánto país cuenta cada uno. */
 export const radioDe = (o: OficioSitio): number => (o === 'baqueana' ? CARTA.cuenta * 2 : CARTA.cuenta);
@@ -153,7 +153,7 @@ export function lugaresCerca(m: Mundo, de: Punto, radio: number, sin = ''): Siti
   const cerca = todos.filter((s) => dist(s.pos, de) < radio).slice(0, 4);
   return cerca.length ? cerca : todos.slice(0, 1);
 }
-const losRumbos = (m: Mundo, de: Punto, radio: number, sin = ''): string => `${lugaresCerca(m, de, radio, sin).map((s) => rumboA(de, s)).join('. ')}.`;
+const losRumbos = (m: Mundo, de: Punto, radio: number, sin = ''): string => `${lugaresCerca(m, de, radio, sin).map((s) => rumboA(m, de, s)).join('. ')}.`;
 
 // ---------- Noticias, por fecha ----------
 /** Solo hechos que están en docs/. */

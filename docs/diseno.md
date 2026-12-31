@@ -119,6 +119,18 @@ El truco es el uruguayo, con muestra, piezas y flor. Se juega en pulperías y fo
 8. **Montevideo, el Cabildo y los bandos** ([detalle](etapa-8.md)): la ciudad amurallada con su puerto, sus oficios y sus noches; papeles, multas, calabozo y fuga; cuatro bandos para jurar según el año, o el tuyo con nombre y divisa. La libertad de João.
 9. **Las campañas** ([detalle](etapa-9.md)): los ingleses en Montevideo, el Éxodo, el reparto de tierras, los Treinta y Tres y las Misiones. Campamentos con sargento, guardia y leva. Diez batallas con su fecha: a la lanza, a pie, con la caballada o con los heridos. Caer preso y escaparse.
 10. **El alambrado** ([detalle](etapa-10.md)): dejar correr los años hasta 1872 y seguir con un nieto, el viejo a la puerta y el libro «Lo que quedó». Potreros con porteras, la cuadrilla de alambradores, el mayordomo que reclama la tierra, los toros ingleses, los rancheríos y la partida de Latorre.
+11. **Correcciones históricas** del alambrado (hecha): fechas, mestizaje y precios de la mestiza en [etapa-10.md](etapa-10.md).
+12. Conga en los boliches, con apuestas y reglas de cada mesa.
+13. Apostar el inventario y endeudarse: plata negativa y efectivo a la vez, y decidir si pagar.
+14. Rumores de la deuda por pueblos y caminos.
+15. Monedas visibles; mate con caldera al fuego.
+16. Talar y hacerse la casa en distintos lugares.
+17. Caza: tatú, mulita, peludo, ñandú, chancho cimarrón y ovejas. Jabalí no: llegó en 1928.
+18. Mejor generación del mapa.
+19. Gráficos y estética.
+20. Hacia la Guerra Grande: seguir al patrón, leva de Rivera (16/1/1843), Guardia Nacional, esclavos liberados, legiones extranjeras.
+21. Guerra Grande jugable: blancos y colorados, tierra arrasada, caballadas, guerrillas, convoyes de familias, deserción tras India Muerta (27/3/1845), fin en 1851.
+22. Pulido general.
 
 ## Fuentes
 

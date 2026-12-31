@@ -9,7 +9,7 @@ import { correrGente, moverGente, pedidoGente, validarGente } from './gente.ts';
 import { RIO } from './numeros.ts';
 import { correrRios, pasoCrecido, validarRios } from './rios.ts';
 import { cercaDeAgua, orillaHonda } from './terreno.ts';
-import { fecha } from './tiempo.ts';
+import { fecha, mesDe } from './tiempo.ts';
 import type { Mundo, Pedido } from './tipos.ts';
 import { sacarDeEncima } from './vivo.ts';
 import { aliviarZonas, anioDelMapa } from './zonas.ts';
@@ -23,7 +23,7 @@ export const viajeNuevo = (): EstadoViaje => ({
 
 /** Antes de cada cuadro: el mapa del año que corre, y tirar lo armado que quedó lejos. */
 export function prepararMapa(m: Mundo): void {
-  if (anioDelMapa(fecha(m).anio)) sacarDeEncima(m);
+  if (anioDelMapa(fecha(m).anio, mesDe(m.minuto))) sacarDeEncima(m);
   aliviarZonas();
 }
 

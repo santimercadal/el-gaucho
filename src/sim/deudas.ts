@@ -182,7 +182,7 @@ function llevarseAnimal(m: Mundo, d: Deuda): boolean {
     const vaca = m.vacas.find((v) => v.mia && v.estado === 'suelta');
     if (!vaca) return false;
     vaca.mia = false; vaca.conDueno = true;
-    porVaca = Math.round(FIADO.vaca * valorPorRaza(vaca));
+    porVaca = Math.round(FIADO.vaca * valorPorRaza(vaca, fechaDe(m.minuto).anio));
     cartel(m, 'Se cansaron de esperarte: se llevaron una vaca de tu marca por la deuda.');
   }
   d.cuanto -= caballo ? FIADO.caballo : porVaca;

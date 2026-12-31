@@ -17,7 +17,8 @@ import { OTRA_GENTE } from './numeros-anos.ts';
 import { RADIO } from './numeros.ts';
 import { opcionesDeNoviazgo } from './pareja.ts';
 import { apuntar } from './salud.ts';
-import { SITIOS, abierto, elSitio } from './sitios.ts';
+import { SITIOS, abierto, elSitio, nombreSitio } from './sitios.ts';
+import { anioActual } from './zonas.ts';
 import { MINUTOS_DIA, fecha, fechaDe } from './tiempo.ts';
 import { CARACTERES, PLANES, type Ancestro, type Articulo, type Mundo, type Persona, type Vivido } from './tipos.ts';
 import { choque, lugarLibre } from './vivo.ts';
@@ -132,7 +133,8 @@ export function sembrar(m: Mundo, ademas = false): void {
 
 export function nombreDeCasa(casa: string): string {
   if (casa === 'rancho') return 'tu rancho';
-  return { pulperia: 'la pulpería', chacra: 'la chacra', puesto: 'el puesto del este' }[casa] ?? elSitio(casa)?.nombre ?? 'el pago';
+  const s = elSitio(casa);
+  return { pulperia: 'la pulpería', chacra: 'la chacra', puesto: 'el puesto del este' }[casa] ?? (s ? nombreSitio(s, anioActual()) : 'el pago');
 }
 
 // ---------- Lo que se acuerdan ----------

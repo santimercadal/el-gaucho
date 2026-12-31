@@ -187,8 +187,11 @@ const DUENOS = ['de los Viana', 'de Ramallo', 'del Rincón', 'de la Viuda', 'de 
 
 export const SITIOS: readonly Sitio[] = sitios;
 export const CIUDAD = sitios[sitios.length - 1]!;
-/** Cómo se le dice ese año: sin murallas no hay intramuros. */
-export const nombreSitio = (s: Sitio, anio: number): string => (s.id === 'intramuros' && anio >= 1829 ? 'La Ciudad Vieja' : s.nombre);
+/** Las que compraron ingleses y escoceses en el litoral, desde 1862. Nombres inventados. */
+const INGLESAS: Readonly<Record<string, string>> = { 'estancia-8': 'Estancia de los Bell', 'estancia-22': 'Estancia de los Hardy', 'estancia-31': 'Estancia La Escocesa', 'estancia-38': 'Estancia de los Morris' };
+export const esInglesa = (s: Sitio, anio: number): boolean => anio >= 1862 && Object.hasOwn(INGLESAS, s.id);
+/** Cómo se le dice ese año: sin murallas no hay intramuros, y las estancias cambian de dueño. */
+export const nombreSitio = (s: Sitio, anio: number): string => (s.id === 'intramuros' && anio >= 1829 ? 'La Ciudad Vieja' : esInglesa(s, anio) ? INGLESAS[s.id]! : s.nombre);
 export const elSitio = (id: string): Sitio | undefined => sitios.find((s) => s.id === id);
 export const abierto = (s: Sitio, anio: number): boolean => anio >= s.desde && (s.hasta === undefined || anio < s.hasta);
 

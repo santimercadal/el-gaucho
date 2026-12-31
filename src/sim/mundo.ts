@@ -30,7 +30,7 @@ import { ciudadNuevo, correrCiudad, heredarCiudad, lastreCiudad, moverCiudad, tr
 import { mojarYSecar } from './ropa.ts';
 import { correrSeguidores, heredarSeguidores, moverSeguidores, seguidoresNuevos, trasSeguidores, tuGente } from './seguidores.ts';
 import { correrSalud, dejarPasar, heredarSalud, moverSalud, saludNueva } from './salud.ts';
-import { MINUTOS_DIA, MINUTOS_POR_SEGUNDO, fecha } from './tiempo.ts';
+import { MINUTOS_DIA, MINUTOS_POR_SEGUNDO, fecha, mesDe } from './tiempo.ts';
 import { hacerPedido, precios } from './trato.ts';
 import { PRENDAS_CUERPO, type Articulo, type Aviso, type EstadoPrenda, type Jugador, type Mundo, type Orden, type Pedido, type PrendaCuerpo, type Sucesor, type Vida } from './tipos.ts';
 import { atender, empezarCarneada, terminarCarneada, vecinosNuevos } from './vecinos.ts';
@@ -69,7 +69,7 @@ export function crearMundo(semilla: number, nombre: string, aspecto: Aspecto): M
     ...saludNueva(), ...faenasNuevas(), ...familiaNueva(), ...pulperiaNueva(), ...seguidoresNuevos(),
     ...ciudadNuevo(), ...cabildoNuevo(), ...bandosNuevo(), ...campanaNueva(),
   };
-  anioDelMapa(fecha(m).anio);
+  anioDelMapa(fecha(m).anio, mesDe(m.minuto));
   prepararCaminos();
   equipar(m);
   sembrarViboras(m);
@@ -168,7 +168,7 @@ function relevar(m: Mundo, r: Relevo): void {
   heredarCampana(m, r.familia);
   // Al final: devuelve a quien sigue lo que conserva de trato, renombre y mapa.
   r.asentar();
-  anioDelMapa(fecha(m).anio);
+  anioDelMapa(fecha(m).anio, mesDe(m.minuto));
   cambioTodo(m);
   soltarGestos(m);
   pasos.delete(m);

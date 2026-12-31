@@ -18,7 +18,7 @@ import { NOTICIAS } from '../src/sim/charla-hechos.ts';
 import { habitante, nombreOficio, noticia, persona, respuestaDe, saludoDe, temasDe } from '../src/sim/charla-pais.ts';
 import { nombreDe } from '../src/sim/charla.ts';
 import { tienePaso, trancado } from '../src/sim/ciudad-porton.ts';
-import { llevaBombacha } from '../src/sim/epoca.ts';
+import { aGas, enRepublica, llevaBombacha } from '../src/sim/epoca.ts';
 import { PARROQUIANOS, aspectoParroquiano } from '../src/sim/parroquia.ts';
 import { SITIOS, abierto } from '../src/sim/sitios.ts';
 import { CENTRO_CIUDAD, MURO_X, PORTONES } from '../src/sim/traza.ts';
@@ -421,11 +421,24 @@ test('las noticias siguen el almanaque, y en 1872 las últimas son de entonces',
   for (const q of NOTICIAS) assert.ok(q.dicho.length < 130 && !/[<>]/.test(q.dicho), q.id);
 });
 
+test('jefe político y gas llegan en su mes', () => alFinal(() => {
+  anioDelMapa(1829, mes(1829, 11));
+  assert.ok(!enRepublica());
+  anioDelMapa(1829, mes(1829, 12));
+  assert.ok(enRepublica());
+  anioDelMapa(1853, mes(1853, 6));
+  assert.ok(!aGas());
+  anioDelMapa(1853, mes(1853, 7));
+  assert.ok(aGas());
+}));
+
 test('la bombacha llega con los años, a casi todos, y nunca con pollera', () => alFinal(() => {
   const gente = Array.from({ length: 200 }, (_, i) => persona(i * 31 + 7, 'criollo', i % 4 === 0).aspecto);
   anioDelMapa(1829);
   assert.ok(!gente.some(llevaBombacha));
-  anioDelMapa(1872);
+  anioDelMapa(1874);
+  assert.ok(!gente.some(llevaBombacha));
+  anioDelMapa(1875);
   const van = gente.filter(llevaBombacha);
   const hombres = gente.filter((a) => a.prenda !== 3).length;
   assert.ok(van.length > hombres * 0.7 && van.length < hombres && van.every((a) => a.prenda !== 3));

@@ -18,7 +18,7 @@ import { validarCiudad } from './ciudad.ts';
 import { validarSalud } from './salud.ts';
 import { validarSeguidores } from './seguidores.ts';
 import { terreno } from './terreno.ts';
-import { fecha } from './tiempo.ts';
+import { fecha, mesDe } from './tiempo.ts';
 import { validarViaje } from './viaje.ts';
 import { cambioTodo, choque, choqueVaca, lugarLibre } from './vivo.ts';
 import { anioDelMapa } from './zonas.ts';
@@ -116,7 +116,7 @@ export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
     m.buscado = num(propio(dato, 'buscado'), 0, 100, 0);
     m.fama = num(propio(dato, 'fama'), -100, 100, 0);
 
-    anioDelMapa(fecha(m).anio);
+    anioDelMapa(fecha(m).anio, mesDe(m.minuto));
     // Primero lo que cambia el terreno: las posiciones se validan contra el mundo como está.
     validarOficio(dato, m);
     cambioTodo(m);

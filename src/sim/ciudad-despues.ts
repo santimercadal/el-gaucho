@@ -1,5 +1,5 @@
 /** Montevideo y la gente del país después de 1829: quién atiende, cómo se llama el oficio y qué cuenta. Lo dudoso está en docs/etapa-10.md. */
-import { enRepublica, otraGente } from './epoca.ts';
+import { aGas, enRepublica, otraGente } from './epoca.ts';
 import type { OficioSitio } from './sitios.ts';
 import { CIUDADANOS } from './traza.ts';
 import { anioActual } from './zonas.ts';
@@ -46,7 +46,7 @@ export function vidaDespues(o: OficioSitio): readonly string[] | undefined {
     marinero: ['Mi barco es a vapor. Sale cuando quiere el carbón, que tampoco quiere nunca.', '¿Cómo se dice «rum»? Ah, caña. No es lo mismo, pero se aprende.'],
     comica: ['Hago de reina los domingos. Los lunes remiendo la corona.', a >= 1857 ? 'En el Solís cantan en italiano. A nosotros nos entienden, que es peor.' : 'El público aplaude poco y come mucho. Prefiero al revés.'],
     tendera: ['Género de Francia, botones de Inglaterra y paciencia de acá.', 'La ropa no hace al hombre, pero le abre la puerta.'],
-    farolero: [a >= 1857 ? 'Ahora es a gas. Alumbra mejor y me chamusca igual.' : 'Prendo la ciudad todas las noches y nadie me la agradece hasta que me olvido.', 'Con viento sur, prendo el mismo farol tres veces.'],
+    farolero: [aGas() ? 'Ahora es a gas. Alumbra mejor y me chamusca igual.' : 'Prendo la ciudad todas las noches y nadie me la agradece hasta que me olvido.', 'Con viento sur, prendo el mismo farol tres veces.'],
     oficial: ['Orden, papeles y silencio. Con dos de los tres me arreglo.', 'Cambió tres veces el gobierno, y ninguna mi sueldo.'],
   };
   return l[o];

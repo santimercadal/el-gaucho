@@ -11,6 +11,6 @@ export const CORTE = { oyenNoche: 0.2, oyenDia: 0.65, agachado: 0.6, buscado: 18
 export const OBRA = { pozo: 2.2, poste: 1.5, estirar: 1.5, atar: 1.4, bien: [0.68, 0.9] as const, postes: 3, porDia: 2, paga: 7, multa: 1, golpe: 3, papel: 3, oficio: 1.2, desde: 6, hasta: 18.5, ve: 700, habla: 38 };
 export const CAMPO = {
   /** Lo que vale quedarse con el papel, y con uno viejo en la mano. */ compra: 120, conPapelViejo: 80,
-  medianero: 24, rebaja: 0.6, vacas: 2, irse: 40, plazo: 2, /** Meses que espera respuesta. */ espera: 3,
+  /** Desde que rige el Código Rural, la mitad del vecino es obligatoria. */ codigo: 1876, medianero: 24, rebaja: 0.6, vacas: 2, irse: 40, plazo: 2, /** Meses que espera respuesta. */ espera: 3,
   puestero: 8, /** Recorridas que se perdonan. */ faltas: 3, /** Meses que se aguanta plantado. */ aguanta: 6, buscado: 12, cerca: 900, visita: 420, desaloja: 300,
 };

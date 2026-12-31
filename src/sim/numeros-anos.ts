@@ -22,4 +22,4 @@ export const OTRA_GENTE = 1850;
 /** La fama que hace que se acuerden bien o mal del apellido. */
 export const APELLIDO = { buena: 8, mala: -8 };
 /** Desde cuándo casi todos andan de bombacha. */
-export const BOMBACHA = { desde: 1860, casiTodos: 0.85 };
+export const BOMBACHA = { desde: 1875, casiTodos: 0.85 };

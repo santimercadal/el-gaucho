@@ -126,7 +126,8 @@ export function correrCampo(m: Mundo): void {
   c.mes = meses(m);
   switch (c.estado) {
     case 'medianero':
-      if (meses(m) < CAMPO.espera) return;
+      // Antes del Código Rural te lo pueden pedir, no cobrar.
+      if (meses(m) < CAMPO.espera || fecha(m).anio < CAMPO.codigo) return;
       cartel(m, llevarse(m, CAMPO.vacas) ? 'Se cobraron tu parte del alambre en vacas.' : 'Te hicieron el alambre igual. Lo que debés, lo saben todos.');
       if (!vacasPropias(m).length) m.fama = Math.max(-100, m.fama - 6);
       pasarA(m, 'arreglado');

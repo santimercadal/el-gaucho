@@ -5,7 +5,7 @@ import type { Accion } from '../plataforma/entrada.ts';
 import { anotaciones, conocido, dondeEstoy } from '../sim/carta.ts';
 import { fecha } from '../sim/mundo.ts';
 import { PAIS } from '../sim/pais.ts';
-import { SITIOS, abierto } from '../sim/sitios.ts';
+import { SITIOS, abierto, nombreSitio } from '../sim/sitios.ts';
 import { MESES } from '../sim/tiempo.ts';
 import type { Mundo } from '../sim/tipos.ts';
 import { caja, centradoY, medidor, rgb, texto, textura } from './dibujo.ts';
@@ -113,7 +113,7 @@ export class Mapa {
     // Los nombres: primero los pueblos; el que no entra sin pisar a otro no se escribe.
     const sitios = SITIOS.filter((s) => sabe.has(s.id) && abierto(s, anio) && s.clase !== 'ciudad' && (this.zoom || s.clase === 'pueblo'))
       .sort((a, b) => Number(b.clase === 'pueblo') - Number(a.clase === 'pueblo'))
-      .map((s) => ({ nombre: s.nombre, x: Math.round((s.pos.x - x0) / escala), y: Math.round((s.pos.y - y0) / escala) }));
+      .map((s) => ({ nombre: nombreSitio(s, anio), x: Math.round((s.pos.x - x0) / escala), y: Math.round((s.pos.y - y0) / escala) }));
     if (this.zoom) sitios.unshift({ nombre: 'Tu pago', x: Math.round((1024 - x0) / escala), y: Math.round((700 - y0) / escala) });
     const dentro = { x: BORDE, y: BORDE, an: an - BORDE * 2, al: al - BORDE * 2 };
     for (const q of acomodarNombres(sitios, medir, dentro, ocupado)) {

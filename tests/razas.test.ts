@@ -12,9 +12,9 @@ import { VACAS_INICIALES } from '../src/sim/mapa.ts';
 import { pedir } from '../src/sim/mundo.ts';
 import { TOPES } from '../src/sim/numeros.ts';
 import { CRIA, DESCORNE, PRECIO_SERVICIO, PRECIO_TORITO } from '../src/sim/numeros-razas.ts';
-import { anioDeRaza, cuadroVaca, razaDeZona, torosEn, valorPorRaza } from '../src/sim/razas-zona.ts';
+import { anioDeRaza, cuadroVaca, parteMestiza, razaDeZona, torosEn, valorPorRaza } from '../src/sim/razas-zona.ts';
 import { accionRazas, amparada, correrRazas, descornables, heredarRazas, moverRazas, servibles, servicioPorDescuido, tiempoDuro, utileriaRazas, validarRazas } from '../src/sim/razas.ts';
-import { SITIOS } from '../src/sim/sitios.ts';
+import { SITIOS, esInglesa, nombreSitio } from '../src/sim/sitios.ts';
 import { MINUTOS_DIA, mes } from '../src/sim/tiempo.ts';
 import { FINAS, RAZAS } from '../src/sim/tipos-razas.ts';
 import type { Forastero, Mundo, Vaca } from '../src/sim/tipos.ts';
@@ -60,6 +60,17 @@ test('antes de 1860 no hay raza nueva, ni hereford antes de 1865; adentro llega 
   const g = ante(m);
   assert.deepEqual(botonesRazas(m, g.quien), []);
   assert.equal(pide(m, 'servicio:durham', g.quien), false);
+});
+
+test('mestizas: de 2 a 5 % en 1880, 10 % en 1900, salvo donde los ingleses', () => {
+  let ingleses = 0;
+  for (const s of ESTANCIAS) {
+    const [en80, en00] = [parteMestiza(s.pos, 1880), parteMestiza(s.pos, 1900)];
+    if (esInglesa(s, 1880)) { ingleses++; assert.ok(en80 > 0.3 && en00 <= 0.6); assert.notEqual(nombreSitio(s, 1880), nombreSitio(s, 1850)); continue; }
+    assert.ok(en80 >= 0.02 && en80 <= 0.05, `${s.id}: ${en80}`);
+    assert.ok(Math.abs(en00 - 0.1) < 1e-9 && parteMestiza(s.pos, 1870) <= en80 && parteMestiza(s.pos, 1890) < en00);
+  }
+  assert.equal(ingleses, 4);
 });
 
 test('el ganado de las zonas se mestiza con los años, siempre igual, y la criolla no desaparece', () => {
@@ -135,10 +146,11 @@ test('la portera abierta: antes de 1860 no pasa nada; después, a veces', () => 
 test('la fina vale más, también en carne; la flaca no', () => {
   const m = en(1875);
   const v = mia(m);
-  assert.equal(valorPorRaza(v), 1);
-  assert.ok(valorPorRaza({ ...v, raza: 'mestiza-angus' }) > 1);
-  assert.ok(valorPorRaza({ ...v, raza: 'hereford' }) > valorPorRaza({ ...v, raza: 'mestiza-hereford' }));
-  assert.equal(valorPorRaza({ ...v, raza: 'hereford', flaca: true }), 1);
+  assert.equal(valorPorRaza(v, 1880), 1);
+  assert.ok(valorPorRaza({ ...v, raza: 'mestiza-angus' }, 1889) <= 1.1, 'hasta 1890 casi igual que la criolla');
+  assert.ok(valorPorRaza({ ...v, raza: 'mestiza-angus' }, 1890) > 1.3);
+  assert.ok(valorPorRaza({ ...v, raza: 'hereford' }, 1880) > valorPorRaza({ ...v, raza: 'mestiza-hereford' }, 1880));
+  assert.equal(valorPorRaza({ ...v, raza: 'hereford', flaca: true }, 1880), 1);
   const carne = (mas: Partial<Vaca>): number => {
     const w = en(1875);
     w.jugador.bolsa = [];

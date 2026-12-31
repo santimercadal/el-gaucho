@@ -3,7 +3,7 @@ import { precioCampo, precioMedianero, tienePapelViejo, vacasPropias } from '../
 import { capatazCerca, porQueNoContratar } from '../sim/alambre-obra.ts';
 import { capataz, saludo } from '../sim/charla-alambre.ts';
 import { CAMPO, OBRA } from '../sim/numeros-alambre.ts';
-import { MINUTOS_DIA } from '../sim/tiempo.ts';
+import { MINUTOS_DIA, fechaDe } from '../sim/tiempo.ts';
 import type { EstadoCampana } from '../sim/tipos-campana.ts';
 import type { Mundo } from '../sim/tipos.ts';
 import { mensaje, reales } from './paneles-comun.ts';
@@ -29,7 +29,7 @@ function mayordomo(m: Mundo, e: EstadoCampana): Panel {
   const hablar = c.discutio ? [] : [si('discutir', 'Discutir el precio')];
   if (c.estado === 'medianero') {
     const cuanto = precioMedianero(m);
-    return de(e, 'El medianero', [p('«Papel tiene, no se discute. El alambre va por la mitad de los dos, y se paga por la mitad de los dos.»'), tenes], [
+    return de(e, 'El medianero', [p(fechaDe(m.minuto).anio < CAMPO.codigo ? '«Papel tiene, no se discute. El alambre va por el medio de los dos. Ley que lo obligue no hay: se lo pido como vecino.»' : '«Papel tiene, no se discute. El alambre va por el medio de los dos y se paga a medias. Lo dice el Código Rural.»'), tenes], [
       si('pagar', 'Pagar tu parte', reales(cuanto), plata >= cuanto), si('vacas', 'Pagar con vacas', `${CAMPO.vacas} de las tuyas`, vacasPropias(m).length >= CAMPO.vacas), ...hablar]);
   }
   if (c.estado === 'oferta' || c.estado === 'plantado') {

@@ -4,6 +4,7 @@
  */
 import { azar as deCelda } from '../arte/lienzo.ts';
 import { enMapa, type Punto } from './pais.ts';
+import { esInglesa, sitiosCerca } from './sitios.ts';
 import { CAMPO, VALOR } from './numeros-razas.ts';
 import { PELOS_DE, RAZAS, SIN_CUERNOS, type Clave, type Fina, type Raza } from './tipos-razas.ts';
 import type { Vaca } from './tipos.ts';
@@ -35,9 +36,9 @@ export function soltarRaza(v: Vaca): void {
 }
 
 /** Cuánto multiplica la raza lo que se paga por esa vaca o por su carne. Flaca, no vale de más. */
-export function valorPorRaza(v: Pick<Vaca, 'raza' | 'mocha' | 'flaca'>): number {
+export function valorPorRaza(v: Pick<Vaca, 'raza' | 'mocha' | 'flaca'>, anio: number): number {
   if (v.flaca) return 1;
-  const base = v.raza === undefined ? 1 : esFina(v.raza) ? VALOR.fina : VALOR.mestiza;
+  const base = v.raza === undefined ? 1 : esFina(v.raza) ? VALOR.fina : anio >= VALOR.pagan ? VALOR.mestiza : VALOR.mestizaAntes;
   return v.mocha ? base * VALOR.mocha : base;
 }
 
@@ -57,12 +58,20 @@ export function torosEn(p: Punto, anio: number): Fina[] {
   if (anio < anioDeRaza(p)) return [];
   return anio >= CAMPO.hereford ? ['durham', 'hereford', 'angus'] : ['durham', 'angus'];
 }
+/** Qué parte del ganado con dueño es mestiza ahí ese año. */
+export function parteMestiza(p: Punto, anio: number): number {
+  const desde = anioDeRaza(p);
+  if (anio < desde) return 0;
+  const { ingleses: q, en1880: [adentro, puerto], en1900 } = CAMPO;
+  if (sitiosCerca(p.x, p.y).some((s) => esInglesa(s, anio) && Math.hypot(s.pos.x - p.x, s.pos.y - p.y) < q.radio)) return Math.min(q.tope, q.empieza + (anio - desde) * q.porAnio);
+  const en1880 = adentro! + (puerto! - adentro!) * cercaniaPuerto(p);
+  return anio <= 1880 ? en1880 * ((anio - desde + 1) / (1881 - desde)) : Math.min(en1900, en1880 + ((en1900 - en1880) * (anio - 1880)) / 20);
+}
 /** La raza de la vaca k de la tropa del cuadrado (bx, by): sin azar de la partida, siempre la misma. */
 export function razaDeZona(bx: number, by: number, k: number, p: Punto, anio: number): Raza | undefined {
   const toros = torosEn(p, anio);
   if (!toros.length) return undefined;
-  const parte = Math.min(CAMPO.tope, CAMPO.empieza + (anio - anioDeRaza(p)) * CAMPO.porAnio) * (0.4 + 0.6 * cercaniaPuerto(p));
-  if (deCelda(bx * 8 + k, by, 1860) >= parte) return undefined;
+  if (deCelda(bx * 8 + k, by, 1860) >= parteMestiza(p, anio)) return undefined;
   // Toda la tropa tiende a la sangre del mismo toro.
   return `mestiza-${toros[Math.floor(deCelda(bx, by, 1861) * toros.length)]!}`;
 }
