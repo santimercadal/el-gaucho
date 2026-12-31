@@ -1,6 +1,6 @@
 /** El monte: talar, los árboles que caen, el monte que vuelve y la paja del pajonal. */
 import { avisar, cartel } from './avisos.ts';
-import { dar, tiene } from './bolsa.ts';
+import { dar, desgastar, tiene, tieneFilo } from './bolsa.ts';
 import { danar } from './cuerpo.ts';
 import { aprendeVos } from './destrezas.ts';
 import { DESTREZA } from './numeros-gente.ts';
@@ -17,6 +17,8 @@ import { cambioEn, choque, lugarLibre, ranchosDe, sacarDeEncima } from './vivo.t
 
 /** Con la yarará más cerca que esto, va primero ella que la paja. */
 const OJO_VIBORA = 30;
+/** De dónde se sacan piedras o varas a mano. */
+const esDeJuntar = (tipo: string | undefined): boolean => tipo === 'piedra' || tipo === 'roca' || (ESPECIES as readonly (string | undefined)[]).includes(tipo);
 type Especie = keyof typeof TALA.golpes;
 const ESPECIES = Object.keys(TALA.golpes) as Especie[];
 const arbolesCerca = indiceDe(ESPECIES);
@@ -59,25 +61,27 @@ function arbolAMano(m: Mundo): number {
 
 export function accionMonte(m: Mundo): AccionPosible | null {
   // Desde adentro no se hacha a través de la pared.
-  if (tiene(m, 'hacha') && !ranchosDe(m).some((o) => adentroDe(o.pos, m.jugador.pos))) {
+  if ((tiene(m, 'hacha') || tiene(m, 'hachaPiedra')) && !ranchosDe(m).some((o) => adentroDe(o.pos, m.jugador.pos))) {
     const i = arbolAMano(m);
     if (i >= 0) return { tipo: 'trabajar', tarea: 'talar', id: i, avance: (arbolDe(m, i)?.golpes ?? 0) / TALA.golpes[especie(i)!] };
   }
-  if (!tiene(m, 'facon')) return null;
+  if (!tieneFilo(m)) return null;
   const i = pajonalEn(m, m.jugador.pos);
   if (i < 0) return null;
   const vibora = m.viboras.find((v) => v.estado !== 'muerta' && dist(v.pos, m.jugador.pos) <= OJO_VIBORA);
+  if (vibora && !tiene(m, 'facon')) return null;
   if (vibora) return { tipo: 'matarVibora', vibora: vibora.id };
   return { tipo: 'trabajar', tarea: 'paja', id: i, avance: avanceDe(m, 'paja', i, PAJA.segundos) };
 }
 
-/** Un hachazo cada TALA.golpe segundos; con el último, cruje. */
+/** Un hachazo cada TALA.golpe segundos; con el último, cruje. La de piedra va más lenta y se gasta. */
 export function talar(m: Mundo, objeto: number, dt: number): boolean {
   const de = especie(objeto);
   if (!de) return true;
   let a = arbolDe(m, objeto);
   if (a && a.estado !== 'herido') return true;
-  if (!sumarTrabajo(m, 'talar', objeto, dt, TALA.golpe)) return false;
+  const dePiedra = tiene(m, 'hacha') ? -1 : m.jugador.bolsa.findIndex((b) => b.articulo === 'hachaPiedra');
+  if (!sumarTrabajo(m, 'talar', objeto, dt, dePiedra < 0 ? TALA.golpe : TALA.golpePiedra)) return false;
   const donde = elObjeto(objeto)!;
   if (!a) {
     if (m.arboles.length >= TOPES.arboles) olvidarUno(m);
@@ -85,7 +89,9 @@ export function talar(m: Mundo, objeto: number, dt: number): boolean {
   }
   a.golpes++;
   avisar(m, { tipo: 'golpe', donde: { x: donde.x, y: donde.y } });
-  if (a.golpes < TALA.golpes[de]) return false;
+  const rota = dePiedra >= 0 && desgastar(m, dePiedra, 1 / TALA.aguanta);
+  if (rota) cartel(m, 'Se te partió el hacha de piedra.');
+  if (a.golpes < TALA.golpes[de]) return rota;
   a.estado = 'cayendo';
   a.cae = TALA.cruje;
   // Cae para el lado contrario al tuyo, salvo que te toque la mala.
@@ -198,6 +204,7 @@ export function validarMonte(dato: unknown, m: Mundo): void {
   m.cortados = [];
   for (const d of lista(propio(dato, 'cortados'), TOPES.cortados)) {
     const objeto = entero(propio(d, 'objeto'), 0, ULTIMO_ID, -1);
-    if (elObjeto(objeto)?.tipo === 'pajonal' && !m.cortados.some((c) => c.objeto === objeto)) m.cortados.push({ objeto, desde: num(propio(d, 'desde'), 0, m.minuto, 0) });
+    const tipo = elObjeto(objeto)?.tipo;
+    if ((tipo === 'pajonal' || esDeJuntar(tipo)) && !m.cortados.some((c) => c.objeto === objeto)) m.cortados.push({ objeto, desde: num(propio(d, 'desde'), 0, m.minuto, 0) });
   }
 }

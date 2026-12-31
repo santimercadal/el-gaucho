@@ -174,6 +174,21 @@ const ITEMS: Record<Articulo | 'carnePasada', () => Lienzo> = {
     '................', '................', '.........PP.....', '........PPPp....', '.......MPPPPp...', '......lMmPPPq...', '.....lMm.pPqq...', '....lMm...qq....',
     '...lMm..........', '..lMm...........', '.lMm............', '.lm.............', '.m..............', '................', '................', '................',
   ], COL),
+  // Canto de campo, partido de un lado: el filo queda claro.
+  piedra: patron([
+    '................', '................', '................', '......PPPP......', '....PPWWPPPp....', '...PWWPPPPPpp...', '..PWPPPPPPppp...', '..PPPPPPpppppq..',
+    '..PPPpPPPppppq..', '..pPPPPppppqqq..', '..ppPPppppqqqk..', '...ppppppqqqk...', '....qqqqqqqk....', '................', '................', '................',
+  ], COL),
+  // Un rollo de cuerda retorcida, con la punta suelta.
+  cuerda: patron([
+    '................', '................', '.....KJKJKJ.....', '...KJjhjjhjJj...', '..KJjJKJKJJjhj..', '..JjJj....jJjh..', '..KjJ......Jjh..', '..JhKj....jKjh..',
+    '..jKjJKJKJJjJh..', '..KhJjJjJjJhKj..', '..JjKJjhjhjKjh..', '...jhJKJKJjhK...', '....jjhjhjhjJK..', '.............jK.', '................', '................',
+  ], COL),
+  // Piedra encajada en la punta de un palo y atada en cruz.
+  hachaPiedra: patron([
+    '................', '................', '.......PPP......', '......PWPPp.....', '......PPPJpp....', '......pPJjJpp...', '.......KjMJjpq..', '......lMJjJppq..',
+    '.....lMm.JpppqW.', '....lMm...ppqW..', '...lMm.....qW...', '..lMm...........', '.lMm............', '.mm.............', '................', '................',
+  ], COL),
   // Palo grueso, con un nudo.
   palo: patron([
     '................', '................', '...........llm..', '..........lMMTm.', '.........lMMmm..', '........lMMm....', '.......lMMm.....', '....mmlMMm......',

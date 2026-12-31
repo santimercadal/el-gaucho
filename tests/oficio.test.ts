@@ -153,7 +153,8 @@ test('el árbol puede caerte encima; los golpes quedan; el ombú no se tala y si
   correr(m, 5);
   assert.equal(m.arboles[0]!.golpes, 2);
   m.jugador.bolsa.splice(en(m, 'hacha'), 1);
-  assert.notEqual(accionPosible(m)?.tipo, 'trabajar');
+  const sinHacha = accionPosible(m);
+  assert.ok(sinHacha?.tipo === 'trabajar' && sinHacha.tarea === 'ramas', 'sin hacha solo salen varas');
   const ombu = OBJETOS.find((o) => o.tipo === 'ombu')!;
   junto(m, i);
   poner(m, { x: ombu.x - 20, y: ombu.y });

@@ -15,9 +15,9 @@ Las posiciones se prueban siempre con `choque(m)`, nunca con `libre` suelto. Tod
 
 ## Oficio
 
-**Tala.** Con hacha, junto a un árbol (`TALA.radio`), se mantiene la acción: un hachazo cada `golpe`, aviso `golpe`. Los golpes quedan guardados. Con el último, `cruje` (aviso y 1,6 s) y cae para el lado contrario al tuyo, salvo 3 de cada 10 veces. Si quedaste en la franja donde cae, quita 35 de salud (causa `arbol`). Al caer (aviso `cayo`) deja un montón en el suelo con `TALA.da`; la corteza y la leña van también. Ombú: no se tala. El tocón vuelve a ser árbol a los dos años si no hay obra encima ni nadie parado ahí.
+**Tala.** Con hacha (o una de piedra, más lenta: [bolsa-y-fabricar.md](bolsa-y-fabricar.md)), junto a un árbol (`TALA.radio`), se mantiene la acción: un hachazo cada `golpe`, aviso `golpe`. Los golpes quedan guardados. Con el último, `cruje` (aviso y 1,6 s) y cae para el lado contrario al tuyo, salvo 3 de cada 10 veces. Si quedaste en la franja donde cae, quita 35 de salud (causa `arbol`). Al caer (aviso `cayo`) deja un montón en el suelo con `TALA.da`; la corteza y la leña van también. Ombú: no se tala. El tocón vuelve a ser árbol a los dos años si no hay obra encima ni nadie parado ahí.
 
-**Paja.** Con facón, en un pajonal: 3 s, 4 de paja a la bolsa. El pajonal cortado no esconde y vuelve en dos días. Si hay yarará a menos de 30 px, va primero la yarará.
+**Paja.** Con facón o una piedra, en un pajonal: 3 s, 4 de paja a la bolsa. El pajonal cortado no esconde y vuelve en dos días. Si hay yarará a menos de 30 px, va primero la yarará.
 
 **Montones.** Tirar algo lo deja en el suelo y se junta con lo que haya a menos de 14 px. Los cueros que se dejan bajo un techo tuyo forman una `pila`. Un montón vacío desaparece (el arcón y el estante no). `sacar` y `meter` respetan peso y lugar igual que `llevar`. Los troncos y las damajuanas pesan: hay que hacer viajes. Lo que queda al aire se arruina: la carne a los dos días, los cueros frescos según su regla; las herramientas, la madera y la plata no.
 

@@ -6,7 +6,6 @@ import { respuestaHijo, respuestaPersona, vistaHijo, vistaPersona } from '../sim
 import type { Articulo, ClaseFaena, ClaseObra, Manera, Mundo, Pedido, PrendaCuerpo, Receta, Sucesor } from '../sim/tipos.ts';
 import { obraCercana } from './mundo-vista.ts';
 import { reales } from './paneles-comun.ts';
-import { LADO_MARCA } from './paneles-etapa3.ts';
 import { elCruce, forastero, miCaballo } from './paneles-etapa4.ts';
 import { ayudaPara } from './paneles-etapa5.ts';
 import { CERRAR, NO, panel, pedir, queDecir, type Respuesta } from './elegir-comun.ts';
@@ -20,6 +19,7 @@ import { desdeCharlaCabildo, eligeCabildo } from './elegir-cabildo.ts';
 import { desdeCharlaCiudad, eligeCiudad } from './elegir-ciudad.ts';
 import { abrirMate, deMate } from './paneles-mate.ts';
 import type { Estado } from './paneles.ts';
+import { LADO_MARCA, recetaCon, recetaElegida } from './paneles-etapa3.ts';
 
 export type { Respuesta };
 
@@ -54,6 +54,7 @@ export function responder(m: Mundo, e: Estado, id: string): Respuesta | null {
       if (id === 'almanaque') return panel({ tipo: 'almanaque', mensaje: '' }, true);
       if (id === 'saberes') return panel({ tipo: 'saberes', mensaje: '' }, true);
       if (id === 'fabricar') return panel({ tipo: 'fabricar', mensaje: '' }, true);
+      if (id === 'hacer-con') return panel({ tipo: 'fabricar', elegida: recetaCon(m.jugador.bolsa[e.elegido]!.articulo), mensaje: '' }, true);
       if (id === 'tirar' && !e.tirando) return panel({ ...e, tirando: true });
       const luego = (ok: boolean, dicho: string): Respuesta => {
         const elegido = e.elegido < 0 && m.jugador.plata ? -1 : Math.max(0, Math.min(e.elegido, m.jugador.bolsa.length - 1));
@@ -218,8 +219,12 @@ export function responder(m: Mundo, e: Estado, id: string): Respuesta | null {
     }
     case 'fabricar': {
       if (id === 'ver-bolsa') return panel(bolsa(), true);
-      if (clase !== 'f') return null;
-      return pedir({ tipo: 'fabricar', que: dato as Receta }, (ok, dicho) => panel({ ...e, mensaje: queDecir(ok, dicho, 'Listo.') }));
+      if (id === 'construir') return panel({ tipo: 'construir', elegida: 'enramada' }, true);
+      if (clase === 'f') return panel({ ...e, elegida: dato as Receta, mensaje: '' });
+      if (id !== 'hacer') return null;
+      // La receta queda elegida: así se hacen varias seguidas.
+      const que = recetaElegida(m, e);
+      return pedir({ tipo: 'fabricar', que }, (ok, dicho) => panel({ ...e, elegida: que, bien: ok, mensaje: queDecir(ok, dicho, 'Listo.') }));
     }
     case 'regalo': {
       const volver = (mensaje: string): Respuesta => panel({ tipo: 'charla', quien: e.quien, paginas: null, pagina: 0, mensaje }, true);

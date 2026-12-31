@@ -26,7 +26,7 @@ export type EstadoPrenda = { donde: 'puesta' | 'colgada' | 'guardada' | 'perdida
 
 export const ARTICULOS = ['facon', 'lazo', 'chifle', 'carneCruda', 'carneAsada', 'galleta', 'cuero', 'cueroMarcado', 'yuyos',
   'hacha', 'palo', 'vara', 'lena', 'paja', 'corteza', 'cueroSeco', 'cueroSecoMarcado', 'suela', 'sarmiento', 'damajuana', 'alhaja', 'recado',
-  'charque', 'pan', 'leche', 'queso', 'lana', 'marcela', 'guaco', 'lanza', 'boleadoras', 'tenaza', 'yerba', 'mate', 'caldera', 'pluma', 'grasa', 'cueroChico', 'vela'] as const;
+  'charque', 'pan', 'leche', 'queso', 'lana', 'marcela', 'guaco', 'lanza', 'boleadoras', 'tenaza', 'yerba', 'mate', 'caldera', 'pluma', 'grasa', 'cueroChico', 'vela', 'piedra', 'cuerda', 'hachaPiedra'] as const;
 export type Articulo = (typeof ARTICULOS)[number];
 /** nacio: minuto de juego en que se obtuvo; decide si la carne se pasó. calidad 0 a 1, para cueros. */
 export type Bulto = { articulo: Articulo; cantidad: number; nacio: number; calidad: number };
@@ -410,7 +410,7 @@ export type AccionPosible =
   | AccionCiudad | AccionCabildo
   /** Etapa 9. */
   | AccionCampana;
-export type Tarea = 'talar' | 'paja' | 'levantar' | 'reparar' | 'marcar' | 'cosechar' | 'cavarLuz';
+export type Tarea = 'talar' | 'paja' | 'levantar' | 'reparar' | 'marcar' | 'cosechar' | 'cavarLuz' | 'piedra' | 'ramas';
 
 /** Pedidos desde los paneles. Devuelven false si no se puede. */
 export type Pedido =
@@ -464,7 +464,7 @@ export type Pedido =
   | PedidoCampana;
 /** Quién sigue: 'nadie' es alguien que no te conocía. */
 export type Sucesor = 'nadie' | 'pareja' | number | `companero:${string}`;
-export type Receta = 'lazo' | 'botas' | 'charque' | 'panuelo' | 'poncho' | 'lanza' | 'boleadoras' | 'velas';
+export type Receta = 'lazo' | 'botas' | 'charque' | 'panuelo' | 'poncho' | 'lanza' | 'boleadoras' | 'velas' | 'cuerda' | 'tientos' | 'hachaPiedra';
 
 /** Cosas que pasaron en este cuadro: la escena las muestra y después las olvida. */
 export type Aviso =

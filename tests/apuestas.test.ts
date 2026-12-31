@@ -238,7 +238,7 @@ test('al levantarse debiendo se decide, y la deuda se ve en negativo al lado de 
   assert.equal(estado(apretar(m, e, 'volver')).tipo, 'mesa');
   assert.deepEqual(apretar(m, { ...e, trasMesa: '' }, 'volver'), { a: 'cerrar' });
   const bolsa: Estado = { tipo: 'bolsa', elegido: 0, tirando: false, mensaje: '' };
-  assert.equal(armar(m, bolsa).lista.find((o) => o.id === 'deudas')?.detalle, '-60 reales');
+  assert.equal(armar(m, bolsa).pie.find((o) => o.id === 'deudas')?.rotulo, 'Debés 60 reales');
   assert.equal(estado(apretar(m, bolsa, 'deudas')).tipo, 'libreta');
   m.jugador.plata = 100;
   const listo = estado(apretar(m, e, 'plata'));

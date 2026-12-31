@@ -18,7 +18,7 @@ import { CARNEADA } from './mapa.ts';
 import { aRefugio, cercaDeFogon, bajoTecho, dist, hayAgua } from './lugares.ts';
 import { COMIDA, DORMIR, ENTIERRO, FAENA, LAZO, RADIO, VINO } from './numeros.ts';
 import { sepultar } from './muertos.ts';
-import { accionMonte, accionObra, trabajarOficio } from './oficio.ts';
+import { accionJuntar, accionMonte, accionObra, trabajarOficio } from './oficio.ts';
 import { accionPago, tocarPago, trabajarPago } from './pago.ts';
 import { accionMesa, accionPulperia } from './pulperia.ts';
 import { accionYuyo, juntarYuyo } from './salud.ts';
@@ -126,7 +126,7 @@ export function accionPosible(m: Mundo): AccionPosible | null {
   const cerrada = m.tumbas.findIndex((t) => junto(t) && t.enterrada && conAlgo(t));
   if (cerrada >= 0) return { tipo: 'recoger', tumba: cerrada };
   if (enlazada) return { tipo: 'soltar', vaca: enlazada.id };
-  return accionSoltar(m) ?? accionCerca(m) ?? accionSeguidores(m) ?? accionAlRancho(m);
+  return accionSoltar(m) ?? accionCerca(m) ?? accionSeguidores(m) ?? accionAlRancho(m) ?? accionJuntar(m);
 }
 
 /** Devuelve true mientras las manos están ocupadas y no se puede andar. */

@@ -32,7 +32,7 @@ Los animales nacen con la zona, fuera del pago donde se arranca. El que se caza 
 
 - La pulpería compra pluma (2), grasa (2), cuero chico (3) y velas (2), en reales. **[a verificar]**
 - **Velas:** dos grasas al lado de un fogón dan tres.
-- **Boleadoras:** se retoban con un cuero chico, sin gastar uno seco.
+- **Boleadoras:** se retoban tres piedras con un cuero chico, sin gastar uno seco.
 
 | Qué | Dónde |
 |---|---|

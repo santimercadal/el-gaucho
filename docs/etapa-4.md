@@ -33,7 +33,7 @@ La lluvia sube el agua: los arroyos crecen y bajan en horas, los ríos grandes t
 
 ## El mapa de papel (`src/sim/carta.ts`, `src/arte/carta.ts`)
 
-Lo que no anduviste ni te contaron está en blanco. No hay marcas de misión: dice por dónde pasaste y qué lugares conocés.
+Todos los lugares y los caminos están desde el principio, con su nombre, para saber a dónde ir. El dibujo del campo (monte, arroyos, cerros) se va completando por donde se anda. No hay marcas de misión: el rumbo lo elige quien juega, con clic o Tab sobre un lugar, y queda en pantalla una flecha con el nombre y las leguas (`m.rumbo`). Al llegar se borra.
 
 ## Límites
 

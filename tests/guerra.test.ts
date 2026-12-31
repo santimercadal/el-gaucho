@@ -587,9 +587,10 @@ test('la lanza se hace con vara y facón, y las boleadoras con cuero seco o se c
   assert.ok(hacer('lanza') && tiene(m, 'lanza'));
   assert.equal(m.jugador.bolsa.find((b) => b.articulo === 'vara')!.cantidad, 1);
   dar(m, 'cueroSeco', 1);
+  dar(m, 'piedra', 3);
   assert.ok(hacer('boleadoras') && tiene(m, 'boleadoras') && !tiene(m, 'cueroSeco'));
   m.jugador.bolsa = m.jugador.bolsa.filter((b) => b.articulo !== 'facon' && b.articulo !== 'lanza');
-  assert.equal(hacer('lanza'), false, 'sin facón no');
+  assert.equal(hacer('lanza'), false, 'sin facón ni piedra no');
   entra(armar(m, { tipo: 'fabricar', mensaje: '' }));
   const v = m.vecinos.find((q) => q.quien === 'pulpero')!;
   m.minuto = 600;

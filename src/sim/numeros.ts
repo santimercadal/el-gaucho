@@ -20,7 +20,7 @@ export const COMIDA = { carneAsada: 45, carneCruda: 20, galleta: 15, charque: 35
 /** Kilos. */
 export const PESO = { facon: 0.5, lazo: 1.5, chifle: 1, carneCruda: 3, carneAsada: 2.5, galleta: 0.2, cuero: 12, cueroMarcado: 12, yuyos: 0.1,
   hacha: 2, palo: 8, vara: 3, lena: 4, paja: 2, corteza: 1, cueroSeco: 7, cueroSecoMarcado: 7, suela: 5, sarmiento: 0.2, damajuana: 20, alhaja: 0.5, recado: 14,
-  charque: 1, pan: 0.4, leche: 1, queso: 1, lana: 2, marcela: 0.1, guaco: 0.1, lanza: 3, boleadoras: 1.5, tenaza: 1.5, yerba: 0.1, mate: 0.2, caldera: 1.2, pluma: 0.1, grasa: 1, cueroChico: 2, vela: 0.1 };
+  charque: 1, pan: 0.4, leche: 1, queso: 1, lana: 2, marcela: 0.1, guaco: 0.1, lanza: 3, boleadoras: 1.5, tenaza: 1.5, yerba: 0.1, mate: 0.2, caldera: 1.2, pluma: 0.1, grasa: 1, cueroChico: 2, vela: 0.1, piedra: 0.5, cuerda: 0.3, hachaPiedra: 2 };
 /** Minutos de juego hasta que se pasa la carne, desde que se obtuvo. */
 export const CARNE = { cruda: 1440, crudaVerano: 720, asada: 2880, /** La leche no espera. */ leche: 1440, enferma: 0.5 };
 export const TOPES = { bultos: 24, cantidad: 99, sabidos: 120, largoTema: 40, tumbas: 6, /** Con las de la familia, después de dejar correr los años. */ cruces: 14, plata: 99999, viboras: 8,
@@ -135,7 +135,7 @@ export const PRECIOS = {
 
 /** --- Etapa 3: el rancho y el oficio --- */
 export const TALA = {
-  radio: 22, /** Segundos entre hachazos. */ golpe: 0.8,
+  radio: 22, /** Segundos entre hachazos. */ golpe: 0.8, /** Con hacha de piedra, y cuántos golpes aguanta. */ golpePiedra: 1.3, aguanta: 36,
   golpes: { sauce: 5, espinillo: 5, tala: 8, coronilla: 14 },
   da: { sauce: { vara: 5, lena: 1 }, espinillo: { lena: 3, vara: 1 }, tala: { lena: 3, vara: 2, corteza: 1 }, coronilla: { palo: 4, lena: 2, corteza: 2 } },
   /** Del crujido al golpe, en segundos; largo y medio ancho de lo que aplasta; salud que saca. */
@@ -143,6 +143,10 @@ export const TALA = {
   /** Minutos hasta que el monte vuelve: dos años. */
   vuelve: 34560,
 };
+/** Lo que se junta a mano, sin hacha. */
+export const JUNTAR = {
+  piedra: { radio: 30, segundos: 1.5, da: ['piedra', 3] }, ramas: { radio: 22, segundos: 3, da: ['vara', 2] },
+} as const;
 export const PAJA = { radio: 18, segundos: 3, da: 4, vuelve: 2880 };
 
 /** cuesta: materiales. segundos: trabajo una vez puestos. agua: tragos del chifle para el barro. techo: resguarda en este rectángulo. */
@@ -193,7 +197,20 @@ export const MATE = {
   da: { agua: 25, calor: 25, sueno: 8, comida: 4 }, /** Lo que rinde con el agua hervida. */ quemado: 0.5, quiere: 3, niega: -25,
 };
 export const CAMA = { catre: 1.6, cueros: 1.2 };
-export const RECETAS = { lazo: { suela: 1 }, botas: { suela: 1 }, charque: { carneCruda: 1 }, panuelo: { lana: 1 }, poncho: { lana: 4 }, lanza: { vara: 1 }, boleadoras: { cueroSeco: 1 }, velas: { grasa: 2 } } as const;
+/** pide: cada ingrediente, con lo que sirve para eso, lo más barato primero. filo: con qué cortar. da: lo que sale, si se hace en cualquier lado. */
+export const RECETAS = {
+  hachaPiedra: { pide: [{ de: ['piedra'], cuantos: 1 }, { de: ['vara', 'palo'], cuantos: 1 }, { de: ['cuerda'], cuantos: 1 }], da: ['hachaPiedra', 1] },
+  lanza: { pide: [{ de: ['vara', 'palo'], cuantos: 1 }], filo: true, da: ['lanza', 1] },
+  cuerda: { pide: [{ de: ['paja'], cuantos: 2 }], da: ['cuerda', 1] },
+  tientos: { pide: [{ de: ['cueroChico'], cuantos: 1 }], filo: true, da: ['cuerda', 3] },
+  boleadoras: { pide: [{ de: ['piedra'], cuantos: 3 }, { de: ['cueroChico', 'cueroSeco'], cuantos: 1 }], filo: true, da: ['boleadoras', 1] },
+  velas: { pide: [{ de: ['grasa'], cuantos: 2 }], da: ['vela', 3] },
+  lazo: { pide: [{ de: ['suela'], cuantos: 1 }] },
+  botas: { pide: [{ de: ['suela'], cuantos: 1 }] },
+  charque: { pide: [{ de: ['carneCruda'], cuantos: 1 }] },
+  panuelo: { pide: [{ de: ['lana'], cuantos: 1 }] },
+  poncho: { pide: [{ de: ['lana'], cuantos: 4 }] },
+} as const;
 /** arcon y estante: kilos que entran. suelo: a qué distancia se junta con lo que ya está tirado. */
 export const MONTON = { radio: 22, arcon: 200, estante: 100, suelo: 14, pila: 400, /** Del escondite: a cuánto hay que cavar. */ cavar: 14, cavarMinutos: 20 };
 

@@ -31,5 +31,3 @@ export const SACA: Record<ClaseBicho, Partial<Record<Articulo, number>>> = {
   chancho: { carneCruda: 4, grasa: 3, cueroChico: 1 },
   oveja: { carneCruda: 3, lana: 2, grasa: 1, cueroChico: 1 },
 };
-/** Grasa que lleva una hornada de velas, y cuántas salen. */
-export const VELAS = { grasa: 2, salen: 3 };

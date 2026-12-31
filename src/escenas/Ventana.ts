@@ -6,6 +6,7 @@ import { bitMarca } from './elegir.ts';
 import { caja, centradoY, medidor, rgb, texto } from './dibujo.ts';
 import { adentro, envolver, moverFoco, type Medir, type Rumbo } from './logica.ts';
 import type { Panel } from './paneles.ts';
+import { moverEnFicha } from './ventana-ficha.ts';
 import { enfocables, medirPanel, type Boton, type Medidas } from './ventana-medidas.ts';
 
 const PROFUNDIDAD = 2e6;
@@ -55,7 +56,14 @@ export class Ventana {
   tecla(accion: Accion): string | null {
     if (!this.panel || !this.medidas) return null;
     if (accion === 'volver') return this.panel.cerrar ? 'cerrar' : null;
-    if (accion === 'confirmar') return this.activar(this.foco);
+    if (accion === 'confirmar') {
+      // En los casilleros, confirmar lo que ya está elegido pasa a sus botones.
+      const primero = this.medidas.ficha && this.foco === this.panel.elegida && this.medidas.pie.find((b) => b.opcion?.enFicha && b.opcion.activo !== false);
+      if (!primero) return this.activar(this.foco);
+      this.foco = primero.id;
+      this.dibujar();
+      return null;
+    }
     const cosas = enfocables(this.medidas);
     if (accion === 'siguiente') {
       const i = cosas.findIndex((c) => c.id === this.foco);
@@ -63,6 +71,13 @@ export class Ventana {
     } else {
       const rumbo = RUMBOS[accion];
       if (!rumbo) return null;
+      if (this.medidas.ficha) {
+        this.foco = moverEnFicha(this.medidas, this.foco, rumbo, this.panel.elegida);
+        // Andar por los casilleros ya va mostrando cada cosa.
+        if (this.foco !== this.panel.elegida && this.medidas.lista.some((b) => b.id === this.foco)) return this.foco;
+        this.dibujar();
+        return null;
+      }
       const enLista = this.medidas.lista.some((b) => b.id === this.foco);
       // En la lista, los costados pasan de página.
       if (enLista && this.medidas.paginas > 1 && (rumbo === 'izquierda' || rumbo === 'derecha')) this.hojear(rumbo === 'derecha' ? 1 : -1);
@@ -140,7 +155,8 @@ export class Ventana {
     this.escribir(m.titulo.x, centradoY(m.titulo.y, m.titulo.al), panel.titulo, P.pajaLuz);
 
     const colores: Record<string, number> = { tenue: P.calHonda, alerta: P.rosado, titulo: P.pajaLuz };
-    for (const r of m.renglones) this.escribir(r.x, r.y - 1, r.texto, colores[r.tono ?? ''] ?? P.hueso);
+    const enFicha = (x: number): boolean => !!m.ficha && x >= m.ficha.caja.x;
+    for (const r of m.renglones) if (!enFicha(r.x)) this.escribir(r.x, r.y - 1, r.texto, colores[r.tono ?? ''] ?? P.hueso);
 
     if (m.retrato && this.retrato) {
       const g = this.poner(this.escena.add.graphics());
@@ -158,7 +174,8 @@ export class Ventana {
       const cursor = this.poner(this.escena.add.graphics());
       cursor.fillStyle(rgb(P.linea)).fillRect(t.x + (panel.campo ? Math.ceil(t.width) + 1 : 0), c.y + 5, 1, c.al - 9);
     }
-    for (const b of m.lista) this.opcion(b, panel.elegida === b.id);
+    if (m.ficha) this.casilleros(m, panel);
+    else for (const b of m.lista) this.opcion(b, panel.elegida === b.id);
     if (m.paginador) {
       const p = m.paginador;
       this.boton(p.antes, '←');
@@ -168,6 +185,52 @@ export class Ventana {
     }
     for (const b of m.pie) this.boton(b, b.opcion!.rotulo);
     if (m.cerrar) this.boton(m.cerrar, '×');
+  }
+
+  /** La carga, los cuadritos con lo que se lleva y la ficha de lo elegido. */
+  private casilleros(m: Medidas, panel: Panel): void {
+    const f = m.ficha!;
+    const atlas = this.escena.textures.get(OBJETOS_ATLAS);
+    const g = this.poner(this.escena.add.graphics());
+    if (f.carga && panel.carga) {
+      const { parte, marca, texto: dice } = panel.carga;
+      const t = this.escribir(f.carga.x, f.carga.y - 1, dice, parte > marca ? P.rosado : P.calHonda);
+      const bx = f.carga.x + Math.ceil(t.width) + 6;
+      const an = f.carga.x + f.carga.an - bx;
+      caja(g, bx, f.carga.y + 2, an, 6, P.linea, P.linea);
+      g.fillStyle(rgb(parte > marca ? P.rojo : P.paja)).fillRect(bx + 1, f.carga.y + 3, Math.round((an - 2) * parte), 4);
+      g.fillStyle(rgb(P.hueso)).fillRect(bx + 1 + Math.round((an - 2) * marca), f.carga.y + 2, 1, 6);
+    }
+    for (const c of f.vacias) caja(g, c.x, c.y, c.an, c.al, P.maderaHonda, P.linea);
+    caja(g, f.caja.x, f.caja.y, f.caja.an, f.caja.al, P.maderaSombra, P.linea);
+    if (f.icono && panel.ficha?.icono && atlas.has(panel.ficha.icono)) this.poner(this.escena.add.image(f.icono.x, f.icono.y, OBJETOS_ATLAS, panel.ficha.icono).setOrigin(0).setScale(f.icono.por));
+    for (const q of f.pide) {
+      if (atlas.has(q.icono)) this.poner(this.escena.add.image(q.x, q.y, OBJETOS_ATLAS, q.icono).setOrigin(0).setAlpha(q.falta ? 0.45 : 1));
+      this.escribir(q.x + 20, centradoY(q.y, 16), q.texto, q.falta ? P.rosado : P.hueso);
+    }
+    for (const b of m.lista) this.casillero(b, panel.elegida === b.id);
+    for (const r of m.renglones) if (r.x >= f.caja.x) this.escribir(r.x, r.y - 1, r.texto, r.tono === 'titulo' ? P.pajaLuz : r.tono === 'alerta' ? P.rosado : r.tono === 'tenue' ? P.calHonda : P.hueso);
+  }
+
+  private casillero(b: Boton, elegida: boolean): void {
+    const o = b.opcion!;
+    const g = this.poner(this.escena.add.graphics());
+    const enfocado = this.foco === b.id;
+    caja(g, b.x, b.y, b.an, b.al, elegida ? P.maderaLuz : o.tenue ? P.maderaSombra : P.madera, enfocado ? P.fuegoBlanco : elegida ? P.paja : o.destacado ? P.rojo : P.linea);
+    if (enfocado) g.fillStyle(rgb(P.fuegoBlanco)).fillRect(b.x + 1, b.y + 1, b.an - 2, 1).fillRect(b.x + 1, b.y + b.al - 2, b.an - 2, 1).fillRect(b.x + 1, b.y + 1, 1, b.al - 2).fillRect(b.x + b.an - 2, b.y + 1, 1, b.al - 2);
+    if (o.icono && this.escena.textures.get(OBJETOS_ATLAS).has(o.icono))
+      this.poner(this.escena.add.image(b.x + ((b.an - 16) >> 1), b.y + ((b.al - 16) >> 1) - 1, OBJETOS_ATLAS, o.icono).setOrigin(0).setAlpha(o.tenue ? 0.45 : 1));
+    if (o.barra !== undefined) {
+      const l = this.poner(this.escena.add.graphics());
+      l.fillStyle(rgb(P.linea)).fillRect(b.x + 3, b.y + b.al - 5, b.an - 6, 3);
+      l.fillStyle(rgb(o.barra < 0.35 ? P.rojo : P.pastoLuz)).fillRect(b.x + 4, b.y + b.al - 4, Math.max(1, Math.round((b.an - 8) * Math.min(1, o.barra))), 1);
+    }
+    if (!o.esquina) return;
+    const an = Math.ceil(this.medir(o.esquina));
+    // Con un borde oscuro alrededor, el número se lee sobre cualquier dibujo.
+    const x = b.x + b.an - an - 2, y = b.y + b.al - (o.barra === undefined ? 12 : 16);
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) this.escribir(x + dx, y + dy, o.esquina, P.linea);
+    this.escribir(x, y, o.esquina, P.fuegoBlanco);
   }
 
   /** Qué casilla de la marca hay ahí, para pintar arrastrando. */

@@ -16,6 +16,8 @@ export function pasada(b: Bulto, minuto: number): boolean {
 }
 
 export const tiene = (m: Mundo, articulo: Articulo): boolean => m.jugador.bolsa.some((b) => b.articulo === articulo);
+/** Algo con qué cortar: el facón o, a falta de él, una piedra. */
+export const tieneFilo = (m: Mundo): boolean => tiene(m, 'facon') || tiene(m, 'piedra') || tiene(m, 'hachaPiedra');
 export const pesoDe = (bolsa: Bulto[]): number => bolsa.reduce((s, b) => s + PESO[b.articulo] * b.cantidad, 0);
 export const peso = (m: Mundo): number => pesoDe(m.jugador.bolsa);
 
@@ -37,6 +39,18 @@ export function dar(m: Mundo, articulo: Articulo, cantidad: number, calidad = 1)
 export function gastar(m: Mundo, indice: number): void {
   const b = m.jugador.bolsa[indice]!;
   if (--b.cantidad <= 0) m.jugador.bolsa.splice(indice, 1);
+}
+
+/** Gasta el uso de una herramienta, de a partes de 1. Devuelve true si se rompió una. */
+export function desgastar(m: Mundo, indice: number, cuanto: number): boolean {
+  const b = m.jugador.bolsa[indice]!;
+  const queda = b.calidad * b.cantidad - cuanto;
+  const enteras = Math.ceil(queda - 1e-6);
+  if (enteras <= 0) { m.jugador.bolsa.splice(indice, 1); return true; }
+  const rota = enteras < b.cantidad;
+  b.cantidad = enteras;
+  b.calidad = Math.min(1, queda / enteras);
+  return rota;
 }
 
 /**

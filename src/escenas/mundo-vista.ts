@@ -21,7 +21,7 @@ export function herramienta(a: AccionPosible | null, golpeando: boolean): Figura
   if (a?.tipo === 'carnear' || (a?.tipo === 'cazar' && a.que !== 'agarrar')) return 'facon';
   if (a?.tipo !== 'trabajar') return 'nada';
   if (a.tarea === 'talar' || a.tarea === 'levantar' || a.tarea === 'reparar') return golpeando ? 'hachaBaja' : 'hachaAlta';
-  return a.tarea === 'marcar' ? 'nada' : 'facon';
+  return a.tarea === 'marcar' || a.tarea === 'piedra' ? 'nada' : 'facon';
 }
 
 export function figuraDe(m: Mundo, arma: Figura['arma'] = 'nada'): Figura {
@@ -105,6 +105,8 @@ export function rotuloAccion(m: Mundo, a: AccionPosible, apuntando: boolean): st
       switch (a.tarea) {
         case 'talar': return 'Mantené: hachar';
         case 'paja': return 'Mantené: cortar paja';
+        case 'piedra': return 'Mantené: juntar piedras';
+        case 'ramas': return 'Mantené: cortar varas';
         case 'levantar': return `Mantené: levantar ${obra ? laObra(obra.clase) : 'la obra'}`;
         case 'reparar': return `Mantené: arreglar ${obra ? laObra(obra.clase) : ''}`.trim();
         case 'marcar': return 'Mantené: marcar la vaca';

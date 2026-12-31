@@ -116,7 +116,7 @@ export function alAzar(semilla: number, dias: number, control: boolean): { m: Mu
         { tipo: 'plantar', obra: clase, pos: cerca }, { tipo: 'plantar', obra: clase, pos: cerca }, { tipo: 'poner', obra }, { tipo: 'desarmar', obra },
         { tipo: 'meter', monton, bulto }, { tipo: 'meter', monton, bulto: 'plata' }, { tipo: 'sacar', monton, que: al([0, 1, bulto, 'plata', 'todo'] as const) },
         { tipo: 'esconder', que: al([bulto, 'plata'] as const) }, { tipo: 'cavar' }, { tipo: 'cargarCuero', obra, bulto }, { tipo: 'sacarCueros', obra }, { tipo: 'echarLena', obra },
-        { tipo: 'fabricar', que: al(['lazo', 'botas'] as const) }, { tipo: 'airear', monton },
+        { tipo: 'fabricar', que: al(['lazo', 'botas', 'cuerda', 'tientos', 'hachaPiedra', 'lanza', 'boleadoras'] as const) }, { tipo: 'airear', monton },
       ]);
       if (pedido.tipo !== 'desarmar' || azar(dado) < 0.3) if (pedir(m, pedido)) vistos.add(pedido.tipo);
       // De vez en cuando una obra empezada queda hecha, como en una minga.

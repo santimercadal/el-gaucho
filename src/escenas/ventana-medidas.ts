@@ -1,6 +1,7 @@
 /** Dónde va cada cosa de un panel. Puro: la escena solo dibuja lo que sale de acá. */
 import { envolver, type Medir, type Rect } from './logica.ts';
 import type { Opcion, Panel, Parrafo } from './paneles.ts';
+import { enLista, medirFicha, type MedidasFicha } from './ventana-ficha.ts';
 
 export const RENGLON = 11;
 export type Boton = Rect & { id: string; opcion: Opcion | null };
@@ -11,6 +12,7 @@ export type Medidas = {
   lista: Boton[]; pie: Boton[]; paginador: { antes: Boton; despues: Boton; y: number; texto: string } | null; cerrar: Boton | null;
   pagina: number; paginas: number; porPagina: number;
   /** Cuántas hojas del principio son solo texto, cuando no entra junto con la lista. */ aparte: number;
+  /** Si está, la lista son casilleros. */ ficha?: MedidasFicha;
 };
 
 /** Una hoja de un panel partido: textos son las hojas de solo texto y antes, las que ya pasaron. */
@@ -36,6 +38,7 @@ function partir(parrafos: Parrafo[], alto: number, an: number, medir: Medir): Pa
 
 /** `fila` es el alto de un botón: crece en pantallas táctiles. */
 export function medirPanel(p: Panel, an: number, al: number, fila: number, medir: Medir, pagina: number, solo?: Solo): Medidas {
+  if (p.ficha) return medirFicha(p, an, al, fila, medir, pagina) ?? medirPanel(enLista(p), an, al, fila, medir, pagina);
   const retratoAlLado = !!p.retrato && an >= 300;
   // En pantallas bajas el panel se ensancha: así los botones no se comen la lista.
   const w = Math.min(an - 8, al < 300 ? 460 : retratoAlLado ? 360 : 304);

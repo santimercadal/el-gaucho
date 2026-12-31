@@ -4,7 +4,9 @@ import { limpiarNombre } from '../sim/guardado.ts';
 import { peso } from '../sim/mundo.ts';
 import { CUERO, DESGASTE, PASOS, RECETAS, loQuePide } from '../sim/numeros.ts';
 import { DESGASTA, daLaZona, falta } from '../sim/obras.ts';
-import { tiene } from '../sim/bolsa.ts';
+import { tiene, tieneFilo } from '../sim/bolsa.ts';
+import { alcanzaPara, ingredientes, pideDe, pideFilo } from '../sim/manos.ts';
+import { DE_DONDE, QUE_ES } from './para-que.ts';
 import { MINUTOS_DIA } from '../sim/tiempo.ts';
 import { elHogar } from '../sim/vivo.ts';
 import { CLASES_OBRA, MANERAS_RANCHO, type Articulo, type ClaseObra, type Manera, type Mundo, type Obra, type Receta } from '../sim/tipos.ts';
@@ -230,17 +232,36 @@ export function marca(_m: Mundo, e: De<'marca'>): Panel {
   };
 }
 
-export const NOMBRE_RECETA: Record<Receta, string> = { lazo: 'Lazo', botas: 'Botas', charque: 'Charque', panuelo: 'Pañuelo', poncho: 'Poncho', lanza: 'Lanza', boleadoras: 'Boleadoras', velas: 'Velas' };
-const DE_QUE: Record<Receta, readonly [Articulo, string, number]> = {
-  lazo: ['suela', 'suela', 1], botas: ['suela', 'suela', 1], charque: ['carneCruda', 'carne cruda', 1], panuelo: ['lana', 'lana', 1], poncho: ['lana', 'lanas', 4], lanza: ['vara', 'vara', 1], boleadoras: ['cueroSeco', 'cuero seco', 1], velas: ['grasa', 'grasas', 2],
+export const NOMBRE_RECETA: Record<Receta, string> = {
+  cuerda: 'Cuerda de paja', tientos: 'Cuerda de cuero', hachaPiedra: 'Hacha de piedra', lanza: 'Lanza', boleadoras: 'Boleadoras', velas: 'Velas',
+  lazo: 'Lazo', botas: 'Botas', charque: 'Charque', panuelo: 'Pañuelo', poncho: 'Poncho',
 };
-const ICONO_RECETA: Record<Receta, string> = { lazo: 'item-lazo', botas: 'item-suela', charque: 'item-charque', panuelo: 'item-lana', poncho: 'item-lana', lanza: 'item-lanza', boleadoras: 'item-boleadoras', velas: 'item-vela' };
+const ICONO_RECETA: Record<Receta, string> = {
+  cuerda: 'item-cuerda', tientos: 'item-cuerda', hachaPiedra: 'item-hachaPiedra', lanza: 'item-lanza', boleadoras: 'item-boleadoras', velas: 'item-vela',
+  lazo: 'item-lazo', botas: 'item-suela', charque: 'item-charque', panuelo: 'item-lana', poncho: 'item-lana',
+};
+const TODAS = Object.keys(RECETAS) as Receta[];
+/** La primera receta que lleva ese artículo. */
+export const recetaCon = (a: Articulo): Receta | undefined => TODAS.find((r) => pideDe(r).some((p) => p.de.includes(a)));
+/** La que se está mirando; sin elegir, la primera que se puede hacer. */
+export const recetaElegida = (m: Mundo, e: De<'fabricar'>): Receta => e.elegida ?? TODAS.find((r) => alcanzaPara(m, r)) ?? 'hachaPiedra';
+/** Las recetas en casilleros; en la ficha, cada ingrediente con lo que se lleva, y qué hacer si falta. */
 export function fabricar(m: Mundo, e: De<'fabricar'>): Panel {
+  const que = recetaElegida(m, e);
+  const nombre = (de: readonly Articulo[]): string => de.map((a, i) => (i ? NOMBRE_ARTICULO[a].toLowerCase() : NOMBRE_ARTICULO[a])).join(' o ');
+  const lleva = ingredientes(m, que);
+  const pide = lleva.map((p) => ({ icono: `item-${p.de.find((a) => llevas(m, a)) ?? p.de[0]!}`, texto: `${nombre(p.de)}: ${Math.min(p.hay, 99)} de ${p.cuantos}`, falta: p.hay < p.cuantos }));
+  const sinFilo = pideFilo(que) && !tieneFilo(m);
+  if (pideFilo(que)) pide.push({ icono: tiene(m, 'facon') ? 'item-facon' : 'item-piedra', texto: 'Facón o piedra, para cortar', falta: sinFilo });
+  const falta = lleva.find((p) => p.hay < p.cuantos);
+  const consejo = falta ? DE_DONDE[falta.de[0]!] : sinFilo ? DE_DONDE.piedra : undefined;
   return {
     titulo: 'Fabricar',
-    parrafos: [{ texto: 'Lazo y botas salen de la suela. El charque se seca en el estaqueadero, con sol. Lo tejido pide lana. La lanza, una vara y el facón a mano. Las boleadoras salen también de un cuero chico; las velas, al lado del fuego.' }, ...mensaje(e.mensaje)],
-    lista: (Object.keys(RECETAS) as Receta[]).map((r) => ({ id: `f:${r}`, icono: ICONO_RECETA[r], rotulo: NOMBRE_RECETA[r], detalle: `${DE_QUE[r][2]} ${DE_QUE[r][1]}`, tenue: llevas(m, DE_QUE[r][0]) < DE_QUE[r][2] && !(r === 'boleadoras' && llevas(m, 'cueroChico')) })),
-    pie: [{ id: 'ver-bolsa', rotulo: 'Ver la bolsa' }], cerrar: true,
+    parrafos: e.bien ? [{ texto: e.mensaje }] : mensaje(e.mensaje),
+    lista: TODAS.map((r) => ({ id: `f:${r}`, icono: ICONO_RECETA[r], rotulo: NOMBRE_RECETA[r], detalle: alcanzaPara(m, r) ? 'se puede' : 'te falta', tenue: !alcanzaPara(m, r) })),
+    pie: [{ id: 'hacer', rotulo: 'Hacer', activo: alcanzaPara(m, que), destacado: alcanzaPara(m, que), enFicha: true }, { id: 'ver-bolsa', rotulo: 'Bolsa (B)' }, { id: 'construir', rotulo: 'Construir (C)' }],
+    cerrar: true, elegida: `f:${que}`, casillas: TODAS.length,
+    ficha: { icono: ICONO_RECETA[que], titulo: NOMBRE_RECETA[que], textos: [{ texto: QUE_ES[que] }, ...(consejo ? [{ texto: consejo, tono: 'tenue' as const }] : [])], pide },
   };
 }
 

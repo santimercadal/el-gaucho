@@ -102,7 +102,7 @@ export class Paisaje {
       const i = FAROLES.findIndex((f) => f.x === p.x && f.y === p.y);
       if (i >= 0 && farolPrendido(m, i)) ahora.set(p.id, { cuadro: 'farol-1', tiembla: false });
     }
-    for (const c of m.cortados) if (piezas.has(c.objeto) && cortado(m, c.objeto)) ahora.set(c.objeto, { cuadro: 'pajonal-cortado', tiembla: false });
+    for (const c of m.cortados) if (piezas.has(c.objeto) && cortado(m, c.objeto) && objeto(c.objeto)?.tipo === 'pajonal') ahora.set(c.objeto, { cuadro: 'pajonal-cortado', tiembla: false });
     for (const a of m.arboles) {
       const p = piezas.get(a.objeto);
       if (p) ahora.set(a.objeto, { cuadro: a.estado === 'tocon' ? `tocon-${p.objeto.tipo}` : p.cuadro, tiembla: a.estado === 'cayendo' });

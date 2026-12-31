@@ -140,7 +140,7 @@ test('el mostrador: tragos, libreta y fiado', () => {
   revisar(m, trato);
   apretar(m, trato, 'c:galleta');
   assert.equal(m.deudas[0]!.cuanto, 2);
-  assert.ok(armar(m, { tipo: 'bolsa', elegido: 0, tirando: false, mensaje: '' }).parrafos.some((p) => p.texto === 'Debés 2 reales.'));
+  assert.ok(armar(m, { tipo: 'bolsa', elegido: 0, tirando: false, mensaje: '' }).pie.some((o) => o.rotulo === 'Debés 2 reales'));
 });
 
 test('la gente de un pueblo: el pulpero ofrece lo mismo', () => {

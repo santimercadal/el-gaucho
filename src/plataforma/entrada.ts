@@ -1,14 +1,14 @@
 /** Teclado y palanca táctil. */
-export type Accion = 'arriba' | 'abajo' | 'izquierda' | 'derecha' | 'confirmar' | 'volver' | 'bolsa' | 'agacharse' | 'siguiente' | 'construir' | 'obra' | 'montar' | 'mapa' | 'almanaque' | 'familia' | 'saberes';
+export type Accion = 'arriba' | 'abajo' | 'izquierda' | 'derecha' | 'confirmar' | 'volver' | 'bolsa' | 'agacharse' | 'siguiente' | 'construir' | 'obra' | 'montar' | 'mapa' | 'almanaque' | 'familia' | 'saberes' | 'fabricar';
 export type Direccion = { x: number; y: number };
 
 const TECLAS: Record<string, Accion> = {
   ArrowUp: 'arriba', KeyW: 'arriba', ArrowDown: 'abajo', KeyS: 'abajo', ArrowLeft: 'izquierda', KeyA: 'izquierda',
   ArrowRight: 'derecha', KeyD: 'derecha', KeyE: 'confirmar', Space: 'confirmar', Enter: 'confirmar', NumpadEnter: 'confirmar',
-  Escape: 'volver', KeyB: 'bolsa', KeyC: 'construir', KeyF: 'obra', KeyV: 'montar', KeyM: 'mapa', KeyL: 'almanaque', KeyG: 'familia', KeyH: 'saberes', ShiftLeft: 'agacharse', ShiftRight: 'agacharse', KeyQ: 'agacharse', Tab: 'siguiente',
+  Escape: 'volver', KeyB: 'bolsa', KeyC: 'construir', KeyF: 'obra', KeyV: 'montar', KeyM: 'mapa', KeyL: 'almanaque', KeyG: 'familia', KeyH: 'saberes', KeyT: 'fabricar', ShiftLeft: 'agacharse', ShiftRight: 'agacharse', KeyQ: 'agacharse', Tab: 'siguiente',
 };
 /** Estas valen una vez por pulsación, aunque se dejen apretadas. */
-const UNA_VEZ: Accion[] = ['confirmar', 'volver', 'bolsa', 'agacharse', 'construir', 'obra', 'montar', 'mapa', 'almanaque', 'familia', 'saberes'];
+const UNA_VEZ: Accion[] = ['confirmar', 'volver', 'bolsa', 'agacharse', 'construir', 'obra', 'montar', 'mapa', 'almanaque', 'familia', 'saberes', 'fabricar'];
 
 export function conectarTeclado(alPulsar: (a: Accion) => void, alSoltarTodo: () => void = () => {}) {
   const apretadas = new Map<string, Accion>();

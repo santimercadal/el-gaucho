@@ -230,6 +230,12 @@ export class Campo extends motor.Scene {
     if (this.mapa) { if (!this.mapa.tecla(a)) this.guardarMapa(); return; }
     if (this.mesa) return this.mesa.tecla(a);
     if (this.estado) {
+      if (a === 'bolsa' && this.estado.tipo === 'fabricar') return this.elegir('ver-bolsa');
+      if (a === 'construir' && this.estado.tipo === 'fabricar') return this.elegir('construir');
+      if (a === 'fabricar') {
+        if (this.estado.tipo === 'fabricar') return this.cerrar();
+        return this.estado.tipo === 'bolsa' || this.estado.tipo === 'construir' ? this.abrir({ tipo: 'fabricar', mensaje: '' }) : undefined;
+      }
       if (a === 'bolsa' && (this.estado.tipo === 'bolsa' || this.estado.tipo === 'ropa')) return this.cerrar();
       if (a === 'construir' && this.estado.tipo === 'construir') return this.cerrar();
       if (a === 'construir' && this.estado.tipo === 'bolsa') return this.elegir('construir');
@@ -252,6 +258,7 @@ export class Campo extends motor.Scene {
     if (a === 'construir') this.abrir({ tipo: 'construir', elegida: this.colocando ?? 'enramada', ...(this.colocando && this.manera ? { manera: this.manera } : null) });
     if (a === 'almanaque' || a === 'familia' || a === 'saberes') return this.abrir({ tipo: a, mensaje: '' });
     if (this.mundo.jugador.durmiendo) return;
+    if (a === 'fabricar') return this.abrir({ tipo: 'fabricar', mensaje: '' });
     if (a === 'mapa') return this.abrirMapa();
     if (a === 'montar') this.pedido({ tipo: 'montar' });
     if (a !== 'obra') return;
@@ -693,7 +700,7 @@ export class Campo extends motor.Scene {
     if (a?.tipo === 'carnear') return m.vacas.find((v) => v.estado === 'muerta' && Math.hypot(v.pos.x - m.jugador.pos.x, v.pos.y - m.jugador.pos.y) < 40)?.pos ?? null;
     if (a?.tipo === 'cazar') return m.bichos.find((b) => b.id === a.bicho)?.pos ?? null;
     if (a?.tipo !== 'trabajar') return null;
-    if (a.tarea === 'talar' || a.tarea === 'paja') return objeto(a.id) ?? null;
+    if (a.tarea === 'talar' || a.tarea === 'paja' || a.tarea === 'piedra' || a.tarea === 'ramas') return objeto(a.id) ?? null;
     if (a.tarea === 'marcar') return m.vacas.find((v) => v.id === a.id)?.pos ?? null;
     return m.obras.find((o) => o.id === a.id)?.pos ?? null;
   }

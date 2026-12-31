@@ -8,12 +8,14 @@ import { cavar, correrMontones, esconder, heredarMontones, meter, sacar, validar
 import { HERENCIA } from './numeros.ts';
 import { alSacarDeCasa } from './pago.ts';
 import { correrObras, desarmar, echarLena, fabricar, heredarObras, mudarse, plantar, poner, trabajarObra, validarObras } from './obras.ts';
+import { juntar } from './manos.ts';
 import { correrMonte, cortarPaja, heredarMonte, moverArboles, talar, validarMonte } from './tala.ts';
 import type { AccionPosible, Mundo, Pedido } from './tipos.ts';
 import { cambioTodo, sacarDeEncima } from './vivo.ts';
 
 export { accionObra } from './obras.ts';
 export { accionMonte } from './tala.ts';
+export { accionJuntar } from './manos.ts';
 
 export type EstadoOficio = Pick<Mundo, 'arboles' | 'obras' | 'montones' | 'cortados' | 'serie'>;
 export const oficioNuevo = (): EstadoOficio => ({ arboles: [], obras: [], montones: [], cortados: [], serie: 1 });
@@ -23,6 +25,7 @@ export function trabajarOficio(m: Mundo, accion: Extract<AccionPosible, { tipo: 
   const { tarea, id } = accion;
   if (tarea === 'talar') return talar(m, id, dt);
   if (tarea === 'paja') return cortarPaja(m, id, dt);
+  if (tarea === 'piedra' || tarea === 'ramas') return juntar(m, tarea, id, dt);
   if (tarea === 'levantar' || tarea === 'reparar' || tarea === 'cosechar') return trabajarObra(m, tarea, id, dt);
   return true;
 }

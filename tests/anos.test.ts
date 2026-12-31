@@ -82,7 +82,8 @@ test('desde 1829 se ofrece en la puerta y junto al fogón, sin tapar lo que ya h
   for (const sueno of [5, 100]) for (let x = -80; x <= 80; x += 8) for (let y = -40; y <= 60; y += 10) {
     for (const q of [antes, m]) { q.jugador.cuerpo.sueno = sueno; poner(q, { x: CASA.x + x, y: CASA.y + y }); }
     const a = accionPosible(antes);
-    if (!a) continue;
+    // Juntar varas o piedras va después de todo: eso sí cede el lugar.
+    if (!a || (a.tipo === 'trabajar' && (a.tarea === 'ramas' || a.tarea === 'piedra'))) continue;
     cosas++;
     assert.deepEqual(accionPosible(m), a);
   }
