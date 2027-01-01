@@ -25,6 +25,7 @@ import { puedePlantar } from '../sim/obras.ts';
 import { MINUTOS_POR_SEGUNDO } from '../sim/tiempo.ts';
 import type { AccionPosible, Aviso, ClaseObra, Manera, Mundo, Orden, Pedido } from '../sim/tipos.ts';
 import { Actores, SOBRE_NOCHE } from './Actores.ts';
+import { quienSaluda, SALUDO, saludoCorto, saludosNuevos, type Quien } from '../sim/charla-caja.ts';
 import { Ambiente } from './Ambiente.ts';
 import { CampoTexto } from './campo-texto.ts';
 import { Criaturas } from './Criaturas.ts';
@@ -115,6 +116,10 @@ export class Campo extends motor.Scene {
   private reloj = 0;
   private desdeGuardado = 0;
   private desdePanel = 0;
+  /** Lo que la cámara se corre para la charla. */
+  private corrida: Punto = { x: 0, y: 0 };
+  private sinBotones = false;
+  private saludos = saludosNuevos();
   private muerto = 0;
   /** Milisegundos que el hacha se ve abajo después de pegar. */
   private hachazo = 0;
@@ -150,6 +155,9 @@ export class Campo extends motor.Scene {
     this.apretaba = false;
     this.esperaSoltar = true;
     this.reloj = this.desdeGuardado = this.desdePanel = this.muerto = this.ronquido = this.ensena = 0;
+    this.corrida = { x: 0, y: 0 };
+    this.sinBotones = false;
+    this.saludos = saludosNuevos();
     this.enseno = false;
     this.tactil = conDedo();
     this.reducido = movimientoReducido();
@@ -249,6 +257,8 @@ export class Campo extends motor.Scene {
     this.dedoAccion = null;
     this.hud.acomodar(this.css(), this.tactil);
     this.ventana.redibujar();
+    this.sinBotones = false;
+    this.hudEnCharla();
     this.ubicarCampo();
     this.mapa?.dibujar();
     this.mesa?.dibujar();
@@ -491,6 +501,10 @@ export class Campo extends motor.Scene {
     if (this.colocando) this.dejarDeColocar();
     this.estado = estado;
     this.desdePanel = 0;
+    // El globo de un saludo no queda colgado sobre el panel.
+    this.grito.queda = 0;
+    this.grito.fondo.setVisible(false);
+    this.grito.texto.setVisible(false);
     this.enganche.soltar();
     this.corriendo = false;
     this.palanca.soltar();
@@ -516,6 +530,7 @@ export class Campo extends motor.Scene {
       this.ventana.retrato = CARA;
     }
     this.ventana.mostrar(panel, nuevo);
+    this.hudEnCharla();
     if (e.tipo === 'bautizar') this.ponerCampo('Nombre del perro', e.nombre);
     else if (e.tipo === 'bautizarCaballo') this.ponerCampo('Nombre del caballo', e.nombre);
     else if (e.tipo === 'hijo' && e.nombrando) this.ponerCampo('Nombre del hijo o la hija', e.nombre);
@@ -523,6 +538,14 @@ export class Campo extends motor.Scene {
     else this.sacarCampo();
     // Lo que cambió con un pedido (males, barras, ropa puesta) se ve también detrás del panel.
     this.mostrarMundo(0, accionPosible(this.mundo), false);
+  }
+
+  /** En la charla los botones táctiles se guardan: el cuadro ocupa su lugar. */
+  private hudEnCharla(): void {
+    const charla = !!this.ventana.hablando;
+    if (charla === this.sinBotones) return;
+    this.sinBotones = charla;
+    this.hud.acomodar(this.css(), charla ? false : this.tactil);
   }
 
   private ponerCampo(rotulo: string, nombre: string): void {
@@ -553,6 +576,7 @@ export class Campo extends motor.Scene {
     this.pintando = null;
     this.estado = null;
     this.ventana.cerrar();
+    this.hudEnCharla();
     this.teclado.soltar();
     this.esperaSoltar = true;
     guardarPartida(this.mundo);
@@ -646,6 +670,9 @@ export class Campo extends motor.Scene {
     if (this.estado) {
       this.cargarSuelo();
       this.desdePanel += ms;
+      this.ventana.cuadro(ms);
+      // El mundo está quieto, pero la cámara se acomoda para la charla.
+      if (this.deslizar(ms)) this.mostrarMundo(0, accionPosible(this.mundo), false);
       const e = this.estado;
       if (e.tipo === 'anios' && e.paso < 2 && this.desdePanel > (e.paso + 1) * 1600) {
         this.estado = { ...e, paso: e.paso + 1 };
@@ -721,7 +748,10 @@ export class Campo extends motor.Scene {
     this.atender(avanzar(m, { dir, accion, agachado: this.quiereAgacharse(), corre: this.quiereCorrer() }, ms / 1000));
     if (durmiendo !== m.jugador.durmiendo) guardarPartida(m);
     posible = accionPosible(m);
+    // Terminada la charla, la cámara vuelve de a poco.
+    this.deslizar(ms);
     this.mostrarMundo(ms, posible, accion);
+    this.saludar();
   }
 
   /** Agachado: lo que quedó puesto con un toque, o la tecla apretada. */
@@ -810,19 +840,43 @@ export class Campo extends motor.Scene {
     return this.ambiente.efecto('salpica', e.x + dx, e.y - alto, ms, sube);
   }
 
-  private gritar(donde: Punto, dicho: string): void {
+  private gritar(donde: Punto, dicho: string, sube = 0, dura = 2200): void {
     const e = enPantalla(donde);
     const medir = medidor(this);
     const renglones = envolver(dicho, 130, medir);
     const an = Math.ceil(Math.max(...renglones.map(medir))) + 10;
     const al = renglones.length * 11 + 6;
     const x = Math.round(e.x - an / 2);
-    const y = e.y - 50 - al;
+    const y = e.y - 46 - al - sube;
     const g = this.grito.fondo.clear().setVisible(true);
     caja(g, x, y, an, al, P.cal, P.linea);
     g.fillStyle(rgb(P.linea)).fillRect(e.x - 1, y + al, 2, 3);
     this.grito.texto.setText(renglones.join('\n')).setPosition(x + 5, y + 1).setVisible(true);
-    this.grito.queda = 2200;
+    this.grito.queda = dura;
+  }
+
+  /** Quien está cerca saluda al verte pasar, en un globo: no abre nada ni frena. Uno por vez. */
+  private saludar(): void {
+    const m = this.mundo, yo = m.jugador.pos;
+    if (m.muerte || m.jugador.durmiendo || m.cobrador || m.pinas) return;
+    const a = (p: Punto): number => Math.hypot(p.x - yo.x, p.y - yo.y);
+    const gente: { clave: string; dist: number; pos: Punto; quien: Quien; oficio: string }[] = [];
+    for (const v of m.vecinos) if (v.presente) gente.push({ clave: `vecino:${v.quien}`, dist: a(v.pos), pos: v.pos, quien: { tipo: 'vecino', id: v.quien }, oficio: v.quien });
+    for (const g of m.gente) if (a(g.pos) < 200) gente.push({ clave: `sitio:${g.quien}`, dist: a(g.pos), pos: g.pos, quien: { tipo: 'sitio', id: g.quien }, oficio: g.oficio });
+    // Con alguien del pago que no se conoce no hay saludo: primero hay que presentarse.
+    for (const p of m.personas) if (p.pos && p.conocio >= 0 && a(p.pos) < 200) gente.push({ clave: `persona:${p.id}`, dist: a(p.pos), pos: p.pos, quien: { tipo: 'persona', id: p.id }, oficio: '' });
+    const clave = quienSaluda(this.saludos, gente, this.reloj);
+    const q = gente.find((g) => g.clave === clave);
+    if (!q || this.grito.queda > 0) return;
+    // Por arriba de cualquier cabeza que el globo taparía.
+    const de = enPantalla(q.pos);
+    let sube = 0;
+    for (const o of gente) {
+      if (o === q) continue;
+      const e = enPantalla(o.pos);
+      if (Math.abs(e.x - de.x) < 70 && e.y < de.y - 20 && e.y > de.y - 90) sube = Math.max(sube, de.y - e.y);
+    }
+    this.gritar(q.pos, saludoCorto(m, q.quien, q.oficio, this.reloj / 977 + q.pos.x), sube, SALUDO.dura);
   }
 
   /** Hacia dónde mira quien trabaja: la vaca, el árbol o la obra. */
@@ -896,8 +950,10 @@ export class Campo extends motor.Scene {
     this.ensena = Math.max(0, this.ensena - ms);
     const deACaballo = !conAyudas || !this.ensena || !montado(m) ? null : this.tactil ? 'Con la palanca a fondo galopa. Con la herradura te bajás o le silbás.'
       : `${teclaDe('correr')}: galopar. ${teclaDe('montar')}: bajarte o silbarle. ${teclaDe('obra')}: ver el caballo. ${teclaDe('mapa')}: mapa.`;
-    this.hud.decir(ayuda ? `Sabina: ${ayuda}` : deACaballo);
-    this.hud.actualizar(m, ms, { rotulo, obra, activa: !!posible || j.durmiendo || lugar?.motivo === null, agachado: j.agachado, fija: this.enganche.activo }, this.reducido);
+    // Con el cuadro de charla abajo no se anuncia nada más.
+    const charlando = !!this.ventana.hablando;
+    this.hud.decir(charlando ? null : ayuda ? `Sabina: ${ayuda}` : deACaballo);
+    this.hud.actualizar(m, ms, charlando ? { rotulo: '', obra: '', activa: false, agachado: j.agachado, fija: false } : { rotulo, obra, activa: !!posible || j.durmiendo || lugar?.motivo === null, agachado: j.agachado, fija: this.enganche.activo }, this.reducido);
   }
 
   private vista(): Vista {
@@ -920,7 +976,31 @@ export class Campo extends motor.Scene {
     const vx = mareo ? Math.round(Math.sin(this.reloj / 900) * 3) : 0;
     const vy = mareo ? Math.round(Math.sin(this.reloj / 1400) * 2) : 0;
     const alto = montado(this.mundo) ? 24 : 16;
-    this.cameras.main.setScroll(pos.x + vx - Math.floor(an / 2) + t.x, pos.y - alto + vy - Math.floor(al / 2) + t.y);
+    if (this.reducido) this.corrida = this.haciaLaCharla();
+    this.cameras.main.setScroll(pos.x + vx - Math.floor(an / 2) + t.x + Math.round(this.corrida.x), pos.y - alto + vy - Math.floor(al / 2) + t.y + Math.round(this.corrida.y));
+  }
+
+  /** Cuánto hay que correr la cámara para que en la charla se vean los dos arriba del cuadro. Sin charla, nada. */
+  private haciaLaCharla(): Punto {
+    const h = this.estado ? this.ventana.hablando : null;
+    if (!h) return { x: 0, y: 0 };
+    const { width: an, height: al } = this.scale;
+    const yo = enPantalla(this.mundo.jugador.pos), alto = montado(this.mundo) ? 24 : 16;
+    const otro = h.pos ? enPantalla(h.pos) : yo;
+    // Si quedó lejos no se lo persigue: se mira a quien juega.
+    const cerca = Math.abs(otro.x - yo.x) < an * 0.6 && Math.abs(otro.y - yo.y) < h.arriba * 0.6;
+    const medio = cerca ? { x: (yo.x + otro.x) / 2, y: (yo.y - alto + otro.y - 16) / 2 } : { x: yo.x, y: yo.y - alto };
+    return { x: Math.round(medio.x - yo.x), y: Math.round(medio.y - (yo.y - alto) + (al / 2 - h.arriba / 2)) };
+  }
+
+  /** La cámara va y vuelve de a poco. Devuelve si todavía se está moviendo. */
+  private deslizar(ms: number): boolean {
+    const a = this.haciaLaCharla(), c = this.corrida;
+    const dx = a.x - c.x, dy = a.y - c.y;
+    if (!dx && !dy) return false;
+    const k = this.reducido ? 1 : Math.min(1, ms / 90);
+    this.corrida = { x: Math.abs(dx) < 1 ? a.x : c.x + dx * k, y: Math.abs(dy) < 1 ? a.y : c.y + dy * k };
+    return true;
   }
 
   /** El lazo, el medidor de puntería, los avances y la mira de los peones. */

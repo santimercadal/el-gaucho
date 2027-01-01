@@ -1,4 +1,5 @@
 /** Los paneles de la pulpería: la mesa, los tragos, la libreta, quien viene a cobrar y las piñas. Sin Phaser. */
+import { conHabla } from './habla.ts';
 import { nombreCaballo } from '../sim/caballos.ts';
 import { apuro, aMano, aspectoCobrador, credito, debeJuego, nombreCobrador, pulperoCerca, valeEnPago } from '../sim/deudas.ts';
 import { dist } from '../sim/lugares.ts';
@@ -129,6 +130,10 @@ function reclamo(d: Deuda, cuantos: number): string {
   return cuantos > 1 ? `${dicho} Vino con ${cuantos - 1} más, que no abren la boca.` : dicho;
 }
 export function cobrador(m: Mundo, e: De<'cobrador'>): Panel {
+  const p = reclamando(m, e), c = m.cobrador;
+  return c && p.retrato && e.vista !== 'cosas' ? conHabla(m, { tipo: 'parroquiano', id: c.con }, p) : p;
+}
+function reclamando(m: Mundo, e: De<'cobrador'>): Panel {
   const c = m.cobrador;
   const d = c && c.estado !== 'seVa' ? m.deudas.find((q) => q.con === c.con) : undefined;
   if (!c || !d) return aviso('Por la deuda', e.mensaje || 'Ya se fue.');

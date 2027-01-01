@@ -1,4 +1,5 @@
 /** Los paneles de la salud, el almanaque, las faenas y la familia. Sin Phaser. */
+import { conHabla } from './habla.ts';
 import type { Aspecto } from '../arte/personaje.ts';
 import { almanaque as elAlmanaque } from '../sim/almanaque.ts';
 import { nombreCorto } from '../sim/charla.ts';
@@ -182,11 +183,16 @@ function deVista(m: Mundo, v: VistaGente, e: De<'persona'> | De<'hijo'>): Panel 
 }
 export function persona(m: Mundo, e: De<'persona'>): Panel {
   const v = vistaPersona(m, e.persona);
-  return v ? { ...deVista(m, v, e), ...caraDe(m, e) } : seFue('En el pago', e.mensaje || 'Ya no está acá.');
+  if (!v) return seFue('En el pago', e.mensaje || 'Ya no está acá.');
+  const panel = { ...deVista(m, v, e), ...caraDe(m, e) };
+  // Eligiendo qué darle se mira la bolsa: es un panel como los otros.
+  return e.eligiendo && !e.paginas ? panel : conHabla(m, { tipo: 'persona', id: e.persona }, panel);
 }
 export function hijo(m: Mundo, e: De<'hijo'>): Panel {
   const v = vistaHijo(m, e.hijo);
-  return v ? { ...deVista(m, v, e), ...caraDe(m, e) } : seFue('En casa', e.mensaje || 'Ya no está acá.');
+  if (!v) return seFue('En casa', e.mensaje || 'Ya no está acá.');
+  const panel = { ...deVista(m, v, e), ...caraDe(m, e) };
+  return e.nombrando && !e.paginas ? panel : conHabla(m, { tipo: 'hijo', id: e.hijo }, panel);
 }
 
 // ---------- Quién sigue ----------

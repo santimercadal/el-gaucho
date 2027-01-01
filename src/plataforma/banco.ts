@@ -42,6 +42,11 @@ const campana = (en: number): Capa[] => [[520, 1], [1040, 0.5], [1248, 0.35], [1
 const casco = (en: number, v: number): Capa[] => [c('seno', [140, 65], en, 0.09, v, { a: 0.002 }), r('marron', ['bajos', 900], en, 0.07, v * 0.7, { a: 0.002 }), r('blanco', ['banda', 1900, undefined, 1.4], en, 0.022, v * 0.45, { a: 0.001 }), r('rosa', ['banda', 500, undefined, 1], en, 0.05, v * 0.4, { a: 0.002 })];
 const metal = (hz: number, en: number, d: number, v: number): Capa[] => [1, 1.48, 2.09, 2.9].map((k, i) => c('seno', hz * k, en, d / (1 + i * 0.35), v / (1 + i * 0.6), { a: 0.002 }));
 const ladra = (en: number): Capa[] => [c('sierra', [420, 560, 300], en, 0.16, 1, { a: 0.012, f: [['banda', 850, 600, 1.6]] }), r('rosa', ['banda', 1300, 800, 1.5], en, 0.12, 0.5, { a: 0.01 })];
+/** Tres sílabas sin palabras: lo que da la voz es el tono y por dónde pasa el aire. */
+const murmullo = (hz: number, boca: number): Capa[] => [[0, 1, 0.075, 1], [0.085, 1.12, 0.06, 0.75], [0.16, 0.9, 0.11, 0.9]].flatMap(([en, k, d, v]) => [
+  c('sierra', [hz * k!, hz * k! * 1.06, hz * k! * 0.94], en!, d!, v!, { a: 0.016, f: [['banda', boca * (2 - k!), boca * k!, 1.6], ['bajos', 2200]] }),
+  c('seno', [hz * k!, hz * k! * 0.95], en!, d!, v! * 0.5, { a: 0.016 }),
+]);
 
 export const SONIDOS = {
   // ───── Pasos, según el suelo ─────
@@ -100,6 +105,12 @@ export const SONIDOS = {
   repartir: s('mesa', 0.3, 2, 400, [0, 0.11, 0.22, 0.33, 0.44, 0.55].map((en) => r('blanco', ['banda', 3200, 1600, 1], en, 0.06, 0.8, { a: 0.014 }))),
   naipe: s('mesa', 0.3, 2, 90, [r('blanco', ['banda', 2800, 1400, 1], 0, 0.06, 0.7, { a: 0.012 }), r('marron', ['bajos', 900], 0.045, 0.05, 0.3, { a: 0.001 })], 3),
   taba: s('mesa', 0.36, 2, 400, [c('seno', [520, 400], 0, 0.06, 1, { a: 0.001 }), r('marron', ['bajos', 900], 0, 0.07, 0.8), c('seno', [600, 480], 0.15, 0.05, 0.6, { a: 0.001 }), c('seno', [480, 400], 0.25, 0.05, 0.4, { a: 0.001 })]),
+  // ───── Las voces de la charla: de la más honda a la de gurí ─────
+  vozHonda: s('cosa', 0.16, 2, 220, murmullo(92, 430), 3),
+  vozHombre: s('cosa', 0.16, 2, 220, murmullo(122, 560), 3),
+  vozMozo: s('cosa', 0.15, 2, 220, murmullo(158, 660), 3),
+  vozMujer: s('cosa', 0.14, 2, 220, murmullo(214, 820), 3),
+  vozGuri: s('cosa', 0.12, 2, 220, murmullo(310, 1150), 3),
   // ───── Menús y avisos ─────
   boton: s('menu', 0.24, 3, 40, [c('seno', [620, 470], 0, 0.06, 1, { a: 0.004 }), r('marron', ['bajos', 1200], 0, 0.03, 0.4)]),
   foco: s('menu', 0.1, 1, 40, [c('seno', [820, 760], 0, 0.035, 1, { a: 0.004 })]),

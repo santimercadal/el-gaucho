@@ -49,8 +49,8 @@ const ESCALONES = ['0', '1', '2', '3', '4', '5'].map((v) => ({ v, rotulo: `${v} 
 const volumen = (clave: Clave, rotulo: string, defecto: Escalon): Fila => ({ clave, seccion: 'sonido', rotulo, defecto, escala: true, valores: ESCALONES });
 
 export const FILAS: readonly Fila[] = [
-  // La velocidad del texto la va a usar la charla: queda lista, sin fila a la vista.
-  { clave: 'texto', seccion: 'juego', rotulo: 'Texto', oculta: true, valores: [{ v: 'normal', rotulo: 'Normal' }, { v: 'lento', rotulo: 'Lento' }, { v: 'rapido', rotulo: 'Rápido' }, { v: 'ya', rotulo: 'De una' }] },
+  // Cuán rápido aparece lo que dicen en la charla.
+  { clave: 'texto', seccion: 'juego', rotulo: 'Texto', valores: [{ v: 'normal', rotulo: 'Normal' }, { v: 'lento', rotulo: 'Lento' }, { v: 'rapido', rotulo: 'Rápido' }, { v: 'ya', rotulo: 'De una' }] },
   { clave: 'tamano', seccion: 'juego', rotulo: 'Tamaño', valores: [{ v: 'normal', rotulo: 'Normal' }, { v: 'grande', rotulo: 'Grande' }, { v: 'chico', rotulo: 'Chico' }] },
   { clave: 'avisos', seccion: 'juego', rotulo: 'Avisos', valores: [{ v: 'cortos', rotulo: 'Cortos' }, { v: 'largos', rotulo: 'Largos' }] },
   { clave: 'ayudas', seccion: 'juego', rotulo: 'Ayudas', valores: [{ v: 'si', rotulo: 'A la vista' }, { v: 'no', rotulo: 'Ocultas' }] },

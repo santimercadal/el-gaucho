@@ -56,8 +56,8 @@ test('con teclado no aparece nada táctil y con el dedo no se ofrecen teclas', (
   assert.ok(!ids(false).some((id) => id === 'op:lado' || id === 'op:botones'));
   assert.ok(ids(true).includes('op:lado') && ids(true).includes('op:botones'));
   assert.ok(!panelDePausa({ v: 'ajustes' }, 'pausa', c(true)).lista.some((o) => o.id === 'teclas'));
-  // La velocidad del texto no se ofrece hasta que algo la use.
-  assert.ok(!ids(false).includes('op:texto'));
+  // La velocidad del texto la usa la charla, y se ofrece con teclado y con el dedo.
+  assert.ok(ids(false).includes('op:texto') && ids(true).includes('op:texto'));
   assert.ok(!comoSeJuega(c(false)).join(' ').includes('pulgar'));
   assert.doesNotMatch(comoSeJuega(c(true)).join(' '), /Shift|Escape|\bQ\b/);
 });
