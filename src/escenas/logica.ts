@@ -144,7 +144,7 @@ export function franjasDeNoche(an: number, al: number, fuegos: readonly { x: num
 // ───────── Disposición de la pantalla de juego ─────────
 
 /** Los botones del teléfono: de abajo para arriba, los de la orilla y los de al lado. */
-export const BOTONES = ['accion', 'agacharse', 'bolsa', 'mapa', 'correr', 'montar', 'arma'] as const;
+export const BOTONES = ['accion', 'agacharse', 'bolsa', 'mapa', 'arma', 'montar'] as const;
 export type Boton = (typeof BOTONES)[number];
 export type Disposicion = {
   barras: Rect; reloj: Rect; carteles: Rect; accion: Rect; boton: number;
@@ -172,7 +172,7 @@ export function disponer(an: number, al: number, css: number, tactil: boolean): 
   return {
     barras, reloj, carteles, boton: t,
     accion: { x: 4, y: al - accionAl - 4, an: tactil ? an - (t + 6) * 2 - 10 : an - 8, al: accionAl },
-    botones: { accion: boton(1), agacharse: boton(2), bolsa: boton(3), mapa: boton(4), correr: boton(1, 2), montar: boton(2, 2), arma: boton(3, 2) },
+    botones: { accion: boton(1), agacharse: boton(2), bolsa: boton(3), mapa: boton(4), arma: boton(1, 2), montar: boton(2, 2) },
   };
 }
 

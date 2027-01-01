@@ -13,7 +13,7 @@ import { nombreSitio } from '../sim/sitios.ts';
 import { MESES } from '../sim/tiempo.ts';
 import type { Mundo } from '../sim/tipos.ts';
 import { caja, centradoY, medidor, rgb, texto, textura } from './dibujo.ts';
-import { acomodarNombres, adentro, enLeguas, enRumbo, type Rect } from './logica.ts';
+import { acomodarNombres, adentro, envolver, enLeguas, enRumbo, type Rect } from './logica.ts';
 
 const PROFUNDIDAD = 2e6;
 /** De lejos, medio país; de cerca, unas leguas. */
@@ -33,16 +33,19 @@ export class Mapa {
   private marca: Phaser.GameObjects.Graphics | null = null;
   private zoom: 0 | 1 = 1;
   private centro: { x: number; y: number };
-  private agarre: { x: number; y: number } | null = null;
-  /** Cuánto se corrió desde que se apretó: si no fue nada, era un clic. */
+  /** El dedo o el mouse que lo arrastra: dónde se apoyó y por dónde va. */
+  private agarre: { id: number; x0: number; y0: number; x: number; y: number } | null = null;
+  /** Lo más que se alejó de donde se apoyó: si fue poco, era un toque. */
   private corrido = 0;
+  /** El otro dedo, para acercar y alejar con un pellizco. */
+  private otro: { id: number; x: number; y: number; largo: number } | null = null;
   /** Los lugares a la vista, en píxeles de pantalla. */
   private puntos: { id: string; x: number; y: number }[] = [];
   private rumbear: (sitio: string | null) => void;
   private reloj = 0;
   private sucio = false;
-  /** Con el dedo no hay teclas: acercar y guardar son botones. `alto` es cuánto miden. */
-  private botones: (Rect & { que: 'zoom' | 'guardar' })[] = [];
+  /** Con el dedo no hay teclas: acercar y cerrar son botones. `alto` es cuánto miden. */
+  private botones: (Rect & { que: 'zoom' | 'cerrar' })[] = [];
   private alto: () => number;
 
   constructor(escena: Phaser.Scene, m: Mundo, rumbear: (sitio: string | null) => void, alto: () => number) {
@@ -76,27 +79,50 @@ export class Mapa {
     this.rumbear(sitio);
     this.sucio = true;
   }
-  apoyar(x: number, y: number): void { this.agarre = { x, y }; this.corrido = 0; }
-  /** Devuelve true si se tocó el botón de guardarlo. */
-  soltar(): boolean {
+  apoyar(id: number, x: number, y: number): void {
+    if (this.agarre && this.agarre.id !== id) {
+      this.otro = { id, x, y, largo: Math.hypot(x - this.agarre.x, y - this.agarre.y) };
+      this.corrido = Infinity;
+      return;
+    }
+    this.agarre = { id, x0: x, y0: y, x, y };
+    this.otro = null;
+    this.corrido = 0;
+  }
+  /** Devuelve true si se tocó el botón de cerrarlo. */
+  soltar(id: number, x: number, y: number): boolean {
+    if (this.otro?.id === id) this.otro = null;
     const p = this.agarre;
+    if (p?.id !== id) return false;
     this.agarre = null;
-    if (!p || this.corrido > QUIETO) return false;
-    const boton = this.botones.find((b) => adentro(b, p.x, p.y));
+    // Un dedo nunca se queda quieto del todo: en un botón alcanza con empezar y terminar adentro.
+    const boton = this.corrido < Infinity ? this.botones.find((b) => adentro(b, p.x0, p.y0) && adentro(b, x, y)) : undefined;
     if (boton?.que === 'zoom') this.acercar();
-    if (boton) return boton.que === 'guardar';
+    if (boton) return boton.que === 'cerrar';
+    if (this.corrido > (conDedo() ? this.alto() / 4 : QUIETO)) return false;
+    const punteria = conDedo() ? this.alto() / 2 : PUNTERIA;
     const lejos = (q: { x: number; y: number }): number => Math.hypot(q.x - p.x, q.y - p.y);
-    const cerca = this.puntos.filter((q) => lejos(q) <= PUNTERIA).sort((a, b) => lejos(a) - lejos(b))[0];
+    const cerca = this.puntos.filter((q) => lejos(q) <= punteria).sort((a, b) => lejos(a) - lejos(b))[0];
     // Otro clic en el mismo lugar lo saca.
     if (cerca) this.elegir(cerca.id === this.m.rumbo ? null : cerca.id);
     return false;
   }
-  arrastrar(x: number, y: number): void {
-    if (!this.agarre) return;
+  arrastrar(id: number, x: number, y: number): void {
+    const { agarre: p, otro } = this;
+    if (!p) return;
+    if (otro) {
+      if (id === otro.id) Object.assign(otro, { x, y });
+      else if (id === p.id) Object.assign(p, { x, y });
+      const veces = Math.hypot(otro.x - p.x, otro.y - p.y) / Math.max(1, otro.largo);
+      if (this.zoom ? veces < 0.75 : veces > 1.3) { this.acercar(); otro.largo *= veces; }
+      return;
+    }
+    if (id !== p.id) return;
     const e = ESCALAS[this.zoom];
-    this.corrido += Math.abs(this.agarre.x - x) + Math.abs(this.agarre.y - y);
-    this.correr((this.agarre.x - x) * e, (this.agarre.y - y) * e);
-    this.agarre = { x, y };
+    this.corrido = Math.max(this.corrido, Math.hypot(x - p.x0, y - p.y0));
+    // Lo que se apoya en un botón no corre el mapa.
+    if (!this.botones.some((b) => adentro(b, p.x0, p.y0))) this.correr((p.x - x) * e, (p.y - y) * e);
+    Object.assign(p, { x, y });
   }
   private correr(dx: number, dy: number): void {
     if (!dx && !dy) return;
@@ -144,10 +170,13 @@ export class Mapa {
     const medir = medidor(escena);
     const g = this.poner(escena.add.graphics(), 2);
     const cartel = (s: string, x: number, y: number): Rect => {
-      const w = Math.ceil(medir(s)) + 10;
-      caja(g, x, y, w, 15, P.papelLuz, P.tinta);
-      this.poner(texto(escena, x + 5, centradoY(y, 15), s, P.tinta), 3);
-      return { x, y, an: w, al: 15 };
+      // En el teléfono no todo entra de un tirón.
+      const renglones = envolver(s, an - BORDE * 2 - 20, medir);
+      const w = Math.ceil(Math.max(...renglones.map(medir))) + 10;
+      const h = 4 + renglones.length * 11;
+      caja(g, x, y, w, h, P.papelLuz, P.tinta);
+      renglones.forEach((r, i) => this.poner(texto(escena, x + 5, centradoY(y + i * 11, 15), r, P.tinta), 3));
+      return { x, y, an: w, al: h };
     };
     const ocupado: Rect[] = [{ x: rx, y: al - BORDE - 6 - rosa.al, an: rosa.an, al: rosa.al }, { x: yo.x - 6, y: yo.y - 6, an: 13, al: 13 }];
     ocupado.push(cartel(`${dondeEstoy(m)}. ${MESES[mes]!.charAt(0).toUpperCase()}${MESES[mes]!.slice(1)} de ${anio}`, BORDE + 5, BORDE + 5));
@@ -157,17 +186,17 @@ export class Mapa {
     const q = va ?? (cercano && { nombre: nombreSitio(cercano, anio), pos: cercano.pos, leguas: leguas(cercano.pos, m.jugador.pos) });
     if (q) ocupado.push(cartel(`${va ? 'Vas a' : 'Lo más cerca'}: ${q.nombre}, ${enLeguas(q.leguas)} al ${enRumbo(q.pos.x - m.jugador.pos.x, q.pos.y - m.jugador.pos.y)}`, BORDE + 5, BORDE + 22));
     const dedo = conDedo();
-    const ayuda = dedo ? 'Tocá el lugar a donde querés ir' : `Clic o Tab: a dónde ir. E: ${this.zoom ? 'de lejos' : 'de cerca'}. M: guardar`;
+    const ayuda = dedo ? 'Tocá el lugar a donde querés ir' : `Clic o Tab: a dónde ir. E: ${this.zoom ? 'de lejos' : 'de cerca'}. M: cerrar`;
     const alto = dedo ? this.alto() : 0;
     const alLado = (w: number): number => (izquierda ? an - BORDE - 5 - w : BORDE + 5);
     ocupado.push(cartel(ayuda, alLado(Math.ceil(medir(ayuda)) + 10), al - BORDE - 20 - (dedo ? alto + 3 : 0)));
     this.botones = [];
     if (dedo) {
-      const w = Math.max(alto, Math.ceil(Math.max(medir('Alejar'), medir('Acercar'), medir('Guardar'))) + 14);
+      const w = Math.max(alto, Math.ceil(Math.max(medir('Alejar'), medir('Acercar'), medir('Cerrar'))) + 14);
       const x = alLado(w * 2 + 4);
       const y = al - BORDE - 5 - alto;
-      for (const [que, rotulo, bx] of [['zoom', this.zoom ? 'Alejar' : 'Acercar', x], ['guardar', 'Guardar', x + w + 4]] as const) {
-        caja(g, bx, y, w, alto, P.madera, P.linea);
+      for (const [que, rotulo, bx] of [['zoom', this.zoom ? 'Alejar' : 'Acercar', x], ['cerrar', 'Cerrar', x + w + 4]] as const) {
+        caja(g, bx, y, w, alto, que === 'cerrar' ? P.rojo : P.madera, P.linea);
         this.poner(texto(escena, bx + Math.floor((w - medir(rotulo)) / 2), centradoY(y, alto), rotulo, P.hueso), 3);
         this.botones.push({ que, x: bx, y, an: w, al: alto });
       }

@@ -2,7 +2,8 @@
 import motor from 'motor-phaser';
 import { Lienzo, SOMBRA } from '../arte/lienzo.ts';
 import { P } from '../arte/paleta.ts';
-import { Palanca, RADIO_PALANCA, conectarTeclado, type Accion } from '../plataforma/entrada.ts';
+import { alVolverAtras } from '../plataforma/atras.ts';
+import { Palanca, RADIO_PALANCA, RADIO_PASEO, conectarTeclado, type Accion } from '../plataforma/entrada.ts';
 import { alCambiarManera, conDedo, recienCambio } from '../plataforma/tacto.ts';
 import { medirPantalla } from '../plataforma/pantalla.ts';
 import { faltaAvisarGuardado, guardarPartida, movimientoReducido, pedirPermanencia, seguirPartida } from '../plataforma/partida.ts';
@@ -43,6 +44,8 @@ import { andarDe, bordeDe, delCuerpo, enPantalla, filasDe, hondo, rumbos, type V
 
 const QUIETO: Orden = { dir: { x: 0, y: 0 }, accion: false, agachado: false };
 const CADA_GUARDADO = 10_000;
+/** Con cuánto aire vuelve a correr solo el que se quedó sin nada y no aflojó la palanca. */
+const RESPIRO = 60;
 const RETRATO = 'retrato';
 const CARA = 'retrato-cara';
 /** Segundos que Sabina deja cada frase de la primera ayuda. */
@@ -82,9 +85,8 @@ export class Campo extends motor.Scene {
   private estado: Estado | null = null;
   private enPausa = false;
   private agachadoFijo = false;
-  /** El botón de correr queda puesto hasta que se para un rato, se agacha o se queda sin aire. */
-  private correFijo = false;
-  private parado = 0;
+  /** Se quedó sin aire con la palanca a fondo: sigue al paso hasta que lo recupera o levanta el pulgar. */
+  private jadea = false;
   private dedoAccion: number | null = null;
   private pulso = false;
   private apretaba = false;
@@ -119,7 +121,7 @@ export class Campo extends motor.Scene {
     this.escrito = null;
     this.mapa = null;
     this.mesa = null;
-    this.agachadoFijo = this.correFijo = false;
+    this.agachadoFijo = this.jadea = false;
     this.dedoAccion = null;
     this.pulso = false;
     this.apretaba = false;
@@ -152,13 +154,13 @@ export class Campo extends motor.Scene {
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.apoyar(p));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       this.palanca.arrastrar(p.id, p.x, p.y);
-      if (p.isDown) this.mapa?.arrastrar(p.x, p.y);
+      if (p.isDown) this.mapa?.arrastrar(p.id, p.x, p.y);
       if (p.isDown) this.repintar(p.x, p.y);
       this.mesa?.pasar(p.x, p.y);
     });
     const soltar = (p: Phaser.Input.Pointer): void => {
       this.pintando = null;
-      if (this.mapa?.soltar()) this.guardarMapa();
+      if (this.mapa?.soltar(p.id, p.x, p.y)) this.guardarMapa();
       this.palanca.levantar(p.id);
       if (p.id === this.dedoAccion) this.dedoAccion = null;
     };
@@ -173,13 +175,15 @@ export class Campo extends motor.Scene {
     document.addEventListener('visibilitychange', verse);
     const acomodar = (): void => this.acomodar();
     this.scale.on('resize', acomodar);
-    const dejar = alCambiarManera(() => { this.tactil = conDedo(); this.agachadoFijo = this.correFijo = false; this.acomodar(); });
+    const dejar = alCambiarManera(() => { this.tactil = conDedo(); this.agachadoFijo = false; this.acomodar(); });
+    const sinAtras = alVolverAtras(() => this.atras());
     this.events.once('shutdown', () => {
       this.sacarCampo();
       guardarPartida(this.mundo);
       seguirPartida(null);
       this.teclado.cerrar();
       dejar();
+      sinAtras();
       this.scale.off('resize', acomodar);
       window.removeEventListener('blur', pausar);
       window.removeEventListener('focus', seguir);
@@ -337,7 +341,7 @@ export class Campo extends motor.Scene {
   private apoyar(p: Phaser.Input.Pointer): void {
     if (this.enPausa) return this.pausar(false);
     if (recienCambio() && (this.mapa || this.mesa || this.estado)) return;
-    if (this.mapa) return this.mapa.apoyar(p.x, p.y);
+    if (this.mapa) return this.mapa.apoyar(p.id, p.x, p.y);
     if (this.mesa) return this.mesa.apoyar(p.x, p.y);
     if (this.estado) {
       // Un instante de gracia: el mismo toque que abrió el panel no elige nada.
@@ -356,8 +360,7 @@ export class Campo extends motor.Scene {
     if (boton === 'accion' || (!p.wasTouch && cartelAccion && adentro(cartelAccion, p.x, p.y))) {
       this.dedoAccion = p.id;
       this.pulso = true;
-    } else if (boton === 'agacharse') { this.agachadoFijo = !this.agachadoFijo; this.correFijo = false; }
-    else if (boton === 'correr') { this.correFijo = !this.correFijo; this.agachadoFijo = false; this.parado = 0; }
+    } else if (boton === 'agacharse') { this.agachadoFijo = !this.agachadoFijo; }
     else if (boton) this.tecla(boton);
     else if (cartelObra && adentro(cartelObra, p.x, p.y)) this.tecla('obra');
     else if (p.wasTouch) this.palanca.apoyar(p.id, p.x, p.y, this.scale.width);
@@ -580,7 +583,7 @@ export class Campo extends motor.Scene {
     const teclas = this.teclado.direccion();
     // Las teclas y la palanca van con la pantalla.
     const dir = andarDe(teclas.x || teclas.y ? teclas : this.palanca.direccion());
-    this.soltarFijos(dir, ms);
+    if (montado(m)) this.agachadoFijo = false;
     let posible = accionPosible(m);
     const nueva = accion && !this.apretaba;
     this.apretaba = accion;
@@ -613,25 +616,31 @@ export class Campo extends motor.Scene {
     }
 
     const durmiendo = m.jugador.durmiendo;
-    this.atender(avanzar(m, { dir, accion, agachado: this.agachadoFijo || this.teclado.apretada('agacharse'), corre: this.correFijo || this.teclado.apretada('correr') }, ms / 1000));
+    this.atender(avanzar(m, { dir, accion, agachado: this.agachadoFijo || this.teclado.apretada('agacharse'), corre: this.quiereCorrer() }, ms / 1000));
     if (durmiendo !== m.jugador.durmiendo) guardarPartida(m);
     posible = accionPosible(m);
     this.mostrarMundo(ms, posible, accion);
   }
 
-  /** Lo que el teléfono deja puesto con un toque, cuando ya no corresponde. */
-  private soltarFijos(dir: Punto, ms: number): void {
-    const arriba = !!montado(this.mundo);
-    if (arriba) this.agachadoFijo = false;
-    this.parado = dir.x || dir.y ? 0 : this.parado + ms;
-    if (this.parado > 1500 || (!arriba && this.mundo.jugador.aire === 0)) this.correFijo = false;
+  /** La palanca a fondo corre, o galopa si se va montado. */
+  private quiereCorrer(): boolean {
+    const { aire } = this.mundo.jugador;
+    if (!this.palanca.activa || aire >= RESPIRO) this.jadea = false;
+    else if (aire === 0) this.jadea = true;
+    return this.teclado.apretada('correr') || (this.palanca.corre && (!this.jadea || !!montado(this.mundo)));
+  }
+
+  /** El botón o el gesto de volver del teléfono: cierra lo que esté abierto. Andando no hace nada, porque el gesto sale del borde donde va el pulgar. */
+  private atras(): void {
+    if (this.enPausa || this.mapa || this.mesa || this.estado || this.colocando) this.tecla('volver');
+    else this.hud.cartel('Para salir: la bolsa, y ahí Menú.');
   }
 
   /** Modo colocar: se camina para mover la silueta; la acción la planta. */
   private ubicar(clase: ClaseObra, dir: Punto, planta: boolean, ms: number): void {
     const m = this.mundo;
     if (m.muerte || m.jugador.durmiendo) return this.dejarDeColocar();
-    this.atender(avanzar(m, { dir, accion: false, agachado: this.agachadoFijo || this.teclado.apretada('agacharse'), corre: this.correFijo || this.teclado.apretada('correr') }, ms / 1000));
+    this.atender(avanzar(m, { dir, accion: false, agachado: this.agachadoFijo || this.teclado.apretada('agacharse'), corre: this.quiereCorrer() }, ms / 1000));
     const lugar = puedePlantar(m, clase, lugarColocar(m, clase), this.manera);
     if (planta) {
       this.esperaSoltar = true;
@@ -750,7 +759,7 @@ export class Campo extends motor.Scene {
     }
 
     this.aro.setVisible(this.palanca.activa).setPosition(this.palanca.origen.x, this.palanca.origen.y);
-    this.perilla.setVisible(this.palanca.activa).setPosition(this.palanca.punta.x, this.palanca.punta.y);
+    this.perilla.setTexture(this.palanca.corre ? 'perilla-corre' : 'perilla').setVisible(this.palanca.activa).setPosition(this.palanca.punta.x, this.palanca.punta.y);
 
     const apuntando = accion && (posible?.tipo === 'enlazar' || posible?.tipo === 'enlazarCaballo') && posible.punteria > 0;
     // Caído de sueño no se puede despertar hasta reponer un poco: hay que decirlo.
@@ -772,9 +781,9 @@ export class Campo extends motor.Scene {
     const ayuda = !m.tumbas.length && !m.muerte && !j.durmiendo && cerca ? ayudaDeSabina(this.tactil)[frase] : undefined;
     if (!this.enseno && montado(m) && posible?.tipo !== 'jineteada') { this.enseno = true; this.ensena = 9000; }
     this.ensena = Math.max(0, this.ensena - ms);
-    const deACaballo = !this.ensena || !montado(m) ? null : this.tactil ? 'El botón de correr lo hace galopar. Con la herradura te bajás o le silbás.' : 'Shift: galopar. V: bajarte o silbarle. F: ver el caballo. M: mapa.';
+    const deACaballo = !this.ensena || !montado(m) ? null : this.tactil ? 'Con la palanca a fondo galopa. Con la herradura te bajás o le silbás.' : 'Shift: galopar. V: bajarte o silbarle. F: ver el caballo. M: mapa.';
     this.hud.decir(ayuda ? `Sabina: ${ayuda}` : deACaballo);
-    this.hud.actualizar(m, ms, { rotulo, obra, activa: !!posible || j.durmiendo || lugar?.motivo === null, agachado: j.agachado, corre: this.correFijo }, this.reducido);
+    this.hud.actualizar(m, ms, { rotulo, obra, activa: !!posible || j.durmiendo || lugar?.motivo === null, agachado: j.agachado }, this.reducido);
   }
 
   private vista(): Vista {
@@ -989,15 +998,21 @@ export class Campo extends motor.Scene {
   }
 
   private crearPalanca(): void {
-    const disco = (clave: string, radio: number, relleno: number, borde: number): Phaser.GameObjects.Image => {
+    const disco = (clave: string, radio: number, relleno: number, borde: number, adentro = 0): Phaser.GameObjects.Image => {
       const d = radio * 2 + 1;
       const l = new Lienzo(d, d);
       l.elipse(0, 0, d, d, borde);
       l.elipse(1, 1, d - 2, d - 2, relleno);
+      if (adentro) {
+        const a = adentro * 2 + 1;
+        l.elipse(radio - adentro, radio - adentro, a, a, borde);
+        l.elipse(radio - adentro + 1, radio - adentro + 1, a - 2, a - 2, relleno);
+      }
       textura(this, clave, l);
       return this.add.image(0, 0, clave).setScrollFactor(0).setDepth(1e6 - 1).setVisible(false);
     };
-    this.aro = disco('aro', RADIO_PALANCA, SOMBRA, P.hueso);
+    this.aro = disco('aro', RADIO_PALANCA, SOMBRA, P.hueso, RADIO_PASEO);
+    disco('perilla-corre', 7, P.pajaLuz, P.linea).destroy();
     this.perilla = disco('perilla', 7, P.cal, P.linea);
   }
 }

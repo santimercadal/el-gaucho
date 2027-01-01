@@ -41,7 +41,9 @@ export function conectarTeclado(alPulsar: (a: Accion) => void, alSoltarTodo: () 
   };
 }
 
-export const RADIO_PALANCA = 18;
+export const RADIO_PALANCA = 24;
+/** El circulito del medio: adentro se camina, y más allá se corre. */
+export const RADIO_PASEO = 11;
 const ZONA_MUERTA = 5;
 
 /** La palanca nace donde se apoya el pulgar, en la mitad izquierda de la pantalla. */
@@ -72,9 +74,15 @@ export class Palanca {
   soltar(): void {
     this.dedo = null;
   }
+  private get estirada(): number {
+    return Math.hypot(this.punta.x - this.origen.x, this.punta.y - this.origen.y);
+  }
+  get corre(): boolean {
+    return this.activa && this.estirada > RADIO_PASEO;
+  }
   direccion(): Direccion {
     const x = this.punta.x - this.origen.x;
     const y = this.punta.y - this.origen.y;
-    return this.activa && Math.hypot(x, y) > ZONA_MUERTA ? { x, y } : { x: 0, y: 0 };
+    return this.activa && this.estirada > ZONA_MUERTA ? { x, y } : { x: 0, y: 0 };
   }
 }

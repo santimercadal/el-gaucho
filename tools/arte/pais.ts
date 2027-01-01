@@ -382,25 +382,7 @@ const ICONOS: Extra[] = [
     '.e.tttttt',
     '.........',
   ], { m: P.maderaLuz, M: P.madera, t: P.maderaHonda, e: P.espuma }, 9) },
-  // Los tres que se suman a los botones del teléfono.
-  { nombre: 'icono-correr', dibujar: icono([
-    '................',
-    '.........WWW....',
-    '........WWWWw...',
-    '........WWWWw...',
-    '.........Www....',
-    '.....WWWWWw.....',
-    '...WWWWWWWw.WW..',
-    '..WWw.WWWwWWWw..',
-    '..Ww.WWWWw.ww...',
-    '.....WWWWw......',
-    '....WWWWWWw.....',
-    '....WWw.WWWw....',
-    '.WWWWw...WWw....',
-    '.WWWw....WWw....',
-    '.........WWWw...',
-    '................',
-  ], { W: P.hueso, w: P.calSombra }, 16) },
+  // Los dos que se suman a los botones del teléfono.
   { nombre: 'icono-herradura', dibujar: icono([
     '................',
     '.....PPPPPP.....',

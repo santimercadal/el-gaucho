@@ -41,7 +41,7 @@ const MALES: Record<Mal, string> = { veneno: 'Veneno', sangrado: 'Sangrás', emp
   infeccion: 'Infección', descompostura: 'Descompostura', pulmonia: 'Pulmonía', viruela: 'Viruela', coral: 'Ves doble' };
 
 /** obra: lo que abre la tecla F, o nada. */
-export type Pie = { rotulo: string; obra: string; activa: boolean; agachado: boolean; corre: boolean };
+export type Pie = { rotulo: string; obra: string; activa: boolean; agachado: boolean };
 /** Lo que muestra cada botón del teléfono; null: ahora no hace falta. */
 function iconoDe(m: Mundo, b: Boton): string | null {
   switch (b) {
@@ -411,7 +411,7 @@ export class Hud {
 
   private pintarBotones(m: Mundo, pie: Pie): void {
     const iconos = this.tactil ? BOTONES.map((b) => iconoDe(m, b)) : [];
-    const prendido: Partial<Record<Boton, boolean>> = { accion: pie.activa, agacharse: pie.agachado, correr: pie.corre, arma: !!armaEnMano(m), montar: !!montado(m) };
+    const prendido: Partial<Record<Boton, boolean>> = { accion: pie.activa, agacharse: pie.agachado, arma: !!armaEnMano(m), montar: !!montado(m) };
     const clave = iconos.map((i, n) => `${i}${prendido[BOTONES[n]!] ? '+' : ''}`).join() + this.tactil;
     if (clave === this.claves.botones) return;
     this.claves.botones = clave;
