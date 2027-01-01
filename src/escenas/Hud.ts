@@ -1,30 +1,21 @@
-/** Barras, reloj, carteles, cartel de acción y botones. Se redibuja solo lo que cambia. */
+/** Barras (`hud-barras.ts`), plata y deuda (`hud-plata.ts`), reloj, carteles, cartel de acción y botones. Se redibuja solo lo que cambia. */
 import { P } from '../arte/paleta.ts';
 import { ajustes, duraAviso, renglon, teclaDe } from '../plataforma/ajustes.ts';
 import { cuantasTira, siguienteArma } from '../sim/armas.ts';
 import { armaEnMano, esDeTiro } from '../sim/armas-mano.ts';
 import { montado } from '../sim/caballos.ts';
-import { AGUANTE, CABALLO, NECESIDAD } from '../sim/numeros.ts';
 import { fecha } from '../sim/mundo.ts';
 import { MESES } from '../sim/tiempo.ts';
-import { debeEnTotal } from '../sim/deudas.ts';
-import type { Caballo, Mal, Mundo } from '../sim/tipos.ts';
+import type { Mal, Mundo } from '../sim/tipos.ts';
 import { destino } from '../sim/carta.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
 import { caja, centradoVarios, centradoY, fuenteActual, medidor, rgb, texto, tonoTexto } from './dibujo.ts';
+import { Barras } from './hud-barras.ts';
+import { Plata } from './hud-plata.ts';
 import { enPantalla, rumboHacia } from './iso.ts';
 import { BOTONES, adentro, colaNueva, correrCola, disponer, encolar, enLeguas, envolver, envolverParejo, type Boton, type Disposicion, type Medir, type Rect } from './logica.ts';
 
 const PROFUNDIDAD = 1e6;
-const BARRAS = [['salud', 'icono-salud', P.rojo], ['comida', 'icono-comida', P.paja], ['agua', 'icono-agua', P.aguaLuz], ['sueno', 'icono-sueno', P.florVioleta], ['calor', 'icono-calor', P.fuego]] as const;
-/** La del aire propio, para correr. Se achica y se pone roja cuando no alcanza para arrancar. */
-const FILAS = BARRAS.length + 1;
-/** Las del caballo que se monta, debajo de las propias. */
-const FLETE = [['aire', 'icono-aire', P.pastoLuz, CABALLO.minimoAire], ['fondo', 'icono-fondo', P.paja, CABALLO.cansado]] as const;
-/** Cuánto queda a la vista lo que entró o salió, en ms. */
-const CAMBIO_PLATA = 2200;
-/** Alto del renglón de la plata, con su aire. */
-const RENGLON_PLATA = 16;
 /** Y el del arma que se lleva en la mano, que muestra el ícono entero. */
 const RENGLON_ARMA = 23;
 /** La flecha del rumbo, para arriba y para arriba a la derecha: las otras seis salen girando estas dos. */
@@ -66,26 +57,22 @@ export class Hud {
   /** Ya corrió alguna vez: la tecla no hace falta recordarla. */
   private corrio = false;
   private escena: Phaser.Scene;
-  /** Lo que ocupa la columna de la izquierda, con el arma y los males. */
-  private columna = { an: 0, al: 0 };
+  /** Lo que ocupa la columna de la izquierda, con el arma y los males. arriba: lo ancho de lo que llega a la altura de los carteles. */
+  private columna = { an: 0, al: 0, arriba: 0 };
   /** Lo que se dice en el mundo va por encima de los carteles de abajo. */
   private pisoHabla = 0;
   private medir: Medir;
   private tactil = false;
   private cola = colaNueva();
   private habla: string | null = null;
-  private barras: Phaser.GameObjects.Graphics;
-  private iconos: Phaser.GameObjects.Image[];
+  private barras: Barras;
+  private plata: Plata;
   private males: Cosa[] = [];
   private arma: Cosa[] = [];
-  private plata: Cosa[] = [];
-  /** La última plata vista, y lo que cambió hace poco. */
-  private tenia: number | null = null;
-  private cambio = { cuanto: 0, queda: 0 };
-  private flete: Phaser.GameObjects.Graphics;
-  private aguante: Phaser.GameObjects.Graphics;
-  private deAguante: Cosa[];
-  private iconosFlete: Phaser.GameObjects.Image[];
+  /** La tecla de correr, junto a la fila del aire, hasta que se la usa. */
+  private pista: { g: Phaser.GameObjects.Graphics; t: Phaser.GameObjects.BitmapText };
+  /** La partida que se está mostrando. */
+  private mundo: Mundo | null = null;
   private reloj: Phaser.GameObjects.Graphics;
   private hora: Phaser.GameObjects.BitmapText;
   private cielo: Phaser.GameObjects.BitmapText;
@@ -93,22 +80,17 @@ export class Hud {
   private carteles: Cosa[] = [];
   private accion: Cosa[] = [];
   private botones: Cosa[] = [];
-  private claves = { barras: '', flete: '-', reloj: '', accion: '-', botones: '', males: '-', plata: '', rumbo: '', arma: '-', aguante: '' };
+  private claves = { reloj: '', accion: '-', botones: '', males: '-', rumbo: '', arma: '-', pista: '' };
   private sucio = true;
 
   constructor(escena: Phaser.Scene) {
     this.escena = escena;
     this.medir = medidor(escena);
-    this.barras = this.fijo(escena.add.graphics());
+    const fijo = <T extends Cosa>(o: T, encima?: number): T => this.fijo(o, encima);
+    this.barras = new Barras(escena, fijo);
+    this.plata = new Plata(escena, this.medir, fijo);
     this.reloj = this.fijo(escena.add.graphics());
-    this.iconos = BARRAS.map(([, icono]) => this.fijo(escena.add.image(0, 0, OBJETOS_ATLAS, icono).setOrigin(0), 1));
-    this.aguante = this.fijo(escena.add.graphics());
-    this.deAguante = [this.fijo(escena.add.image(0, 0, OBJETOS_ATLAS, 'icono-aguante').setOrigin(0), 1), this.fijo(texto(escena, 0, 0, 'Shift', P.linea), 1)];
-    this.flete = this.fijo(escena.add.graphics());
-    this.iconosFlete = FLETE.map(([, icono]) => {
-      const img = this.fijo(escena.add.image(0, 0, OBJETOS_ATLAS).setOrigin(0).setVisible(false), 1);
-      return escena.textures.get(OBJETOS_ATLAS).has(icono) ? img.setFrame(icono, true, false) : img;
-    });
+    this.pista = { g: this.fijo(escena.add.graphics()), t: this.fijo(texto(escena, 0, 0, '', P.linea), 1) };
     this.hora = this.fijo(texto(escena, 0, 0, '', P.hueso), 1);
     this.cielo = this.fijo(texto(escena, 0, 0, '', P.aguaLuz), 1);
   }
@@ -125,10 +107,12 @@ export class Hud {
     this.disposicion = disponer(this.escena.scale.width, this.escena.scale.height, css, tactil, { izquierda: lado === 'derecha', grandes: botones === 'grandes' });
     this.cola.dura = duraAviso();
     // Lo que se escribió una vez cambia de letra y de tono con los ajustes.
-    for (const t of [this.hora, this.cielo, this.deAguante[1] as Phaser.GameObjects.BitmapText]) t.setFont(fuenteActual());
+    for (const t of [this.hora, this.cielo, this.pista.t]) t.setFont(fuenteActual());
     this.hora.setTint(rgb(tonoTexto(P.hueso)));
     this.cielo.setTint(rgb(tonoTexto(P.aguaLuz)));
-    this.claves = { barras: '', flete: '-', reloj: '', accion: '-', botones: '', males: '-', plata: '', rumbo: '', arma: '-', aguante: '' };
+    this.claves = { reloj: '', accion: '-', botones: '', males: '-', rumbo: '', arma: '-', pista: '' };
+    this.barras.olvidar();
+    this.plata.olvidar();
     this.sucio = true;
   }
 
@@ -151,8 +135,7 @@ export class Hud {
 
   actualizar(m: Mundo, ms: number, pie: Pie, reducido: boolean): void {
     if (correrCola(this.cola, ms, this.entran)) this.sucio = true;
-    this.pintarBarras(m, reducido);
-    this.pintarPlata(m, ms);
+    this.pintarColumna(m, ms, reducido);
     this.pintarReloj(m);
     this.pintarRumbo(m);
     this.pintarAccion(pie);
@@ -160,40 +143,43 @@ export class Hud {
     if (this.sucio) this.pintarCarteles();
   }
 
-  private pintarBarras(m: Mundo, reducido: boolean): void {
-    const c = m.jugador.cuerpo;
-    // El marco de lo que está mal late despacio (una vez por segundo).
-    const late = reducido ? 0 : Math.floor(this.escena.time.now / 500) % 2;
-    const clave = BARRAS.map(([k]) => Math.ceil(c[k] / 2) + (c[k] < NECESIDAD.aviso ? late * 100 : 0)).join();
-    if (clave !== this.claves.barras) {
-      this.claves.barras = clave;
-      const g = this.barras.clear();
-      const { x, y } = this.disposicion.barras;
-      BARRAS.forEach(([k, , color], i) => {
-        const v = c[k];
-        const mal = v < NECESIDAD.aviso;
-        const fila = y + i * 11;
-        // Lo que baja se alarga y cambia de marco: se nota sin mirar el color.
-        const an = mal ? 54 : v < 50 ? 47 : 40;
-        g.fillStyle(rgb(P.linea), 0.75).fillRect(x, fila - 1, 11, 11);
-        this.iconos[i]!.setPosition(x + 1, fila);
-        caja(g, x + 12, fila + 1, an, 7, P.maderaHonda, mal ? (late ? P.rojo : P.fuegoBlanco) : P.linea);
-        g.fillStyle(rgb(mal ? P.rojo : color)).fillRect(x + 13, fila + 2, Math.max(v > 0 ? 1 : 0, Math.round(((an - 2) * v) / 100)), 5);
-        if (mal) g.fillStyle(rgb(P.hueso)).fillRect(x + 13, fila + 2, 1, 5);
-      });
+  /** La columna de la izquierda, de arriba para abajo: barras, plata y deuda, arma, males; y «Te buscan» a la derecha. */
+  private pintarColumna(m: Mundo, ms: number, reducido: boolean): void {
+    if (m !== this.mundo) {
+      this.mundo = m;
+      this.barras.reiniciar();
+      this.plata.reiniciar();
     }
+    const { x, y: y0 } = this.disposicion.barras;
+    const t = this.escena.time.now;
+    this.corrio ||= m.jugador.corre;
+    const conPista = !this.tactil && ajustes().ayudas === 'si' && !this.corrio;
+    const barras = this.barras.pintar(m, ms, t, reducido, x, y0, conPista);
+    this.pintarPista(conPista);
+    const yPlata = y0 + barras.al + 2;
+    const { carteles } = this.disposicion;
+    // Con carteles arriba, entre la columna y el reloj tiene que quedar sitio para ellos; en pantalla angosta van debajo.
+    const limite = carteles.x >= 72 ? this.escena.scale.width - 250 : this.escena.scale.width - 2 * x;
+    const plata = this.plata.pintar(m, ms, t, reducido, x, yPlata, limite);
+    let y = yPlata + plata.al + 2;
+    const conArma = this.pintarArma(m, y);
+    if (conArma) y += RENGLON_ARMA;
+    this.pintarMales(m, y);
+    // Los numeritos de lo que entra o sale pasan enseguida: no corren a nadie.
+    const arriba = Math.max(barras.an, yPlata < carteles.y + carteles.al ? plata.fijo : 0) + x;
+    const males = Object.keys(m.jugador.males);
+    const an = Math.max(barras.an + x, plata.an + x, 72, ...males.map((q) => Math.ceil(this.medir(MALES[q as Mal])) + 21));
+    const al = y + males.length * 14;
+    if (an !== this.columna.an || al !== this.columna.al || arriba !== this.columna.arriba) { this.columna = { an, al, arriba }; this.sucio = true; }
+  }
 
-    this.pintarAguante(m);
-    const flete = montado(m);
-    const alto = flete ? FLETE.length * 11 + 3 : 0;
-    this.pintarFlete(flete);
-    const conArma = this.pintarArma(m, this.disposicion.barras.y + FILAS * 11 + 2 + alto + RENGLON_PLATA) ? RENGLON_ARMA : 0;
-    const males = alto + conArma + Object.keys(m.jugador.males).join() + (m.buscado > 0 ? `|${Math.ceil(m.buscado / 20)}` : '');
-    if (males === this.claves.males) return;
-    this.claves.males = males;
+  private pintarMales(m: Mundo, desde: number): void {
+    const clave = `${desde}|${Object.keys(m.jugador.males).join()}` + (m.buscado > 0 ? `|${Math.ceil(m.buscado / 20)}` : '');
+    if (clave === this.claves.males) return;
+    this.claves.males = clave;
     for (const o of this.males) o.destroy();
     this.males = [];
-    let y = this.disposicion.barras.y + FILAS * 11 + 2 + alto + RENGLON_PLATA + conArma, an = 72;
+    let y = desde;
     for (const mal of Object.keys(m.jugador.males) as Mal[]) {
       const g = this.fijo(this.escena.add.graphics());
       caja(g, 3, y, Math.ceil(this.medir(MALES[mal])) + 18, 13, P.rojoSombra, P.linea);
@@ -202,10 +188,8 @@ export class Hud {
       if (this.escena.textures.get(OBJETOS_ATLAS).has(icono)) this.males.push(this.fijo(this.escena.add.image(5, y + 2, OBJETOS_ATLAS, icono).setOrigin(0), 1));
       this.males.push(
         this.fijo(texto(this.escena, 17, centradoY(y, 13), MALES[mal], P.hueso), 1));
-      an = Math.max(an, Math.ceil(this.medir(MALES[mal])) + 21);
       y += 14;
     }
-    if (an !== this.columna.an || y !== this.columna.al) { this.columna = { an, al: y }; this.sucio = true; }
     if (m.buscado > 0) {
       const { reloj } = this.disposicion;
       const ry = reloj.y + reloj.al + 2;
@@ -245,84 +229,22 @@ export class Hud {
     return true;
   }
 
-  /** La plata que se lleva y lo que se debe, debajo de las barras. Lo que entra o sale se muestra un momento al lado. */
-  private pintarPlata(m: Mundo, ms: number): void {
-    const hay = m.jugador.plata;
-    if (this.tenia !== null && hay !== this.tenia) this.cambio = { cuanto: (this.cambio.queda > 0 ? this.cambio.cuanto : 0) + hay - this.tenia, queda: CAMBIO_PLATA };
-    this.tenia = hay;
-    this.cambio.queda = Math.max(0, this.cambio.queda - ms);
-    const debe = debeEnTotal(m);
-    const cambio = this.cambio.queda && this.cambio.cuanto ? `${this.cambio.cuanto > 0 ? '+' : ''}${this.cambio.cuanto}` : '';
-    const y = this.disposicion.barras.y + FILAS * 11 + 2 + (montado(m) ? FLETE.length * 11 + 3 : 0);
-    const clave = `${hay}|${debe}|${cambio}|${y}`;
-    if (clave === this.claves.plata) return;
-    this.claves.plata = clave;
-    for (const o of this.plata) o.destroy();
-    const g = this.fijo(this.escena.add.graphics());
-    this.plata = [g, this.fijo(this.escena.add.image(5, y + 2, OBJETOS_ATLAS, 'icono-plata').setOrigin(0), 1)];
-    let x = 17;
-    const escribir = (s: string, color: number): void => {
-      this.plata.push(this.fijo(texto(this.escena, x, centradoY(y, 13), s, color), 1));
-      x += Math.ceil(this.medir(s)) + 5;
-    };
-    escribir(`${hay}`, P.hueso);
-    if (debe) escribir(`debés ${debe}`, P.rosado);
-    caja(g, 3, y, x - 3, 13, P.maderaHonda, debe ? P.rojo : P.linea);
-    x += 3;
-    if (cambio) {
-      const x0 = x - 3;
-      escribir(cambio, this.cambio.cuanto > 0 ? P.pajaLuz : P.rosado);
-      caja(g, x0, y, x - x0, 13, P.linea, P.linea);
-    }
-  }
-
-  /** El aire y el fondo del caballo, solo cuando se lo monta. */
-  /** Tu aire, con la tecla de correr al lado. A caballo la tecla hace galopar. */
-  private pintarAguante(m: Mundo): void {
-    const { aire } = m.jugador;
+  /** La tecla de correr, al lado de la fila del aire. A caballo hace galopar. */
+  private pintarPista(ver: boolean): void {
+    const y = this.barras.yAire;
     const { x } = this.disposicion.barras;
-    const mal = aire < AGUANTE.minimo;
-    this.corrio ||= m.jugador.corre;
-    // Mientras hay un cartel, la tecla se corre: ahí no entran los dos.
     const nombre = teclaDe('correr');
-    const conTecla = !this.tactil && ajustes().ayudas === 'si' && !this.corrio && (!this.cola.visibles.length || this.disposicion.carteles.x > x + 98);
-    const clave = `${Math.ceil(aire / 2)}${mal}${conTecla}`;
-    if (clave === this.claves.aguante) return;
-    this.claves.aguante = clave;
-    const y = this.disposicion.barras.y + BARRAS.length * 11;
-    const g = this.aguante.clear();
-    const [icono, tecla] = this.deAguante as [Cosa, Cosa];
-    const an = mal ? 47 : 40;
-    g.fillStyle(rgb(P.linea), 0.75).fillRect(x, y - 1, 11, 11);
-    icono.setPosition(x + 1, y);
-    caja(g, x + 12, y + 1, an, 7, P.maderaHonda, mal ? P.rojo : P.linea);
-    g.fillStyle(rgb(mal ? P.rojo : P.pastoLuz)).fillRect(x + 13, y + 2, Math.max(aire > 0 ? 1 : 0, Math.round(((an - 2) * aire) / 100)), 5);
-    tecla.setVisible(conTecla);
-    if (!conTecla) return;
-    (tecla as Phaser.GameObjects.BitmapText).setText(nombre);
-    caja(g, x + 62, y - 2, Math.ceil(this.medir(nombre)) + 6, 13, P.cal, P.linea);
-    tecla.setPosition(x + 65, centradoY(y - 2, 13));
-  }
-
-  private pintarFlete(c: Caballo | null): void {
-    const clave = c ? FLETE.map(([k, , , poco]) => `${Math.ceil(c[k] / 2)}${c[k] < poco ? '!' : ''}`).join() : '';
-    if (clave === this.claves.flete) return;
-    this.claves.flete = clave;
-    const g = this.flete.clear();
-    this.iconosFlete.forEach((i) => i.setVisible(!!c));
-    if (!c) return;
-    const { x } = this.disposicion.barras;
-    const y = this.disposicion.barras.y + FILAS * 11 + 3;
-    FLETE.forEach(([k, , color, poco], i) => {
-      const v = c[k];
-      const mal = v < poco;
-      const fila = y + i * 11;
-      const an = mal ? 47 : 40;
-      g.fillStyle(rgb(P.linea), 0.75).fillRect(x, fila - 1, 11, 11);
-      this.iconosFlete[i]!.setPosition(x + 1, fila);
-      caja(g, x + 12, fila + 1, an, 7, P.maderaHonda, mal ? P.rojo : P.linea);
-      g.fillStyle(rgb(mal ? P.rojo : color)).fillRect(x + 13, fila + 2, Math.max(v > 0 ? 1 : 0, Math.round(((an - 2) * v) / 100)), 5);
-    });
+    // Mientras hay un cartel, la tecla se corre: ahí no entran los dos.
+    const px = x + this.barras.finAire + 3;
+    const con = ver && y !== null && (!this.cola.visibles.length || this.disposicion.carteles.x > px + 36);
+    const clave = `${con}|${px}|${y}|${nombre}`;
+    if (clave === this.claves.pista) return;
+    this.claves.pista = clave;
+    const g = this.pista.g.clear();
+    this.pista.t.setVisible(con);
+    if (!con) return;
+    caja(g, px, y - 1, Math.ceil(this.medir(nombre)) + 6, 13, P.cal, P.linea);
+    this.pista.t.setText(nombre).setPosition(px + 3, centradoY(y - 1, 13));
   }
 
   private pintarReloj(m: Mundo): void {
@@ -489,8 +411,13 @@ export class Hud {
       return al;
     };
     // En pantallas angostas van debajo de toda la columna; en las demás, al lado.
-    let y = d.carteles.x < 72 ? Math.max(d.carteles.y, this.columna.al + 3) : d.carteles.y;
-    for (const q of this.cola.visibles) y += globo(q.texto, d.carteles.x, d.carteles.an, () => y, P.paja, P.hueso) + 3;
+    let { x, an } = d.carteles;
+    // Si lo de la izquierda llega hasta donde iban, se corren al costado; si no hay sitio, van debajo.
+    const pisa = x < 72 ? 0 : Math.max(0, this.columna.arriba + 3 - x);
+    const debajo = x < 72 || an - pisa < 120;
+    if (!debajo) { x += pisa; an -= pisa; }
+    let y = debajo ? Math.max(d.carteles.y, this.columna.al + 3) : d.carteles.y;
+    for (const q of this.cola.visibles) y += globo(q.texto, x, an, () => y, P.paja, P.hueso) + 3;
     if (this.habla) {
       const piso = this.pisoHabla;
       // Si la columna de la izquierda llega hasta ahí abajo, se corre al costado.
