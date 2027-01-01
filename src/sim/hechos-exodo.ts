@@ -2,6 +2,7 @@
 import { cartel } from './avisos.ts';
 import { gastar } from './bolsa.ts';
 import { EXODO, minutoDelMes } from './campanas.ts';
+import { turna } from './charla-oficios.ts';
 import { labia } from './destrezas.ts';
 import { lugarLibre, choque } from './vivo.ts';
 import { apuntarHecho } from './hechos.ts';
@@ -240,7 +241,7 @@ export function pedidoExodo(m: Mundo, que: RespuestaExodo): boolean {
     gastar(m, i);
     sumarFama(m, 3);
     e.ayudas++;
-    cartel(m, q.que === 'vuelve' ? '«Para el camino. Gracias. No me mire así, que ya me miro yo.»' : '«Que no le falte nunca. Los gurises comen primero.»');
+    cartel(m, q.que === 'vuelve' ? '«Para el camino. Gracias. No me mire así, que ya me miro yo.»' : turna(m, 'columna', ['«Que no le falte nunca. Los gurises comen primero.»', '«Ayer les dije que hoy comían. Gracias por no dejarme mentir.»']));
     terminar(m);
     return true;
   }

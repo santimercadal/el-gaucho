@@ -3,6 +3,7 @@ import { DIVISAS, enPaz, enemigosDe, losDe, mandaEn, mesDe, nombreBando, porQueN
 import { correrEncargo, entregar, soltar, tomar, validarEncargo } from './bandos-encargos.ts';
 import { cartel } from './avisos.ts';
 import { grupoDeCompanero, odiaDe, seVaDicho, gustoDicho } from './charla-bandos.ts';
+import { turna } from './charla-oficios.ts';
 import { renombreDe } from './charla-pais.ts';
 import { nombreDeCompanero } from './charla-seguidores.ts';
 import { entero, limpiarNombre, lista, num, propio, uno } from './guardado.ts';
@@ -186,7 +187,7 @@ export function pedidoBandos(m: Mundo, p: Pedido): boolean | null {
   else {
     m.bandos.negado[q] = Math.floor(m.minuto);
     tratarBando(m, q, -3);
-    cartel(m, '«Está bien. No todos nacen para esto.»');
+    cartel(m, turna(m, g.quien, ['«Está bien. No todos nacen para esto.»', '«Como quieras. Cuando te toque elegir, acordate que pregunté.»', '«Mejor un no claro que un sí de noche. Andá tranquilo.»']));
   }
   return true;
 }

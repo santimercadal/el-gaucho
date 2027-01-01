@@ -2,6 +2,7 @@
 import { avisar, cartel } from './avisos.ts';
 import { lugaresBolsa, traspasar } from './bolsa.ts';
 import { bajarse, montado } from './caballos.ts';
+import { turna } from './charla-oficios.ts';
 import { ESQUILA } from './faena-esquila.ts';
 import { TAMBO } from './faena-tambo.ts';
 import { TRIGO } from './faena-trigo.ts';
@@ -161,12 +162,12 @@ function motivoDe(m: Mundo, q: Quien, clase: ClaseFaena): string {
   if (m.muerte) return 'Ya no.';
   if (m.faena) return 'Ya estás en una faena. De a una, que no sos pulpo.';
   if (dist(q.pos, m.jugador.pos) > RADIO.trato) return 'Arrimate, que a los gritos no se trabaja.';
-  if (q.detesta) return '«Con vos no. Ni regalado.»';
+  if (q.detesta) return turna(m, clase, ['«Con vos no. Ni regalado.»', '«Con vos no me arreglo. Lo hago yo, con esta cintura.»']);
   if (!c.meses.includes(fecha(m).mes)) return c.cuando;
   if (!enHora(m, clase)) return clase === 'tambo' ? 'Se ordeña de 4 a 8 de la mañana. Las vacas madrugan.' : `Se trabaja de ${c.desde} a ${c.hasta}. Volvé a horario.`;
   const hecha = m.faenas[clave(q.lugar, clase)];
   if (hecha !== undefined && temporada(clase, hecha) === temporada(clase, m.minuto)) return clase === 'tambo' ? 'Las vacas ya se ordeñaron hoy.' : 'Acá ya se hizo. Hasta la próxima temporada.';
-  if (clase === 'yerra' && !m.jugador.bolsa.some((b) => b.articulo === 'lazo')) return '«¿Y con qué vas a enlazar, con las manos?»';
+  if (clase === 'yerra' && !m.jugador.bolsa.some((b) => b.articulo === 'lazo')) return turna(m, clase, ['«¿Y con qué vas a enlazar, con las manos?»', '«¿Y el lazo? No me digas que lo dejaste en tu casa.»']);
   return '';
 }
 
@@ -249,7 +250,7 @@ function terminar(m: Mundo): void {
   else famaDe(m, f.lugar, FAENAS_COMUN.cortada);
   const plata = Math.round((paga.plata ?? 0) * rinde);
   const cobro = plata ? ` Te pagan ${plata} ${plata === 1 ? 'real' : 'reales'}.` : '';
-  cartel(m, (!entera ? 'Quedó por la mitad.' : bien ? '«Así da gusto. Volvé cuando quieras.»' : floja ? '«Muy voluntarioso. Lástima las manos.»' : '«Pasable. He visto peores, pocos.»') + cobro);
+  cartel(m, (!entera ? 'Quedó por la mitad.' : bien ? turna(m, f.clase, ['«Así da gusto. Volvé cuando quieras.»', '«Buen trabajo. No lo digo dos veces por día.»', '«¿Quién te enseñó? Traelo también.»']) : floja ? turna(m, f.clase, ['«Muy voluntarioso. Lástima las manos.»', '«Gracias por venir. Mañana lo arreglo yo.»']) : turna(m, f.clase, ['«Pasable. He visto peores, pocos.»', '«Hecho está. Lindo, no.»'])) + cobro);
   apuntar(m, `${entera ? (bien ? 'Hiciste bien' : 'Terminaste') : 'Dejaste a medias'} ${NOMBRES[f.clase]}.`);
 }
 

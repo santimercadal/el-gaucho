@@ -276,3 +276,9 @@ export function sinRepetir(m: Mundo, quien: string, lista: readonly string[], az
   mapa.set(quien, { cuando, cual: lista[i]! });
   return lista[i]!;
 }
+
+/** Las respuestas cortas de todos los días (un no, un cobro, un pase): cada persona arranca por una distinta y no repite la última. */
+export function turna(m: Mundo, quien: string, lista: readonly string[]): string {
+  const suya = [...quien].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);
+  return sinRepetir(m, `${quien}:${lista[0]}`, lista, suya + Math.floor(m.minuto / 1440));
+}

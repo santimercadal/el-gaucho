@@ -7,6 +7,7 @@ import { dar, gastar, pasada } from './bolsa.ts';
 import { nombreCaballo, tirarAlforjas } from './caballos.ts';
 import { noTeSigue } from './charla-bandos.ts';
 import { andarHacia, rutaVacia } from './camino.ts';
+import { turna } from './charla-oficios.ts';
 import { BANDO } from './numeros-bandos.ts';
 import { contar } from './carta.ts';
 import { rancho } from './casas.ts';
@@ -53,16 +54,16 @@ export function porQueNo(m: Mundo, id: string): string | null {
   if (companero(m, id)) return 'Ya va con vos.';
   const antes = m.companeros.find((c) => c.id === id);
   if (antes?.hace === 'falta') return 'Ya no está.';
-  if (antes && m.minuto - antes.desde < SIGUEN.vuelve) return '«Con vos ya anduve. Dejame pensarlo un par de años.»';
+  if (antes && m.minuto - antes.desde < SIGUEN.vuelve) return turna(m, id, ['«Con vos ya anduve. Dejame pensarlo un par de años.»', '«Una vez ya te seguí. Las botas no se me secaron todavía.»']);
   if (m.deudas.some((d) => d.con === id || d.clase === 'juego')) return '«Primero pagá lo que debés del juego. Después hablamos de ir a algún lado.»';
   const bando = noTeSigue(m, id);
   if (bando) return bando;
-  if (m.fama < SIGUEN.fama) return '«Escuché cosas de vos. Ninguna me dio ganas de ensillar.»';
+  if (m.fama < SIGUEN.fama) return turna(m, id, ['«Escuché cosas de vos. Ninguna me dio ganas de ensillar.»', '«Mi madre me preguntó por vos, y no de buena manera. No.»']);
   const pide = SIGUEN.aprecio - (puede(m, 'labia') ? SIGUEN.labia : 0);
   const casa = id.split(':')[0]!;
   const quiere = elParroquiano(id) ? conocido(m, id).aprecio : sueltoDe(id) ? (m.sueltos.trato[casa] ?? 0) : renombreDe(m, casa);
-  if (quiere < pide) return '«Todavía no te conozco tanto.»';
-  if (tuGente(m).length >= cupoDeGente(m)) return `«Ya sos ${tuGente(m).length + 1}. Para mandar más gente hay que saber mandar.»`;
+  if (quiere < pide) return turna(m, id, ['«Todavía no te conozco tanto.»', '«Yo a vos no te conozco ni la risa. Hay tiempo.»']);
+  if (tuGente(m).length >= cupoDeGente(m)) return turna(m, id, [`«Ya sos ${tuGente(m).length + 1}. Para mandar más gente hay que saber mandar.»`, `«Con ${tuGente(m).length + 1} ya es tropa. Aprendé a mandar esos y después me llamás.»`]);
   return null;
 }
 export function proponer(m: Mundo, id: string): boolean {
@@ -198,13 +199,13 @@ function volver(m: Mundo, c: Companero): void {
   const nombre = nombreDeCompanero(c.id);
   if (m.buscado >= 25) {
     m.buscado = Math.max(0, m.buscado - 18);
-    cartel(m, `${nombre} volvió: «Andan preguntando por vos. Les dije que te vi para el norte.»`);
+    cartel(m, turna(m, c.id, [`${nombre} volvió: «Andan preguntando por vos. Les dije que te vi para el norte.»`, `${nombre} volvió: «Te buscan. Les di tus señas: petiso, rubio y tuerto.»`]));
     return;
   }
   const { anio } = fecha(m);
   const nuevo = SITIOS.filter((s) => abierto(s, anio) && !m.sabe.includes(s.id)).sort((a, b) => dist(a.pos, m.jugador.pos) - dist(b.pos, m.jugador.pos))[0];
-  if (nuevo) { contar(m, nuevo.pos, 1200); cartel(m, `${nombre} volvió: «Encontré ${nuevo.nombre}. Te lo marco en la carta.»`); return; }
-  cartel(m, `${nombre} volvió: «No pasa nada en ningún lado. Eso también es noticia.»`);
+  if (nuevo) { contar(m, nuevo.pos, 1200); cartel(m, turna(m, c.id, [`${nombre} volvió: «Encontré ${nuevo.nombre}. Te lo marco en la carta.»`, `${nombre} volvió: «Di con ${nuevo.nombre}. Traé la carta, que te digo dónde.»`])); return; }
+  cartel(m, turna(m, c.id, [`${nombre} volvió: «No pasa nada en ningún lado. Eso también es noticia.»`, `${nombre} volvió: «Dos días de camino para saber que está todo igual. De nada.»`]));
 }
 function curar(m: Mundo, c: Companero): boolean {
   if (!herido(m, c)) return false;
@@ -245,7 +246,7 @@ export function pedidoSeguidores(m: Mundo, p: Pedido): boolean | null {
   if (p.tipo === 'curarA') return curar(m, c);
   // Despedir bien no deja rencor.
   Object.assign(c, { hace: 'seFue', desde: Math.floor(m.minuto), pos: null, avisado: false, hambre: 0, herido: 0 });
-  cartel(m, `«Bueno. Fue un gusto, casi siempre.»`);
+  cartel(m, turna(m, c.id, ['«Bueno. Fue un gusto, casi siempre.»', '«Me llevo lo mío. Si pasás por mi pago, hay mate.»', '«Está bien. El caballo te va a extrañar más que yo. Capaz que no.»']));
   apuntar(m, `Te despediste de ${nombreDeCompanero(c.id)}.`);
   return true;
 }
@@ -293,7 +294,7 @@ function unaComida(m: Mundo): void {
     if (!c.hambre) querer(c, c.cumplido ? LEALTAD.dia : m.minuto - c.desde > SIGUEN.paciencia * MINUTOS_DIA ? LEALTAD.cansado : LEALTAD.sinCumplir);
     if (tacano) {
       querer(c, LEALTAD.tacano);
-      if (!hablo && c.hace === 'sigue') { hablo = true; cartel(m, `${nombreDeCompanero(c.id)}: «Linda bolsa. Debe pesar, llevarla uno solo.»`); }
+      if (!hablo && c.hace === 'sigue') { hablo = true; cartel(m, turna(m, c.id, [`${nombreDeCompanero(c.id)}: «Linda bolsa. Debe pesar, llevarla uno solo.»`, `${nombreDeCompanero(c.id)}: «Yo no pido nada. Cuento, nomás. Y sé contar.»`])); }
     }
     if (c.herido && !herido(m, c)) { c.herido = 0; cartel(m, `${nombreDeCompanero(c.id)} se curó.`); }
     if (herido(m, c) && azar(m) < (c.hace === 'sigue' ? HERIDA.andando : 0) + (c.hambre ? HERIDA.sinComer : 0)) { morir(m, c, 'no aguantó la herida'); continue; }

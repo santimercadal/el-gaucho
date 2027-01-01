@@ -5,6 +5,7 @@ import { losDe, vigente } from './bandos-base.ts';
 import { tratarBando } from './bandos.ts';
 import { batallaDelMes, laBatalla, ladoDe, type Campamento0 } from './campanas.ts';
 import { anotarUtileria } from './campana-cajas.ts';
+import { turna } from './charla-oficios.ts';
 import { PARA_ROTULO, TAREA_DICHA, type Rol } from './charla-tropa.ts';
 import { enBatalla } from './guerra.ts';
 import { apuntarHecho } from './hechos.ts';
@@ -186,7 +187,7 @@ export function pedidoTropa(m: Mundo, p: PedidoCampana): boolean {
     case 'cobrar': {
       const e = t.enganche;
       const paga = e?.bando === c.bando ? cobrable(m) : 0;
-      if (!e || !paga) return no('«La caja está vacía. Volvé otro mes.»');
+      if (!e || !paga) return no(turna(m, c.id, ['«La caja está vacía. Volvé otro mes.»', '«¿Paga? Mirá el fondo del cofre. Es de buena madera.»']));
       e.debe -= paga;
       e.caja = 0;
       m.jugador.plata = Math.min(TOPES.plata, m.jugador.plata + paga);
@@ -195,19 +196,19 @@ export function pedidoTropa(m: Mundo, p: PedidoCampana): boolean {
     }
     case 'vales': {
       const maduros = t.vales.filter((v) => v.bando === c.bando && m.minuto - v.desde >= REQUISA.cobra * MINUTOS_DIA);
-      if (!maduros.length) return no('«Para eso todavía no hay fondos.»');
+      if (!maduros.length) return no(turna(m, c.id, ['«Para eso todavía no hay fondos.»', '«El vale es bueno. Lo que no hay es con qué. Guardalo.»']));
       const total = maduros.reduce((s, v) => s + (v.bueno ? v.reales : 0), 0);
       t.vales = t.vales.filter((v) => !maduros.includes(v));
       m.jugador.plata = Math.min(TOPES.plata, m.jugador.plata + total);
-      cartel(m, total ? `Te pagaron ${reales(total)} por los vales.` : '«Esta firma no la conoce nadie.» El vale no valía nada.');
+      cartel(m, total ? `Te pagaron ${reales(total)} por los vales.` : turna(m, c.id, ['«Esta firma no la conoce nadie.» El vale no valía nada.', '«El que firmó esto ya no manda.» El vale no valía nada.']));
       return true;
     }
     case 'curar': {
-      if (t.curado === diaDe(m.minuto)) return no('«Ya te vi hoy. Los trapos no sobran.»');
+      if (t.curado === diaDe(m.minuto)) return no(turna(m, c.id, ['«Ya te vi hoy. Los trapos no sobran.»', '«Otra vez vos. Hay uno sin pierna esperando.»']));
       t.curado = diaDe(m.minuto);
       delete m.jugador.males.sangrado;
       m.jugador.cuerpo.salud = Math.min(100, m.jugador.cuerpo.salud + CURA.salud);
-      cartel(m, 'Ña Rosaura te lavó y vendó sin preguntar cómo fue.');
+      cartel(m, turna(m, c.id, ['Ña Rosaura te lavó y vendó sin preguntar cómo fue.', 'Ña Rosaura te vendó apretado y te mandó a dormir con un gesto.']));
       return true;
     }
     case 'desertar':

@@ -6,6 +6,7 @@ import { enFrente, enemigosDe, mandaEn, representa, seFia, tratarBando, vigente 
 import { prender } from './cabildo.ts';
 import { rancho } from './casas.ts';
 import { contar } from './carta.ts';
+import { turna } from './charla-oficios.ts';
 import { habitante, semillaDe } from './charla-pais.ts';
 import { entero, num, propio, uno } from './guardado.ts';
 import { dist } from './lugares.ts';
@@ -71,10 +72,10 @@ export function ofertaDe(m: Mundo, g: Forastero): Encargo | null {
 
 export function tomar(m: Mundo, g: Forastero): boolean {
   const e = ofertaDe(m, g);
-  if (!e) { cartel(m, '«Hoy no tengo nada para darte.»'); return false; }
+  if (!e) { cartel(m, turna(m, 'encargo', ['«Hoy no tengo nada para darte.»', '«Hoy, quieto. Estarse quieto también sirve.»'])); return false; }
   m.bandos.encargo = e;
   if (e.clase === 'parte') contar(m, lugarDe(e.destino)!.sitio.pos, 1200);
-  cartel(m, e.clase === 'esconder' ? '«Llega de noche a tu rancho. Que coma, y que nadie lo vea.»' : e.clase === 'parte' ? '«Guardalo bien. Si te paran, no sabés leer.»' : '«Contamos con vos.»');
+  cartel(m, e.clase === 'esconder' ? '«Llega de noche a tu rancho. Que coma, y que nadie lo vea.»' : e.clase === 'parte' ? '«Guardalo bien. Si te paran, no sabés leer.»' : turna(m, 'encargo', ['«Contamos con vos.»', '«Andá. Si te preguntan, hoy no hablamos.»']));
   return true;
 }
 
@@ -131,8 +132,8 @@ export function soltar(m: Mundo): void {
 
 export function entregar(m: Mundo, g: Forastero): boolean {
   const e = m.bandos.encargo;
-  if (!e || !recibe(m, g) || !enFrente(m, g.quien)) { cartel(m, '«¿A mí? No espero nada.»'); return false; }
-  if (e.clase === 'parte') { cumplido(m, e, '«Llegó. No preguntes qué dice.»'); return true; }
+  if (!e || !recibe(m, g) || !enFrente(m, g.quien)) { cartel(m, turna(m, g.quien, ['«¿A mí? No espero nada.»', '«Te equivocaste de puerta. Y no me lo muestres.»'])); return false; }
+  if (e.clase === 'parte') { cumplido(m, e, turna(m, g.quien, ['«Llegó. No preguntes qué dice.»', '«Por fin. Ahora olvidate del camino que hiciste.»'])); return true; }
   let van = 0;
   if (e.clase === 'caballos') {
     for (const q of caballosParaEntregar(m).slice(0, e.cuanto - e.entregado)) { m.caballos.splice(m.caballos.indexOf(q), 1); van++; }
@@ -142,7 +143,7 @@ export function entregar(m: Mundo, g: Forastero): boolean {
     if (!van) { cartel(m, e.clase === 'cueros' ? 'No tenés cueros encima.' : 'No tenés charque, galleta, pan ni queso.'); return false; }
   }
   e.entregado += van;
-  if (e.entregado >= e.cuanto) cumplido(m, e, '«Completo. Se agradece.»');
+  if (e.entregado >= e.cuanto) cumplido(m, e, turna(m, g.quien, ['«Completo. Se agradece.»', '«Está todo. Conté dos veces, no es por vos.»']));
   else cartel(m, `Van ${e.entregado} de ${e.cuanto}. Falta el resto.`);
   return true;
 }

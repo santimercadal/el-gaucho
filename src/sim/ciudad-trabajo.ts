@@ -2,6 +2,7 @@
 import { azar as deCelda } from '../arte/lienzo.ts';
 import { cartel, reales } from './avisos.ts';
 import { montado } from './caballos.ts';
+import { turna } from './charla-oficios.ts';
 import { regateo } from './destrezas.ts';
 import { elTeatro, tratoCiudad } from './ciudad-despues.ts';
 import { jaumeEnojado } from './ciudad-joao.ts';
@@ -42,13 +43,13 @@ const rumbo = (de: { x: number; y: number }, a: { x: number; y: number }): strin
 
 /** Por qué no se puede tomar esa changa ahora, o null. */
 export function porQueNoChanga(m: Mundo, clase: ClaseChanga): string | null {
-  if (m.ciudad.changa) return '«Primero terminá lo que tenés entre manos.»';
+  if (m.ciudad.changa) return turna(m, clase, ['«Primero terminá lo que tenés entre manos.»', '«Dos changas juntas no. Terminá la otra.»']);
   if (m.ciudad.joao.huye) return 'Ahora no.';
-  if (m.ciudad.hechas[clase] === hoy(m)) return '«Por hoy ya está. Volvé otro día.»';
-  if (montado(m)) return '«A caballo no. Bajate.»';
+  if (m.ciudad.hechas[clase] === hoy(m)) return turna(m, clase, ['«Por hoy ya está. Volvé otro día.»', '«Hoy ya cumpliste. Dejá algo para los demás.»']);
+  if (montado(m)) return turna(m, clase, ['«A caballo no. Bajate.»', '«¿El trabajo lo va a hacer el caballo? Abajo.»']);
   const { hora, luz } = fecha(m);
-  if (clase === 'faroles') return hora >= 12 && luz < 0.5 ? null : '«Los faroles se prenden al anochecer.»';
-  return hora >= 6 && hora < 19 ? null : '«A esta hora no hay trabajo. Volvé de mañana.»';
+  if (clase === 'faroles') return hora >= 12 && luz < 0.5 ? null : turna(m, clase, ['«Los faroles se prenden al anochecer.»', '«Con sol no los prendo, que no somos tan ricos.»']);
+  return hora >= 6 && hora < 19 ? null : turna(m, clase, ['«A esta hora no hay trabajo. Volvé de mañana.»', '«Está todo cerrado. De mañana, tempranito.»']);
 }
 
 export function tomarChanga(m: Mundo, clase: ClaseChanga): boolean {
@@ -151,16 +152,16 @@ export function pila(m: Mundo): { cueros: number; marcados: number; paga: number
 export const soldadoMira = (m: Mundo): boolean => deCelda(Math.floor(m.minuto / 180), 3, 977) < BARRACA.soldado;
 
 export function venderPila(m: Mundo): boolean {
-  if (jaumeEnojado(m)) return no(m, '«Con usted no hago negocios. Sabe bien por qué.»');
+  if (jaumeEnojado(m)) return no(m, turna(m, 'barraquero', ['«Con usted no hago negocios. Sabe bien por qué.»', '«La puerta es esa. Por ahí también salen los cueros.»']));
   const p = pila(m);
-  if (!p.cueros) return no(m, '«¿Y los cueros? Yo compro cueros, no charlas.»');
+  if (!p.cueros) return no(m, turna(m, 'barraquero', ['«¿Y los cueros? Yo compro cueros, no charlas.»', '«Viene con las manos vacías y me hace abrir el libro. Traiga cueros.»']));
   for (const bolsa of cargas(m)) for (let i = bolsa.length - 1; i >= 0; i--) if (esCueroDeBarraca(bolsa[i]!)) bolsa.splice(i, 1);
   m.jugador.plata = Math.min(TOPES.plata, m.jugador.plata + p.paga);
   cartel(m, `«Por la pila, ${reales(p.paga)}.»`);
   if (p.marcados) {
     const mira = soldadoMira(m);
     m.buscado = Math.min(100, m.buscado + BUSCADO.venta + p.marcados * BARRACA.buscado + (mira ? BARRACA.avisa : 0));
-    cartel(m, mira ? '«Estas marcas no son suyas.» Le hizo una seña al soldado.' : '«Hay marcas ajenas. Las pago menos y las anoto.»');
+    cartel(m, mira ? '«Estas marcas no son suyas.» Le hizo una seña al soldado.' : turna(m, 'barraquero', ['«Hay marcas ajenas. Las pago menos y las anoto.»', '«Estos cueros tienen dos dueños. Pago por uno, y barato.»']));
     if (mira) prender(m, 'cuero');
   }
   return true;
@@ -172,12 +173,12 @@ export const fardos = (m: Mundo): number => FARDOS.reduce((s, k) => s + (m.ciuda
 
 export function comprarFardo(m: Mundo, cual: Fardo): boolean {
   if (!FARDOS.includes(cual)) return false;
-  if (fardos(m) >= CONTRABANDO.tope) return no(m, '«No más, amigo. Se te ve de lejos.»');
+  if (fardos(m) >= CONTRABANDO.tope) return no(m, turna(m, 'marinero', ['«Más no. Ya parecés una carreta.»', '«Otro fardo y te hundís en la calle. Así está bien.»']));
   const precio = CONTRABANDO.compra[cual];
   if (m.jugador.plata < precio) return no(m, 'No te alcanza la plata.');
   m.jugador.plata -= precio;
   m.ciudad.fardos[cual] = (m.ciudad.fardos[cual] ?? 0) + 1;
-  cartel(m, '«No papers, no problem. Que no te vean en el portón.»');
+  cartel(m, turna(m, 'marinero', ['«Yo no vi nada, y mañana zarpo. Que no te vean en el portón.»', '«El papel se lo llevó el viento, decí. En el portón no te lo van a creer.»']));
   return true;
 }
 
@@ -188,6 +189,6 @@ export function colocarFardos(m: Mundo): boolean {
   if (!vale) return no(m, 'No llevás nada para colocar.');
   m.jugador.plata = Math.min(TOPES.plata, m.jugador.plata + vale);
   m.ciudad.fardos = {};
-  cartel(m, `«Sin sello y a buen precio.» Cobraste ${reales(vale)}.`);
+  cartel(m, turna(m, 'contrabando', [`«Sin sello y a buen precio.» Cobraste ${reales(vale)}.`, `«Buena tela. No me diga de dónde.» Cobraste ${reales(vale)}.`]));
   return true;
 }

@@ -3,6 +3,7 @@
  * No importa nada pesado a propósito: charla-pais.ts lo usa y no puede arrastrar medio juego. Todo se reexporta desde bandos.ts.
  */
 import { azar as deCelda } from '../arte/lienzo.ts';
+import { turna } from './charla-oficios.ts';
 import { renombreDe, semillaDe } from './charla-pais.ts';
 import { BANDO } from './numeros-bandos.ts';
 import { RENOMBRE } from './numeros.ts';
@@ -118,12 +119,12 @@ export function porQueNoJurar(m: Mundo, cual: IdBando, sitio: string): string | 
   const b = m.bandos;
   if (!vigente(cual, m.minuto)) return 'Eso ya no existe.';
   if (b.mio?.cual === cual) return 'Ya sos de los nuestros.';
-  if (b.trato[cual] <= BANDO.enemigo) return '«Con vos, ni el saludo. Menos un juramento.»';
+  if (b.trato[cual] <= BANDO.enemigo) return turna(m, `no-${cual}`, ['«Con vos, ni el saludo. Menos un juramento.»', '«¿Jurar vos? Antes le tomo juramento al perro.»']);
   const se = b.dejados.findLast((d) => d.cual === cual);
-  if (se && m.minuto - se.minuto < BANDO.vuelve * MINUTOS_DIA) return '«Te fuiste hace nada. Dejanos pensarlo.»';
+  if (se && m.minuto - se.minuto < BANDO.vuelve * MINUTOS_DIA) return turna(m, `no-${cual}`, ['«Te fuiste hace nada. Dejanos pensarlo.»', '«Todavía está tibio el lugar que dejaste. Esperá.»']);
   const no = b.negado[cual];
-  if (no !== undefined && m.minuto - no < BANDO.preguntan * MINUTOS_DIA) return '«Ya me dijiste que no. Pensalo, y volvé otro día.»';
-  if (puntos(m, cual, sitio) < BANDO.conocido) return '«Todavía no te conozco. Hacé algo por nosotros y hablamos.»';
+  if (no !== undefined && m.minuto - no < BANDO.preguntan * MINUTOS_DIA) return turna(m, `no-${cual}`, ['«Ya me dijiste que no. Pensalo, y volvé otro día.»', '«Hace nada era no. Dormilo unas noches.»']);
+  if (puntos(m, cual, sitio) < BANDO.conocido) return turna(m, `no-${cual}`, ['«Todavía no te conozco. Hacé algo por nosotros y hablamos.»', '«Palabras trae cualquiera. Haceme un encargo y después jurás.»']);
   return null;
 }
 /** Ya te creen: quien viene de otro bando tarda. */
@@ -159,11 +160,11 @@ export function saludoBandos(m: Mundo, g: Forastero): string | null {
   const q = representa(m, g);
   if (!q) return null;
   const mio = m.bandos.mio;
-  if (mio?.cual === q) return seFia(m) ? '«Compañero. Arrimate, que acá estás entre los tuyos.»' : '«Así que ahora sos de los nuestros. Ya veremos.»';
-  if (mio?.cual === 'propio') return `«Así que vos sos el de ${mio.nombre}. Se habla, se habla.»`;
-  if (mio && enemigosDe(mio.cual, m.minuto).includes(q)) return '«Sé con quién andás. Hablá poco.»';
-  if (m.bandos.trato[q] <= BANDO.enemigo) return '«A vos te tenemos anotado, y no para bien.»';
-  return !mio && !porQueNoJurar(m, q, g.sitio) ? `«${m.nombre}. Te quería hablar de una cosa, sin apuro.»` : null;
+  if (mio?.cual === q) return seFia(m) ? turna(m, g.quien, ['«Compañero. Arrimate, que acá estás entre los tuyos.»', '«Llegaste. Ya puedo hablar sin mirar la puerta.»', '«Sentate, que con vos no hace falta bajar la voz.»']) : turna(m, g.quien, ['«Así que ahora sos de los nuestros. Ya veremos.»', '«La cinta la tenés. Lo demás se ve con el tiempo.»']);
+  if (mio?.cual === 'propio') return turna(m, g.quien, [`«Así que vos sos el de ${mio.nombre}. Se habla, se habla.»`, `«¿${mio.nombre}? Mi compadre ya preguntó si dan de comer.»`]);
+  if (mio && enemigosDe(mio.cual, m.minuto).includes(q)) return turna(m, g.quien, ['«Sé con quién andás. Hablá poco.»', '«Esa cinta acá molesta. Hacé lo tuyo y seguí.»']);
+  if (m.bandos.trato[q] <= BANDO.enemigo) return turna(m, g.quien, ['«A vos te tenemos anotado, y no para bien.»', '«Se acuerdan de vos, acá. Yo que vos no dormía cerca.»']);
+  return !mio && !porQueNoJurar(m, q, g.sitio) ? turna(m, g.quien, [`«${m.nombre}. Te quería hablar de una cosa, sin apuro.»`, `«${m.nombre}, arrimate. Lo que te voy a decir no es para gritarlo.»`]) : null;
 }
 
 // ---------- La cinta ----------

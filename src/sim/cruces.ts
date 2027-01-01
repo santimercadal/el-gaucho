@@ -1,6 +1,7 @@
 /** Los que se cruzan en el camino: uno por vez. Lo que dicen y ofrecen está en charla-pais.ts. */
 import { CUADRO_INICIAL, elegirCuadro } from './andar.ts';
 import { armaEnMano, hojaPara } from './armas-mano.ts';
+import { turna } from './charla-oficios.ts';
 import { MATRERO } from './numeros-armas.ts';
 import { avisar, cartel, reales } from './avisos.ts';
 import { dar, gastar, lugaresBolsa, tiene } from './bolsa.ts';
@@ -189,7 +190,7 @@ export function moverCruce(m: Mundo, dt: number): void {
       else { if (asalta) cartel(m, 'Lo dejaste atrás, puteando.'); irse(c); }
     } else if ((debe || asalta) && !det.avisado && m.minuto > c.hasta - (CRUCE.paciencia / 2) * MINUTOS_POR_SEGUNDO) {
       det.avisado = true;
-      cartel(m, asalta ? '«Contestá, que no tengo todo el día.»' : '«O pagás o te lo sacamos.»');
+      cartel(m, asalta ? turna(m, c.nombre, ['«Contestá, que no tengo todo el día.»', '«¿Te comió la lengua el gato? La bolsa, dale.»']) : turna(m, c.nombre, ['«O pagás o te lo sacamos.»', '«Callado también se paga. ¿Y?»']));
     } else if (m.minuto > c.hasta) {
       if (debe) cobrar(m, c);
       else if (asalta) pelear(m, c);
@@ -262,7 +263,7 @@ function cobrar(m: Mundo, c: Cruce): void {
     cartel(m, `Se llevaron ${nombreCaballo(k.caballo)}${k.caballo.alforjas || k.caballo.carga.length ? ' con todo lo que llevaba' : ''}.`);
   }
   m.buscado = Math.max(0, m.buscado - (alcanza ? 60 : 30));
-  det.final = [alcanza ? '«Cuentas claras. Y la próxima, con los papeles en regla.»' : '«No alcanza. Nos llevamos lo que hay y la deuda queda anotada.»'];
+  det.final = [alcanza ? turna(m, c.nombre, ['«Cuentas claras. Y la próxima, con los papeles en regla.»', '«Cobrado. Seguí, y conseguite un papel que diga quién sos.»']) : turna(m, c.nombre, ['«No alcanza. Nos llevamos lo que hay y la deuda queda anotada.»', '«Con esto no cubrís. Dame lo que tengas; lo que falta, lo apunto.»'])];
   cartel(m, det.final[0]!);
   if (preso) prender(m, preso);
 }
@@ -375,18 +376,18 @@ export function pedidoCruce(m: Mundo, p: Pedido): boolean | null {
         if (dar(m, 'galleta', 2)) avisar(m, { tipo: 'consiguio', articulo: 'galleta', cantidad: 2 });
         return true;
       }
-      if (p.que === 'negarse') { det.final = ['«Está bien. Nadie está obligado.» Siguen despacio.']; return true; }
+      if (p.que === 'negarse') { det.final = [turna(m, c.nombre, ['«Está bien. Nadie está obligado.» Siguen despacio.', '«No es nada. Ya venimos acostumbrados.» Uno de los chicos se queda mirándote.'])]; return true; }
       if (p.que === 'pagar') {
         if (j.plata < c.pide) return no('No te alcanza la plata.');
         perder(m, c.pide);
       } else gastar(m, j.bolsa.findIndex((b) => b.articulo === 'galleta'));
       fama(m, 4);
-      det.final = ['«Dios te lo pague, porque nosotros no vamos a poder.»'];
+      det.final = [turna(m, c.nombre, ['«Dios te lo pague, porque nosotros no vamos a poder.»', '«Gracias. El más chico va a preguntar tu nombre. Decímelo.»'])];
       return true;
     case 'matrero':
       if (p.que === 'negarse') { pelear(m, c); return true; }
       perder(m, c.pide);
-      det.final = [j.plata > 0 ? '«Un gusto. Volvé cuando quieras.»' : '«¿Esto es todo? Me das lástima. Andá.»'];
+      det.final = [j.plata > 0 ? turna(m, c.nombre, ['«Un gusto. Volvé cuando quieras.»', '«Así da gusto. Sin gritos y sin sangre.»']) : turna(m, c.nombre, ['«¿Esto es todo? Me das lástima. Andá.»', '«Con esto no como ni yo. Andate antes que te dé algo.»'])];
       return true;
     case 'charruas':
       if (p.que === 'hablar') { det.hablado = true; saber(); return true; }
@@ -425,7 +426,7 @@ export function pedidoCruce(m: Mundo, p: Pedido): boolean | null {
       }
       det.hablado = true;
       det.factor = azar(m) < 0.35 + m.fama / 250 + labia(m) ? 0.5 : 2;
-      cartel(m, det.factor < 1 ? '«Bueno. Por ser vos, la mitad.»' : '«¿Encima charlatán? Ahora es doble.»');
+      cartel(m, det.factor < 1 ? turna(m, c.nombre, ['«Bueno. Por ser vos, la mitad.»', '«Me hiciste reír, que hacía días. Dejá la mitad.»']) : turna(m, c.nombre, ['«¿Encima charlatán? Ahora es doble.»', '«Cada palabra te sale más cara. Van el doble.»']));
       return true;
     }
   }
