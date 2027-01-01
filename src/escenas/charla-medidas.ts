@@ -41,7 +41,8 @@ export function medirCharla(h: Habla, p: Pedida): MedidasCharla {
   // En la compu y acostado, el retrato asoma por arriba de la caja: así no le roba alto al mundo.
   const asoma = angosto ? 0 : 34;
   const ladoX = x + pad + marco.an + 6, anLado = x + w - pad - ladoX;
-  const anTexto = angosto ? w - pad * 2 : anLado, xTexto = angosto ? x + pad : ladoX;
+  // El texto va siempre al lado del retrato, debajo del nombre: así la caja queda baja y el mundo a la vista.
+  const anTexto = anLado, xTexto = ladoX;
 
   // ---- La cabeza: el nombre y, al lado o abajo, el oficio y cómo te tiene ----
   const cabeza: Renglon[] = [];
@@ -70,20 +71,21 @@ export function medirCharla(h: Habla, p: Pedida): MedidasCharla {
   const partes = Math.max(1, Math.ceil(todo.length / porParte)), parte = Math.min(p.parte, partes - 1);
   const ultima = parte === partes - 1;
   // Parado sobra alto: la caja se ajusta a lo que hay para leer.
-  const altoTexto = (angosto ? Math.max(3, Math.min(porParte, todo.length)) : porParte) * paso();
-  const yTexto = angosto ? Math.max(marco.al, altoCabeza) + 4 : altoCabeza + 3;
-  const arriba = Math.max(yTexto + altoTexto, angosto ? 0 : marco.al - asoma - pad);
+  const altoTexto = (angosto ? Math.max(1, Math.min(porParte, todo.length)) : porParte) * paso();
+  const yTexto = altoCabeza + 3;
+  const arriba = Math.max(yTexto + altoTexto, marco.al - asoma - (angosto ? 0 : pad));
 
   // ---- Las respuestas ----
   // Mientras queda texto por leer no se ofrece nada más que seguir.
   const preguntas = ultima ? ordenar(h.respuestas) : [];
-  const columnas = angosto ? 1 : 2;
+  // Con precio al lado hace falta el ancho entero, salvo donde no sobra alto.
+  const columnas = angosto || (!bajo && preguntas.some((o) => o.detalle && medir(o.rotulo) + medir(o.detalle) > (w - pad * 2) / 2 - 24)) ? 1 : 2;
   const hojas = paginas(preguntas.length), k = ((p.pagina % hojas) + hojas) % hojas;
   const visibles = hoja(preguntas, k);
   const anMas = hojas > 1 && !angosto ? Math.max(fila, Math.ceil(medir('Más 8/8')) + 10) : 0;
   const anResp = Math.floor((w - pad * 2 - (anMas ? anMas + 3 : 0) - (columnas - 1) * 3) / columnas);
   // Una pregunta larga pide dos renglones; se mira todas, para que la caja no cambie al pasar de hoja.
-  const altoResp = preguntas.some((o) => medir(o.rotulo) > anResp - 14) ? Math.max(fila, paso() * 2 + 2) : fila;
+  const altoResp = preguntas.some((o) => medir(o.rotulo) + (o.detalle ? medir(o.detalle) + 8 : 0) > anResp - 14) ? Math.max(fila, paso() * 2 + 2) : fila;
   const filasResp = preguntas.length > POR_PAGINA ? POR_PAGINA / columnas : Math.ceil(preguntas.length / columnas);
   const altoGrilla = filasResp ? filasResp * (altoResp + 3) + (hojas > 1 && angosto ? fila + 3 : 0) : 0;
 

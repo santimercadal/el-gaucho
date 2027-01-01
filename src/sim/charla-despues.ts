@@ -110,7 +110,7 @@ export const GENTE_DESPUES: Record<QuienVecino, Persona> = {
     nombre: 'Ceferino, el puestero',
     saludos: ['Ah. Gente.', 'Buenas. Hoy ya hablé con el perro, así que me agarrás en voz.', 'Pasá. Cerrá la portera.'],
     conocido: { normal: ['{n}. Cerraste la portera, espero.', '{n}. Dos visitas en un mes. Esto es un pueblo.'] },
-    repetido: ['Ya lo dije. No me gastes la voz.', 'Otra vez. Bueno.'], desconocido: 'No sé. Acá no pasa nadie que me lo diga.',
+    repetido: ['Ya lo dije. No me gastes la voz.', 'Van dos. A la tercera le cobro.'], desconocido: 'No sé. Acá no pasa nadie que me lo diga.',
     temas: [
       { id: 'd-puestero-trabajo', pregunta: '¿Qué hacés acá?', dice: () => ['Cuento ovejas. De día por trabajo y de noche para dormir. Se me mezclan.', 'Antes un puesto cuidaba el rincón. Ahora lo cuida el alambre, y a mí me sobra el día.'] },
       { id: 'd-puestero-ovejas', pregunta: '¿Y las vacas?', dice: () => ['Hay. Pero la oveja manda: lana todos los años y no discute.', 'El patrón trajo carneros de Francia, con papeles. Tienen más papeles que yo.'] },

@@ -256,7 +256,7 @@ export function figurantesAlambre(m: Mundo): readonly Figurante[] {
   return quien ? [...obra, { id: 'alambre-mayordomo', aspecto: MAYORDOMO, pos: quien, mirada: { vista: 'frente', espejo: false, paso: 0 }, caballo: -1, marcha: 'quieto', arma: 'nada', postura: 'parado' }] : obra;
 }
 /** Camisa planchada, chaleco y ninguna gana de estar ahí. */
-const MAYORDOMO = { piel: 0, peinado: 0, pelo: 3, barba: 1, sombrero: 1, colorSombrero: 6, prenda: 2, diseno: 0, tela: 0, guarda: 6, panuelo: 6, chiripa: 5 } as const;
+export const MAYORDOMO = { piel: 0, peinado: 0, pelo: 3, barba: 1, sombrero: 1, colorSombrero: 6, prenda: 2, diseno: 0, tela: 0, guarda: 6, panuelo: 6, chiripa: 5 } as const;
 export const utileriaAlambre = (_m: Mundo): readonly Utileria[] => [];
 
 // ---------- Lo que usan las otras piezas (firmas fijas) ----------

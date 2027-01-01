@@ -9,7 +9,7 @@ import { recortados, tiempos, visibles } from '../sim/charla-caja.ts';
 import { medirCharla, type MedidasCharla } from './charla-medidas.ts';
 import { caja, rgb, textura, tonoFondo } from './dibujo.ts';
 import type { Habla } from './habla.ts';
-import type { Medir } from './logica.ts';
+import type { Medir, Rect } from './logica.ts';
 
 /** Cada cuánto vuelve el murmullo mientras sigue hablando. */
 const MURMULLO = 1300;
@@ -42,6 +42,10 @@ export class Charla {
     this.escena = escena;
   }
 
+  /** Lo que ocupan la caja y el retrato. */
+  get tapa(): Rect[] {
+    return this.m ? [this.m.base.caja, this.m.retrato] : [];
+  }
   /** Desde qué fila tapa la caja, tomando la más alta de esta charla. */
   get arriba(): number | null {
     return this.m ? this.escena.scale.height - 4 - this.m.mayor : null;

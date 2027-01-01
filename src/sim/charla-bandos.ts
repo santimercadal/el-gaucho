@@ -51,7 +51,7 @@ const CONTRA: Record<IdBando, string> = {
 };
 const CONTRA_DE: Partial<Record<Grupo, Partial<Record<IdBando, string>>>> = {
   charrua: { portugues: '«Esos corren la tierra para su lado, con nosotros encima.»', realista: '«Los del Rey salían a buscarnos. Yo me acuerdo.»' },
-  minuan: { portugues: '«Por ese lado siempre vinieron a llevarse gente.»', realista: '«Los del Rey salían a buscarnos. Yo me acuerdo.»' },
+  minuan: { portugues: '«Por ese lado siempre vinieron a llevarse gente.»', realista: '«Con el Rey vinieron las partidas. Mi abuelo no volvió de una.»' },
   guarani: { portugues: '«En las Misiones entraron ellos. A mi pueblo no volvió nadie.»' },
   africano: { portugues: '«Donde mandan ellos, la cadena es ley. No voy.»', realista: '«Bajo el Rey me vendieron. No le voy a pelear las cosas.»', porteno: '«Libertad me prometieron, y primero un fusil. No.»' },
 };

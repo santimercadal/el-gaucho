@@ -20,6 +20,8 @@ require('../../node_modules/phaser/src/gameobjects/graphics/GraphicsFactory');
 require('../../node_modules/phaser/src/gameobjects/bitmaptext/static/BitmapTextFactory');
 // La lluvia (muchas gotas en un solo dibujo) y el mapa de luces de la noche.
 require('../../node_modules/phaser/src/gameobjects/blitter/BlitterFactory');
+// Las capas del Hud, para correrlo entero mientras se charla.
+require('../../node_modules/phaser/src/gameobjects/layer/LayerFactory');
 require('../../node_modules/phaser/src/gameobjects/rendertexture/RenderTextureFactory');
 
 // Tipos de archivo del cargador.

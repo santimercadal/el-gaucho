@@ -82,22 +82,47 @@ export class Hud {
   private botones: Cosa[] = [];
   private claves = { reloj: '', accion: '-', botones: '', males: '-', rumbo: '', arma: '-', pista: '' };
   private sucio = true;
+  /** Mientras se charla: lo que tapa el cuadro. Lo demás se esconde entero; la plata y el reloj, solo si quedan abajo. */
+  private tapa: readonly Rect[] | null = null;
+  private capas: Record<'columna' | 'plata' | 'reloj', Phaser.GameObjects.Layer>;
+  private anPlata = { an: 0, al: 0 };
+  private quieto = false;
 
   constructor(escena: Phaser.Scene) {
     this.escena = escena;
     this.medir = medidor(escena);
+    const capa = (): Phaser.GameObjects.Layer => escena.add.layer().setDepth(PROFUNDIDAD);
+    this.capas = { columna: capa(), plata: capa(), reloj: capa() };
     const fijo = <T extends Cosa>(o: T, encima?: number): T => this.fijo(o, encima);
     this.barras = new Barras(escena, fijo);
-    this.plata = new Plata(escena, this.medir, fijo);
-    this.reloj = this.fijo(escena.add.graphics());
+    this.plata = new Plata(escena, this.medir, (o, encima) => this.fijo(o, encima, 'plata'));
+    this.reloj = this.fijo(escena.add.graphics(), 0, 'reloj');
     this.pista = { g: this.fijo(escena.add.graphics()), t: this.fijo(texto(escena, 0, 0, '', P.linea), 1) };
-    this.hora = this.fijo(texto(escena, 0, 0, '', P.hueso), 1);
-    this.cielo = this.fijo(texto(escena, 0, 0, '', P.aguaLuz), 1);
+    this.hora = this.fijo(texto(escena, 0, 0, '', P.hueso), 1, 'reloj');
+    this.cielo = this.fijo(texto(escena, 0, 0, '', P.aguaLuz), 1, 'reloj');
   }
 
-  private fijo<T extends Cosa>(o: T, encima = 0): T {
+  /** capa: con qué se esconde en la charla. null: los carteles, que quedan siempre. */
+  private fijo<T extends Cosa>(o: T, encima = 0, capa: 'columna' | 'plata' | 'reloj' | null = 'columna'): T {
     o.setScrollFactor(0).setDepth(PROFUNDIDAD + encima);
+    if (capa) this.capas[capa].add(o);
     return o;
+  }
+
+  /** Empieza, cambia o termina la charla. Se acomoda en el acto, para que no parpadee. */
+  charla(tapa: readonly Rect[] | null): void {
+    if (JSON.stringify(tapa) === JSON.stringify(this.tapa)) return;
+    this.tapa = tapa;
+    if (this.mundo) { this.pintarColumna(this.mundo, 0, this.quieto); this.pintarReloj(this.mundo); }
+    this.esconder();
+  }
+
+  private esconder(): void {
+    const pisa = (a: Rect): boolean => !!this.tapa?.some((b) => a.x < b.x + b.an && b.x < a.x + a.an && a.y < b.y + b.al && b.y < a.y + a.al);
+    const { barras, reloj } = this.disposicion;
+    this.capas.columna.setVisible(!this.tapa);
+    this.capas.plata.setVisible(!pisa({ x: barras.x, y: barras.y, ...this.anPlata }));
+    this.capas.reloj.setVisible(!pisa(reloj));
   }
 
   acomodar(css: number, tactil: boolean): void {
@@ -114,6 +139,7 @@ export class Hud {
     this.barras.olvidar();
     this.plata.olvidar();
     this.sucio = true;
+    this.esconder();
   }
 
   cartel(s: string, solo = false): void {
@@ -134,6 +160,7 @@ export class Hud {
   }
 
   actualizar(m: Mundo, ms: number, pie: Pie, reducido: boolean): void {
+    this.quieto = reducido;
     if (correrCola(this.cola, ms, this.entran)) this.sucio = true;
     this.pintarColumna(m, ms, reducido);
     this.pintarReloj(m);
@@ -141,6 +168,7 @@ export class Hud {
     this.pintarAccion(pie);
     this.pintarBotones(m, pie);
     if (this.sucio) this.pintarCarteles();
+    this.esconder();
   }
 
   /** La columna de la izquierda, de arriba para abajo: barras, plata y deuda, arma, males; y «Te buscan» a la derecha. */
@@ -156,11 +184,13 @@ export class Hud {
     const conPista = !this.tactil && ajustes().ayudas === 'si' && !this.corrio;
     const barras = this.barras.pintar(m, ms, t, reducido, x, y0, conPista);
     this.pintarPista(conPista);
-    const yPlata = y0 + barras.al + 2;
+    // En la charla las barras no están: la plata sube a su lugar, lejos del cuadro.
+    const yPlata = this.tapa ? y0 : y0 + barras.al + 2;
     const { carteles } = this.disposicion;
     // Con carteles arriba, entre la columna y el reloj tiene que quedar sitio para ellos; en pantalla angosta van debajo.
     const limite = carteles.x >= 72 ? this.escena.scale.width - 250 : this.escena.scale.width - 2 * x;
     const plata = this.plata.pintar(m, ms, t, reducido, x, yPlata, limite);
+    this.anPlata = { an: plata.an, al: plata.al };
     let y = yPlata + plata.al + 2;
     const conArma = this.pintarArma(m, y);
     if (conArma) y += RENGLON_ARMA;
@@ -193,13 +223,13 @@ export class Hud {
     if (m.buscado > 0) {
       const { reloj } = this.disposicion;
       const ry = reloj.y + reloj.al + 2;
-      const g = this.fijo(this.escena.add.graphics());
+      const g = this.fijo(this.escena.add.graphics(), 0, 'reloj');
       const an = 92;
       const rx = reloj.x + reloj.an - an;
       caja(g, rx, ry, an, 13, P.rojoSombra, P.linea);
       const nivel = Math.ceil(m.buscado / 20);
       for (let i = 0; i < 5; i++) caja(g, rx + an - 32 + i * 6, ry + 3, 5, 7, i < nivel ? P.flor : P.maderaHonda, P.linea);
-      this.males.push(g, this.fijo(texto(this.escena, rx + 4, centradoY(ry, 13), 'Te buscan', P.hueso), 1));
+      this.males.push(g, this.fijo(texto(this.escena, rx + 4, centradoY(ry, 13), 'Te buscan', P.hueso), 1, 'reloj'));
     }
   }
 
@@ -348,6 +378,7 @@ export class Hud {
 
   /** Qué botón hay ahí. Con teclado y mouse no hay ninguno. */
   botonEn(x: number, y: number): Boton | 'pausa' | null {
+    if (this.tapa) return null;
     if (this.tactil && adentro(this.disposicion.pausa, x, y)) return 'pausa';
     return this.aLaVista.find((b) => adentro(this.disposicion.botones[b], x, y)) ?? null;
   }
@@ -404,10 +435,10 @@ export class Hud {
       const al = renglones.length * renglon() + 8;
       const gx = x + Math.floor((an - ancho) / 2);
       const gy = y(al);
-      const g = this.fijo(this.escena.add.graphics(), 2);
+      const g = this.fijo(this.escena.add.graphics(), 2, null);
       caja(g, gx, gy, ancho, al, P.maderaHonda, borde);
       this.carteles.push(g);
-      renglones.forEach((r, i) => this.carteles.push(this.fijo(texto(this.escena, gx + Math.floor((ancho - this.medir(r)) / 2), gy + 3 + i * renglon(), r, color), 3)));
+      renglones.forEach((r, i) => this.carteles.push(this.fijo(texto(this.escena, gx + Math.floor((ancho - this.medir(r)) / 2), gy + 3 + i * renglon(), r, color), 3, null)));
       return al;
     };
     // En pantallas angostas van debajo de toda la columna; en las demás, al lado.

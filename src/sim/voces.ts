@@ -42,8 +42,8 @@ export const deudaSabida = (m: Mundo, donde: Punto): Deuda | undefined => m.deud
 type Quien = { id: string; pos: Punto; amigo: boolean; /** Ya te conocen de vista. */ vecino: boolean; ciudad: boolean };
 const GRITOS = {
   siempre: ['¡Pagá la deuda, amarrete!', '¡Miren quién anda sin pagar!', '¡Para pedir, al galope! ¡Para pagar, al paso!', '¡Escondan la libreta, que ahí viene!', '¡Pagale {a}, che!'],
-  juego: ['¡El que pierde, paga!', '¡Para jugar te sobraban ganas! ¡Para pagar te faltan!', '¡Pagá la deuda, amarrete!'],
-  niega: ['¡Ahí va quien dijo que no paga!', '¡Hay que tener cara! ¡Pagale {a}!', '¡Pagá la deuda, amarrete!'],
+  juego: ['¡El que pierde, paga!', '¡Para jugar te sobraban ganas! ¡Para pagar te faltan!', '¡Con plata ajena no se juega!'],
+  niega: ['¡Ahí va quien dijo que no paga!', '¡Hay que tener cara! ¡Pagale {a}!', '¡Ni vergüenza te queda!'],
   ciudad: ['¡Pague lo que debe!', '¡Acá adentro también se sabe lo que debe!', '¡Mucho paseo y poca paga!'],
   amigo: ['¡{n}! Andan diciendo que debés. Arreglalo.', '{n}, pagale {a}, que ya hablan hasta los perros.'],
   acreedor: ['¡Acá estoy, eh! ¡Cuando quieras pagar!', '¡{r}! ¡No me olvido!'],

@@ -17,7 +17,9 @@ export type Quien =
   | { tipo: 'hijo'; id: number }
   | { tipo: 'tuyo'; id: string }
   | { tipo: 'parroquiano'; id: string }
-  | { tipo: 'cruce'; id: string };
+  | { tipo: 'cruce'; id: string }
+  /** Cualquier otro que hable en un panel suyo: el de la puerta, un escribano, un soldado. */
+  | { tipo: 'otro'; id: string };
 
 export type Vinculo = 'amigo' | 'conocido' | 'teDebe' | 'leDebes' | 'entreOjos' | 'nuevo' | 'pareja' | 'hijo' | 'hija' | 'sigue';
 export const VINCULOS: Record<Vinculo, string> = {
@@ -59,7 +61,7 @@ export function vinculo(m: Mundo, q: Quien): Vinculo {
       if (c && c.aprecio <= APRECIA.mal) return 'entreOjos';
       return deuda(m, q.id) ?? (c && c.aprecio >= APRECIA.bien ? 'amigo' : c ? 'conocido' : 'nuevo');
     }
-    case 'cruce': return 'nuevo';
+    case 'cruce': case 'otro': return 'nuevo';
   }
 }
 
@@ -140,12 +142,22 @@ export function quienSaluda(s: Saludos, cercanos: readonly { clave: string; dist
 
 /** Lo que dice al verte pasar quien no te conoce mucho, según lo que hace. */
 const AL_PASAR: Partial<Record<string, readonly string[]>> = {
-  pulpero: ['Pase, pase.', 'Hay yerba fresca.'], curandera: ['Andá con cuidado.', 'Abrigate, que refresca.'],
-  paisano: ['Buenas.', 'Güen día.'], carneador: ['Buenas, paisano.', 'Ojo con la sangre.'], carneadora: ['Buen día. No pise el cuero.', 'Con permiso, que quema.'],
-  chacarera: ['Buen día nos dé Dios.', 'Cuidado la huerta.'], chacarero: ['Buenas. Hay que regar.', 'Lindo día para arar.'], puestero: ['Buenas y santas.', 'Arrimate después.'],
-  soldado: ['Circule.', 'Sin novedad.'], alcalde: ['Buen día tenga.', 'Vaya con Dios.'], letrado: ['Muy buenos días.', 'A su orden.'],
-  cacique: ['Buen camino.', 'Te vimos venir.'], lavandera: ['Cuidado con lo tendido.', 'El agua está helada hoy.'], aguatero: ['¡Agua fresca!', '¡Aguaaá!'],
-  herrero: ['Ojo con las chispas.', 'Buenas.'], posta: ['¿Muda de caballo?', 'Buenas.'],
+  pulpero: ['Pase, pase.', 'Hay yerba fresca.', 'Se fía mañana.'], curandera: ['Andá con cuidado.', 'Abrigate, que refresca.', 'No pises la ruda.'],
+  paisano: ['Güen día.', '¿Pa dónde, che?', 'Lindo pingo, el mío.'], carneador: ['Buenas, paisano.', 'Ojo con la sangre.', '¿Sabés cuerear?'],
+  carneadora: ['No pise el cuero.', 'Con permiso, que quema.', 'Hay asado a la tarde.'],
+  chacarera: ['Buen día nos dé Dios.', 'Cuidado la huerta.', '¡Fuera, gallina!'], chacarero: ['Hay que regar.', 'Lindo día para arar.', 'Hum. Buenas.'],
+  puestero: ['Buenas y santas.', 'Arrimate después.', '¿Viste una colorada?'], soldado: ['Circule.', 'Sin novedad.', 'Nada de armar líos.'],
+  oficial: ['Siga.', 'Buenas, civil.', 'Marche derecho.'], alcalde: ['Buen día tenga.', 'Vaya con Dios.', 'La ley lo saluda.'],
+  escribano: ['Doy fe: buen día.', 'Sin firmar nada.', 'Cuidado la tinta.'], letrado: ['Muy buenos días.', 'A su orden.', 'Consulte sin miedo.'],
+  cacique: ['Buen camino.', 'Te vimos venir.', 'Andá tranquilo.'], baqueana: ['Va a cambiar el viento.', 'Ojo en el vado.', 'Pisá por lo firme.'],
+  cura: ['La paz contigo.', 'Lo espero el domingo.', 'Dios lo acompañe.'], vecina: ['Pase, que barrí.', '¡Ay, el pan!', 'Salude a los suyos.'],
+  vecino: ['¿Hay changa?', 'Acá, tirando.', 'Adiós, compadre.'], lavandera: ['¡Ojo la canasta!', 'El agua está helada hoy.', 'No salpique.'],
+  aguatero: ['¡Agua fresca!', '¡Aguaaá!', '¡Del pozo, la buena!'], herrero: ['Ojo con las chispas.', '¿Anda herrado?', 'Hable fuerte.'],
+  posta: ['¿Muda de caballo?', 'Hay sombra y pasto.', 'Desensille.'], estanciera: ['Cierre la tranquera.', 'Buenas tardes tenga.', 'No me espante el ganado.'],
+  capataz: ['¡Paso, que pesa!', 'Siga, que hay barco.', 'Cuidado el fardo.'], barraquero: ['Se compran cueros.', 'Huele a plata.', '¿Trae suela?'],
+  patrona: ['Se alquila cuarto.', 'Límpiese los pies.', 'Sin gritos, gracias.'], marinero: ['Hello, amigo.', '¿Taberna? ¿Dónde?', 'Buen dia, yes.'],
+  comica: ['¡Venga el domingo!', 'Aplauda algo.', '¡Qué público!'], tendera: ['Llegó percal.', 'Mire sin tocar.', '¡Qué chaqueta!'],
+  farolero: ['Voy a prender.', 'Cuidado la escalera.', 'Noche sin luna.'],
 };
 const DE_CUALQUIERA = ['Buenas.', 'Buen día.', 'Adiós, pues.'];
 

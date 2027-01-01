@@ -7,7 +7,7 @@ import { OBJETOS_ATLAS } from './Carga.ts';
 import { Charla } from './Charla.ts';
 import { bitMarca } from './elegir.ts';
 import { caja, centradoVarios, centradoY, medidor, rgb, texto, tonoFondo, velo } from './dibujo.ts';
-import { adentro, envolver, moverFoco, sinTecla, type Medir, type Rumbo } from './logica.ts';
+import { adentro, envolver, moverFoco, sinTecla, type Medir, type Rect, type Rumbo } from './logica.ts';
 import type { Opcion, Panel } from './paneles.ts';
 import { moverEnFicha } from './ventana-ficha.ts';
 import { conDedo } from '../plataforma/tacto.ts';
@@ -56,9 +56,9 @@ export class Ventana {
   }
 
   /** Mientras se charla: quién habla y desde qué fila hacia abajo tapa el cuadro. */
-  get hablando(): { pos: { x: number; y: number } | null; arriba: number } | null {
+  get hablando(): { pos: { x: number; y: number } | null; arriba: number; tapa: readonly Rect[] } | null {
     const h = this.panel?.charla, arriba = this.charla.arriba;
-    return h && arriba !== null ? { pos: h.pos, arriba } : null;
+    return h && arriba !== null ? { pos: h.pos, arriba, tapa: this.charla.tapa } : null;
   }
 
   /** Un cuadro: en la charla el texto va apareciendo. */

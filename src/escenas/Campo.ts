@@ -468,6 +468,7 @@ export class Campo extends motor.Scene {
   private irAlMenu(): void {
     this.estado = null;
     this.ventana.cerrar();
+    this.hud.charla(null);
     this.scene.start('inicio');
   }
 
@@ -526,6 +527,7 @@ export class Campo extends motor.Scene {
       this.ventana.retrato = CARA;
     }
     this.ventana.mostrar(panel, nuevo);
+    this.hud.charla(this.ventana.hablando?.tapa ?? null);
     if (e.tipo === 'bautizar') this.ponerCampo('Nombre del perro', e.nombre);
     else if (e.tipo === 'bautizarCaballo') this.ponerCampo('Nombre del caballo', e.nombre);
     else if (e.tipo === 'hijo' && e.nombrando) this.ponerCampo('Nombre del hijo o la hija', e.nombre);
@@ -563,6 +565,7 @@ export class Campo extends motor.Scene {
     this.pintando = null;
     this.estado = null;
     this.ventana.cerrar();
+    this.hud.charla(null);
     this.teclado.soltar();
     this.esperaSoltar = true;
     guardarPartida(this.mundo);
@@ -602,6 +605,7 @@ export class Campo extends motor.Scene {
         guardarPartida(m);
         this.estado = null;
         this.ventana.cerrar();
+        this.hud.charla(null);
         this.scene.restart();
         return;
       case 'colocar':
@@ -617,6 +621,7 @@ export class Campo extends motor.Scene {
           guardarPartida(m);
           this.estado = null;
           this.ventana.cerrar();
+          this.hud.charla(null);
           this.scene.restart();
           return;
         }
@@ -624,6 +629,7 @@ export class Campo extends motor.Scene {
         this.registry.set('borrador', personaAlAzar(m.nombre, Math.random));
         this.estado = null;
         this.ventana.cerrar();
+        this.hud.charla(null);
         this.scene.start('creador');
         return;
       }
@@ -656,7 +662,7 @@ export class Campo extends motor.Scene {
     if (this.estado) {
       this.cargarSuelo();
       this.desdePanel += ms;
-      this.ventana.cuadro(ms);
+      this.ventana.cuadro(ms); this.hud.charla(this.ventana.hablando?.tapa ?? null);
       // El mundo está quieto, pero la cámara se acomoda para la charla.
       if (this.deslizar(ms)) this.mostrarMundo(0, accionPosible(this.mundo), false);
       const e = this.estado;
@@ -938,6 +944,7 @@ export class Campo extends motor.Scene {
       : `${teclaDe('correr')}: galopar. ${teclaDe('montar')}: bajarte o silbarle. ${teclaDe('obra')}: ver el caballo. ${teclaDe('mapa')}: mapa.`;
     // Con el cuadro de charla abajo no se anuncia nada más.
     const charlando = !!this.ventana.hablando;
+    this.hud.charla(this.ventana.hablando?.tapa ?? null);
     this.hud.decir(charlando ? null : ayuda ? `Sabina: ${ayuda}` : deACaballo);
     this.hud.actualizar(m, ms, charlando ? { rotulo: '', obra: '', activa: false, agachado: j.agachado, fija: false } : { rotulo, obra, activa: !!posible || j.durmiendo || lugar?.motivo === null, agachado: j.agachado, fija: this.enganche.activo }, this.reducido);
   }

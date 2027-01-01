@@ -109,3 +109,5 @@ Lo que falta confirmar: reñideros de gallos, plaza de toros, serenos, cafés y 
 - Casa de Comedias: [El teatro en el Uruguay, MEC](https://www.gub.uy/ministerio-educacion-cultura/sites/ministerio-educacion-cultura/files/documentos/publicaciones/dia_del_patrimonio-revista_2010_-_el_teatro_en_el_uruguay_0.pdf). Una fuente dice 1792.
 - Tambores y Reyes: [Candombe, MEC](https://www.gub.uy/ministerio-educacion-cultura/patrimonio-uruguay/candombe-patrimonio-humanidad)
 - Imprenta, Cabildo y prensa: [politica-y-letrados.md](politica-y-letrados.md)
+
+**[a verificar]** Lo que cuentan de su oficio y de su origen algunos vecinos al charlar (`src/sim/charla-oficios.ts`): bordado de ornamentos y fabricación de violines aprendidos en las Misiones Orientales, las salas de nación de los domingos en Montevideo y las promesas de tierra a las familias canarias. Son de color, no cambian ninguna regla.

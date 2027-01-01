@@ -4,6 +4,8 @@
  * así alcanza con mirar m.sabidos para saber si ya se preguntó.
  */
 import { reales } from './avisos.ts';
+import { montado } from './caballos.ts';
+import { sinRepetir } from './charla-oficios.ts';
 import { GENTE_DESPUES, TRATO_DESPUES, deLosDe } from './charla-despues.ts';
 import { ARROYO, CARNEADA, CASAS, distancia, OBJETOS, PASO, PUESTOS, type Punto } from './mapa.ts';
 import { DUENO, TRATO, VENDIMIA } from './numeros.ts';
@@ -94,6 +96,7 @@ const SABINA: Persona = {
     normal: [
       '{n}. Sentate, que hay agua caliente.',
       'Mirá quién volvió: {n}. Y con los dos brazos.',
+      '{n}, alcanzame el mortero. Después contás.',
     ],
     carneada: '{n}, supe que diste una mano en la carneada. Algo de provecho aprendiste.',
     veneno: '¡{n}, te picó! No des un paso más de la cuenta y dejame mirar.',
@@ -291,6 +294,7 @@ const PULPERO: Persona = {
     normal: [
       'Buenas, {n}. La libreta y yo extrañábamos su firma.',
       '{n}. Pase, mire, y esta vez lleve algo.',
+      '{n}, justo abrí una barrica. No diga que no avisé.',
     ],
     carneada: '{n}, dicen que estuvo de carneada. Si hay cuero, ya sabe dónde queda la reja.',
     veneno: '¡{n}, eso es mordedura! Con Sabina, y sin correr. Muerto no me compra nadie.',
@@ -384,6 +388,7 @@ const PAISANO: Persona = {
     normal: [
       '¡{n}! Arrimate, que el caballo ya te conoce.',
       'Buenas, {n}. Seguís andando, por lo que veo.',
+      '{n}, sentate en la cabeza de vaca, que es la silla buena.',
     ],
     carneada: '{n}, me contaron que anduviste de carneada. Y que no estorbaste.',
     veneno: '{n}, qué color que traés. ¿Víbora? A lo de Sabina, y no corras.',
@@ -532,6 +537,7 @@ const CARNEADOR: Persona = {
     normal: [
       '¡{n}! Agarrá una pata, que ya sabés cuál.',
       '{n}, llegás justo. Siempre justo después de lo pesado.',
+      'Eh, {n}. El cuchillo tiene filo y yo, ganas de charla.',
     ],
     carneada: '¡{n}! Desde aquella carneada que no veo sujetar así. Ni tan mal.',
     veneno: '¡{n}, largá todo! Eso es picadura. A lo de Sabina, caminando.',
@@ -628,6 +634,7 @@ const CARNEADORA: Persona = {
     normal: [
       '¡{n}! Sentate, que algo quedó en el fuego.',
       'Volvió {n}. Escondan las achuras.',
+      '{n}, soplá ese fuego mientras me contás.',
     ],
     carneada: '{n}, desde que nos diste una mano tenés lugar en este fogón.',
     veneno: '¡{n}, sentate ya! Eso es picadura. Que te lleven a lo de Sabina.',
@@ -715,6 +722,7 @@ const CHACARERA: Persona = {
     normal: [
       '{n}. Justo pensaba en quién iba a cargar el canasto.',
       'Volvió {n}. Escondo las pasas y te atiendo.',
+      '¡{n}! Probá este arrope y decime si le falta.',
     ],
     carneada: '{n}, me dicen que estuviste de carneada. Acá la sangre es de uva.',
     veneno: '¡Dios mío, {n}, te picó! Andá con Sabina, al tranco. Yo le rezo a alguien.',
@@ -802,6 +810,7 @@ const CHACARERO: Persona = {
     normal: [
       '{n}. Pase. Los pies, limpios.',
       'Buenas, {n}. El lagar preguntó por usted. Poco.',
+      '{n}. Hum. Bueno. Me alegra. Agarre un racimo.',
     ],
     carneada: '{n}, anduvo de carneada. Acá por lo menos la uva no patea.',
     veneno: '¡{n}, picadura! A lo de Sabina, despacito.',
@@ -888,6 +897,7 @@ const PUESTERO: Persona = {
     normal: [
       '{n}. Arrimate, que el agua está por hervir.',
       'Buenas, {n}. Ya te había contado dos veces las vacas.',
+      'Ladró contento el perro. Eras vos, {n}.',
     ],
     carneada: '{n}, supe de la carneada. A mí no me invitan: queda lejos, dicen.',
     veneno: 'Eso es yarará, {n}. Queda lejos Sabina. Salí ahora, sin apurar el paso.',
@@ -1163,7 +1173,7 @@ function conoce(m: Mundo, quien: QuienVecino): boolean {
   return quienEsta(quien).temas.some((t) => m.sabidos.includes(t.id));
 }
 
-function fraseConocido(m: Mundo, p: Persona, c: Contexto, difunto: Tumba | undefined): string {
+function fraseConocido(m: Mundo, quien: QuienVecino, p: Persona, c: Contexto, difunto: Tumba | undefined): string {
   const k = p.conocido;
   const hay = (e: Estado): boolean => c.estados.includes(e);
   const primero = (['veneno', 'herida', 'buscado', 'famaMala', 'mojado'] as const).find(hay);
@@ -1173,8 +1183,23 @@ function fraseConocido(m: Mundo, p: Persona, c: Contexto, difunto: Tumba | undef
   const lista = [...k.normal];
   if (m.vida.ayudas > 0) lista.push(k.carneada);
   for (const e of ['noche', 'lluvia', 'famaBuena'] as const) if (hay(e)) lista.push(k[e]);
-  return c.elegir(lista);
+  return variar(m, quien, c, lista);
 }
+
+/** Lo que dice cada uno si llegás en un caballo con marca ajena. */
+const AJENO: Record<QuienVecino, string> = {
+  curandera: 'Ese caballo no es tuyo. A mí no me cuentes nada.',
+  pulpero: 'Buen flete. Átelo atrás, donde no lo vea la partida.',
+  paisano: '¿Y ese pingo? Le conozco la marca, y no es la tuya.',
+  carneador: 'Lindo bicho. Marca ajena, eh. Yo de cueros entiendo.',
+  carneadora: 'Ese animal tiene dueño, y come en otro fogón.',
+  puestero: 'Vi esa marca en un rodeo. No me hagas acordar cuál.',
+  chacarera: 'A ese caballo lo andan buscando. Sacalo de mis parras.',
+  chacarero: 'Hum. Caballo ajeno. No lo ate a mi poste.',
+};
+
+/** Una distinta de la última que dijo, sin cambiar dentro de la misma hora. */
+const variar = (m: Mundo, quien: QuienVecino, c: Contexto, lista: readonly string[]): string => sinRepetir(m, quien, lista, c.f.dia + c.f.hora);
 
 /** A quien conoce lo saluda por el nombre. Si hay algo urgente a la vista, lo dice primero. */
 export function saludo(m: Mundo, quien: QuienVecino): string {
@@ -1187,12 +1212,17 @@ export function saludo(m: Mundo, quien: QuienVecino): string {
   const agradece = m.minuto - (m.regalos[quien] ?? -RECIEN) < RECIEN;
   const deuda = apurado || agradece ? null : dichoVecino(m, quien);
   if (deuda) return deuda;
-  if (porTrato && !apurado) return porTrato;
+  // De confianza no repite siempre el mismo: alterna con lo de cualquier día.
+  if (porTrato && !apurado) {
+    const amigo = porTrato === tratosDe(quien).amigo.replace('{n}', () => m.nombre) && conoce(m, quien);
+    return amigo ? variar(m, quien, c, [porTrato, ...p.conocido.normal.map((s) => s.replace('{n}', () => m.nombre))]) : porTrato;
+  }
+  if (!apurado && montado(m)?.robado && m.trato[quien] >= 0) return AJENO[quien];
   if (conoce(m, quien)) {
     const ultima = m.minuto - m.vida.nacio < DUELO ? m.tumbas.at(-1) : undefined;
     // Después de dejar correr los años, la última cruz ya es vieja: de esa nadie da el pésame.
     const difunto = ultima && m.vida.nacio - ultima.minuto < 3 * 12 * MINUTOS_DIA ? ultima : undefined;
-    return fraseConocido(m, p, c, difunto).replace('{n}', () => m.nombre).replace('{d}', () => difunto?.nombre ?? '');
+    return fraseConocido(m, quien, p, c, difunto).replace('{n}', () => m.nombre).replace('{d}', () => difunto?.nombre ?? '');
   }
   const e = c.estados[0];
   const urgente = e !== undefined && URGENTES.includes(e);
@@ -1200,7 +1230,7 @@ export function saludo(m: Mundo, quien: QuienVecino): string {
   if (apellido) return apellido;
   // Lo que no es urgente alterna con el saludo de siempre.
   if (e && (urgente || (c.f.dia + c.f.hora) % 2 === 0)) return p.nota[e];
-  return c.elegir(p.saludos);
+  return variar(m, quien, c, p.saludos);
 }
 
 export const temas = (m: Mundo, quien: QuienVecino): { id: string; pregunta: string }[] =>

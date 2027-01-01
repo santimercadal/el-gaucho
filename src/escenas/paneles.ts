@@ -1,4 +1,5 @@
 /** Qué dice y qué ofrece cada panel, a partir del Mundo. Sin Phaser. */
+import { otroQueHabla } from './habla-otros.ts';
 import { conHabla, type Habla } from './habla.ts';
 import type { EstadoBando } from '../sim/tipos-bandos.ts';
 import type { EstadoCampana } from '../sim/tipos-campana.ts';
@@ -370,6 +371,12 @@ function anios(m: Mundo, e: Estado & { tipo: 'anios' }): Panel {
 }
 
 export function armar(m: Mundo, e: Estado): Panel {
+  const panel = segun(m, e);
+  const otro = panel.charla ? null : otroQueHabla(m, e, panel);
+  return otro ? conHabla(m, { tipo: 'otro', id: otro.id }, panel, otro.ficha) : panel;
+}
+
+function segun(m: Mundo, e: Estado): Panel {
   switch (e.tipo) {
     case 'bolsa': return bolsa(m, e);
     case 'ropa': return ropa(m, e);

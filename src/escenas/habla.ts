@@ -32,7 +32,7 @@ const OFICIOS: Record<QuienVecino, string> = {
 const CRUCES = { tropero: 'Con la tropa', chasque: 'Chasque', mercachifle: 'Mercachifle', familia: 'Una familia de viaje', matrero: 'Matrero', partida: 'La partida', charruas: 'Charrúas' } as const;
 const mayuscula = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
-type Ficha = { nombre: string; oficio: string; cara: Aspecto; edad?: Edad; mujer?: boolean; pos: Punto | null };
+export type Ficha = { nombre: string; oficio: string; cara: Aspecto; edad?: Edad; mujer?: boolean; pos: Punto | null };
 
 function ficha(m: Mundo, q: Quien, titulo: string): Ficha | null {
   switch (q.tipo) {
@@ -62,6 +62,8 @@ function ficha(m: Mundo, q: Quien, titulo: string): Ficha | null {
       const p = elParroquiano(q.id);
       return { nombre: nombreCobrador(q.id), oficio: 'Viene a cobrar', cara: p ? aspectoParroquiano(p) : aspectoCobrador(), ...(p ? { mujer: p.mujer } : {}), pos: m.cobrador?.pos ?? null };
     }
+    // A estos los describe quien arma el panel (`habla-otros.ts`).
+    case 'otro': return null;
     case 'cruce': {
       const c = m.cruce;
       return c ? { nombre: c.nombre, oficio: CRUCES[c.clase], cara: c.aspecto, pos: c.pos } : null;
@@ -85,12 +87,14 @@ export function esPregunta(q: Quien, id: string): boolean {
   if (q.tipo === 'parroquiano') return id === 'plazo' || id === 'mentir';
   return /^q:(saludar|charlar|perdon)/.test(id);
 }
-const esSalida = (q: Quien, id: string): boolean => id === 'chau' || id === 'cerrar' || id === 'seguir' || id === 'volver' || (q.tipo === 'cruce' && id === 'q:seguir');
+const esSalida = (q: Quien, id: string): boolean => id === 'chau' || id === 'cerrar' || id === 'seguir' || id === 'volver' || (q.tipo === 'cruce' && id === 'q:seguir') || (q.tipo === 'otro' && (id === 'vuelta' || id === 'salir' || id === 'atras' || id === 'no'));
 const PARTE = /^\d+ de \d+$/;
 
 /** El mismo panel, sabiendo quién habla. Sin cara que mostrar queda como estaba. */
-export function conHabla(m: Mundo, q: Quien, panel: Panel): Panel {
-  const f = ficha(m, q, panel.titulo);
+export function conHabla(m: Mundo, q: Quien, panel: Panel, dada: Ficha | null = null): Panel {
+  const f = dada ?? ficha(m, q, panel.titulo);
+  // En los paneles de otros, la lista es lo que se puede decir o elegir (con su precio) y el pie, lo que se hace.
+  const preguntas = q.tipo === 'otro' ? panel.lista : null;
   if (!f) return panel;
   const opciones = [...panel.lista, ...panel.pie];
   const dicho = panel.parrafos.filter((p) => !p.tono).map((p) => p.texto).join(' ');
@@ -101,8 +105,8 @@ export function conHabla(m: Mundo, q: Quien, panel: Panel): Panel {
     nombre: f.nombre, oficio: f.oficio, vinculo: VINCULOS[vinculo(m, q)],
     cara: f.cara, edad, voz: vozDe(f.cara, edad, f.mujer), gesto: gesto(m, q, dicho),
     dicho, avisos: panel.parrafos.filter((p) => p.tono && !PARTE.test(p.texto)), ...(parte ? { parte } : {}),
-    respuestas: opciones.filter((o) => esPregunta(q, o.id)),
-    acciones: opciones.filter((o) => !esPregunta(q, o.id) && !esSalida(q, o.id)),
+    respuestas: preguntas ?? opciones.filter((o) => esPregunta(q, o.id)),
+    acciones: preguntas ? panel.pie.filter((o) => !esSalida(q, o.id)) : opciones.filter((o) => !esPregunta(q, o.id) && !esSalida(q, o.id)),
     salida: opciones.find((o) => esSalida(q, o.id)) ?? null,
     pos: f.pos,
   };
