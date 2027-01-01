@@ -156,7 +156,7 @@ export function disponer(an: number, al: number, css: number, tactil: boolean): 
   const t = Math.max(22, Math.ceil((tactil ? 48 : 30) / css));
   const x = an - t - 6;
   const boton = (n: number): Rect => ({ x, y: al - (t + 6) * n, an: t, al: t });
-  const barras: Rect = { x: 3, y: 3, an: 68, al: 58 };
+  const barras: Rect = { x: 3, y: 3, an: 68, al: 69 };
   const reloj: Rect = { x: an - 119, y: 3, an: 116, al: 16 };
   // Arriba: centrados si entran; si no, en el hueco entre las barras y el reloj. Nunca tapan el medio.
   const libre = an - 2 * 122;

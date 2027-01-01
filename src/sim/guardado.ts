@@ -131,6 +131,8 @@ export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
     j.mirada = mirada(propio(dj, 'mirada'));
     j.agachado = bool(propio(dj, 'agachado'));
     j.durmiendo = bool(propio(dj, 'durmiendo'));
+    j.corre = bool(propio(dj, 'corre'));
+    j.aire = num(propio(dj, 'aire'), 0, 100, 100);
     for (const k of Object.keys(j.cuerpo) as (keyof Mundo['jugador']['cuerpo'])[]) j.cuerpo[k] = num(propio(propio(dj, 'cuerpo'), k), 0, 100, 100);
     for (const k of MAL) {
       const v = num(propio(propio(dj, 'males'), k), 0, 1000, 0);

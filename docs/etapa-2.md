@@ -101,7 +101,7 @@ La partida vive en ese navegador y ese aparato, así que para no perder progreso
 ## Pantalla
 
 - Barras de comida, agua, sueño, calor y salud, chicas, con ícono; fecha y hora. Aparecen los males activos.
-- Un cartel dice qué hace la acción. Teclado: E o espacio acción, Shift o Q agacharse, B bolsa y ropa, C pinta solo antes de empezar. Táctil: botón de acción, de agacharse y de bolsa a la derecha, de 44 px físicos CSS o más.
+- Un cartel dice qué hace la acción. Teclado: E o espacio acción, Shift correr, Q agacharse, B bolsa y ropa, C pinta solo antes de empezar. Táctil: botón de acción, de agacharse y de bolsa a la derecha, de 44 px físicos CSS o más.
 - Paneles: bolsa, ropa, charla, trato, muerte. Con teclado, mouse y dedo. El mundo se detiene con un panel abierto.
 - Noche por escalones de color, sin degradé suave, con luz alrededor del fogón. Lluvia de píxeles enteros.
 - La vista de los peones se entiende sin leer: un signo arriba de la cabeza en sospecha, grito y mira al apuntar.

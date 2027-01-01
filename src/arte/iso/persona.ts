@@ -189,6 +189,7 @@ export function armarPersona(m: Modelo, a: Aspecto, paso: Paso = 0, f: Figura = 
   const z = paso && !montado && !bajo ? 0.5 : 0;
   const cadera = montado ? 0 : bajo ? 4.6 : 7.8 + z;
   const pierna = bombacha ? chir : calzon;
+  const corre = !!f.corre && !montado && !bajo;
   m.en([0, 0, montado ? ALTO_MONTADO : 0], matriz(0), () => {
     for (const s of [-1, 1] as const) {
       if (montado) {
@@ -198,7 +199,8 @@ export function armarPersona(m: Modelo, a: Aspecto, paso: Paso = 0, f: Figura = 
         m.juntas(() => { H(chiripa || bombacha ? chir : calzon, [-1, s * 2, 4.4], [2.6, s * 3, 5.4], 2, 1.7); H(pierna, [2.6, s * 3, 5.4], [0.4, s * 2.8, 2.6], 1.6, 1.4); });
         m.juntas(() => { H(cana, [0.4, s * 2.8, 2.6], [-0.2, s * 2.8, 1.4], 1.5, 1.4); E(bota, [0.8, s * 2.8, 1], [2.4, 1.45, 1.1]); });
       } else {
-        const ab = paso ? (paso === 1 ? s : -s) * 2.6 : 0, sube = paso && ab < 0 ? 0.9 : 0;
+        // Corriendo la zancada es larga y el pie de atrás se levanta.
+        const ab = paso ? (paso === 1 ? s : -s) * (corre ? 3.8 : 2.6) : 0, sube = paso && ab < 0 ? (corre ? 2.6 : 0.9) : 0;
         m.juntas(() => {
           if (!pollera) H(pierna, [0, s * (bombacha ? 2.2 : 1.9), 6.5 + z], [ab * 0.8, s * (bombacha ? 2.2 : 1.9), (bombacha ? 3.6 : 3) + sube], bombacha ? 2.3 : 1.7, bombacha ? 2 : 1.45);
           H(cana, [ab * 0.85, s * 1.9, 3.1 + sube], [ab, s * 1.9, 1.4 + sube], 1.55, 1.4);
@@ -211,7 +213,7 @@ export function armarPersona(m: Modelo, a: Aspecto, paso: Paso = 0, f: Figura = 
     else if (!montado) T(chiripa || bombacha ? chir : calzon, [bajo ? -0.6 : 0, 0, bajo ? 3 : 4.4 + z], bajo ? 3.2 : 3.4, 2.9, bajo ? 2.6 : 4, 12, 1.1);
 
     // De la cadera para arriba, todo junto: agachado se echa para adelante.
-    m.en([bajo ? -0.6 * k : 0, 0, cadera * k], matriz(0, bajo ? -0.3 : montado && f.enRistre ? -0.16 : 0), () => {
+    m.en([bajo ? -0.6 * k : 0, 0, cadera * k], matriz(0, bajo ? -0.3 : montado && f.enRistre ? -0.16 : corre ? -0.2 : 0), () => {
       const manos = manosCon(f);
       const conPoncho = a.prenda === 0 && puesta.torso && !u;
       if (conPoncho) {
@@ -228,8 +230,8 @@ export function armarPersona(m: Modelo, a: Aspecto, paso: Paso = 0, f: Figura = 
         const va = paso && !montado ? (paso === 1 ? -s : s) : 0;
         const fija = manos ? (s > 0 ? manos.der : manos.izq) : null;
         if (conPoncho && !fija) { E(piel, [1.6 + va * 1.5, s * 5, -1.4], [1.2, 1.2, 1.3]); continue; }
-        const mano: V3 = fija ?? [va * 2.4 + (va ? 0 : 0.5), s * 4.7, -0.6];
-        const codo: V3 = fija ? [mano[0] * 0.42 - 0.6, s * 4.7 + mano[1] * 0.12, (4.6 + mano[2]) / 2 - 0.9] : [va * 1.44 + (va ? 0 : 0.3), s * 4.6, 1.2];
+        const mano: V3 = fija ?? (corre ? [1.6 + va * 3, s * 4.5, 1.4 + va * 0.8] : [va * 2.4 + (va ? 0 : 0.5), s * 4.7, -0.6]);
+        const codo: V3 = fija ? [mano[0] * 0.42 - 0.6, s * 4.7 + mano[1] * 0.12, (4.6 + mano[2]) / 2 - 0.9] : [va * (corre ? 1.2 : 1.44) + (va ? 0 : 0.3) - (corre ? 1 : 0), s * 4.6, 1.2];
         if (conPoncho) { H(tela, codo, mano, 1.5, 1.2); E(piel, mano, [1.25, 1.25, 1.25]); continue; }
         m.juntas(() => { H(manga1, [0, s * 3.8, 4.6], codo, 1.45, 1.25); if (fija) H(manga1, codo, [codo[0] + (mano[0] - codo[0]) * 0.75, codo[1] + (mano[1] - codo[1]) * 0.75, codo[2] + (mano[2] - codo[2]) * 0.75], 1.25, 1.15); });
         if (u) E(mo(liso(u.vueltas)), fija ? [codo[0] + (mano[0] - codo[0]) * 0.8, codo[1] + (mano[1] - codo[1]) * 0.8, codo[2] + (mano[2] - codo[2]) * 0.8] : [mano[0], mano[1], 0.7], [1.35, 1.35, 0.8]);

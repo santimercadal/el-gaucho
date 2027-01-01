@@ -47,6 +47,7 @@ export function figuraDe(m: Mundo, arma: Figura['arma'] = 'nada', ms = 0): Figur
     arma: m.muerte ? 'nada' : lanza ? 'lanza' : lleva,
     ...(lanza === 'ristre' ? { enRistre: true } : {}),
     ...(lleva === 'bolasGira' || lleva === 'hondaGira' ? { giro: Math.floor(ms / 90) % 4 } : {}),
+    ...(j.corre && !m.muerte && !j.durmiendo && !montado(m) ? { corre: true } : {}),
     ...(m.bandos.mio ? { divisa: divisaDe(m) } : {}),
   };
 }
@@ -283,7 +284,7 @@ export const cuadroTumba = (m: Mundo, t: Tumba): 'cruz' | 'resto-0' | 'resto-1' 
 export function ayudaDeSabina(tactil: boolean): string[] {
   return [
     'Despertaste. Te junté del camino: acá hay techo y fogón.',
-    tactil ? 'Para andar, apoyá el pulgar a la izquierda y arrastralo.' : 'Para andar: las flechas o WASD. Para agacharte, Shift o Q.',
+    tactil ? 'Para andar, apoyá el pulgar a la izquierda y arrastralo.' : 'Para andar: las flechas o WASD. Con Shift corrés y con Q te agachás.',
     tactil ? 'El botón de la mano hace lo que dice el cartel: hablar, beber, enlazar.' : 'Con E o espacio hacés lo que dice el cartel: hablar, beber, enlazar.',
     tactil ? 'El de la bolsa guarda comida y ropa, y ahí está Construir.' : 'Con B abrís tu bolsa: comida y ropa. Con C, lo que podés construir.',
     ...(tactil ? [] : ['Este país es grande para andarlo a pie. Conseguite un caballo. Con M ves el mapa.']),

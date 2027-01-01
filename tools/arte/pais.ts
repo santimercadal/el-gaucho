@@ -370,6 +370,18 @@ const ICONOS: Extra[] = [
     '....ll...',
     '.........',
   ], { a: P.aguaLuz, l: P.espuma }, 9) },
+  // Una pierna de bota a la carrera.
+  { nombre: 'icono-aguante', dibujar: icono([
+    '.........',
+    '..mmm....',
+    '..mMm....',
+    '.e.mMm...',
+    '...mMm...',
+    'ee.mMMm..',
+    '...mMMMm.',
+    '.e.tttttt',
+    '.........',
+  ], { m: P.maderaLuz, M: P.madera, t: P.maderaHonda, e: P.espuma }, 9) },
   { nombre: 'icono-fondo', dibujar: icono([
     '.........',
     '....l....',

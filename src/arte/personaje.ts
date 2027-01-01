@@ -32,6 +32,7 @@ export type Figura = {
   /** El hacha, levantada o en el golpe. */
   arma: 'nada' | 'facon' | 'trabuco' | 'hachaAlta' | 'hachaBaja' | 'lanza' | 'sable' | 'fusil' | 'caronero' | 'arco' | 'arcoTenso' | 'honda' | 'hondaGira' | 'bolas' | 'bolasGira';
   /** Por dónde va lo que se revolea: 0 a 3. */ giro?: number;
+  /** A pie y corriendo: echado para adelante y a zancadas. */ corre?: boolean;
   /** Ropa de tropa de línea: tapa lo que se eligió al crear. Quien juega no la lleva. */
   uniforme?: Uniforme;
   /** A caballo y con la lanza: baja para cargar. */

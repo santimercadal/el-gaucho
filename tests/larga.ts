@@ -75,7 +75,7 @@ export function alAzar(semilla: number, dias: number, control: boolean): { m: Mu
     if (cuadros % 80 === 0) {
       modo = al(['azar', 'meta', 'meta', 'meta', 'prudente', 'prudente', 'quieto']);
       meta = al([...m.vacas.map((v) => v.pos), ...m.peones.map((p) => p.pos), ...m.viboras.map((v) => v.pos), ...m.vecinos.map((v) => v.pos), ...m.tumbas.map((t) => t.pos), { x: 792, y: 590 }, { x: 300, y: 322 }, { x: 370, y: 560 }, { x: 180, y: 860 }]);
-      orden = { dir: { x: al([-1, 0, 1]), y: al([-1, 0, 1]) }, accion: azar(dado) < 0.4, agachado: azar(dado) < 0.15 };
+      orden = { dir: { x: al([-1, 0, 1]), y: al([-1, 0, 1]) }, accion: azar(dado) < 0.4, agachado: azar(dado) < 0.15, corre: azar(dado) < 0.3 };
     }
     let o = orden;
     const a = accionPosible(m);
@@ -83,7 +83,7 @@ export function alAzar(semilla: number, dias: number, control: boolean): { m: Mu
     else if (modo === 'meta') {
       const largo = a?.tipo === 'carnear' || a?.tipo === 'ayudar' || a?.tipo === 'sujetar' || a?.tipo === 'enterrar';
       const accion = !a ? false : a.tipo === 'enlazar' ? cuadros % 40 < 15 : largo ? cuadros % 400 > 5 : cuadros % 20 === 0;
-      o = { ...ir(m, meta), accion, agachado: orden.agachado };
+      o = { ...ir(m, meta), accion, agachado: orden.agachado, corre: orden.corre === true };
       if (largo && accion) o.dir = { x: 0, y: 0 };
     } else if (modo === 'quieto') o = { dir: { x: 0, y: 0 }, accion: cuadros % 30 < 15, agachado: false };
     if (a) vistos.add(a.tipo);

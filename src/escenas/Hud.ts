@@ -3,7 +3,7 @@ import { P } from '../arte/paleta.ts';
 import { cuantasTira } from '../sim/armas.ts';
 import { armaEnMano, esDeTiro } from '../sim/armas-mano.ts';
 import { montado } from '../sim/caballos.ts';
-import { CABALLO, NECESIDAD } from '../sim/numeros.ts';
+import { AGUANTE, CABALLO, NECESIDAD } from '../sim/numeros.ts';
 import { fecha } from '../sim/mundo.ts';
 import { MESES } from '../sim/tiempo.ts';
 import { debeEnTotal } from '../sim/deudas.ts';
@@ -16,6 +16,8 @@ import { colaNueva, correrCola, disponer, encolar, enLeguas, envolver, type Disp
 
 const PROFUNDIDAD = 1e6;
 const BARRAS = [['salud', 'icono-salud', P.rojo], ['comida', 'icono-comida', P.paja], ['agua', 'icono-agua', P.aguaLuz], ['sueno', 'icono-sueno', P.florVioleta], ['calor', 'icono-calor', P.fuego]] as const;
+/** La del aire propio, para correr. Se achica y se pone roja cuando no alcanza para arrancar. */
+const FILAS = BARRAS.length + 1;
 /** Las del caballo que se monta, debajo de las propias. */
 const FLETE = [['aire', 'icono-aire', P.pastoLuz, CABALLO.minimoAire], ['fondo', 'icono-fondo', P.paja, CABALLO.cansado]] as const;
 /** Cuánto queda a la vista lo que entró o salió, en ms. */
@@ -62,6 +64,8 @@ export class Hud {
   private tenia: number | null = null;
   private cambio = { cuanto: 0, queda: 0 };
   private flete: Phaser.GameObjects.Graphics;
+  private aguante: Phaser.GameObjects.Graphics;
+  private deAguante: Cosa[];
   private iconosFlete: Phaser.GameObjects.Image[];
   private reloj: Phaser.GameObjects.Graphics;
   private hora: Phaser.GameObjects.BitmapText;
@@ -70,7 +74,7 @@ export class Hud {
   private carteles: Cosa[] = [];
   private accion: Cosa[] = [];
   private botones: Cosa[] = [];
-  private claves = { barras: '', flete: '-', reloj: '', accion: '-', botones: '', males: '-', plata: '', rumbo: '', arma: '-' };
+  private claves = { barras: '', flete: '-', reloj: '', accion: '-', botones: '', males: '-', plata: '', rumbo: '', arma: '-', aguante: '' };
   private sucio = true;
 
   constructor(escena: Phaser.Scene) {
@@ -79,6 +83,8 @@ export class Hud {
     this.barras = this.fijo(escena.add.graphics());
     this.reloj = this.fijo(escena.add.graphics());
     this.iconos = BARRAS.map(([, icono]) => this.fijo(escena.add.image(0, 0, OBJETOS_ATLAS, icono).setOrigin(0), 1));
+    this.aguante = this.fijo(escena.add.graphics());
+    this.deAguante = [this.fijo(escena.add.image(0, 0, OBJETOS_ATLAS, 'icono-aguante').setOrigin(0), 1), this.fijo(texto(escena, 0, 0, 'Shift', P.linea), 1)];
     this.flete = this.fijo(escena.add.graphics());
     this.iconosFlete = FLETE.map(([, icono]) => {
       const img = this.fijo(escena.add.image(0, 0, OBJETOS_ATLAS).setOrigin(0).setVisible(false), 1);
@@ -96,7 +102,7 @@ export class Hud {
   acomodar(css: number, tactil: boolean): void {
     this.tactil = tactil;
     this.disposicion = disponer(this.escena.scale.width, this.escena.scale.height, css, tactil);
-    this.claves = { barras: '', flete: '-', reloj: '', accion: '-', botones: '', males: '-', plata: '', rumbo: '', arma: '-' };
+    this.claves = { barras: '', flete: '-', reloj: '', accion: '-', botones: '', males: '-', plata: '', rumbo: '', arma: '-', aguante: '' };
     this.sucio = true;
   }
 
@@ -151,16 +157,17 @@ export class Hud {
       });
     }
 
+    this.pintarAguante(m);
     const flete = montado(m);
     const alto = flete ? FLETE.length * 11 + 3 : 0;
     this.pintarFlete(flete);
-    const conArma = this.pintarArma(m, this.disposicion.barras.y + BARRAS.length * 11 + 2 + alto + RENGLON_PLATA) ? RENGLON_ARMA : 0;
+    const conArma = this.pintarArma(m, this.disposicion.barras.y + FILAS * 11 + 2 + alto + RENGLON_PLATA) ? RENGLON_ARMA : 0;
     const males = alto + conArma + Object.keys(m.jugador.males).join() + (m.buscado > 0 ? `|${Math.ceil(m.buscado / 20)}` : '');
     if (males === this.claves.males) return;
     this.claves.males = males;
     for (const o of this.males) o.destroy();
     this.males = [];
-    let y = this.disposicion.barras.y + BARRAS.length * 11 + 2 + alto + RENGLON_PLATA + conArma;
+    let y = this.disposicion.barras.y + FILAS * 11 + 2 + alto + RENGLON_PLATA + conArma;
     for (const mal of Object.keys(m.jugador.males) as Mal[]) {
       const g = this.fijo(this.escena.add.graphics());
       caja(g, 3, y, Math.ceil(this.medir(MALES[mal])) + 18, 13, P.rojoSombra, P.linea);
@@ -216,7 +223,7 @@ export class Hud {
     this.cambio.queda = Math.max(0, this.cambio.queda - ms);
     const debe = debeEnTotal(m);
     const cambio = this.cambio.queda && this.cambio.cuanto ? `${this.cambio.cuanto > 0 ? '+' : ''}${this.cambio.cuanto}` : '';
-    const y = this.disposicion.barras.y + BARRAS.length * 11 + 2 + (montado(m) ? FLETE.length * 11 + 3 : 0);
+    const y = this.disposicion.barras.y + FILAS * 11 + 2 + (montado(m) ? FLETE.length * 11 + 3 : 0);
     const clave = `${hay}|${debe}|${cambio}|${y}`;
     if (clave === this.claves.plata) return;
     this.claves.plata = clave;
@@ -240,6 +247,28 @@ export class Hud {
   }
 
   /** El aire y el fondo del caballo, solo cuando se lo monta. */
+  /** Tu aire, con la tecla de correr al lado. A caballo la tecla hace galopar. */
+  private pintarAguante(m: Mundo): void {
+    const { aire } = m.jugador;
+    const mal = aire < AGUANTE.minimo;
+    const clave = `${Math.ceil(aire / 2)}${mal}`;
+    if (clave === this.claves.aguante) return;
+    this.claves.aguante = clave;
+    const { x } = this.disposicion.barras;
+    const y = this.disposicion.barras.y + BARRAS.length * 11;
+    const g = this.aguante.clear();
+    const [icono, tecla] = this.deAguante as [Cosa, Cosa];
+    const an = mal ? 47 : 40;
+    g.fillStyle(rgb(P.linea), 0.75).fillRect(x, y - 1, 11, 11);
+    icono.setPosition(x + 1, y);
+    caja(g, x + 12, y + 1, an, 7, P.maderaHonda, mal ? P.rojo : P.linea);
+    g.fillStyle(rgb(mal ? P.rojo : P.pastoLuz)).fillRect(x + 13, y + 2, Math.max(aire > 0 ? 1 : 0, Math.round(((an - 2) * aire) / 100)), 5);
+    tecla.setVisible(!this.tactil);
+    if (this.tactil) return;
+    caja(g, x + 62, y - 2, Math.ceil(this.medir('Shift')) + 6, 13, P.cal, P.linea);
+    tecla.setPosition(x + 65, centradoY(y - 2, 13));
+  }
+
   private pintarFlete(c: Caballo | null): void {
     const clave = c ? FLETE.map(([k, , , poco]) => `${Math.ceil(c[k] / 2)}${c[k] < poco ? '!' : ''}`).join() : '';
     if (clave === this.claves.flete) return;
@@ -248,7 +277,7 @@ export class Hud {
     this.iconosFlete.forEach((i) => i.setVisible(!!c));
     if (!c) return;
     const { x } = this.disposicion.barras;
-    const y = this.disposicion.barras.y + BARRAS.length * 11 + 3;
+    const y = this.disposicion.barras.y + FILAS * 11 + 3;
     FLETE.forEach(([k, , color, poco], i) => {
       const v = c[k];
       const mal = v < poco;

@@ -48,6 +48,7 @@ export type Mirada = { vista: Vista; espejo: boolean; paso: 0 | 1 | 2 };
 
 export type Jugador = {
   pos: Punto; mirada: Mirada; agachado: boolean; durmiendo: boolean;
+  /** Va corriendo, y el aire que le queda, de 0 a 100. */ corre: boolean; aire: number;
   cuerpo: Cuerpo; males: Partial<Record<Mal, number>>;
   ropa: Record<PrendaCuerpo, EstadoPrenda>;
   bolsa: Bulto[]; plata: number; chifle: number;
@@ -383,7 +384,7 @@ export type Mundo = {
 };
 
 /** Lo que el jugador hace en este cuadro. accion se mantiene apretada en enlazar, carnear y sujetar. */
-export type Orden = { dir: Punto; accion: boolean; /** Montado es galope. */ agachado: boolean };
+export type Orden = { dir: Punto; accion: boolean; /** Montado es galope. */ agachado: boolean; /** A pie, correr; montado, galope. */ corre?: boolean };
 
 export type AccionPosible =
   | { tipo: 'hablar'; quien: QuienVecino } | { tipo: 'enlazar'; vaca: number; punteria: number } | { tipo: 'soltar'; vaca: number } | { tipo: 'sujetar'; vaca: number }

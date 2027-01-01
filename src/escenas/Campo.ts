@@ -608,7 +608,7 @@ export class Campo extends motor.Scene {
     }
 
     const durmiendo = m.jugador.durmiendo;
-    this.atender(avanzar(m, { dir, accion, agachado: this.agachadoFijo || this.teclado.apretada('agacharse') }, ms / 1000));
+    this.atender(avanzar(m, { dir, accion, agachado: this.agachadoFijo || this.teclado.apretada('agacharse'), corre: this.teclado.apretada('correr') }, ms / 1000));
     if (durmiendo !== m.jugador.durmiendo) guardarPartida(m);
     posible = accionPosible(m);
     this.mostrarMundo(ms, posible, accion);
@@ -618,7 +618,7 @@ export class Campo extends motor.Scene {
   private ubicar(clase: ClaseObra, dir: Punto, planta: boolean, ms: number): void {
     const m = this.mundo;
     if (m.muerte || m.jugador.durmiendo) return this.dejarDeColocar();
-    this.atender(avanzar(m, { dir, accion: false, agachado: this.agachadoFijo || this.teclado.apretada('agacharse') }, ms / 1000));
+    this.atender(avanzar(m, { dir, accion: false, agachado: this.agachadoFijo || this.teclado.apretada('agacharse'), corre: this.teclado.apretada('correr') }, ms / 1000));
     const lugar = puedePlantar(m, clase, lugarColocar(m, clase), this.manera);
     if (planta) {
       this.esperaSoltar = true;

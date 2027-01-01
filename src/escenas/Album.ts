@@ -110,7 +110,7 @@ const deAspecto = (a: Aspecto): string => `${a.piel}.${a.peinado}.${a.pelo}.${a.
 const deHoy = (q: Vestido): Figura => (llevaBombacha(q.aspecto) ? { ...(q.figura ?? COMO_SIEMPRE), bombacha: true } : q.figura ?? COMO_SIEMPRE);
 function claveDe(q: Vestido, f: Figura): string {
   const p = f.puesta;
-  return `${deAspecto(q.aspecto)}/${+p.sombrero}${+p.torso}${+p.panuelo}${+p.chiripa}${+p.botas}${f.mojado}/${f.postura}/${f.arma}/${f.uniforme ?? ''}/${f.divisa ?? ''}${f.enRistre ? 'r' : ''}${f.giro ?? ''}${f.bombacha ? 'b' : ''}/${q.talle ?? 'grande'}`;
+  return `${deAspecto(q.aspecto)}/${+p.sombrero}${+p.torso}${+p.panuelo}${+p.chiripa}${+p.botas}${f.mojado}/${f.postura}/${f.arma}/${f.uniforme ?? ''}/${f.divisa ?? ''}${f.enRistre ? 'r' : ''}${f.giro ?? ''}${f.corre ? 'c' : ''}${f.bombacha ? 'b' : ''}/${q.talle ?? 'grande'}`;
 }
 
 export function ponerGente(img: Imagen, q: Vestido, rumbo: number, paso: 0 | 1 | 2): boolean {

@@ -558,7 +558,7 @@ export function validarCaballos(dato: unknown, m: Mundo): void {
   });
 }
 /** Las órdenes montado: el botón de agacharse es galope. */
-export const pideGalope = (orden: Orden): boolean => orden.agachado === true;
+export const pideGalope = (orden: Orden): boolean => orden.agachado === true || orden.corre === true;
 /** El que está al lado, para abrir su panel. */
 export const caballoAlLado = (m: Mundo): Caballo | null => montado(m) ?? cercano(m, CABALLO.montar * 1.4, (c) => c.dueno === 'mio') ?? null;
 /** Radio del lazo para las vacas, a pie o montado. */

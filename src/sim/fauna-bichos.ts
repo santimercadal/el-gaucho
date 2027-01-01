@@ -3,6 +3,7 @@ import { avisar, cartel } from './avisos.ts';
 import { montado } from './caballos.ts';
 import { danar, ponerMal } from './cuerpo.ts';
 import { sigilo } from './destrezas.ts';
+import { AGUANTE } from './numeros.ts';
 import { dist } from './lugares.ts';
 import type { Punto } from './mapa.ts';
 import { CAZA, CHANCHO } from './numeros-caza.ts';
@@ -103,7 +104,7 @@ export function moverBichos(m: Mundo, dt: number): void {
     const planta = b.clase === 'chancho' && !arriba;
     if (!planta) a.t -= dt;
     const base = planta ? 0 : CAZA.huye[b.clase];
-    const huye = j.agachado && !arriba ? base * (seEntierra(b.clase) ? CAZA.callado : CAZA.agachado) * sigilo(m) : base * (arriba ? 1.4 : 1);
+    const huye = j.agachado && !arriba ? base * (seEntierra(b.clase) ? CAZA.callado : CAZA.agachado) * sigilo(m) : base * (arriba ? 1.4 : j.corre ? AGUANTE.espanta : 1);
     if (d < huye && (!b.corre || a.t <= 0)) {
       const giro = (azar(m) - 0.5) * 0.9 + Math.atan2(b.pos.y - j.pos.y, b.pos.x - j.pos.x);
       Object.assign(a, { x: Math.cos(giro), y: Math.sin(giro), t: 1.2 + azar(m) });

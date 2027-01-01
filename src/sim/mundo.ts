@@ -4,6 +4,7 @@ import { accionPosible, actuar, gesto, robando, soltarGestos } from './acciones.
 import { CUADRO_INICIAL, PASO_MAXIMO, elegirCuadro, mover, type Cuadro } from './andar.ts';
 import { saltaron } from './anos.ts';
 import { LLEGA, asentar, candidatos, recordar } from './anos-salto.ts';
+import { corriendo, respirar } from './aguante.ts';
 import { armasNuevas, correrArmas } from './armas.ts';
 import { avisosDe, cartel } from './avisos.ts';
 import { dar, peso } from './bolsa.ts';
@@ -16,7 +17,7 @@ import { bajoTecho, dist, miradaDe } from './lugares.ts';
 import { CASAS, INICIO, adentroDe, type Punto } from './mapa.ts';
 import { SALTO } from './numeros-anos.ts';
 import { correrMate, mateNuevo, moverMate } from './mate.ts';
-import { BUSCADO, CARNEADAS, CLIMA, COMIDA, DORMIR, ENTIERRO, HERENCIA, MATE, MINGA, MONTON, MUDANZA, NECESIDAD, PASOS, PEON, TOPES } from './numeros.ts';
+import { AGUANTE, BUSCADO, CARNEADAS, CLIMA, COMIDA, DORMIR, ENTIERRO, HERENCIA, MATE, MINGA, MONTON, MUDANZA, NECESIDAD, PASOS, PEON, TOPES } from './numeros.ts';
 import { correrFaenas, faenasNuevas, heredarFaenas, moverFaenas } from './faenas.ts';
 import { correrFamilia, familiaNueva, heredarFamilia, moverFamilia, quienSigue } from './familia.ts';
 import { correrOficio, heredarOficio, moverOficio, oficioNuevo } from './oficio.ts';
@@ -50,7 +51,7 @@ const prenda = (donde: EstadoPrenda['donde']): EstadoPrenda => ({ donde, agua: 0
 function jugadorNuevo(aspecto: Aspecto): Jugador {
   const ropa = Object.fromEntries(PRENDAS_CUERPO.map((p) => [p, prenda(p === 'sombrero' && aspecto.sombrero === 0 ? 'perdida' : 'puesta')])) as Record<PrendaCuerpo, EstadoPrenda>;
   return {
-    pos: { x: INICIO.x, y: INICIO.y }, mirada: miradaDe(), agachado: false, durmiendo: false,
+    pos: { x: INICIO.x, y: INICIO.y }, mirada: miradaDe(), agachado: false, durmiendo: false, corre: false, aire: 100,
     cuerpo: { salud: 100, comida: 100, agua: 100, sueno: 100, calor: 100 }, males: {}, ropa,
     bolsa: [], plata: 0, chifle: COMIDA.sorbos,
   };
@@ -296,15 +297,17 @@ function simular(m: Mundo, pedida: Orden, dt: number): void {
   j.agachado = !caballo && orden.agachado === true && !j.durmiendo;
   const dir = quiere && !ocupado && !j.durmiendo ? torcer(m, orden.dir) : { x: 0, y: 0 };
   let andando = false;
+  const corre = !caballo && corriendo(m, orden.corre === true && (dir.x !== 0 || dir.y !== 0));
   if (caballo && !j.durmiendo) andando = cabalgar(m, caballo, dir, pideGalope(orden), dt);
   else {
     const antes = j.pos;
-    if (dir.x || dir.y) j.pos = mover(j.pos, dir, dt * velocidad(m), chocaCon(m, j.pos));
+    if (dir.x || dir.y) j.pos = mover(j.pos, dir, dt * velocidad(m), chocaCon(m, j.pos), corre ? AGUANTE.veces : 1);
     andando = j.pos.x !== antes.x || j.pos.y !== antes.y;
-    const cuadro = elegirCuadro(pasos.get(m) ?? { ...CUADRO_INICIAL, ...j.mirada, tiempo: 0 }, dir, dt);
+    const cuadro = elegirCuadro(pasos.get(m) ?? { ...CUADRO_INICIAL, ...j.mirada, tiempo: 0 }, dir, corre ? dt * AGUANTE.veces : dt);
     pasos.set(m, cuadro);
     j.mirada = miradaDe(cuadro);
   }
+  respirar(m, corre, andando && !caballo, dt);
   // Una caída puede matar.
   if (m.muerte) return;
 

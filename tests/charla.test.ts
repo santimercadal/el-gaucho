@@ -41,7 +41,7 @@ function mundo(o: Opciones = {}): Mundo {
     semilla: 1, minuto: minutoDe(o.anio ?? 1797, o.mes ?? 5, o.hora ?? 12), clima: o.clima ?? 'despejado',
     nombre: o.nombre ?? 'Prueba', aspecto: { ...ASPECTO_INICIAL },
     jugador: {
-      pos: { x: 0, y: 0 }, mirada: { vista: 'frente', espejo: false, paso: 0 }, agachado: false, durmiendo: false,
+      pos: { x: 0, y: 0 }, mirada: { vista: 'frente', espejo: false, paso: 0 }, agachado: false, durmiendo: false, corre: false, aire: 100,
       cuerpo: { salud: 100, comida: 100, agua: 100, sueno: 100, calor: 100 }, males: o.males ?? {},
       ropa, bolsa: [], plata: 0, chifle: 4,
     },

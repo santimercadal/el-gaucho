@@ -14,6 +14,14 @@ export const NECESIDAD = {
   holgura: 50, curar: 600,
 };
 
+/** Correr a pie. veces: contra el paso; corre, anda, para, duerme: segundos de 100 a 0 y de 0 a 100. */
+export const AGUANTE = {
+  veces: 1.6, corre: 10, anda: 26, para: 13, duerme: 6, /** Con menos aire que esto no se arranca. */ minimo: 20,
+  /** Lo que achica el aguante cada necesidad en rojo, estar enfermo y llevar la carga completa; peor: de ahí no baja. */
+  falta: 0.7, enfermo: 0.75, cargado: 0.55, peor: 0.3, /** Desde qué parte de lo que se carga sin esfuerzo empieza a pesar. */ liviano: 0.5,
+  /** Con menos fuelle que esto, el cartel lo dice. */ flojo: 0.6, /** Cuánta sed de más da, contra la de siempre. */ sed: 2,
+  /** Los animales sienten venir al que corre. */ espanta: 1.25,
+};
 export const PASOS = { flojo: 0.8, agachado: 0.55, pesoLibre: 30, porKilo: 0.02, minimo: 0.4 };
 
 export const COMIDA = { carneAsada: 45, carneCruda: 20, galleta: 15, charque: 35, pan: 20, leche: 12, queso: 25, trago: 30, beber: 35, sorbos: 4, /** Lo que suma comer al lado de la mesa. */ mesa: 5 };

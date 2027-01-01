@@ -15,7 +15,7 @@ Se arranca a pie en el pago de siempre y se puede ir a cualquier parte de la Ban
 ## El caballo (`src/sim/caballos.ts`)
 
 - Se consigue de cinco maneras: enlazar un bagual y domarlo, comprarlo o cambiarlo en una posta o estancia, tratar en los toldos, encontrarlo suelto, o robarlo de un palenque.
-- **V** monta, baja o silba. **Shift** montado es galope. **E** montado baja, salvo que haya a quién enlazar. **F** al lado del caballo abre su panel. **M** abre el mapa.
+- **V** monta, baja o silba. **Shift** montado es galope (a pie, correr). **E** montado baja, salvo que haya a quién enlazar. **F** al lado del caballo abre su panel. **M** abre el mapa.
 - Trota a 128 px/s y galopa a 186. El galope gasta `aire` (vuelve enseguida); todo gasta `fondo` (vuelve pastando o en el descanso). Sin fondo va al paso: se cambia en una posta o se lleva tropilla.
 - El monte lo frena. Cruza a nado los arroyos, no los ríos grandes. En un paso normal la ropa va seca.
 - Domar es a compás, como la vendimia. El redomón a veces corcovea; se amansa andándolo.
