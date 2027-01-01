@@ -110,7 +110,10 @@ export class Inicio extends motor.Scene {
     const k = Math.min(4, Math.floor((this.scale.width * 0.7) / ancho), Math.floor((libre - 10) / 12));
     if (k < 2) return;
     const x = Math.floor((this.scale.width - ancho * k) / 2), y = Math.floor((libre - 7 * k) * 0.3) - 3 * k;
-    this.cartel = ([[Math.ceil(k / 2), P.linea], [0, P.pajaLuz]] as const).map(([d, color], i) => texto(this, x + d, y + d, nombre, color).setScale(k).setScrollFactor(0).setDepth(1e6 + i));
+    // Con contorno entero: se lee igual sobre el pasto claro que sobre una copa oscura.
+    const o = Math.ceil(k / 2);
+    const capas: [number, number, number][] = [[-o, -o, P.linea], [0, -o, P.linea], [o, -o, P.linea], [-o, 0, P.linea], [o, 0, P.linea], [-o, o, P.linea], [0, o, P.linea], [o, o, P.linea], [0, 2 * o, P.linea], [o, 2 * o, P.linea], [0, 0, P.pajaLuz]];
+    this.cartel = capas.map(([dx, dy, color], i) => texto(this, x + dx, y + dy, nombre, color).setScale(k).setScrollFactor(0).setDepth(1e6 + i));
   }
 
   update(_: number, delta: number): void {

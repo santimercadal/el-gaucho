@@ -1,4 +1,5 @@
 /** Cómo se traduce el estado del Mundo a cuadros, figuras y rótulos. Sin Phaser. */
+import { ajustes, teclaDe } from '../plataforma/ajustes.ts';
 import { apuntando } from '../sim/armas.ts';
 import { armaEnMano, hojaPara } from '../sim/armas-mano.ts';
 import { lanzaEnMano } from '../sim/guerra.ts';
@@ -282,12 +283,13 @@ export const cuadroTumba = (m: Mundo, t: Tumba): 'cruz' | 'resto-0' | 'resto-1' 
 
 /** La primera ayuda, en boca de Sabina. */
 export function ayudaDeSabina(tactil: boolean): string[] {
+  const andar = (['arriba', 'izquierda', 'abajo', 'derecha'] as const).map((a) => teclaDe(a));
   return [
     'Despertaste. Te junté del camino: acá hay techo y fogón.',
-    tactil ? 'Para andar, apoyá el pulgar a la izquierda y arrastralo. Poquito, caminás; más allá del circulito, corrés.' : 'Para andar: las flechas o WASD. Con Shift corrés y con Q te agachás.',
-    tactil ? 'El botón de la mano hace lo que dice el cartel: hablar, beber, enlazar.' : 'Con E o espacio hacés lo que dice el cartel: hablar, beber, enlazar.',
-    tactil ? 'El de la bolsa guarda comida y ropa, y ahí está Construir.' : 'Con B abrís tu bolsa: comida y ropa. Con C, lo que podés construir.',
-    `Este país es grande para andarlo a pie. Conseguite un caballo. ${tactil ? 'El papel doblado es' : 'Con M ves'} el mapa.`,
+    tactil ? `Para andar, apoyá el pulgar a la ${ajustes().lado} y arrastralo. Poquito, caminás; más allá del circulito, corrés.` : `Para andar: las flechas o ${andar.every((t) => t.length === 1) ? andar.join('') : andar.join(', ')}. Con ${teclaDe('correr')} corrés y con ${teclaDe('agacharse')} te agachás.`,
+    tactil ? 'El botón de la mano hace lo que dice el cartel: hablar, beber, enlazar.' : `Con ${teclaDe('confirmar')} o espacio hacés lo que dice el cartel: hablar, beber, enlazar.`,
+    tactil ? 'El de la bolsa guarda comida y ropa, y ahí está Construir.' : `Con ${teclaDe('bolsa')} abrís tu bolsa: comida y ropa. Con ${teclaDe('construir')}, lo que podés construir.`,
+    `Este país es grande para andarlo a pie. Conseguite un caballo. ${tactil ? 'El papel doblado es' : `Con ${teclaDe('mapa')} ves`} el mapa.`,
   ];
 }
 
