@@ -102,7 +102,7 @@ const SABINA: Persona = {
       'Mirá quién volvió: {n}. Y con los dos brazos.',
       '{n}, alcanzame el mortero. Después contás.',
     ],
-    carneada: ['{n}, supe que diste una mano en la carneada. Algo de provecho aprendiste.', '{n}, me contaron de la carneada. Traéme un poco de grasa la próxima, que se me acaba la pomada.'],
+    carneada: ['{n}, supe que diste una mano en la carneada. Algo de provecho aprendiste.', '{n}, me contaron de la carneada. Traeme un poco de grasa la próxima, que se me acaba la pomada.'],
     veneno: '¡{n}, te picó! No des un paso más de la cuenta y dejame mirar.',
     herida: ['{n}, venís perdiendo color. Sentate y apretá ahí, que ya miro.', 'Otra vez, {n}. Ya sé dónde va cada trapo tuyo. Vení, apretá acá.'],
     mojado: ['Mirá cómo venís, {n}. Esa ropa al fogón, y vos también.', '{n}, parecés un pollo en tormenta. Al fogón, y no me gotees los yuyos.'],
@@ -598,7 +598,7 @@ const CARNEADOR: Persona = {
       dice: () => [
         'Tatú y mulita, a mano y agachado: si te sienten, se entierran, y hay que cavar.',
         'El peludo sale de noche. Con perro es otra cosa.',
-        'El chancho cimarrón no dispara: embiste. Corréte de costado y entrale cuando queda cansado.',
+        'El chancho cimarrón no dispara: embiste. Correte de costado y entrale cuando queda cansado.',
       ],
     },
     {
