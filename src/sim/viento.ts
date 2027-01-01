@@ -24,7 +24,7 @@ export function viento(minuto: number, clima: Clima): Viento {
 export function rafaga(x: number, y: number, corrido: { x: number; y: number }): number {
   const grande = ruido(x - corrido.x, y - corrido.y, 150, 643);
   const chica = ruido(x - corrido.x * 1.7, y - corrido.y * 1.7, 46, 644);
-  return Math.max(0, Math.min(1, (grande * 0.75 + chica * 0.25 - 0.47) * 3.4));
+  return Math.max(0, Math.min(1, (grande * 0.7 + chica * 0.3 - 0.4) * 3.4));
 }
 
 /** La estación de un mes (0 es enero), en el hemisferio sur. 0 verano, 1 otoño, 2 invierno, 3 primavera. */

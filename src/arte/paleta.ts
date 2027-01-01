@@ -30,14 +30,15 @@ export const P = {
 
 /**
  * El campo según la estación (0 verano, 1 otoño, 2 invierno, 3 primavera): solo cambian los verdes y los secos del suelo.
- * El verano amarillea, el otoño se pone ocre, el invierno queda apagado y la primavera, más vivo.
+ * Primavera y comienzo del otoño, verdes y luminosos; el verano tira a pajizo; el invierno, más frío. En todas, la mancha
+ * al sol y la de sombra se separan bien: si no, el campo se ve de un solo tono.
  */
 const DE_ESTACION: readonly (readonly [number, number, number, number, number, number, number])[] = [
   // pasto, pastoLuz, pastoSombra, pastoHondo, seco, secoLuz, secoSombra
-  [0x959f4b, 0xadb359, 0x7c8a43, 0x596c3a, 0xbcaa5a, 0xd6c075, 0x988644],
-  [0x8b9b4d, 0xa2ad58, 0x728446, 0x50663a, 0xb5a65a, 0xcfbb71, 0x927f44],
-  [0x7c9159, 0x91a366, 0x667c50, 0x495f44, 0xa6a16a, 0xc0b881, 0x857f52],
-  [0x7fa64b, 0x97bb58, 0x668f45, 0x47703a, 0xaeae5c, 0xc9c373, 0x8a8a46],
+  [0x93a847, 0xc0bc5c, 0x668b40, 0x47683a, 0xcbb45a, 0xe6ce78, 0xa38c44],
+  [0x80a944, 0xa6c650, 0x56883f, 0x376437, 0xb6b253, 0xd8ca6e, 0x918a41],
+  [0x6f9263, 0x8fac72, 0x4f7458, 0x345346, 0x9fa276, 0xbdbd8e, 0x7b7f5e],
+  [0x74b043, 0x9fd04f, 0x4a8c3e, 0x2f6536, 0xa9b854, 0xcfd66e, 0x83923f],
 ];
 export const CAMPO_DE: readonly ReadonlyMap<number, number>[] = DE_ESTACION.map((fila) => {
   const base = [P.pasto, P.pastoLuz, P.pastoSombra, P.pastoHondo, P.seco, P.secoLuz, P.secoSombra];

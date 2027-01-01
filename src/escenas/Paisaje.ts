@@ -12,6 +12,7 @@ import type { ClaseObra, Manera, Mundo } from '../sim/tipos.ts';
 import { conUva } from '../sim/vendimia.ts';
 import { PLANTA, enCaja } from '../sim/vivo.ts';
 import { SOBRE_NOCHE } from './Actores.ts';
+import { AJUAR_CIUDAD } from './ajuar.ts';
 import { Brisa } from './Brisa.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
 import { apoyar, cuadroEn, rgb } from './dibujo.ts';
@@ -40,6 +41,9 @@ export class Paisaje {
   private caidos: { img: Phaser.GameObjects.Image; queda: number }[] = [];
   private puestas: { img: Phaser.GameObjects.Image; llama: boolean; /** Lo chico, que pregunta su lugar cada vez que se reordena lo grande. */ p?: Punto; sobre?: number }[] = [];
   private orden = -1;
+  /** Lo chico de la ciudad, con su lugar. */
+  private ajuar: { img: Phaser.GameObjects.Image; p: Punto }[] = [];
+  private ordenAjuar = -1;
   /** Las plantas anotadas para saber qué tapa a qué. */
   private plantas: string[] = [];
   private clave = '';
@@ -54,6 +58,7 @@ export class Paisaje {
     this.cuadros = new Set(escena.textures.get(OBJETOS_ATLAS).getFrameNames());
     this.planta = escena.add.graphics().setDepth(SOBRE_NOCHE + 1);
     this.brisa = new Brisa(escena, fijas);
+    for (const [cuadro, x, y] of AJUAR_CIUDAD) { const img = this.imagen(cuadro, { x, y }); if (img) this.ajuar.push({ img, p: { x, y } }); }
   }
 
   /** Si el atlas no trae el cuadro, nada: dibujaría otro. */
@@ -192,6 +197,10 @@ export class Paisaje {
     if (this.orden !== hondura.version) {
       this.orden = hondura.version;
       for (const q of this.puestas) if (q.p) q.img.setDepth(hondo(q.p) + (q.sobre ?? 0));
+    }
+    if (this.ordenAjuar !== hondura.version) {
+      this.ordenAjuar = hondura.version;
+      for (const q of this.ajuar) q.img.setDepth(hondo(q.p));
     }
     const llama = `fogon-${Math.floor(reloj / 140) % 3}`;
     for (const p of this.puestas) if (p.llama) cuadroEn(p.img, llama);

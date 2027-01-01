@@ -34,12 +34,15 @@ const CHIMENEAS: Readonly<Record<string, readonly [u: number, v: number]>> = { '
 type Planta = { img: Phaser.GameObjects.Image; x: number; y: number; forma: string; cuadro: string; fuerza: number };
 type Agua = { img: Phaser.GameObjects.Image; u: number; que: 'onda' | 'espuma'; fase: number };
 type Brizna = { img: Phaser.GameObjects.Image; u: number; v: number; vu: number; vv: number; edad: number; vida: number; que: 'humo' | 'polvo' | 'hoja'; suelo: number; i: number };
+/** Las nubecitas de polvo no nacen todas iguales: unas ya vienen más abiertas. */
+const ventaja = (que: Brizna['que']): number => (que === 'polvo' ? Math.random() * 0.4 : 0);
 
 export class Brisa {
   private escena: Phaser.Scene;
   private fijas: Fijas;
-  /** «Menos movimiento»: nada se mece ni vuela. */
-  private quieto = movimientoReducido();
+  /** «Menos movimiento»: nada se mece ni vuela. Se puede cambiar desde la pausa, con el juego andando. */
+  private get quieto(): boolean { return movimientoReducido(); }
+  private frenado = false;
   private celdas = new Map<string, { u: number; v: number; planta: Planta | null; agua: Agua | null }>();
   private libres: Phaser.GameObjects.Image[] = [];
   private copas = new Map<number, Phaser.GameObjects.Image>();
@@ -79,7 +82,7 @@ export class Brisa {
 
   private imagen(cuadro: string, u: number, v: number): Phaser.GameObjects.Image {
     const img = this.libres.pop() ?? this.escena.add.image(0, 0, this.textura, cuadro);
-    return img.setTexture(this.textura, cuadro).setOrigin(PIE_X / ANCHO, PIE_Y / ALTO).setPosition(u, v).setAlpha(1).setVisible(true);
+    return img.setTexture(this.textura, cuadro).setOrigin(PIE_X / ANCHO, PIE_Y / ALTO).setPosition(u, v).setAlpha(1).setFlipX(false).setVisible(true);
   }
   private soltar(img: Phaser.GameObjects.Image): void { this.libres.push(img.setVisible(false)); }
   private vaciar(): void {
@@ -108,7 +111,7 @@ export class Brisa {
     if (piso === 'nada' || this.ocupado(m, x, y)) return nada;
     if (piso === 'agua') {
       const d = orillaAgua(x, y), borde = d > -4;
-      if (suerte > (borde ? 0.55 : d < -12 ? 0.12 : 0)) return nada;
+      if (suerte > (borde ? 0.65 : d < -12 ? 0.24 : 0)) return nada;
       const e = enPantalla({ x, y }), que = borde ? 'espuma' as const : 'onda' as const;
       return { planta: null, agua: { img: this.imagen(`${que}-0`, e.x, e.y).setDepth(-1e6 + 2), u: e.x, que, fase: cual * 40 } };
     }
@@ -174,8 +177,9 @@ export class Brisa {
       for (const c of this.celdas.values()) if (c.planta) c.planta.img.setDepth(hondo(c.planta));
     }
     const v = viento(m.minuto, m.clima), lento = Math.min(ms, 60);
-    if (this.quieto) return;
-    const anda = (0.035 + v.fuerza * 0.09) * lento;
+    if (this.quieto) { if (!this.frenado) this.frenar(); return; }
+    this.frenado = false;
+    const anda = (0.07 + v.fuerza * 0.09) * lento;
     this.corrido.x += v.x * anda;
     this.corrido.y += v.y * anda;
     // Lo que flota sube y baja un píxel, cada uno a su tiempo.
@@ -186,13 +190,30 @@ export class Brisa {
     this.soplar(m, v, lento, cam.scrollX, cam.scrollY, an, al);
   }
 
+  /** Todo a su lugar: las matas paradas, sin copas corridas ni nada en el aire. */
+  private frenar(): void {
+    this.frenado = true;
+    for (const c of this.celdas.values()) {
+      if (c.planta) { c.planta.fuerza = 0; c.planta.img.setFrame(`${c.planta.cuadro}-0`, false, false); }
+      if (c.agua) { c.agua.img.setVisible(true).setFrame(`${c.agua.que}-1`, false, false).x = c.agua.u; }
+    }
+    for (const copa of this.copas.values()) copa.destroy();
+    this.copas.clear();
+    for (const b of this.vuelan) this.soltar(b.img);
+    this.vuelan = [];
+    this.antes = null;
+    for (const tipo of FLOTAN) for (const p of this.fijas.de(tipo)) p.img.y = enPantalla(p).y;
+  }
+
   private mecer(v: Viento, reloj: number): void {
-    const empuje = 1 + v.fuerza * 2.4;
+    const empuje = 2.2 + v.fuerza * 2;
     for (const c of this.celdas.values()) {
       const p = c.planta;
       if (p) {
         const g = rafaga(p.x, p.y, this.corrido);
         let f = Math.min(3, Math.round(g * empuje));
+        // Metida en la ráfaga, la mata además tiembla, cada una a su tiempo.
+        if (f >= 2 && Math.sin(reloj / 120 + p.x * 0.7 + p.y * 0.3) > 0.35) f--;
         // Al pasar la ráfaga, la mata rebota apenas para el otro lado.
         if (f === 0 && p.fuerza > 0) f = p.fuerza > 1 ? 1 : -1;
         if (f !== p.fuerza) { p.fuerza = f; p.img.setFrame(`${p.cuadro}-${f}`, false, false); }
@@ -227,7 +248,8 @@ export class Brisa {
 
   private lanzar(que: Brizna['que'], u: number, v: number, vu: number, vv: number, vida: number, hondura_: number, i = 0, suelo = 0): void {
     const img = this.imagen(`${que}-${que === 'hoja' ? i : 0}`, Math.round(u), Math.round(v)).setDepth(hondura_);
-    this.vuelan.push({ img, u, v, vu, vv, edad: 0, vida, que, suelo, i });
+    if (que === 'polvo') img.setFlipX(Math.random() < 0.5);
+    this.vuelan.push({ img, u, v, vu, vv, edad: vida * ventaja(que), vida, que, suelo, i });
   }
 
   /** De dónde sale humo: los fogones prendidos y, a la hora de cocinar o con frío, algunas cocinas. */
@@ -252,10 +274,11 @@ export class Brisa {
     // Para dónde empuja en la pantalla.
     const du = (v.x - v.y) * (4 + v.fuerza * 16), e = this.espera;
     if ((e.humo -= ms) <= 0) {
-      e.humo = 330;
+      e.humo = 280;
       for (const [u, y, d, ralo] of this.humeros(m, sx, sy, an, al)) {
-        if (ralo && Math.random() < 0.45) continue;
-        this.lanzar('humo', u + Math.floor(Math.random() * 3) - 1, y, du * 0.55, -13, llueve(m.clima) ? 1200 : 2600, d);
+        if (ralo && Math.random() < 0.15) continue;
+        // La bocanada se dibuja ocho píxeles arriba de su apoyo: se la baja para que salga de la boca.
+        this.lanzar('humo', u + Math.floor(Math.random() * 3) - 1, y + 6, du * 0.55, -13, llueve(m.clima) ? 1200 : 2600, d);
       }
     }
     const j = m.jugador, antes = this.antes;
@@ -263,17 +286,18 @@ export class Brisa {
     e.polvo -= ms;
     const velocidad = antes && ms > 0 ? (Math.hypot(j.pos.x - antes.x, j.pos.y - antes.y) * 1000) / ms : 0;
     if (montado(m) && velocidad > 110 && velocidad < 600 && e.polvo <= 0 && !llueve(m.clima)) {
-      e.polvo = 70;
+      e.polvo = 45;
       const piso = pisoEn(j.pos.x, j.pos.y, epocaDe(fecha(m).anio));
       if (piso === 'nada' || piso === 'seco' || piso === 'sierra' || piso === 'paja' || piso === 'claro' || piso === 'pasto' || piso === 'oscuro') {
         const p = enPantalla(j.pos), q = enPantalla(antes!), n = Math.hypot(p.x - q.x, p.y - q.y) || 1, ux = (p.x - q.x) / n, uy = (p.y - q.y) / n;
         // En el pasto verde levanta menos que en el camino o en lo seco.
-        if (piso !== 'pasto' && piso !== 'claro' && piso !== 'oscuro' || Math.random() < 0.4)
-          for (const lado of [-1, 1]) this.lanzar('polvo', p.x - ux * 14 + lado * 4, p.y - uy * 10 + Math.random() * 3, -ux * 12 + du * 0.2, -7, 620, hondo(j.pos) - 0.6);
+        // Dos nubecitas que salen de las patas, se abren para los costados y quedan atrás.
+        for (const lado of [-1, 1])
+          this.lanzar('polvo', p.x - ux * 10 - uy * lado * 5 + Math.random() * 6 - 3, p.y - uy * 7 + ux * lado * 5 + Math.random() * 4 + 3, ux * 22 - uy * lado * 20 + du * 0.2, -10 - Math.random() * 20, 650 + Math.random() * 450, hondo(j.pos) - 0.6);
       }
     }
     if (this.estacion === 1 && (e.hoja -= ms) <= 0) {
-      e.hoja = 260 - v.fuerza * 190;
+      e.hoja = 130 - v.fuerza * 80;
       const arboles: Pieza[] = [];
       for (const tipo of DE_HOJA) for (const p of this.fijas.de(tipo)) if (p.u > sx - 20 && p.u < sx + an + 20 && p.img.y > sy && p.img.y < sy + al + 40 && p.img.frame.name === p.cuadro) arboles.push(p);
       const p = arboles[Math.floor(Math.random() * arboles.length)];
@@ -293,7 +317,7 @@ export class Brisa {
       } else {
         b.u += b.vu * s * (0.4 + t); b.v += b.vv * s * (1.2 - t * 0.6);
         b.img.setFrame(`${b.que}-${Math.min(2, Math.floor(t * 3.2))}`, false, false);
-        b.img.setAlpha(Math.round((b.que === 'humo' ? 0.72 : 0.8) * (1 - t * t) * 8) / 8);
+        b.img.setAlpha(Math.round((b.que === 'humo' ? 0.95 * (1 - t * t) : 1 - t * 0.85) * 8) / 8);
       }
       b.img.setPosition(Math.round(b.u), Math.round(b.v));
     }

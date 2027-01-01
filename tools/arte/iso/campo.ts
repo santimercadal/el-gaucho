@@ -565,7 +565,7 @@ export const lagar = (): Cuadro => sacar((m) => m.en([0, -8, 0], matriz(0), () =
   m.caja(TABLA(3), [-3, 15, 6], [3, 24, 7.4]); m.tronco(PALO(4), [0, 25, 0], 3.6, 4.2, 5, 9); m.elipsoide(UVA, [0, 25, 5], [3.4, 3.4, 0.7]);
 }));
 const DUELA: Material = { rampa: [P.maderaHonda, P.maderaSombra, P.madera, P.maderaLuz], textura: ({ p, n }) => (n[2] > 0.8 ? 0 : (p[2] > 2 && p[2] < 3.4) || (p[2] > 8 && p[2] < 9.4) ? P.lineaSuave : Math.floor((Math.atan2(p[1], p[0]) + 4) * 4) % 3 === 0 ? -1 : 0) };
-const tonel = (m: Modelo, x: number, y: number, z = 0): void => { m.juntas(() => { m.tronco(DUELA, [x, y, z], 4.4, 5.2, 5.6, 12); m.tronco({ ...DUELA, textura: (t) => DUELA.textura!({ ...t, p: [t.p[0], t.p[1], t.p[2] + 5.6] }) }, [x, y, z + 5.6], 5.2, 4.4, 5.6, 12); }); };
+export const tonel = (m: Modelo, x: number, y: number, z = 0): void => { m.juntas(() => { m.tronco(DUELA, [x, y, z], 4.4, 5.2, 5.6, 12); m.tronco({ ...DUELA, textura: (t) => DUELA.textura!({ ...t, p: [t.p[0], t.p[1], t.p[2] + 5.6] }) }, [x, y, z + 5.6], 5.2, 4.4, 5.6, 12); }); };
 export const barril = (v: number): Cuadro => sacar((m) => { tonel(m, 0, -3); if (v) m.tronco(liso(P.aguaHonda, P.agua, P.aguaLuz), [0, -3, 11.2], 3.5, 3.5, 0.2, 12); });
 export const barrilVasos = (): Cuadro => sacar((m) => { tonel(m, 0, -3); m.juntas(() => { m.tronco(liso(P.tierraHonda, P.teja, P.tierra, P.tierraLuz), [-1, -4, 11.2], 2, 2.8, 4, 9); m.tronco(liso(P.tierraHonda, P.teja, P.tierra), [-1, -4, 15.2], 2.6, 1.2, 3, 9); }); for (const [x, y] of [[2.4, -1], [2.6, -4.4]] as const) m.tronco(liso(P.calSombra, P.hueso), [x, y, 11.2], 0.9, 1.1, 2.4, 7); });
 export const noque = (v: number): Cuadro => sacar((m) => m.en([0, -7, 0], matriz(0), () => {

@@ -185,25 +185,39 @@ function puntoDelCamino(x: number, y: number, hasta: number): [number, number] |
 // ───────────────────────── Montevideo adentro de los muros ─────────────────────────
 
 const manchaCalle = manchas(34, 131);
-/** Sillares del cordón de la vereda: lajas de 14 con la junta oscura. */
+/** La vereda: lajas gastadas, cada una de su tono, y el cordón de piedra con su canto en sombra. */
 function vereda(u: number, v: number, alto: number): number {
-  if (v === alto - 1) return P.piedraSombra;
-  const largo = 14;
-  const k = ((u % largo) + largo) % largo;
+  if (v === alto - 1) return P.lineaSuave;
+  if (v === alto - 2) return (((u % 11) + 11) % 11) === 0 ? P.lineaSuave : P.piedraSombra;
+  if (v === alto - 3) return (((u % 11) + 11) % 11) === 0 ? P.piedraSombra : P.hueso;
+  const largo = 13, n = Math.floor(u / largo);
+  const k = u - n * largo;
+  const tono = azar(n, Math.floor(v / alto), 132);
+  const base = tono < 0.18 ? P.piedra : tono < 0.34 ? P.calHonda : P.piedraLuz;
   if (k === 0) return P.piedraSombra;
+  // La esquina saltada, la rajadura, el brillo de tanto pisar.
+  if (k <= 2 && v >= alto - 5 && azar(n, 1, 133) < 0.3) return P.piedraSombra;
+  if (azar(n, 2, 133) < 0.22 && k === 5 + ((v >> 1) & 1)) return P.piedraSombra;
   if (v === 0 || k === 1) return P.hueso;
-  return azar(Math.floor(u / largo), v >> 1, 132) < 0.18 ? P.piedra : P.piedraLuz;
+  return azar(u >> 1, v >> 1, 134) < 0.07 ? (base === P.piedraLuz ? P.cal : P.piedraLuz) : base;
 }
-/** Empedrado de canto rodado: piedras de 6×4 trabadas, gastadas donde pasa la carreta. */
+/** Empedrado de canto rodado: piedras redondeadas de 7×5 trabadas, con luz arriba y sombra abajo; ralean donde pasa la carreta. */
 function empedrado(x: number, y: number): number {
-  const fila = Math.floor(y / 4);
-  const a = x + (fila & 1) * 3;
-  const col = Math.floor(a / 6);
-  const [u, v] = [((a % 6) + 6) % 6, ((y % 4) + 4) % 4];
-  if (azar(col, fila, 133) < 0.1 + Math.max(0, manchaCalle(x, y) - 0.55) * 4) return azar((x - y) >> 1, (x + y) >> 2, 134) < 0.12 ? P.tierraSombra : P.tierra;
-  if (v === 3 || u === 5) return manchaCalle(x, y) < 0.4 && azar((x - y) >> 1, (x + y) >> 1, 554) < 0.3 ? P.pastoSombra : P.tierraSombra;
-  if (v === 0 && u < 4) return P.piedraLuz;
-  return azar(col, fila, 135) < 0.3 ? P.piedraSombra : P.piedra;
+  const fila = Math.floor(y / 5);
+  const a = x + (fila & 1) * 3 + Math.floor(azar(fila, 3, 130) * 3);
+  const col = Math.floor(a / 7);
+  const u = a - col * 7, v = y - fila * 5;
+  const tierra = azar((x - y) >> 1, (x + y) >> 2, 134) < 0.12 ? P.tierraSombra : P.tierra;
+  if (azar(col, fila, 133) < 0.07 + Math.max(0, manchaCalle(x, y) - 0.55) * 4) return tierra;
+  // La junta, con las cuatro puntas redondeadas.
+  const chica = azar(col, fila, 131) < 0.3 ? 1 : 0;
+  if (v === 4 || u >= 6 - chica || ((u === 0 || u === 5 - chica) && (v === 0 || v === 3))) {
+    return manchaCalle(x, y) < 0.4 && azar((x - y) >> 1, (x + y) >> 1, 554) < 0.22 ? P.pastoSombra : P.tierraSombra;
+  }
+  const t = azar(col, fila, 135);
+  const [sombra, base, luz] = t < 0.24 ? [P.lineaSuave, P.piedraSombra, P.piedra] : t < 0.84 ? [P.piedraSombra, P.piedra, P.piedraLuz] : t < 0.92 ? [P.piedra, P.piedraLuz, P.calSombra] : [P.tierraHonda, P.tierraSombra, P.tierra];
+  // El brillo, solo en el lomo de arriba a la izquierda; la sombra, en el canto de abajo.
+  return v === 0 && u <= 2 ? luz : v === 3 ? sombra : base;
 }
 /** La tierra de las calles: manchas de barro seco, cascotes, briznas de paja caídas de las carretas. */
 function tierraCalle(x: number, y: number): number {
@@ -214,8 +228,8 @@ function tierraCalle(x: number, y: number): number {
   if (azar(u >> 1, v - 1, 551) < 0.004) return P.tierraHonda;
   // Paja suelta, de a dos o tres hebras.
   if (azar((u + v * 2) >> 2, v >> 2, 552) < 0.035 && (u + v * 2) % 4 < 3 && v % 4 === 1) return P.paja;
-  if (m < 0.34) return azar(u >> 1, v, 136) < 0.25 ? P.tierra : P.tierraSombra;
-  if (azar(u >> 1, v, 136) < 0.05) return P.tierraSombra;
+  // Lo pisado se marca con alguna piedrita, sin tramas oscuras: parecerían mugre.
+  if (azar(u >> 1, v, 136) < (m < 0.34 ? 0.07 : 0.025)) return P.tierraSombra;
   return m > 0.6 ? P.tierraLuz : P.tierra;
 }
 /** Yuyos que salen al pie de las veredas y entre las piedras: matitas de cinco píxeles. */
@@ -597,8 +611,8 @@ export function dibujarSuelo(u0: number, v0: number, an: number, al: number, cua
       const [claroMin, claroMax] = cotasMancha(bx, by, 56, 11);
       const [oscMin, oscMax] = cotasMancha(bx, by, 72, 15);
       const seco0 = secoMin > 0.72 ? 1 : secoMax < 0.66 ? 0 : 2;
-      const claro0 = claroMin > 0.72 ? 1 : claroMax < 0.66 ? 0 : 2;
-      const oscuro0 = oscMax < 0.22 ? 1 : oscMin > 0.28 ? 0 : 2;
+      const claro0 = claroMin > 0.67 ? 1 : claroMax < 0.61 ? 0 : 2;
+      const oscuro0 = oscMax < 0.28 ? 1 : oscMin > 0.34 ? 0 : 2;
       // Monte: el del pago, o las motas sueltas que dejan los picos del ruido.
       const hayMonte = Math.hypot((bx - 1190) / 340, (by - 1290) / 190) < 1.35 || cotas(bx, by, bx + B - 1, by + B - 1, 13, 71)[1] > 0.81;
       const hayLabor = HILERAS.some((h) => by + B > h.y - 12 && by < h.y + 12 && bx + B > h.x0 - 8 && bx < h.x1 + 8);
@@ -654,11 +668,11 @@ export function dibujarSuelo(u0: number, v0: number, an: number, al: number, cua
               const seco = seco0 === 2 ? manchaSeca(x, y) + filo > 0.69 : seco0 === 1;
               if (seco) {
                 q = P.seco;
-                if (claro0 === 2 ? manchaClara(x, y) + filo > 0.69 : claro0 === 1) q = P.secoLuz;
+                if (claro0 === 2 ? manchaClara(x, y) + filo > 0.64 : claro0 === 1) q = P.secoLuz;
               } else {
                 q = P.pasto;
-                if (claro0 === 2 ? manchaClara(x, y) + filo > 0.69 : claro0 === 1) q = P.pastoLuz;
-                else if (oscuro0 === 2 ? manchaOscura(x, y) + filo < 0.25 : oscuro0 === 1) q = P.pastoSombra;
+                if (claro0 === 2 ? manchaClara(x, y) + filo > 0.64 : claro0 === 1) q = P.pastoLuz;
+                else if (oscuro0 === 2 ? manchaOscura(x, y) + filo < 0.31 : oscuro0 === 1) q = P.pastoSombra;
               }
               let clase = seco ? 2 : 1;
               let arena = false;

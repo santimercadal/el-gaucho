@@ -3,6 +3,7 @@ import type { Lienzo } from '../../../src/arte/lienzo.ts';
 import type { Cuadro } from '../../../src/arte/iso/solido.ts';
 import { banderaDe } from '../ciudad.ts';
 import { dibujarObjeto } from '../objetos.ts';
+import { AJUAR } from './ajuar.ts';
 import * as C from './campo.ts';
 import * as U from './ciudad.ts';
 
@@ -16,6 +17,7 @@ export const MUNDO: ReadonlyMap<string, () => Cuadro> = new Map<string, () => Cu
   ...n(2, 'alto', U.alto), ['comedias-0', U.comedias], ...n(2, 'barraca', U.barraca), ...n(2, 'muralla', U.muralla), ['muro-0', U.muroNorteSur], ...n(2, 'porton', U.porton), ...n(2, 'puerta', U.puerta),
   ...n(2, 'garita', U.garita), ...n(2, 'farol', U.farol), ...n(3, 'tendal', U.tendal), ...n(2, 'fardos', U.fardos), ...n(2, 'bote', U.bote), ...n(2, 'barco', U.barco),
   ['lanchon', () => U.bote(0, false, 62, 20)], ['lanchon-remo', () => U.bote(0, true, 62, 20)], ...n(7, 'mastil', (v) => C.mastil(banderaDe(v))),
+  ...AJUAR,
   // Casas del campo y lo que se levanta.
   ...n(6, 'rancho', C.rancho), ['detalle-tinaja', C.detalleTinaja], ['detalle-lenia', C.detalleLenia], ...n(2, 'detalle-ropa', C.detalleRopa), ...n(2, 'pulperia', C.pulperia), ...n(2, 'rancho-lata', C.ranchoLata), ['casa-fondo', C.casaFondo], ['casa-frente', C.casaFrente], ['casa-baja', C.casaBaja], ['casa-techo', C.casaTecho],
   ...(['terron', 'piedra'] as const).flatMap((de): [string, () => Cuadro][] => [[`casa-fondo-${de}`, () => C.casaFondo(de)], [`casa-frente-${de}`, () => C.casaFrente(de)], [`casa-baja-${de}`, () => C.casaBaja(de)], [`rancho-obra-3-${de}`, () => C.ranchoObra(3, de)]]),

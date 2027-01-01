@@ -45,7 +45,7 @@ export function mata(forma: string, tono: number, vaiven: number, estacion: numb
     for (let k = 0; k <= alto; k++) {
       const t = k / alto;
       // La curva propia y la del viento crecen hacia la punta: el pie no se mueve.
-      x = PIE_X + bx + Math.round((cae + vaiven * Math.min(1, alto / 8)) * t * t);
+      x = PIE_X + bx + Math.round((cae + vaiven * 1.7 * Math.min(1, alto / 6)) * t * t);
       y = PIE_Y - k - (fondo ?? 0);
       l.punto(x, y, k <= 1 ? raiz : fondo ? atras : t > 0.72 ? punta : cuerpo);
     }
@@ -66,19 +66,21 @@ export function mata(forma: string, tono: number, vaiven: number, estacion: numb
 /** Rayitas de luz sobre el agua: nacen cortas, se estiran y se parten. */
 export function onda(i: number, espuma: boolean): Lienzo {
   const l = new Lienzo(ANCHO, ALTO), q = espuma ? P.espuma : P.aguaLuz;
-  const filas: [number, number, number][][] = [[[-1, 0, 3]], [[-3, 0, 7]], [[-5, 0, 4], [1, 0, 4], [-1, 1, 2]]];
+  const filas: [number, number, number][][] = [[[-2, 0, 5]], [[-5, 0, 11], [-2, 2, 5]], [[-8, 0, 6], [2, 0, 6], [-3, 2, 7]]];
   for (const [x, y, an] of filas[i]!) l.rect(PIE_X + x, PIE_Y + y, an, 1, q);
   return l;
 }
 /** Una bocanada de humo o de polvo, de chica a grande, deshilachada en el borde. */
 export function bocanada(i: number, polvo: boolean): Lienzo {
-  const l = new Lienzo(ANCHO, ALTO), r = 2 + i * 1.6;
-  const [sombra, cuerpo, luz] = polvo ? [P.tierraSombra, P.tierra, P.tierraLuz] : [P.piedra, P.piedraLuz, P.hueso];
+  const l = new Lienzo(ANCHO, ALTO), r = 3 + i * 1.6;
+  const [sombra, cuerpo, luz] = polvo ? [P.tierra, P.arena, P.arenaLuz] : [P.piedra, P.piedraLuz, P.hueso];
   const bolas: [number, number, number][] = [[0, 0, r], [-r * 0.8, r * 0.35, r * 0.65], [r * 0.75, r * 0.2, r * 0.7]];
   for (let y = 0; y < ALTO; y++) for (let x = 0; x < ANCHO; x++) {
     let d = 9, arriba = 0;
     for (const [bx, by, br] of bolas) { const dx = x - PIE_X - bx, dy = y - (PIE_Y - 8) - by, q = Math.hypot(dx, dy) / br; if (q < d) { d = q; arriba = (dx + dy) / br; } }
     if (d > 1 || (d > 0.7 && (x + y) % 2 && azar(x, y, 650 + i) < 0.7)) continue;
+    // El polvo, además, se va abriendo en grumos a medida que crece.
+    if (polvo && i > 0 && (i === 2 ? (x + y) & 1 || azar(x >> 1, y >> 1, 660) < 0.25 : azar(x >> 1, y >> 1, 661) < 0.22)) continue;
     l.punto(x, y, arriba < -0.5 ? luz : arriba > 0.6 ? sombra : cuerpo);
   }
   return l;
@@ -86,7 +88,13 @@ export function bocanada(i: number, polvo: boolean): Lienzo {
 /** Una hoja que cae, dando vueltas. */
 export function hoja(i: number): Lienzo {
   const l = new Lienzo(ANCHO, ALTO), [a, b] = [[P.paja, P.pajaLuz], [P.tejaLuz, P.teja], [P.secoLuz, P.seco], [P.pajaSombra, P.paja]][i % 4]!;
-  const formas: [number, number, number][][] = [[[0, 0, a!], [1, 0, b!], [2, 0, a!], [1, -1, b!]], [[0, 0, a!], [1, -1, b!], [1, 0, a!]], [[0, 0, b!], [1, 0, a!], [2, -1, a!]], [[0, -1, b!], [0, 0, a!], [1, 0, b!]]];
+  // De plano, de costado, de canto y volviendo: así se la ve girar.
+  const formas: [number, number, number][][] = [
+    [[0, 0, a!], [1, 0, b!], [2, 0, a!], [3, 0, a!], [1, -1, b!], [2, -1, b!], [1, 1, a!]],
+    [[0, 1, a!], [1, 0, b!], [2, -1, b!], [1, 1, a!], [2, 0, a!], [3, -2, a!]],
+    [[1, -1, b!], [1, 0, a!], [1, 1, a!], [2, 0, b!], [2, -1, a!]],
+    [[0, -1, a!], [1, -1, b!], [1, 0, b!], [2, 0, a!], [2, 1, a!], [3, 1, a!]],
+  ];
   for (const [x, y, q] of formas[i % 4]!) l.punto(PIE_X + x, PIE_Y + y, q);
   return l;
 }

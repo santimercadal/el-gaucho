@@ -187,11 +187,30 @@ export function fuerte(): Cuadro {
   });
 }
 
+const VERDE = liso(P.hojaHonda, P.hojaSombra, P.hoja, P.hojaLuz);
+/** Una maceta de barro con su mata en flor. */
+const maceta = (m: Modelo, x: number, y: number, z: number, flor: number): void => {
+  m.tronco(liso(P.tejaSombra, P.teja, P.teja, P.tejaLuz), [x, y, z], 1.5, 2.2, 3.4, 9);
+  m.elipsoide(VERDE, [x, y, z + 5], [3.2, 2.4, 2.4]);
+  for (const [dx, dz] of [[-1.5, 5.5], [1.2, 6.4], [0.2, 4.4]] as const) m.elipsoide(liso(flor, flor), [x + dx, y + 2.2, z + dz], [0.9, 0.7, 0.9]);
+};
+/** Una enredadera que sube desde el suelo por la pared del frente. */
+function enredadera(m: Modelo, x: number, alto: number, flor: number, semilla: number): void {
+  m.hueso(madera(2, 2), [x, 1, 0], [x + 2, 0.8, alto * 0.7], 1.1, 0.5);
+  m.juntas(() => {
+    for (let i = 0; i < 16; i++) {
+      const z = alto * (0.3 + 0.7 * azar(i, semilla, 61)), ancho = 3 + (z / alto) * 7, cx = x + (azar(i, semilla, 62) - 0.4) * ancho * 1.7;
+      m.elipsoide(VERDE, [cx, 0.8, z], [2.6 + azar(i, semilla, 63) * 1.6, 1.4, 2.2 + azar(i, semilla, 64) * 1.4]);
+    }
+  });
+  for (let i = 0; i < 11; i++) { const z = alto * (0.4 + 0.55 * azar(i, semilla, 65)); m.elipsoide(liso(flor, flor), [x + (azar(i, semilla, 66) - 0.4) * 12, 2.6, z], [1, 0.7, 1]); }
+}
+
 /** Casas de azotea o de teja. fila: donde termina la pared; teja: con techo. */
 function casa(tipo: 'casona' | 'azotea' | 'alto' | 'comedias' | 'barraca', v: number, o: { x: number; medio: number; base: number; fila: number; fondo: number; limpia: number; copias: Copia[]; teja?: number; mat?: Material; cum?: number }, extra?: (m: Modelo, f: Frente, z: number, y0: number) => void): Cuadro {
   const f: Frente = { l: dibujarObjeto(tipo, v), x: o.x, y: o.base }, z = altoDe(f, o.fila), y0 = -o.fondo, mat = o.mat ?? CAL;
   return sacar((m) => {
-    bloque(m, muro(f, { limpia: o.limpia, copias: o.copias }, mat), [-o.medio, y0, 0], [o.medio, 0, z]);
+    bloque(m, muro(f, { limpia: o.limpia, copias: o.copias, alero: z }, mat), [-o.medio, y0, 0], [o.medio, 0, z]);
     cornisa(m, CAL, -o.medio, o.medio, y0, 0, z - 0.4, 2.6, 2);
     if (o.teja) cuatroAguas(m, tejas(z + o.teja, v + 5), -o.medio - 4, o.medio + 4, y0 - 4, 4, z + 0.6, z + o.teja, o.cum ?? o.fondo / 2 + 2);
     else azotea(m, mat, -o.medio, o.medio, y0, 0, z + 2);
@@ -207,6 +226,9 @@ export function casona(v: number): Cuadro {
   return casa('casona', v, { x: 56, medio: 52, base: 78, fila: 37, fondo: 56, limpia: q.limpia, copias: [{ de: q.ventana, a: 5 }, { de: q.ventana, a: 30 }], ...(q.teja ? { teja: q.teja } : {}), ...(q.mat ? { mat: q.mat } : {}) }, (m, f, z, y0) => {
     saliente(m, f, [q.puerta[0], 38, q.puerta[1], 78], 1.4, PIEDRA_CLARA);
     if (v === 0) chimenea(m, CAL, 34, y0 + 14, z + 2);
+    // La Santa Rita trepada en una esquina, y el jazmín en la otra.
+    if (v === 1) enredadera(m, -47, z, P.rojoLuz, 5);
+    if (v === 2) enredadera(m, -45, z * 0.85, P.hueso, 11);
     // El mirador.
     if (v === 3) { bloque(m, { ...q.mat!, textura: ({ p, n }) => (n[2] < 0.5 && Math.abs((n[1] > 0.5 ? p[0] + 28 : p[1] + 28)) < 4 && p[2] > z + 7 && p[2] < z + 14 ? P.linea : 0) }, [-39, -39, z + 2], [-17, -17, z + 18]); cuatroAguas(m, tejas(z + 26, 3), -42, -14, -42, -14, z + 17, z + 26, 13.8); }
   });
@@ -214,10 +236,13 @@ export function casona(v: number): Cuadro {
 export const azoteaCasa = (v: number): Cuadro => casa('azotea', v, { x: 56, medio: 52, base: 78, fila: 37, fondo: 56, limpia: v ? 47 : 7, copias: v ? [{ de: [54, 46, 72, 73], a: 8 }, { de: [54, 46, 72, 73], a: 32 }] : [{ de: [10, 46, 29, 73], a: 8 }, { de: [10, 46, 29, 73], a: 32 }], ...(v ? { mat: OCRE } : {}) }, (m, f, z, y0) => {
   saliente(m, f, v ? [20, 45, 43, 78] : [43, 45, 66, 78], 1.2, PIEDRA_CLARA);
   chimenea(m, v ? OCRE : CAL, v ? -28 : 26, y0 + 13, z + 2);
+  if (v) enredadera(m, 46, z, P.florVioleta, 23);
 });
 export const alto = (v: number): Cuadro => casa('alto', v, { x: 56, medio: 52, base: 114, fila: 31, fondo: 56, limpia: 8, copias: [{ de: v ? [11, 80, 31, 110] : [59, 80, 79, 110], a: 5 }, { de: v ? [11, 80, 31, 110] : [59, 80, 79, 110], a: 31 }, { de: [10, 34, 37, 52], a: 1 }, { de: [10, 34, 37, 52], a: 28 }], ...(v ? { teja: 23, mat: OCRE } : {}) }, (m, f) => {
   // El balcón corrido, sobre sus ménsulas.
   saliente(m, f, [3, 52, 109, 70], 7, PIEDRA_CLARA);
+  // Las macetas del balcón, asomadas.
+  for (const [i, x] of (v ? [-42, -30, 8, 40] : [-40, -6, 22, 34]).entries()) maceta(m, x, 7.5, altoDe(f, 54), [P.rojo, P.hueso, P.rojoLuz, P.flor][(i + v) % 4]!);
   saliente(m, f, v ? [57, 76, 90, 114] : [21, 76, 54, 114], 1.4, PIEDRA_CLARA);
 });
 export const comedias = (): Cuadro => casa('comedias', 0, { x: 64, medio: 59, base: 102, fila: 53, fondo: 66, limpia: 32, copias: [{ de: [14, 63, 32, 88], a: 10 }, { de: [14, 63, 32, 88], a: 38 }], teja: 28, mat: OCRE }, (m, f, z) => {
