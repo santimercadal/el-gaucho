@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ANILLOS, adentro, colaNueva, correrCola, disponer, encolar, envolver, escalonNoche, franjasDeNoche, moverFoco, seTocan, VISIBLES } from '../src/escenas/logica.ts';
+import { acomodarNombres, ANILLOS, adentro, colaNueva, correrCola, disponer, encolar, envolver, escalonNoche, franjasDeNoche, moverFoco, seTocan, VISIBLES } from '../src/escenas/logica.ts';
 import { bitMarca, pintar, responder, type Respuesta } from '../src/escenas/elegir.ts';
 import { claveFigura, cuadroMonton, cuadroPerro, cuadroTumba, cuadroVaca, etapaParral, figuraDe, lugarColocar, personaAlAzar, piezasObra, rotuloAccion, signoPeon } from '../src/escenas/mundo-vista.ts';
 import { armar, despuesDeMorir, type Estado, type Panel } from '../src/escenas/paneles.ts';
@@ -351,4 +351,15 @@ test('la obra que se tiene al lado se abre desde la bolsa aunque la acción haga
   assert.equal(armar(m, bolsa).pie.find((o) => o.id === 'ver-obra')!.rotulo, 'Ver el rancho');
   const r = responder(m, bolsa, 'ver-obra');
   assert.ok(r?.a === 'panel' && r.estado.tipo === 'obra' && r.estado.obra === 7);
+});
+
+test('en el mapa ningún nombre tapa el dibujo de otro lugar', () => {
+  const marco = { x: 0, y: 0, an: 300, al: 200 };
+  const medir = (s: string): number => s.length * 6 - 1;
+  const a = { nombre: 'Estancia Uno', x: 100, y: 100 }, b = { x: 140, y: 100 };
+  const [solo] = acomodarNombres([a], medir, marco, []), [corrido] = acomodarNombres([a], medir, marco, [], [a, b]);
+  assert.equal(solo!.x, 109);
+  assert.ok(corrido!.x + medir(a.nombre) < 100, 'se corre al otro lado');
+  // Rodeado de dibujos no se escribe: al tocarlo igual dice cómo se llama.
+  assert.equal(acomodarNombres([a], medir, marco, [], [a, b, { x: 60, y: 100 }, { x: 100, y: 112 }, { x: 100, y: 88 }]).length, 0);
 });

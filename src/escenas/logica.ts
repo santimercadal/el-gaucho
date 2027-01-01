@@ -202,16 +202,17 @@ export function enLeguas(n: number): string {
   return q === 0.5 ? 'media legua' : q === 1 ? 'una legua' : `${Math.floor(q)} leguas${q % 1 ? ' y media' : ''}`.replace('1 leguas y media', 'legua y media');
 }
 
-/** Escribe cada nombre al lado de su punto, sin pisar a otro ni salirse. El que no entra queda afuera. */
-export function acomodarNombres<T extends { nombre: string; x: number; y: number }>(l: readonly T[], medir: Medir, marco: Rect, ocupado: readonly Rect[]): T[] {
+/** Escribe cada nombre al lado de su punto, sin pisar a otro, ni el dibujo de otro lugar, ni salirse. El que no entra queda afuera. */
+export function acomodarNombres<T extends { nombre: string; x: number; y: number }>(l: readonly T[], medir: Medir, marco: Rect, ocupado: readonly Rect[], dibujos: readonly { x: number; y: number }[] = []): T[] {
   const tomado = [...ocupado];
   const r: T[] = [];
   for (const q of l) {
     const an = Math.ceil(medir(q.nombre));
     if (!adentro(marco, q.x, q.y)) continue;
+    const ajenos = dibujos.filter((d) => d.x !== q.x || d.y !== q.y).map((d) => ({ x: d.x - 12, y: d.y - 5, an: 26, al: 9 }));
     for (const [x, y] of [[q.x + 9, q.y - 8], [q.x - 9 - an, q.y - 8], [q.x - Math.floor(an / 2), q.y + 4], [q.x - Math.floor(an / 2), q.y - 20]] as const) {
       const caja = { x: x - 1, y: y + 1, an: an + 2, al: 12 };
-      if (caja.x < marco.x || caja.y < marco.y || caja.x + caja.an > marco.x + marco.an || caja.y + caja.al > marco.y + marco.al || tomado.some((t) => seTocan(t, caja))) continue;
+      if (caja.x < marco.x || caja.y < marco.y || caja.x + caja.an > marco.x + marco.an || caja.y + caja.al > marco.y + marco.al || tomado.some((t) => seTocan(t, caja)) || ajenos.some((t) => seTocan(t, { ...caja, y: caja.y + 2, al: 9 }))) continue;
       tomado.push(caja);
       r.push({ ...q, x, y });
       break;

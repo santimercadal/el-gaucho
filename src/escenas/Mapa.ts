@@ -214,7 +214,7 @@ export class Mapa {
     if (this.zoom) sitios.unshift({ nombre: 'Tu pago', ...enCarta({ x: 1024, y: 700 }), color: P.tinta });
     if (va) this.camino(yo, enCarta(va.pos), an, al);
     const dentro = { x: BORDE, y: BORDE, an: an - BORDE * 2, al: al - BORDE * 2 };
-    for (const q of acomodarNombres(sitios, medir, dentro, ocupado)) {
+    for (const q of acomodarNombres(sitios, medir, dentro, ocupado, this.puntos)) {
       // Una sombra de papel alrededor de la letra: se lee sobre cualquier dibujo.
       for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) this.poner(texto(escena, q.x + dx, q.y + dy, q.nombre, P.papelLuz), 1);
       this.poner(texto(escena, q.x, q.y, q.nombre, q.color), 2);
