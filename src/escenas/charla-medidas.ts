@@ -69,7 +69,8 @@ export function medirCharla(h: Habla, p: Pedida): MedidasCharla {
   const porParte = angosto ? 6 : bajo ? 2 : 3;
   const partes = Math.max(1, Math.ceil(todo.length / porParte)), parte = Math.min(p.parte, partes - 1);
   const ultima = parte === partes - 1;
-  const altoTexto = porParte * paso();
+  // Parado sobra alto: la caja se ajusta a lo que hay para leer.
+  const altoTexto = (angosto ? Math.max(3, Math.min(porParte, todo.length)) : porParte) * paso();
   const yTexto = angosto ? Math.max(marco.al, altoCabeza) + 4 : altoCabeza + 3;
   const arriba = Math.max(yTexto + altoTexto, angosto ? 0 : marco.al - asoma - pad);
 

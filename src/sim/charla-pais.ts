@@ -309,8 +309,8 @@ export function respuestaDe(m: Mundo, quien: string, tema: string): string[] {
     }
     case 'trato': {
       const dicen: Partial<Record<OficioSitio, string>> = {
-        pulpero: 'Compro cueros, vino y alhajas. Vendo galleta, yuyos, lazo, facón, hacha, recado, alforjas, maletas y chifle.',
-        herrero: 'Vendo facón y hacha. Compro poco: alguna alhaja o un fierro usado.',
+        pulpero: 'Tomo cueros, vino y alhajas. Reja adentro hay galleta, yuyos, lazo, facón, hacha, recado, alforjas, maletas y chifle.',
+        herrero: 'De mi fragua salen facones y hachas. Comprar, compro poco: alguna alhaja, un fierro viejo.',
         posta: `Te cambio el caballo cansado por uno fresco, ${reales(CABALLO.cambio)}. También vendo caballos, recado, alforjas y galleta.`,
         puestero: 'Vendo un caballo y compro otro, si no tiene historia.',
         estanciera: 'Vendo caballos mansos y compro los buenos. El precio lo pongo yo, que para eso es mi estancia.',

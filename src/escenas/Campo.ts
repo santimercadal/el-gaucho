@@ -118,7 +118,6 @@ export class Campo extends motor.Scene {
   private desdePanel = 0;
   /** Lo que la cámara se corre para la charla. */
   private corrida: Punto = { x: 0, y: 0 };
-  private sinBotones = false;
   private saludos = saludosNuevos();
   private muerto = 0;
   /** Milisegundos que el hacha se ve abajo después de pegar. */
@@ -156,8 +155,8 @@ export class Campo extends motor.Scene {
     this.esperaSoltar = true;
     this.reloj = this.desdeGuardado = this.desdePanel = this.muerto = this.ronquido = this.ensena = 0;
     this.corrida = { x: 0, y: 0 };
-    this.sinBotones = false;
     this.saludos = saludosNuevos();
+    (window as any).__campo = this; //TEMPORAL
     this.enseno = false;
     this.tactil = conDedo();
     this.reducido = movimientoReducido();
@@ -257,8 +256,6 @@ export class Campo extends motor.Scene {
     this.dedoAccion = null;
     this.hud.acomodar(this.css(), this.tactil);
     this.ventana.redibujar();
-    this.sinBotones = false;
-    this.hudEnCharla();
     this.ubicarCampo();
     this.mapa?.dibujar();
     this.mesa?.dibujar();
@@ -530,7 +527,6 @@ export class Campo extends motor.Scene {
       this.ventana.retrato = CARA;
     }
     this.ventana.mostrar(panel, nuevo);
-    this.hudEnCharla();
     if (e.tipo === 'bautizar') this.ponerCampo('Nombre del perro', e.nombre);
     else if (e.tipo === 'bautizarCaballo') this.ponerCampo('Nombre del caballo', e.nombre);
     else if (e.tipo === 'hijo' && e.nombrando) this.ponerCampo('Nombre del hijo o la hija', e.nombre);
@@ -538,14 +534,6 @@ export class Campo extends motor.Scene {
     else this.sacarCampo();
     // Lo que cambió con un pedido (males, barras, ropa puesta) se ve también detrás del panel.
     this.mostrarMundo(0, accionPosible(this.mundo), false);
-  }
-
-  /** En la charla los botones táctiles se guardan: el cuadro ocupa su lugar. */
-  private hudEnCharla(): void {
-    const charla = !!this.ventana.hablando;
-    if (charla === this.sinBotones) return;
-    this.sinBotones = charla;
-    this.hud.acomodar(this.css(), charla ? false : this.tactil);
   }
 
   private ponerCampo(rotulo: string, nombre: string): void {
@@ -576,7 +564,6 @@ export class Campo extends motor.Scene {
     this.pintando = null;
     this.estado = null;
     this.ventana.cerrar();
-    this.hudEnCharla();
     this.teclado.soltar();
     this.esperaSoltar = true;
     guardarPartida(this.mundo);
