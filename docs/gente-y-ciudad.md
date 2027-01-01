@@ -91,7 +91,7 @@ La ciudad es lo contrario del campo. Afuera sos libre y estás solo. Adentro hay
 2. **Trabajar de lo que haya.** Changador en el puerto, aguatero, farolero que prende las calles al caer el sol, ayudante de herrero. Pagan poco y te enterás de todo.
 3. **El puerto.** Barcos, marineros que no hablan tu idioma y truecan cosas raras, un bulto que nadie declara. Para el contrabando, el que conoce el campo y el puerto vale doble.
 4. **La Casa de Comedias.** El teatro abrió en 1793. Podés ver una función, meterte sin pagar o subir a cantar. Cobraban distinto a blancos que a negros y mulatos: el juego lo muestra como lo que era.
-5. **Los tambores del Día de Reyes.** El 6 de enero los africanos y sus hijos hacen su fiesta. No sos el dueño de casa: te invitan si tenés un amigo ahí, y se aprende mirando.
+5. **Los tambores del Día de Reyes.** El 6 de enero los africanos y sus hijos hacen su fiesta. No sos el dueño de casa: te invitan si tenés un amigo ahí, y se aprende mirando. En la charla, el pulpero cuenta que los domingos congos y benguelas se juntan extramuros, tocan y juntan para comprar libertades: **[a verificar]** el día, el lugar, las naciones y la colecta antes de 1812.
 6. **La libertad del hermano de Jacinta.** Ella lava ropa y junta para comprarla. Podés ayudar con plata, con papeles o yendo a buscarlo a la estancia. Ninguna de las tres es fácil.
 7. **Papeles.** Un escribano te hace un título, una papeleta de conchabo o una carta. Los hace buenos y los hace falsos. No saber leer es un peligro: podés estar firmando cualquier cosa.
 8. **Pasquines.** No hubo imprenta hasta 1807. Las noticias corren de boca y en hojas pegadas de noche. Pegarlas paga, y si te agarran, calabozo.
@@ -109,3 +109,5 @@ Lo que falta confirmar: reñideros de gallos, plaza de toros, serenos, cafés y 
 - Casa de Comedias: [El teatro en el Uruguay, MEC](https://www.gub.uy/ministerio-educacion-cultura/sites/ministerio-educacion-cultura/files/documentos/publicaciones/dia_del_patrimonio-revista_2010_-_el_teatro_en_el_uruguay_0.pdf). Una fuente dice 1792.
 - Tambores y Reyes: [Candombe, MEC](https://www.gub.uy/ministerio-educacion-cultura/patrimonio-uruguay/candombe-patrimonio-humanidad)
 - Imprenta, Cabildo y prensa: [politica-y-letrados.md](politica-y-letrados.md)
+
+**[a verificar]** Lo que cuentan de su oficio y de su origen algunos vecinos al charlar (`src/sim/charla-oficios.ts`): bordado de ornamentos y fabricación de violines aprendidos en las Misiones Orientales, las salas de nación de los domingos en Montevideo y las promesas de tierra a las familias canarias. Son de color, no cambian ninguna regla.

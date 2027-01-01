@@ -1,4 +1,6 @@
 /** Qué dice y qué ofrece cada panel, a partir del Mundo. Sin Phaser. */
+import { otroQueHabla } from './habla-otros.ts';
+import { conHabla, type Habla } from './habla.ts';
 import type { EstadoBando } from '../sim/tipos-bandos.ts';
 import type { EstadoCampana } from '../sim/tipos-campana.ts';
 import type { EstadoCabildo } from '../sim/tipos-cabildo.ts';
@@ -43,7 +45,8 @@ export type Parrafo = { texto: string; tono?: 'tenue' | 'alerta' | 'titulo' };
 /** De quién es el retrato, si no es de quien juega. chico: todavía no es grande. */
 export type Cara = { aspecto: Aspecto; chico?: 'guri' | 'grande' };
 /** grilla: las filas de la marca, para pintar. campo: lo que va escrito en el renglón para escribir. */
-export type Panel = { titulo: string; parrafos: Parrafo[]; lista: Opcion[]; pie: Opcion[]; cerrar: boolean; retrato?: boolean; cara?: Cara; elegida?: string; grilla?: number[]; campo?: string;
+export type Panel = {
+  /** Si es una charla: quién habla. Se dibuja en el cuadro de abajo. */ charla?: Habla; titulo: string; parrafos: Parrafo[]; lista: Opcion[]; pie: Opcion[]; cerrar: boolean; retrato?: boolean; cara?: Cara; elegida?: string; grilla?: number[]; campo?: string;
   /** Con ficha, la lista se muestra en casilleros. casillas: cuántos se dibujan, con los vacíos. carga: parte y marca, de 0 a 1. */
   /** No se ensancha aunque la pantalla sea baja. */ angosto?: boolean;
   /** Se apoya abajo, dejando ver lo de arriba. */ abajo?: boolean;
@@ -212,6 +215,9 @@ function ropa(m: Mundo, e: Estado & { tipo: 'ropa' }): Panel {
 }
 
 function charla(m: Mundo, e: Estado & { tipo: 'charla' }): Panel {
+  return conHabla(m, { tipo: 'vecino', id: e.quien }, charlado(m, e));
+}
+function charlado(m: Mundo, e: Estado & { tipo: 'charla' }): Panel {
   const nombre = nombreDe(e.quien);
   if (e.paginas) {
     const hay = e.pagina < e.paginas.length - 1;
@@ -365,6 +371,12 @@ function anios(m: Mundo, e: Estado & { tipo: 'anios' }): Panel {
 }
 
 export function armar(m: Mundo, e: Estado): Panel {
+  const panel = segun(m, e);
+  const otro = panel.charla ? null : otroQueHabla(m, e, panel);
+  return otro ? conHabla(m, { tipo: 'otro', id: otro.id }, panel, otro.ficha) : panel;
+}
+
+function segun(m: Mundo, e: Estado): Panel {
   switch (e.tipo) {
     case 'bolsa': return bolsa(m, e);
     case 'ropa': return ropa(m, e);

@@ -1,4 +1,5 @@
 /** Los paneles del caballo, de la gente de los sitios y de los cruces del camino. Sin Phaser. */
+import { conHabla } from './habla.ts';
 import { botonesBandos } from './paneles-bandos.ts';
 import { botonesCampana } from './paneles-campana.ts';
 import { botonesCabildo } from './paneles-cabildo.ts';
@@ -129,6 +130,10 @@ const elQueSeCambia = (m: Mundo, g: { pos: { x: number; y: number } }): Caballo 
   m.caballos.filter((c) => c.dueno === 'mio' && c.estado !== 'montado' && dist(c.pos, g.pos) <= PAISANOS.caballo).sort((a, b) => a.fondo - b.fondo)[0];
 
 export function gente(m: Mundo, e: De<'gente'>): Panel {
+  const p = conLaGente(m, e);
+  return e.paginas || e.vista === 'charla' ? conHabla(m, { tipo: 'sitio', id: e.quien }, p) : p;
+}
+function conLaGente(m: Mundo, e: De<'gente'>): Panel {
   const g = forastero(m, e.quien);
   if (!g) return seFue('Gente', 'Ya no está acá.');
   const titulo = `${g.nombre}, ${nombreOficio(g.oficio).toLowerCase()}`;
@@ -223,6 +228,10 @@ export const elCruce = (m: Mundo): ReturnType<typeof vistaCruce> => (m.cruce?.es
 const LARGO_TITULO = 40;
 
 export function cruce(m: Mundo, e: De<'cruce'>): Panel {
+  const p = enElCamino(m, e);
+  return m.cruce ? conHabla(m, { tipo: 'cruce', id: `${m.cruce.clase}:${m.cruce.nombre}` }, p) : p;
+}
+function enElCamino(m: Mundo, e: De<'cruce'>): Panel {
   const v = elCruce(m);
   if (!v) return seFue('En el camino', e.mensaje || 'Ya siguió su camino.');
   const coma = v.titulo.length > LARGO_TITULO ? v.titulo.indexOf(', ') : -1;

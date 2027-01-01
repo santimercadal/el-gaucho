@@ -9,7 +9,7 @@ const VOS: Comun = {
     normal: ['{n}. Arrimate, que hay agua caliente.'], carneada: '{n}, dicen que diste una mano en la carneada. Bien ahí.',
     veneno: '¡{n}, te picó! A lo de Braulia, y despacio.', herida: '{n}, venís perdiendo sangre. Atate eso.', mojado: '{n}, chorreás. Al fogón.', desvestido: '{n}, andás con poca ropa.',
     noche: '{n}, qué horas.', lluvia: 'Entrá, {n}, que llueve hasta para los patos.', famaBuena: '{n}, se habla bien de vos. Aprovechá.', famaMala: 'Vos, {n}. Se cuentan cosas.', buscado: '{n}, el comisario preguntó por vos. Yo no vi nada.',
-    difunto: '{n}, supe lo de {d}. Hoy no se cobra el mate.', perdido: '{n}, de {d} no se supo más. Uno mira el camino igual.',
+    difunto: '{n}, supe lo de {d}. Hoy no se cobra el mate.', perdido: 'De {d} no se supo más, {n}. Yo cebo uno de más, por costumbre.',
   },
   nota: {
     veneno: 'Te picó algo. Quieto el cuerpo, y a lo de Braulia.', herida: 'Estás sangrando. Atate eso.', mojado: 'Secate, que después viene la tos.', buscado: 'La policía anda preguntando. No me cuentes por qué.', desvestido: 'Abrigate, que esto no es la playa.',
@@ -21,7 +21,7 @@ const USTED: Comun = {
     normal: ['Buenas, {n}. Pase.'], carneada: '{n}, dicen que estuvo de carneada. Buen provecho.',
     veneno: '¡{n}, eso es mordedura! A lo de Braulia, despacio.', herida: '{n}, está sangrando. Átese eso.', mojado: '{n}, viene hecho sopa. Séquese.', desvestido: '{n}, con esa ropa se va a enfermar.',
     noche: 'Tarde llega, {n}.', lluvia: 'Con esta agua y usted acá, {n}.', famaBuena: '{n}, me hablan bien de usted.', famaMala: 'Ah, {n}. Me hablan de usted, y no bien.', buscado: '{n}, el comisario preguntó por usted.',
-    difunto: '{n}, supe lo de {d}. Lo lamento.', perdido: '{n}, de {d} no se supo más. Ojalá me equivoque.',
+    difunto: '{n}, supe lo de {d}. Lo lamento.', perdido: '{n}, ojalá me equivoque: de {d} no se supo más.',
   },
   nota: {
     veneno: 'Eso es una mordedura. Vaya a lo de Braulia, pero despacio.', herida: 'Está sangrando. Átese eso.', mojado: 'Séquese, haga el favor.', buscado: 'La policía preguntó por usted. No dije nada.', desvestido: 'Póngase algo, que refresca.',
@@ -110,7 +110,7 @@ export const GENTE_DESPUES: Record<QuienVecino, Persona> = {
     nombre: 'Ceferino, el puestero',
     saludos: ['Ah. Gente.', 'Buenas. Hoy ya hablé con el perro, así que me agarrás en voz.', 'Pasá. Cerrá la portera.'],
     conocido: { normal: ['{n}. Cerraste la portera, espero.', '{n}. Dos visitas en un mes. Esto es un pueblo.'] },
-    repetido: ['Ya lo dije. No me gastes la voz.', 'Otra vez. Bueno.'], desconocido: 'No sé. Acá no pasa nadie que me lo diga.',
+    repetido: ['Ya lo dije. No me gastes la voz.', 'Van dos. A la tercera le cobro.'], desconocido: 'No sé. Acá no pasa nadie que me lo diga.',
     temas: [
       { id: 'd-puestero-trabajo', pregunta: '¿Qué hacés acá?', dice: () => ['Cuento ovejas. De día por trabajo y de noche para dormir. Se me mezclan.', 'Antes un puesto cuidaba el rincón. Ahora lo cuida el alambre, y a mí me sobra el día.'] },
       { id: 'd-puestero-ovejas', pregunta: '¿Y las vacas?', dice: () => ['Hay. Pero la oveja manda: lana todos los años y no discute.', 'El patrón trajo carneros de Francia, con papeles. Tienen más papeles que yo.'] },

@@ -25,20 +25,20 @@ const EN_CELDA_DESPUES: Partial<Record<Celda, DeLaCelda>> = {
   charrua: {
     nombre: 'Avelino', quien: 'un hombre callado, de los que crió otra familia',
     llega: 'El otro preso no saluda: mira la claraboya. Al rato dice su nombre. «El que me pusieron.»',
-    charla: ['«A mi madre la trajeron a pie desde Salsipuedes. La dieron en una casa, con un papel. Yo nací atrás de la cocina.»', '«Ella me hablaba en su lengua cuando no había nadie. Me quedan nueve palabras. No las digo acá.»', '«El viento entra por esa pared. Mañana llueve. Vas a ver.»'],
-    saber: 'monte', leccion: 'Te enseña a oír quién pasa por la calle sin verlo: el paso, el peso, el apuro.',
+    charla: ['«A mi madre la trajeron a pie desde Salsipuedes. La dieron en una casa, con un papel. Yo nací atrás de la cocina.»', '«Ella me hablaba en su lengua cuando no había nadie. Me quedan nueve palabras. No las digo acá.»', '«Mirá las hormigas del rincón: suben. Va a caer agua.»'],
+    saber: 'monte', leccion: 'Te muestra a dormir con un ojo abierto y el otro escuchando la llave.',
   },
   portugues: {
     nombre: 'Joaquim', quien: 'un contrabandista de Río Grande',
-    llega: '«Bom dia. Aqui la comida es ruim y la compañía depende.» Es un contrabandista y no lo esconde.',
-    charla: ['«Yerba, tabaco y ganado. Todo el mundo compra y después me mete preso el mismo que compró.»', '«El guardia de la noche duerme sentado. El de la madrugada, parado. Los dos duermen.»', '«La frontera la corrieron tantas veces que mi casa fue de tres países. La casa no se movió.»'],
-    saber: 'mañas', leccion: 'Te muestra cómo se esconde una moneda, un papel y una intención.',
+    llega: '«Boa noite. Cama dura, caldo ralo, e você com cara de novo.» Cruza mercadería y lo dice riéndose.',
+    charla: ['«Yerba, tabaco y ganado. Todo el mundo compra y después me mete preso el mismo que compró.»', '«El sargento cambia la guardia cuando canta el gallo. El gallo a veces se equivoca.»', '«La frontera la corrieron tantas veces que mi casa fue de tres países. La casa no se movió.»'],
+    saber: 'mañas', leccion: 'Te cose un dobladillo falso donde entran dos reales y una carta.',
   },
   liberto: {
     nombre: 'Domingo Cabral', quien: 'un veterano acusado sin prueba',
-    llega: '«Faltó plata en una casa y yo pasé por la puerta. Con eso les alcanzó.» Te corre el jarro para que tomes.',
-    charla: ['«La ley me hizo libre un lunes y soldado el martes. El sueldo todavía lo estoy esperando.»', '«Tengo una medalla de la guerra. La empeñé dos veces. La segunda no me la quisieron.»', '«Mi hermana está preguntando por mí en cada puerta. Ella no afloja.»'],
-    saber: 'manos', leccion: 'Te enseña a remendar cuero con un clavo y una tira. Era su oficio.',
+    llega: '«Desapareció un recado y el último que saludó fui yo. Saludar sale caro.» Te hace lugar en el poyo.',
+    charla: ['«La ley me hizo libre un lunes y soldado el martes. El sueldo todavía lo estoy esperando.»', '«Tengo una medalla de la guerra. La empeñé dos veces. La segunda no me la quisieron.»', '«Mi mujer le lleva empanadas al alcaide. Por empanadas también se sale.»'],
+    saber: 'manos', leccion: 'Te enseña un nudo de talabartero que no se suelta aunque tiren dos.',
   },
 };
 export const enCelda = (c: Celda): DeLaCelda => ((c === 'liberto' ? abolida() : otraGente()) ? EN_CELDA_DESPUES[c] : undefined) ?? EN_CELDA[c];

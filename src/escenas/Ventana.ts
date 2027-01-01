@@ -4,10 +4,11 @@ import { conTeclas, renglon } from '../plataforma/ajustes.ts';
 import type { Accion } from '../plataforma/entrada.ts';
 import { sonar } from '../plataforma/sonido.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
+import { Charla } from './Charla.ts';
 import { bitMarca } from './elegir.ts';
 import { caja, centradoVarios, centradoY, medidor, rgb, texto, tonoFondo, velo } from './dibujo.ts';
-import { adentro, envolver, moverFoco, sinTecla, type Medir, type Rumbo } from './logica.ts';
-import type { Panel } from './paneles.ts';
+import { adentro, envolver, moverFoco, sinTecla, type Medir, type Rect, type Rumbo } from './logica.ts';
+import type { Opcion, Panel } from './paneles.ts';
 import { moverEnFicha } from './ventana-ficha.ts';
 import { conDedo } from '../plataforma/tacto.ts';
 import { enfocables, medirPanel, type Boton, type Medidas } from './ventana-medidas.ts';
@@ -17,12 +18,18 @@ const RUMBOS: Partial<Record<Accion, Rumbo>> = { arriba: 'arriba', abajo: 'abajo
 
 /** El mismo panel, sin nombrar teclas ni mouse. */
 const paraElDedo = (p: Panel): Panel => ({
-  ...p,
-  pie: p.pie.map((o) => ({ ...o, rotulo: sinTecla(o.rotulo) })),
+  ...rotulados(p, sinTecla),
   parrafos: p.parrafos.map((q) => ({ ...q, texto: sinTecla(q.texto) })),
+  ...(p.charla ? { charla: { ...rotulados(p, sinTecla).charla!, dicho: sinTecla(p.charla.dicho), avisos: p.charla.avisos.map((q) => ({ ...q, texto: sinTecla(q.texto) })) } } : {}),
 });
 /** Y con las teclas que cada uno se puso. */
-const conLasSuyas = (p: Panel): Panel => ({ ...p, pie: p.pie.map((o) => ({ ...o, rotulo: conTeclas(o.rotulo) })) });
+const conLasSuyas = (p: Panel): Panel => rotulados(p, conTeclas);
+/** El panel con cada rótulo de botón pasado por `f`. */
+const rotulados = (p: Panel, f: (s: string) => string): Panel => {
+  const r = (o: Opcion): Opcion => ({ ...o, rotulo: f(o.rotulo) });
+  const c = p.charla;
+  return { ...p, pie: p.pie.map(r), ...(c ? { charla: { ...c, acciones: c.acciones.map(r), respuestas: c.respuestas.map(r), salida: c.salida && r(c.salida) } } : {}) };
+};
 
 export class Ventana {
   private panel: Panel | null = null;
@@ -39,11 +46,24 @@ export class Ventana {
   sinVelo = false;
   /** El botón que se está apretando: se dibuja hundido. */
   private hundido = '';
+  private charla: Charla;
 
   constructor(escena: Phaser.Scene, fila: () => number) {
     this.escena = escena;
     this.fila = fila;
     this.medir = medidor(escena);
+    this.charla = new Charla(escena);
+  }
+
+  /** Mientras se charla: quién habla y desde qué fila hacia abajo tapa el cuadro. */
+  get hablando(): { pos: { x: number; y: number } | null; arriba: number; tapa: readonly Rect[] } | null {
+    const h = this.panel?.charla, arriba = this.charla.arriba;
+    return h && arriba !== null ? { pos: h.pos, arriba, tapa: this.charla.tapa } : null;
+  }
+
+  /** Un cuadro: en la charla el texto va apareciendo. */
+  cuadro(ms: number): void {
+    if (this.panel?.charla) this.charla.avanzar(ms);
   }
 
   /** Dónde quedó el renglón para escribir, si el panel tiene uno. */
@@ -71,6 +91,7 @@ export class Ventana {
     this.panel = null;
     this.medidas = null;
     this.hundido = '';
+    this.charla.cerrar();
     this.borrar();
   }
 
@@ -87,6 +108,8 @@ export class Ventana {
     if (!this.panel || !this.medidas) return null;
     if (accion === 'volver') return this.panel.cerrar ? 'cerrar' : null;
     if (accion === 'confirmar') {
+      // Con el texto a medias, lo primero es mostrarlo entero.
+      if (this.panel.charla && this.charla.completar()) return null;
       // En los casilleros, confirmar lo que ya está elegido pasa a sus botones.
       const primero = this.medidas.ficha && this.foco === this.panel.elegida && this.medidas.pie.find((b) => b.opcion?.enFicha && b.opcion.activo !== false);
       if (!primero) return this.activar(this.foco);
@@ -109,8 +132,10 @@ export class Ventana {
         return null;
       }
       const enLista = this.medidas.lista.some((b) => b.id === this.foco);
-      // En la lista, los costados pasan de página.
-      if (enLista && this.medidas.paginas > 1 && (rumbo === 'izquierda' || rumbo === 'derecha')) this.hojear(rumbo === 'derecha' ? 1 : -1);
+      const costado = rumbo === 'izquierda' || rumbo === 'derecha';
+      // En la lista, los costados pasan de página. En la charla van en dos columnas: se pasa recién en el borde.
+      const otro = this.panel.charla ? moverFoco(cosas, this.foco, rumbo) : this.foco;
+      if (enLista && this.medidas.paginas > 1 && costado && otro === this.foco) this.hojear(rumbo === 'derecha' ? 1 : -1);
       else this.foco = moverFoco(cosas, this.foco, rumbo);
     }
     this.dibujar();
@@ -120,6 +145,19 @@ export class Ventana {
   pulsar(x: number, y: number): string | null {
     if (!this.medidas) return null;
     const b = enfocables(this.medidas).find((q) => adentro(q, x, y));
+    const h = this.panel?.charla;
+    // Un toque completa lo que se está diciendo y otro sigue, caiga donde caiga. Irse se puede siempre.
+    if (h && b?.id !== 'cerrar' && b?.id !== 'chau') {
+      if (this.charla.completar()) return null;
+      if (!b) {
+        const sigue = enfocables(this.medidas).find((q) => q.id === 'mas-texto' || q.id === 'seguir');
+        if (!sigue) return null;
+        this.foco = sigue.id;
+        const elegido = this.activar(sigue.id);
+        sonar('boton');
+        return elegido;
+      }
+    }
     if (!b) return null;
     this.foco = b.id;
     const elegido = this.activar(b.id);
@@ -153,6 +191,12 @@ export class Ventana {
   }
 
   private activar(id: string): string | null {
+    if (id === 'mas-texto') {
+      this.charla.seguir();
+      this.foco = '';
+      this.dibujar();
+      return null;
+    }
     if (id === 'pag-' || id === 'pag+') {
       this.hojear(id === 'pag+' ? 1 : -1);
       this.foco = id;
@@ -165,7 +209,8 @@ export class Ventana {
   private hojear(paso: number): void {
     const m = this.medidas!;
     this.pagina = (m.pagina + paso + m.paginas) % m.paginas;
-    this.foco = this.panel!.lista[(this.pagina - m.aparte) * m.porPagina]?.id ?? 'pag+';
+    // En la charla, sin foco va a la primera de la hoja.
+    this.foco = this.panel!.charla ? '' : this.panel!.lista[(this.pagina - m.aparte) * m.porPagina]?.id ?? 'pag+';
   }
 
   private borrar(): void {
@@ -191,6 +236,8 @@ export class Ventana {
     const panel = conDedo() ? paraElDedo(this.panel!) : conLasSuyas(this.panel!);
     this.borrar();
     const { width: an, height: al } = this.escena.scale;
+    if (panel.charla) { this.charlar(panel, an, al); return; }
+    this.charla.cerrar();
     const m = medirPanel(panel, an, al, this.fila(), this.medir, this.pagina);
     this.medidas = m;
     this.pagina = m.pagina;
@@ -244,6 +291,25 @@ export class Ventana {
       const c = m.cerrar, lado = (c.al - 5) | 1;
       this.boton({ ...c, x: c.x + c.an - 2 - lado, y: c.y + 2, an: lado, al: lado }, '×');
     }
+  }
+
+  /** El cuadro de charla: abajo, sin velo, con el mundo a la vista. */
+  private charlar(panel: Panel, an: number, al: number): void {
+    const h = panel.charla!;
+    const m = this.charla.medir(h, an, al, this.fila(), this.medir, this.pagina, panel.cerrar).base;
+    this.medidas = m;
+    this.pagina = m.pagina;
+    const cosas = enfocables(m);
+    if (!cosas.some((c) => c.id === this.foco)) this.foco = cosas[0]?.id ?? '';
+    this.charla.dibujar({
+      graficos: () => this.poner(this.escena.add.graphics()),
+      texto: (x, y, s, color) => this.escribir(x, y, s, color),
+      imagen: (x, y, clave) => this.poner(this.escena.add.image(x, y, clave).setOrigin(0)),
+    });
+    for (const b of m.lista) if (b.id === 'pag+') this.boton(b, b.opcion!.detalle ? `${b.opcion!.rotulo} ${b.opcion!.detalle}` : b.opcion!.rotulo);
+      else this.opcion(b, false);
+    for (const b of m.pie) this.boton(b, b.opcion!.rotulo);
+    if (m.cerrar) this.boton(m.cerrar, '×');
   }
 
   /** La carga, los cuadritos con lo que se lleva y la ficha de lo elegido. */

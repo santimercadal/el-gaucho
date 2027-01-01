@@ -9,6 +9,7 @@ import { ASPECTO_INICIAL, type Aspecto } from '../arte/personaje.ts';
 import { azar as deCelda } from '../arte/lienzo.ts';
 import type { Cuadro } from './andar.ts';
 import { laPartidaEs, precioBando, saludoBandos } from './bandos-base.ts';
+import { DE_DONDE, opcionesDeSaludo, sinRepetir } from './charla-oficios.ts';
 import { NOTICIAS, contarComo, noticiasEn } from './charla-hechos.ts';
 import { nombreCiudad, oficioHoy, vidaDespues } from './ciudad-despues.ts';
 import { otraGente, sinMuros } from './epoca.ts';
@@ -29,7 +30,7 @@ import { SITIOS, abierto, elSitio, nombreSitio, type ClaseSitio, type OficioSiti
 import { CIUDADANOS } from './traza.ts';
 import { fechaDe, mes, type Fecha } from './tiempo.ts';
 import { cuentoDeuda, dichoSitio } from './voces.ts';
-import { PELAJES, type Articulo, type Caballo, type Cruce, type Forastero, type Mundo, type Pedido } from './tipos.ts';
+import { type Articulo, type Caballo, type Cruce, type Forastero, type Mundo, type Pedido } from './tipos.ts';
 
 // ---------- La gente ----------
 export type Origen = 'criollo' | 'canario' | 'africano' | 'guarani' | 'charrua' | 'portugues';
@@ -200,29 +201,19 @@ export function saludoDe(m: Mundo, quien: string): string {
   const c = contexto(m, renombreDe(m, g.sitio), semillaDe(quien), g.pos);
   const delBando = saludoBandos(m, g);
   if (delBando) return delBando;
-  if (g.oficio === 'soldado') {
-    if (c.buscado) return c.elegir(['A vos te tengo visto en algún papel. Quedate quieto.', '¡Alto! Esa cara la andan preguntando.']);
-    return c.noche ? 'A estas horas, o sereno o sospechoso. Vos de sereno no tenés nada.' : c.elegir(['Circule, paisano.', 'Buen día. Sin novedad, y que siga así.', c.lluvia ? 'Con esta agua y yo de plantón. Hable rápido.' : sinMuros() ? 'Diga. Rápido, que estoy de guardia y se nota.' : 'Diga. El portón no se cuida solo.']);
-  }
-  if (c.ren <= RENOMBRE.niega) return c.elegir(['Con vos no hablo ni del tiempo.', 'Mandate mudar.', 'Acá no hay nada para vos. Ni el saludo.']);
-  if (c.frio) return c.elegir(['Vos otra vez. Cuidado con las manos.', 'Decí lo que querés y seguí viaje.']);
-  if (c.caballo?.robado) return c.elegir(['Lindo animal. Se parece mucho al de un conocido.', 'Ese caballo tiene una marca que no es tuya. Yo solo digo.']);
-  if (c.buscado && g.oficio === 'alcalde') return c.elegir(['Su nombre lo tengo escrito, y no en la lista de invitados. Si quiere arreglarlo, pida audiencia.', 'Hay que tener cara para venir acá con lo que se dice de usted.']);
-  if (c.buscado) return c.elegir(['Te andan buscando. Yo no te vi, y menos si me preguntan fuerte.', 'Hablá bajo, que tenés la partida pisando el rastro.']);
+  const decir = (l: readonly string[]): string => sinRepetir(m, quien, l, c.f.dia + c.f.hora + semillaDe(quien)).replace('{n}', () => m.nombre);
+  if (g.oficio === 'soldado' && c.buscado) return decir(['A vos te tengo visto en algún papel. Quedate quieto.', '¡Alto! Esa cara la andan preguntando.']);
+  if (c.ren <= RENOMBRE.niega && g.oficio !== 'soldado') return decir(['Con vos no hablo ni del tiempo.', 'Mandate mudar.', 'Acá no hay nada para vos. Ni el saludo.']);
+  if (c.buscado && g.oficio === 'alcalde') return decir(['Su nombre lo tengo escrito, y no en la lista de invitados. Si quiere arreglarlo, pida audiencia.', 'Hay que tener cara para venir acá con lo que se dice de usted.']);
+  if (c.buscado && !c.frio) return decir(['Te andan buscando. Yo no te vi, y menos si me preguntan fuerte.', 'Hablá bajo, que tenés la partida pisando el rastro.']);
   const deuda = dichoSitio(m, g);
   if (deuda) return deuda;
-  if (g.oficio === 'cacique') return c.amigo ? 'Volviste. Hay lugar junto al fuego.' : c.noche ? 'De noche llega el amigo o el que se perdió. Vamos viendo cuál sos.' : 'Este es nuestro campo. Decí a qué venís.';
-  if (c.amigo) return c.elegir([`¡${m.nombre}! Arrimate, que hay agua caliente.`, `Mirá quién vino: ${m.nombre}. Se te extrañaba, poco.`, 'Pasá nomás, que ya sos de la casa.']);
-  if (c.tormenta) return 'Con este temporal andás afuera. Vos estás mal de la cabeza.';
-  if (c.lluvia) return c.elegir(['Buen día para los patos.', 'Arrimate al alero, que te vas a deshacer.']);
-  if (c.creciente) return c.elegir(['Con el agua así no pasa ni el apuro.', 'Si vas a cruzar, avisá a quién le dejás las botas.']);
-  if (c.noche) return c.elegir(['Buenas noches. Qué horas de llegar.', 'A estas horas solo andan los perros y los que deben.']);
-  // Adentro de los muros se anda a pie y no hay fogón que ofrecer.
-  if (g.sitio === 'intramuros') return c.elegir(['Buen día. Cuidado con lo que tiran de los balcones.', '¿Del campo? Se nota en cómo mira las ventanas.', 'Buenas. Si viene a vender, a la barraca. Si viene a pleitear, al Cabildo.',
-    c.f.estacion === 'verano' ? (sinMuros() ? 'Qué calor. Tiraron la muralla y el aire sigue sin entrar.' : 'Qué calor. Entre estos muros no corre ni una mentira.') : c.f.estacion === 'invierno' ? 'El viento del río no perdona. Póngase al reparo.' : 'Buenas. Qué se le ofrece.']);
-  if (c.caballo && c.caballo.fondo < 30) return 'Ese pobre animal pide cambio. Y vos, un asiento.';
-  if (!c.caballo) return c.elegir(['A pie por estos lados. O te sobra tiempo o te faltó caballo.', 'Buenas. Llegaste caminando: eso es tener fe.']);
-  return c.elegir(['Buenas y santas.', `Buen día. Lindo ${PELAJES[c.caballo.pelaje]!} traés.`, c.f.estacion === 'verano' ? 'Qué calor, hermano. Hablá a la sombra.' : c.f.estacion === 'invierno' ? 'Frío bárbaro. Arrimate al fogón.' : 'Buenas. Qué se le ofrece.']);
+  const ropa = Object.values(m.jugador.ropa).filter((r) => r.donde === 'puesta');
+  return decir(opcionesDeSaludo(m, g.oficio, c.frio ? 'frio' : c.amigo ? 'amigo' : 'normal', {
+    herido: m.jugador.males.sangrado !== undefined || m.jugador.cuerpo.salud < 50,
+    mojado: ropa.length > 0 && ropa.reduce((t, r) => t + r.agua, 0) / ropa.length >= 65,
+    ajeno: !!c.caballo?.robado, noche: c.noche, lluvia: c.lluvia, invierno: c.f.estacion === 'invierno', verano: c.f.estacion === 'verano',
+  }));
 }
 
 const COMERCIA: readonly OficioSitio[] = ['pulpero', 'herrero', 'posta', 'puestero', 'estanciera', 'cacique'];
@@ -301,6 +292,10 @@ export function respuestaDe(m: Mundo, quien: string, tema: string): string[] {
     }
     case 'vida': {
       const lineas = [c.elegir(vidaDespues(g.oficio) ?? VIDA[g.oficio])];
+      const [sitio, n] = g.quien.split(':');
+      const lugar = elSitio(sitio!);
+      const suyo = lugar && n !== undefined && !vidaDespues(g.oficio) ? DE_DONDE[habitante(lugar, Number(n)).origen]?.[g.oficio] : undefined;
+      if (suyo) lineas.push(suyo);
       if (c.amigo) lineas.push(c.elegir(['A vos te lo cuento porque te conozco.', 'Vení cuando quieras, que siempre hay algo para hacer.']));
       else if (c.f.anio >= 1811 && c.f.anio <= 1820) lineas.push('Y con la guerra, uno no sabe quién va a venir a cobrar mañana.');
       else if (c.noche) lineas.push('Y ahora, con su permiso, que es tarde.');
@@ -309,8 +304,8 @@ export function respuestaDe(m: Mundo, quien: string, tema: string): string[] {
     }
     case 'trato': {
       const dicen: Partial<Record<OficioSitio, string>> = {
-        pulpero: 'Compro cueros, vino y alhajas. Vendo galleta, yuyos, lazo, facón, hacha, recado, alforjas, maletas y chifle.',
-        herrero: 'Vendo facón y hacha. Compro poco: alguna alhaja o un fierro usado.',
+        pulpero: 'Tomo cueros, vino y alhajas. Reja adentro hay galleta, yuyos, lazo, facón, hacha, recado, alforjas, maletas y chifle.',
+        herrero: 'De mi fragua salen facones y hachas. Comprar, compro poco: alguna alhaja, un fierro viejo.',
         posta: `Te cambio el caballo cansado por uno fresco, ${reales(CABALLO.cambio)}. También vendo caballos, recado, alforjas y galleta.`,
         puestero: 'Vendo un caballo y compro otro, si no tiene historia.',
         estanciera: 'Vendo caballos mansos y compro los buenos. El precio lo pongo yo, que para eso es mi estancia.',

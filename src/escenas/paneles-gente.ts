@@ -1,4 +1,5 @@
 /** Los que te siguen: la lista, cada uno, y cómo se les manda, se les cumple y se les reparte. Sin Phaser. */
+import { conHabla } from './habla.ts';
 import { nombreCaballo } from '../sim/caballos.ts';
 import { HACE, animoDe, fichaDe, nombreDeCompanero, oa, quiereDicho, retratoDe, saberDe } from '../sim/charla-seguidores.ts';
 import { PLATA_PEDIDA, REPARTO } from '../sim/numeros-seguidores.ts';
@@ -34,6 +35,10 @@ const LABORES: readonly [id: 'sigue' | 'rancho' | 'lena' | 'animales' | 'pregunt
 ];
 
 function uno(m: Mundo, e: De<'tuGente'>, c: Companero): Panel {
+  const p = conUno(m, e, c);
+  return e.vista === 'mandar' || e.vista === 'caballos' ? p : conHabla(m, { tipo: 'tuyo', id: c.id }, p);
+}
+function conUno(m: Mundo, e: De<'tuGente'>, c: Companero): Panel {
   const r = retratoDe(c.id);
   const base = { titulo: r.nombre, retrato: true, cara: { aspecto: r.aspecto }, cerrar: true };
   const aca = cerca(m, c);
