@@ -167,7 +167,7 @@ function motivoDe(m: Mundo, q: Quien, clase: ClaseFaena): string {
   if (!enHora(m, clase)) return clase === 'tambo' ? 'Se ordeña de 4 a 8 de la mañana. Las vacas madrugan.' : `Se trabaja de ${c.desde} a ${c.hasta}. Volvé a horario.`;
   const hecha = m.faenas[clave(q.lugar, clase)];
   if (hecha !== undefined && temporada(clase, hecha) === temporada(clase, m.minuto)) return clase === 'tambo' ? 'Las vacas ya se ordeñaron hoy.' : 'Acá ya se hizo. Hasta la próxima temporada.';
-  if (clase === 'yerra' && !m.jugador.bolsa.some((b) => b.articulo === 'lazo')) return turna(m, clase, ['«¿Y con qué vas a enlazar, con las manos?»', '«¿Y el lazo? No me digas que lo dejaste en tu casa.»']);
+  if (clase === 'yerra' && !m.jugador.bolsa.some((b) => b.articulo === 'lazo')) return turna(m, clase, ['«¿Y con qué vas a enlazar, con las manos?»', '«¿Con qué vas a enlazar? ¿Con un silbido?»']);
   return '';
 }
 

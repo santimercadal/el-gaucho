@@ -161,7 +161,7 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
     case 'comprar': {
       const a = p.articulo;
       if (!junto(m, 'pulpero', RADIO.trato)) return no('El pulpero no está.');
-      if (!atiende(m, 'pulpero')) return no(turna(m, 'pulpero', ['«Con usted no hay trato.»', '«Ni con la plata en la mano. Siga camino.»']));
+      if (!atiende(m, 'pulpero')) return no(turna(m, 'pulpero', ['«A usted no le vendo.»', '«Ni con la plata en la mano. Siga camino.»']));
       if (!Object.hasOwn(PRECIOS.venta, a)) return false;
       const precio = precios(m).venta[a];
       if (precio === undefined) return no(turna(m, 'pulpero', ['«No me queda. Pregunte cuando pase la carreta.»', '«Eso acá no lo pide nadie. Hasta hoy.»']));

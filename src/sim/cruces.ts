@@ -426,7 +426,7 @@ export function pedidoCruce(m: Mundo, p: Pedido): boolean | null {
       }
       det.hablado = true;
       det.factor = azar(m) < 0.35 + m.fama / 250 + labia(m) ? 0.5 : 2;
-      cartel(m, det.factor < 1 ? turna(m, c.nombre, ['«Bueno. Por ser vos, la mitad.»', '«Me hiciste reír, que hacía días. Dejá la mitad.»']) : turna(m, c.nombre, ['«¿Encima charlatán? Ahora es doble.»', '«Cada palabra te sale más cara. Van el doble.»']));
+      cartel(m, det.factor < 1 ? turna(m, c.nombre, ['«Bueno. Por ser vos, la mitad.»', '«Me hiciste reír, que hacía días. Dejá la mitad.»']) : turna(m, c.nombre, ['«¿Y además charlatán? Entonces, el doble.»', '«Cada palabra te sale más cara. Van el doble.»']));
       return true;
     }
   }

@@ -196,12 +196,12 @@ function presentar(m: Mundo, como: string): boolean {
   const c = m.cabildo;
   if (c.presentado > m.minuto) return no(m, '«Ya está hecho. Vaya de mañana.»');
   if (como === 'favor') {
-    if (c.favor !== null) return no(m, '«Primero cumplí con el favor que me debés.»');
+    if (c.favor !== null) return no(m, '«Antes del favor nuevo, el viejo. Cumplí y hablamos.»');
     c.favor = Math.floor(azar(m) * LETRADO.favores.length);
   } else if (!pagar(m, LETRADO.presentar)) return false;
   c.presentado = Math.floor(m.minuto) + LETRADO.vale;
   c.pedida = -1;
-  contar(m, '«Mañana o pasado no, dentro del día: vaya de mañana y diga que va de mi parte.»');
+  contar(m, '«Hablado. Te dura un día: andá de mañana y decí que vas de mi parte.»');
   return true;
 }
 
