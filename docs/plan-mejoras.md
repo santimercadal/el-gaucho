@@ -35,6 +35,7 @@ Dos piezas a la vez como mucho. Una tanda empieza cuando la anterior está unida
 
 - Escape, o un botón chico en el teléfono, abre la pausa encima del juego: Seguir, Ajustes, Cómo se juega, Guardar una copia, Salir a la portada. El tiempo se detiene.
 - Ajustes, guardados aparte y validados: velocidad del texto, tamaño de la interfaz en escalones enteros, avisos cortos o largos, y mostrar u ocultar ayudas.
+- Accesibilidad, en los mismos ajustes: letra más grande, más contraste, palanca y botones del lado izquierdo o derecho y de dos tamaños, mantener apretado o tocar una vez, y menos movimiento y destellos. En la compu, cambiar las teclas. Ya lo probó Santiago en un teléfono de verdad: anda bien, pero le falta esto.
 - Portada: Continuar primero, con quién sos, la fecha y el lugar. Empezar de nuevo pide confirmación. De fondo, el campo con vida (pasto, un animal, la luz de la hora) en lugar del suelo quieto.
 - Listo cuando se entra, se pausa, se ajusta y se sale sin perder nada, con teclado, mouse y dedo.
 
@@ -105,6 +106,22 @@ Dos piezas a la vez como mucho. Una tanda empieza cuando la anterior está unida
 - «Chau» cierra una charla, «Volver» vuelve a un menú y «Cerrar» cierra.
 - Revisar en su contexto, sin darlo por cierto: «Podés pedir de revisarla», la frase repetida «no se supo más» en ocho personas, «A lo de Sabina, despacio» en casi todos los saludos de veneno, «Lo demás, buscalo», «Así no se arma la mesa» sin decir cuántos faltan, y «Para salir: la bolsa, y ahí Menú».
 - El pulpero habla de los africanos solo como carga y trabajo (`charla.ts`, cerca de la línea 345). Darles intereses propios, acá y donde se repita.
+
+### Tanda 6
+
+**6A. Carretas en el camino** · rama `mejora/carretas` · `cruces.ts`, un `carretas.ts` nuevo con sus pruebas, su panel y el modelo en `tools/arte/iso/`
+
+- Carretas con bueyes que andan de verdad por los caminos entre pueblos, postas y estancias, con carretero, a veces escolta, y carga según de dónde vienen: cueros, yerba, géneros, caña, sal. Hoy el tropero aparece en el campo, pero sin carreta.
+- Se puede saludar, comerciar, pedir que te lleven, conchabarse de escolta o asaltarla.
+- El asalto: cortarle el paso, amenazar o pelear. El carretero se entrega, escapa o se defiende según cuántos son, las armas y tu fama. Lo que llevás pesa: hace falta caballo con alforjas, o llevarse la carreta entera, que va despacio y se reconoce.
+- Trae consecuencias: te buscan, sale una partida, se corre la voz y los precios de la zona suben. Si no quedó testigo, tarda más en saberse.
+- Listo cuando se ve andar, se puede comerciar y asaltar con teclado, mouse y dedo, y cada final tiene prueba.
+
+**6B. Que tu gente te ayude a robar** · rama `mejora/cuadrilla` · `seguidores.ts`, `charla-seguidores.ts`, `casas.ts` y su panel. Después de 6A y 4A
+
+- No hace falta inteligencia artificial de afuera, que se paga por uso, pide internet y una cuenta. Los seguidores ya deciden solos con reglas; se les suman papeles: vigilar, cortar el paso, cargar, tener los caballos y pelear.
+- Cada uno acepta o no según cómo es, cuánto te quiere y a quién se le roba. Alguno se niega, otro se asusta y se va, otro te vende. Después piden su parte.
+- Listo cuando una cuadrilla de tres asalta una carreta y una casa, cada papel cambia el resultado y hay pruebas de la negativa, la huida y el reparto.
 
 ## Para decidir con Santiago
 
