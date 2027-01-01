@@ -1,9 +1,10 @@
 /** Dibuja un panel y lo maneja con teclado, mouse y dedo. No sabe nada del Mundo. */
 import { P } from '../arte/paleta.ts';
+import { conTeclas, renglon } from '../plataforma/ajustes.ts';
 import type { Accion } from '../plataforma/entrada.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
 import { bitMarca } from './elegir.ts';
-import { caja, centradoVarios, centradoY, medidor, rgb, texto } from './dibujo.ts';
+import { caja, centradoVarios, centradoY, medidor, rgb, texto, tonoFondo, velo } from './dibujo.ts';
 import { adentro, envolver, moverFoco, sinTecla, type Medir, type Rumbo } from './logica.ts';
 import type { Panel } from './paneles.ts';
 import { moverEnFicha } from './ventana-ficha.ts';
@@ -19,6 +20,8 @@ const paraElDedo = (p: Panel): Panel => ({
   pie: p.pie.map((o) => ({ ...o, rotulo: sinTecla(o.rotulo) })),
   parrafos: p.parrafos.map((q) => ({ ...q, texto: sinTecla(q.texto) })),
 });
+/** Y con las teclas que cada uno se puso. */
+const conLasSuyas = (p: Panel): Panel => ({ ...p, pie: p.pie.map((o) => ({ ...o, rotulo: conTeclas(o.rotulo) })) });
 
 export class Ventana {
   private panel: Panel | null = null;
@@ -31,6 +34,10 @@ export class Ventana {
   private fila: () => number;
   /** La textura del retrato, si el panel lo pide. */
   retrato: string | null = null;
+  /** La portada no oscurece lo que tiene detrás. */
+  sinVelo = false;
+  /** El botón que se está apretando: se dibuja hundido. */
+  private hundido = '';
 
   constructor(escena: Phaser.Scene, fila: () => number) {
     this.escena = escena;
@@ -54,7 +61,7 @@ export class Ventana {
 
   /** `nuevo`: es otro panel, así que el foco y la página arrancan de cero. */
   mostrar(panel: Panel, nuevo = false): void {
-    if (nuevo) { this.foco = ''; this.pagina = 0; }
+    if (nuevo) { this.foco = ''; this.pagina = 0; this.hundido = ''; }
     this.panel = panel;
     this.dibujar();
   }
@@ -62,6 +69,7 @@ export class Ventana {
   cerrar(): void {
     this.panel = null;
     this.medidas = null;
+    this.hundido = '';
     this.borrar();
   }
 
@@ -110,6 +118,30 @@ export class Ventana {
     return elegido;
   }
 
+  /** El que tiene el foco. */
+  get enfocado(): string {
+    return this.foco;
+  }
+
+  /** Apretar sin elegir todavía: el botón se hunde. Con `soltar` en el mismo lugar se elige. */
+  apretar(x: number, y: number): string | null {
+    const b = this.medidas && enfocables(this.medidas).find((q) => adentro(q, x, y));
+    if (!b) return null;
+    this.foco = this.hundido = b.id;
+    this.dibujar();
+    return b.id;
+  }
+
+  soltar(x: number, y: number): string | null {
+    const id = this.hundido;
+    if (!id) return null;
+    this.hundido = '';
+    const elegido = this.pulsar(x, y);
+    if (elegido === id) return elegido;
+    this.dibujar();
+    return null;
+  }
+
   private activar(id: string): string | null {
     if (id === 'pag-' || id === 'pag+') {
       this.hojear(id === 'pag+' ? 1 : -1);
@@ -146,7 +178,7 @@ export class Ventana {
   }
 
   private dibujar(): void {
-    const panel = conDedo() ? paraElDedo(this.panel!) : this.panel!;
+    const panel = conDedo() ? paraElDedo(this.panel!) : conLasSuyas(this.panel!);
     this.borrar();
     const { width: an, height: al } = this.escena.scale;
     const m = medirPanel(panel, an, al, this.fila(), this.medir, this.pagina);
@@ -161,9 +193,9 @@ export class Ventana {
     }
 
     const fondo = this.poner(this.escena.add.graphics());
-    fondo.fillStyle(rgb(P.linea), 0.6).fillRect(0, 0, an, al);
+    if (!this.sinVelo) fondo.fillStyle(rgb(P.linea), velo()).fillRect(0, 0, an, al);
     caja(fondo, m.caja.x - 1, m.caja.y - 1, m.caja.an + 2, m.caja.al + 2, P.paja, P.linea);
-    fondo.fillStyle(rgb(P.maderaHonda)).fillRect(m.caja.x + 1, m.caja.y + 1, m.caja.an - 2, m.caja.al - 2);
+    fondo.fillStyle(rgb(tonoFondo(P.maderaHonda))).fillRect(m.caja.x + 1, m.caja.y + 1, m.caja.an - 2, m.caja.al - 2);
     fondo.fillStyle(rgb(P.pajaHonda)).fillRect(m.caja.x + 4, m.titulo.y + m.titulo.al, m.caja.an - 8, 1);
     this.escribir(m.titulo.x, centradoY(m.titulo.y, m.titulo.al), panel.titulo, P.pajaLuz);
 
@@ -277,17 +309,24 @@ export class Ventana {
     g.fillStyle(rgb(P.fuegoBlanco)).fillRect(fx, fy, lado, 1).fillRect(fx, fy + lado - 1, lado, 1).fillRect(fx, fy, 1, lado).fillRect(fx + lado - 1, fy, 1, lado);
   }
 
-  private boton(b: Boton, rotulo: string): void {
+  /** Lo que se aprieta baja un píxel. */
+  private donde(b: Boton): Boton {
+    return this.hundido === b.id ? { ...b, y: b.y + 1, al: b.al - 1 } : b;
+  }
+
+  private boton(quieto: Boton, rotulo: string): void {
+    const b = this.donde(quieto);
     const g = this.poner(this.escena.add.graphics());
     const apagado = b.opcion?.activo === false;
     this.marco(g, b, apagado ? P.maderaHonda : b.opcion?.destacado ? P.rojo : P.madera);
-    if (!apagado) g.fillStyle(rgb(b.opcion?.destacado ? P.rosado : P.maderaLuz)).fillRect(b.x + 1, b.y + 1, b.an - 2, 1);
+    if (!apagado && this.hundido !== b.id) g.fillStyle(rgb(b.opcion?.destacado ? P.rosado : P.maderaLuz)).fillRect(b.x + 1, b.y + 1, b.an - 2, 1);
     const t = this.escribir(0, centradoY(b.y, b.al), rotulo, apagado ? P.piedraSombra : P.hueso);
     t.x = b.x + Math.floor((b.an - t.width) / 2);
   }
 
   /** Una opción de la lista: ícono, nombre y, a la derecha, el detalle. */
-  private opcion(b: Boton, elegida: boolean): void {
+  private opcion(quieto: Boton, elegida: boolean): void {
+    const b = this.donde(quieto);
     const o = b.opcion!;
     const g = this.poner(this.escena.add.graphics());
     const apagada = o.activo === false;
@@ -315,12 +354,13 @@ export class Ventana {
     const color = o.destacado ? P.rosado : o.tenue || apagada ? P.calHonda : P.hueso;
     // Una pregunta larga usa dos renglones si la fila alcanza; si no, se corta con puntos.
     const renglones = envolver(o.rotulo, libre, this.medir);
-    const caben = Math.max(1, Math.floor((b.al - 1) / 10));
+    const paso = renglon() - 1;
+    const caben = Math.max(1, Math.floor((b.al - 1) / paso));
     // Un nombre y un detalle que no entran lado a lado van uno abajo del otro, sin partir palabras.
     const apretado = renglones.length > caben || o.rotulo.split(' ').some((w) => this.medir(w) > libre);
     if (apretado && detalle && !ancho && b.al >= 22 && this.medir(o.rotulo) <= todo && this.medir(o.detalle!) <= todo) {
-      const y = centradoVarios(b.y, b.al, 2, 10);
-      detalle.setPosition(x, y + 10);
+      const y = centradoVarios(b.y, b.al, 2, paso);
+      detalle.setPosition(x, y + paso);
       this.escribir(x, y, o.rotulo, color);
       return;
     }
@@ -329,13 +369,14 @@ export class Ventana {
       while (ultimo && this.medir(`${ultimo}…`) > libre) ultimo = ultimo.slice(0, -1);
       renglones.splice(caben - 1, renglones.length, `${ultimo.trimEnd()}…`);
     }
-    const arriba = centradoVarios(b.y, b.al, renglones.length, 10);
-    renglones.forEach((r, i) => this.escribir(x, arriba + i * 10, r, color));
+    const arriba = centradoVarios(b.y, b.al, renglones.length, paso);
+    renglones.forEach((r, i) => this.escribir(x, arriba + i * paso, r, color));
   }
 
   private marco(g: Phaser.GameObjects.Graphics, b: Boton, fondo: number): void {
     const enfocado = this.foco === b.id;
-    caja(g, b.x, b.y, b.an, b.al, fondo, enfocado ? P.fuegoBlanco : P.linea);
+    const apretado = this.hundido === b.id;
+    caja(g, b.x, b.y, b.an, b.al, apretado ? P.maderaHonda : fondo, enfocado ? P.fuegoBlanco : P.linea);
     // El foco lleva marco doble: se ve también sin distinguir colores.
     if (enfocado) {
       g.fillStyle(rgb(P.fuegoBlanco));
