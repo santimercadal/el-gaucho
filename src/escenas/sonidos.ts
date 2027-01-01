@@ -13,7 +13,7 @@ import { SITIOS } from '../sim/sitios.ts';
 import { orillaAgua, orillaCosta, terreno, type Terreno } from '../sim/terreno.ts';
 import { fechaDe, type Estacion } from '../sim/tiempo.ts';
 import type { AccionPosible, Aviso, Clima, Mundo, Pedido } from '../sim/tipos.ts';
-import { enCiudad, enMuelle } from '../sim/traza.ts';
+import { PLAZA, enCiudad, enMuelle } from '../sim/traza.ts';
 import { intensidad, mojadoDe } from './cielo.ts';
 import { enPantalla } from './iso.ts';
 import { viento } from './viento.ts';
@@ -29,12 +29,15 @@ export function lejos(donde: Punto, yo: Punto, alcance = 460): Lugar {
   return { vol: acotar(1 - d / alcance) ** 1.5, pan: acotar(dx / 360, -0.8, 0.8) };
 }
 
-/** Lo que pisa: el muelle es tabla, la ciudad empedrado y adentro de un rancho, tierra. */
-export function pasoDe(t: Terreno, donde: { muelle?: boolean; ciudad?: boolean; adentro?: boolean }): Id {
+/** Lo apisonado de la plaza, sin las veredas de alrededor. */
+const enPlaza = (x: number, y: number): boolean => x >= PLAZA.x0 + 9 && x < PLAZA.x1 - 9 && y >= PLAZA.y0 + 9 && y < PLAZA.y1;
+
+/** Lo que pisa: el muelle es tabla, la ciudad empedrado, y la plaza y adentro de un rancho, tierra. */
+export function pasoDe(t: Terreno, donde: { muelle?: boolean; plaza?: boolean; ciudad?: boolean; adentro?: boolean }): Id {
   if (donde.muelle) return 'pasoMadera';
   if (t === 'agua' || t === 'paso') return 'pasoAgua';
-  if (donde.ciudad) return 'pasoPiedra';
-  return t === 'camino' || donde.adentro ? 'pasoTierra' : 'pasoPasto';
+  if (donde.ciudad && !donde.plaza) return 'pasoPiedra';
+  return t === 'camino' || donde.plaza || donde.adentro ? 'pasoTierra' : 'pasoPasto';
 }
 
 // ───────── El ambiente ─────────
@@ -257,7 +260,7 @@ export class Oido {
       }
     }
     if (!c && this.pisa('yo', j.mirada.paso)) {
-      const id = pasoDe(terreno(j.pos.x, j.pos.y), { muelle: enMuelle(j.pos.x, j.pos.y), ciudad: enCiudad(j.pos.x, j.pos.y), adentro: this.adentro });
+      const id = pasoDe(terreno(j.pos.x, j.pos.y), { muelle: enMuelle(j.pos.x, j.pos.y), plaza: enPlaza(j.pos.x, j.pos.y), ciudad: enCiudad(j.pos.x, j.pos.y), adentro: this.adentro });
       this.salida.sonar(id, j.agachado ? 0.35 : j.corre ? 1 : 0.7, 0);
     }
   }

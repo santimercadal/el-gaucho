@@ -133,6 +133,7 @@ test('cada suelo tiene su paso', () => {
   assert.equal(pasoDe('paso', {}), 'pasoAgua');
   assert.equal(pasoDe('agua', { muelle: true }), 'pasoMadera');
   assert.equal(pasoDe('camino', { ciudad: true }), 'pasoPiedra');
+  assert.equal(pasoDe('pasto', { ciudad: true, plaza: true }), 'pasoTierra');
   assert.equal(pasoDe('pasto', { adentro: true }), 'pasoTierra');
 });
 
