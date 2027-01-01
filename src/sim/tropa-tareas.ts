@@ -29,7 +29,7 @@ export function soltarTarea(m: Mundo): void {
   cursos.delete(m);
   if (m.tropa.reyuno) {
     const q = m.caballos.find((z) => z.id === m.tropa.reyuno);
-    if (q) devolver(m, q.carga);
+    if (q) devolver(m, q.alforjas ? [...q.carga, { articulo: 'alforjas', cantidad: 1, nacio: Math.floor(m.minuto), calidad: 1 }] : q.carga);
     m.caballos = m.caballos.filter((z) => z !== q);
     m.tropa.reyuno = 0;
   }

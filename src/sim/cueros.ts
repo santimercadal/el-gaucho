@@ -1,6 +1,6 @@
 /** El cuero: estaquear, apilar, curtir, y lo que le hace el tiempo en cada paso. */
 import { cartel } from './avisos.ts';
-import { traspasar } from './bolsa.ts';
+import { lugaresBolsa, traspasar } from './bolsa.ts';
 import { llueve } from './clima.ts';
 import { dist } from './lugares.ts';
 import { CUEROS_FRESCOS, CUEROS_SECOS } from './montones.ts';
@@ -67,7 +67,7 @@ export function sacarCueros(m: Mundo, id: number): boolean {
   for (let i = 0; i < o.cueros.length;) {
     const c = o.cueros[i]!;
     const sale: Bulto = listo ? { articulo: 'suela', cantidad: 1, nacio: Math.floor(m.minuto), calidad: redondo(c.calidad * merma) } : sacarHoja(c);
-    if (!traspasar([sale], sale, m.jugador.bolsa, TOPES.peso)) { i++; continue; }
+    if (!traspasar([sale], sale, m.jugador.bolsa, TOPES.peso, lugaresBolsa(m))) { i++; continue; }
     o.cueros.splice(i, 1);
     sacados++;
   }

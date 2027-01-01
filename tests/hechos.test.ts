@@ -278,7 +278,7 @@ test('la Agraciada: de noche, en tierra firme, con lanchones y gente que baja', 
   poner(m, hombreDeLaPlaya());
   paso(m);
   assert.match(apuntes(m), /Agraciada/);
-  m.caballos = [{ ...nuevo().caballos[0]!, id: 900, dueno: 'mio', estado: 'sigue', pos: { ...m.jugador.pos } } as Mundo['caballos'][number]];
+  m.caballos = [{ ...nuevo().caballos[0]!, id: 900, dueno: 'mio', estado: 'sigue', carga: [], pos: { ...m.jugador.pos } } as Mundo['caballos'][number]];
   assert.ok(pide(m, 'darCaballo'));
   assert.equal(m.caballos.length, 0);
   m.minuto = hora(1825, 4, 34);

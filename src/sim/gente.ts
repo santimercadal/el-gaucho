@@ -230,7 +230,7 @@ export function pedidoGente(m: Mundo, p: Pedido): boolean | null {
     cartel(m, '«A este lo conozco. Te lo cambio, pero no me gusta nada.»');
   } else trato(m, g.sitio);
   const fresco = caballoNuevo({ id: m.serie++, pos: c.pos, semilla: azar(m), dueno: 'mio', manso: 100, recado: c.recado });
-  Object.assign(fresco, { estado: c.estado, carga: c.carga, casa: c.casa });
+  Object.assign(fresco, { estado: c.estado, alforjas: c.alforjas, carga: c.carga, casa: c.casa });
   m.caballos[m.caballos.indexOf(c)] = fresco;
   cartel(m, `Ahora es tuyo ${nombreCaballo(fresco)}, descansado.`);
   return true;

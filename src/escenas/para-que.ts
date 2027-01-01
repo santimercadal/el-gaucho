@@ -12,17 +12,19 @@ export const PARA_QUE: Record<Articulo, string> = {
   yerba: 'Para el mate.', mate: 'Falta yerba, caldera y un fuego.', caldera: 'Calienta el agua del mate.', pluma: 'De ñandú. La compra la pulpería.', grasa: 'Con dos, al fuego, salen velas.',
   cueroChico: 'Da tientos o retoba boleadoras.', vela: 'La compra la pulpería.', piedra: 'Corta, y es la cabeza de un hacha.', cuerda: 'Para atar.', hachaPiedra: 'Voltea árboles, más lento. Se gasta.',
   caronero: 'El facón largo: llega más lejos. También carnea.', sable: 'Para pelear, a pie y a caballo.', arco: 'Caza y pelea de lejos, sin ruido. Lleva flechas.', flecha: 'Para el arco. La que acierta se recupera.',
-  honda: 'Tira piedras. Voltea animales chicos.', trabuco: 'Un tiro de cerca. Cargarlo lleva su rato.', polvora: 'Una carga de trabuco cada una.',
+  honda: 'Tira piedras. Voltea animales chicos.', trabuco: 'Un tiro de cerca. Cargarlo lleva su rato.', polvora: 'Una carga de trabuco cada una.', maleta: 'De cuero. Cruzada al cuerpo, te entra más.',
+  alforjas: 'Van sobre el recado: el caballo lleva más.',
 };
 
 export const QUE_ES: Record<Receta, string> = {
   cuerda: 'Paja retorcida. Se hace en cualquier lado.', tientos: 'Cuero cortado en tiras: tres cuerdas.', hachaPiedra: 'Para voltear árboles sin comprar una. Se gasta.',
   lanza: 'Una vara con punta.', arco: 'Una vara doblada y una cuerda.', flecha: 'Cortas, con punta de piedra. Salen cuatro.', honda: 'Cuerda trenzada, con un hueco para la piedra.', caronero: 'De una hoja de sable, acortada.', boleadoras: 'Tres piedras retobadas en cuero.', velas: 'Al lado de un fogón. Salen tres.', lazo: 'Trenzado de cuero curtido.', botas: 'Te las ponés al terminar.',
-  charque: 'Con sol, en tu estaqueadero.', panuelo: 'Se teje en tu rancho, si perdiste el tuyo.', poncho: 'Se teje en tu rancho, si perdiste el tuyo.',
+  charque: 'Con sol, en tu estaqueadero.', maleta: 'Un cuero curtido o seco, atado con tientos.', panuelo: 'Se teje en tu rancho, si perdiste el tuyo.', poncho: 'Se teje en tu rancho, si perdiste el tuyo.',
 };
 
 /** Cómo se consigue un ingrediente. */
 export const DE_DONDE: Partial<Record<Articulo, string>> = {
+  cueroSeco: 'El cuero se seca en el estaqueadero.',
   piedra: 'Las piedras se juntan al pie de las rocas.', vara: 'Las varas se cortan de un árbol, con facón o con una piedra.', palo: 'Los palos salen de voltear un coronilla.',
   paja: 'La paja se corta parándote en un pajonal.', cuerda: 'La cuerda se hace con paja o con un cuero chico.', cueroChico: 'Los cueros chicos salen de la caza.', grasa: 'La grasa sale de la caza.',
   suela: 'La suela es cuero curtido en el noque.', carneCruda: 'La carne sale de carnear.', lana: 'La lana sale de las ovejas.',

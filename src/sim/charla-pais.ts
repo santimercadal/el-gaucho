@@ -309,9 +309,9 @@ export function respuestaDe(m: Mundo, quien: string, tema: string): string[] {
     }
     case 'trato': {
       const dicen: Partial<Record<OficioSitio, string>> = {
-        pulpero: 'Compro cueros, vino y alhajas. Vendo galleta, yuyos, lazo, facón, hacha, recado y chifle.',
+        pulpero: 'Compro cueros, vino y alhajas. Vendo galleta, yuyos, lazo, facón, hacha, recado, alforjas, maletas y chifle.',
         herrero: 'Vendo facón y hacha. Compro poco: alguna alhaja o un fierro usado.',
-        posta: `Te cambio el caballo cansado por uno fresco, ${reales(CABALLO.cambio)}. También vendo caballos, recado y galleta.`,
+        posta: `Te cambio el caballo cansado por uno fresco, ${reales(CABALLO.cambio)}. También vendo caballos, recado, alforjas y galleta.`,
         puestero: 'Vendo un caballo y compro otro, si no tiene historia.',
         estanciera: 'Vendo caballos mansos y compro los buenos. El precio lo pongo yo, que para eso es mi estancia.',
         cacique: 'Plata poca nos sirve. Por una damajuana te cambiamos el caballo cansado. Caballos, lazos y recados, se conversa.',
@@ -349,7 +349,7 @@ function carta(o: OficioSitio, clase: ClaseSitio, anio: number): { compra: Lista
     return { compra: PRECIOS.compra, venta: { ...venta, chifle: TRATOS.chifle, ...(seVende('tenaza', anio) ? { tenaza } : {}) } };
   }
   if (o === 'herrero') return TRATOS.herrero;
-  if (o === 'posta') return { compra: {}, venta: { recado: PRECIOS.venta.recado, galleta: PRECIOS.venta.galleta } };
+  if (o === 'posta') return { compra: {}, venta: { recado: PRECIOS.venta.recado, alforjas: PRECIOS.venta.alforjas, maleta: PRECIOS.venta.maleta, galleta: PRECIOS.venta.galleta } };
   return o === 'cacique' && clase === 'toldos' ? TRATOS.toldos : { compra: {}, venta: {} };
 }
 const vendeCaballos = (o: OficioSitio): boolean => o === 'posta' || o === 'puestero' || o === 'estanciera' || o === 'cacique';

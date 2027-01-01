@@ -5,7 +5,7 @@ import { accionAlRancho } from './anos.ts';
 import { accionCampana, gestar } from './campana.ts';
 import { accionCiudad, tocarChanga } from './ciudad.ts';
 import { cartel } from './avisos.ts';
-import { agregar, pasada, tiene, tieneCuchillo } from './bolsa.ts';
+import { agregar, lugaresBolsa, pasada, tiene, tieneCuchillo } from './bolsa.ts';
 import { accionBagual, accionDoma, accionEnlazado, accionMontar, accionSoltar, alcanceLazo, montado, tirarLazo, tocarCaballo } from './caballos.ts';
 import { accionCargar } from './armas.ts';
 import { accionCaza, cazar, conOvejaAjena } from './caza.ts';
@@ -240,7 +240,7 @@ function asar(m: Mundo): void {
     const b = bolsa[i]!;
     if (b.articulo !== 'carneCruda' || pasada(b, m.minuto)) continue;
     bolsa.splice(i, 1);
-    agregar(bolsa, { ...b, articulo: 'carneAsada' });
+    agregar(bolsa, { ...b, articulo: 'carneAsada' }, lugaresBolsa(m));
   }
   cartel(m, 'Asaste la carne.');
 }

@@ -19,7 +19,7 @@ export const pideFilo = (que: Receta): boolean => 'filo' in RECETAS[que];
 export const alcanzaPara = (m: Mundo, que: Receta): boolean => ingredientes(m, que).every((p) => p.hay >= p.cuantos) && (!pideFilo(que) || tieneFilo(m));
 
 /** Las que se hacen en cualquier lado, sin más que lo que se lleva encima. */
-export type DeMano = 'cuerda' | 'tientos' | 'hachaPiedra' | 'lanza' | 'boleadoras' | 'velas' | 'arco' | 'flecha' | 'honda' | 'caronero';
+export type DeMano = 'cuerda' | 'tientos' | 'hachaPiedra' | 'lanza' | 'boleadoras' | 'velas' | 'arco' | 'flecha' | 'honda' | 'caronero' | 'maleta';
 export const esDeMano = (que: Receta): que is DeMano => 'da' in RECETAS[que];
 const HECHO: Record<DeMano, (m: Mundo) => string> = {
   cuerda: () => 'Retorciste la paja. Ya es una cuerda.',
@@ -32,6 +32,7 @@ const HECHO: Record<DeMano, (m: Mundo) => string> = {
   honda: () => 'Trenzaste la cuerda con un hueco para la piedra. Ya es una honda.',
   caronero: () => 'Acortaste la hoja del sable y le pusiste cabo. Va cruzado bajo las caronas.',
   velas: () => 'Derretiste la grasa y sacaste tres velas.',
+  maleta: () => 'Doblaste el cuero y lo cerraste con tientos. Ya es una maleta.',
 };
 export function hacerAMano(m: Mundo, que: DeMano): boolean {
   const no = (texto: string): boolean => { cartel(m, texto); return false; };

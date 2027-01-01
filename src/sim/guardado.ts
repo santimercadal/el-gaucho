@@ -24,7 +24,8 @@ import { fecha, mesDe } from './tiempo.ts';
 import { validarViaje } from './viaje.ts';
 import { cambioTodo, choque, choqueVaca, lugarLibre } from './vivo.ts';
 import { anioDelMapa } from './zonas.ts';
-import { COMIDA, TOPES } from './numeros.ts';
+import { acomodar, lugaresBolsa } from './bolsa.ts';
+import { CABALLO, COMIDA, MALETA, TOPES } from './numeros.ts';
 import { razaGuardada } from './razas-zona.ts';
 import { ARTICULOS, MALES_HONDOS, PRENDAS_CUERPO, type Bulto, type Causa, type EstadoPeon, type EstadoVaca, type Mal, type Mirada, type Mundo, type Vibora } from './tipos.ts';
 
@@ -88,15 +89,23 @@ export function aspectoDe(v: unknown): Aspecto {
   return r;
 }
 
-export function bolsa(v: unknown, ahora: number): Bulto[] {
+/** lugares: los casilleros de donde está guardado. Un casillero repetido o que no existe pasa al primero libre. */
+export function bolsa(v: unknown, ahora: number, lugares: number = TOPES.bultos): Bulto[] {
   const r: Bulto[] = [];
-  for (const q of lista(v, TOPES.bultos)) {
+  const tomados = new Set<number>();
+  for (const q of lista(v, lugares)) {
     const articulo = propio(q, 'articulo') as Bulto['articulo'];
     const cantidad = entero(propio(q, 'cantidad'), 1, TOPES.cantidad, 0);
-    if (ARTICULOS.includes(articulo) && cantidad) r.push({ articulo, cantidad, nacio: num(propio(q, 'nacio'), 0, ahora, Math.floor(ahora)), calidad: num(propio(q, 'calidad'), 0, 1, 1) });
+    if (!ARTICULOS.includes(articulo) || !cantidad) continue;
+    const lugar = entero(propio(q, 'lugar'), 0, lugares - 1, -1);
+    const libre = lugar >= 0 && !tomados.has(lugar);
+    if (libre) tomados.add(lugar);
+    r.push({ articulo, cantidad, nacio: num(propio(q, 'nacio'), 0, ahora, Math.floor(ahora)), calidad: num(propio(q, 'calidad'), 0, 1, 1), ...(libre ? { lugar } : {}) });
   }
   return r;
 }
+/** Lo que puede haber en un cuerpo: la bolsa con la maleta y, aparte, la maleta. */
+export const LUGARES_CUERPO = TOPES.bultos + MALETA.lugares + 1;
 
 const CAUSAS: Causa[] = ['hambre', 'sed', 'frio', 'veneno', 'bala', 'sangrado', 'empacho', 'enfriado', 'arbol', 'caida', 'ahogado', ...MALES_HONDOS, 'parto', 'lanza', 'metralla', 'colmillo'];
 const MAL: Mal[] = ['veneno', 'sangrado', 'empacho', 'enfriado', 'borracho', ...MALES_HONDOS];
@@ -104,11 +113,19 @@ const VACA: EstadoVaca[] = ['suelta', 'enlazada', 'asustada', 'muerta', 'osament
 const PEON: EstadoPeon[] = ['ronda', 'sospecha', 'persigue', 'apunta', 'recarga', 'busca', 'vuelve'];
 const VIBORA: Vibora['estado'][] = ['quieta', 'alerta', 'ataca', 'huye', 'muerta'];
 
+function casillerosDeAntes(m: Mundo): void {
+  acomodar(m.jugador.bolsa, TOPES.bultos);
+  for (const c of m.caballos) acomodar(c.carga, CABALLO.bultos);
+  for (const q of m.montones) acomodar(q.bolsa, TOPES.bultos);
+  for (const t of m.tumbas) acomodar(t.bolsa, TOPES.bultos);
+  acomodar(m.ciudad.arcon, TOPES.bultos);
+}
+
 /** Un Mundo sano a partir de cualquier cosa, o null si eso no es una partida. */
 export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
   try {
     const version = propio(dato, 'version');
-    if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8) return null;
+    if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8 && version !== 9) return null;
     const m = crearMundo(semilla, nombreDe(propio(dato, 'nombre')), aspectoDe(propio(dato, 'aspecto')));
     if (version === 1) return m;
 
@@ -145,7 +162,9 @@ export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
       if (donde === 'colgada' && !lugar) donde = 'guardada';
       j.ropa[p] = { donde, agua: num(propio(e, 'agua'), 0, 100, 0), lugar };
     }
-    if (Array.isArray(propio(dj, 'bolsa'))) j.bolsa = bolsa(propio(dj, 'bolsa'), m.minuto);
+    // Hasta la versión 8 no había maleta ni casilleros: queda sin ponerse y las cosas, seguidas como estaban.
+    j.maleta = bool(propio(dj, 'maleta'));
+    if (Array.isArray(propio(dj, 'bolsa'))) j.bolsa = bolsa(propio(dj, 'bolsa'), m.minuto, lugaresBolsa(m));
     j.plata = entero(propio(dj, 'plata'), 0, TOPES.plata, 0);
     j.chifle = entero(propio(dj, 'chifle'), 0, COMIDA.sorbos, 0);
 
@@ -201,7 +220,7 @@ export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
     }
     m.tumbas = lista(propio(dato, 'tumbas'), TOPES.cruces).filter((t) => typeof t === 'object' && t !== null).map((t) => ({
       pos: punto(propio(t, 'pos'), INICIO, libre), nombre: nombreDe(propio(t, 'nombre')),
-      bolsa: bolsa(propio(t, 'bolsa'), m.minuto), plata: entero(propio(t, 'plata'), 0, TOPES.plata, 0), minuto: num(propio(t, 'minuto'), 0, m.minuto, 0),
+      bolsa: bolsa(propio(t, 'bolsa'), m.minuto, LUGARES_CUERPO), plata: entero(propio(t, 'plata'), 0, TOPES.plata, 0), minuto: num(propio(t, 'minuto'), 0, m.minuto, 0),
       enterrada: bool(propio(t, 'enterrada'), true), tela: entero(propio(t, 'tela'), 0, LIMITES.tela - 1, 0),
       ...(propio(t, 'saqueoVisto') === true ? { saqueoVisto: true } : {}),
     }));
@@ -229,6 +248,8 @@ export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
     validarCampana(dato, m);
     validarMate(dato, m);
     validarArmas(dato, m);
+    // De la 8 a la 9: lo guardado no tenía casillero; cada cosa se queda en el orden en que estaba.
+    if (version < 9) casillerosDeAntes(m);
     if (m.muerte) j.cuerpo.salud = 0;
     else if (j.cuerpo.salud === 0) j.cuerpo.salud = 1;
     return m;
@@ -239,8 +260,8 @@ export function validarMundo(dato: unknown, semilla = SEMILLA): Mundo | null {
 
 /** La partida como texto, para guardarla o llevársela. null si no se puede. */
 export function aTexto(m: Mundo): string | null {
-  const sano = validarMundo({ version: 8, ...m });
-  const texto = sano && JSON.stringify({ version: 8, ...sano });
+  const sano = validarMundo({ version: 9, ...m });
+  const texto = sano && JSON.stringify({ version: 9, ...sano });
   return texto && texto.length <= TOPE ? texto : null;
 }
 

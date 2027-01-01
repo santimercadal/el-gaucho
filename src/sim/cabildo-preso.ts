@@ -67,6 +67,7 @@ function requisar(m: Mundo): void {
   const arriba = montado(m);
   const conVos = m.caballos.filter((c) => c.dueno === 'mio' && (c === arriba || c.estado === 'sigue' || Math.hypot(c.pos.x - m.jugador.pos.x, c.pos.y - m.jugador.pos.y) < 420));
   const fuera = elPueblo('montevideo').pos;
+  if (conVos.some((c) => c.robado && (c.alforjas || c.carga.length))) cartel(m, 'Los caballos robados se fueron con todo lo que llevaban.');
   m.caballos = m.caballos.filter((c) => !(conVos.includes(c) && c.robado));
   // Los tuyos quedan atados del lado de afuera del portón, y te esperan.
   conVos.filter((c) => !c.robado).forEach((c, i) => {

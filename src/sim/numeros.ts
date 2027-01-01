@@ -29,13 +29,17 @@ export const COMIDA = { carneAsada: 45, carneCruda: 20, galleta: 15, charque: 35
 export const PESO = { facon: 0.5, lazo: 1.5, chifle: 1, carneCruda: 3, carneAsada: 2.5, galleta: 0.2, cuero: 12, cueroMarcado: 12, yuyos: 0.1,
   hacha: 2, palo: 8, vara: 3, lena: 4, paja: 2, corteza: 1, cueroSeco: 7, cueroSecoMarcado: 7, suela: 5, sarmiento: 0.2, damajuana: 20, alhaja: 0.5, recado: 14,
   charque: 1, pan: 0.4, leche: 1, queso: 1, lana: 2, marcela: 0.1, guaco: 0.1, lanza: 3, boleadoras: 1.5, tenaza: 1.5, yerba: 0.1, mate: 0.2, caldera: 1.2, pluma: 0.1, grasa: 1, cueroChico: 2, vela: 0.1, piedra: 0.5, cuerda: 0.3, hachaPiedra: 2,
-  caronero: 0.8, sable: 1.3, arco: 0.8, flecha: 0.05, honda: 0.1, trabuco: 4, polvora: 0.1 };
+  caronero: 0.8, sable: 1.3, arco: 0.8, flecha: 0.05, honda: 0.1, trabuco: 4, polvora: 0.1, maleta: 1, alforjas: 2 };
 /** Minutos de juego hasta que se pasa la carne, desde que se obtuvo. */
 export const CARNE = { cruda: 1440, crudaVerano: 720, asada: 2880, /** La leche no espera. */ leche: 1440, enferma: 0.5 };
 export const TOPES = { bultos: 24, cantidad: 99, sabidos: 120, largoTema: 40, tumbas: 6, /** Con las de la familia, después de dejar correr los años. */ cruces: 14, plata: 99999, viboras: 8,
   caballos: 24, tomados: 120, sitios: 200, vacas: 40, arboles: 200, obras: 60, /** Más ranchos que estos no se atienden. */ ranchos: 4, montones: 60, cortados: 80, hechos: 60,
   /** Kilos que se pueden juntar de un muerto. */
   peso: 50 };
+/** La maleta de cuero: lugares que suma a la bolsa. */
+export const MALETA = { lugares: 8 };
+/** Las alforjas: lugares y kilos que suman al caballo. */
+export const ALFORJAS = { lugares: 6, kilos: 20 };
 
 export const MALES = {
   /** Veneno: 100 de fuerza saca 100 de salud en estos segundos; caminando, el doble de rápido. */
@@ -139,7 +143,7 @@ export const CARNEADAS = { probabilidad: 0.85, desde: 480, hasta: 720, segundos:
 /** En reales. compra: lo que paga el pulpero; venta: lo que cobra. */
 export const PRECIOS = {
   compra: { cuero: 8, cueroMarcado: 4, cueroSeco: 14, cueroSecoMarcado: 7, suela: 24, damajuana: 18, alhaja: 15, lana: 5, queso: 4, charque: 3, /** [a verificar] */ pluma: 2, grasa: 2, cueroChico: 3, vela: 2 },
-  venta: { galleta: 1, yuyos: 3, lazo: 8, facon: 10, hacha: 12, recado: 14, boleadoras: 7, tenaza: 9, yerba: 1, mate: 2, caldera: 6, /** [a verificar] */ caronero: 16, trabuco: 40, polvora: 2 },
+  venta: { galleta: 1, yuyos: 3, lazo: 8, facon: 10, hacha: 12, recado: 14, boleadoras: 7, tenaza: 9, yerba: 1, mate: 2, caldera: 6, /** [a verificar] */ caronero: 16, trabuco: 40, polvora: 2, /** [a verificar] */ maleta: 14, alforjas: 18 },
 };
 
 /** --- Etapa 3: el rancho y el oficio --- */
@@ -218,6 +222,7 @@ export const RECETAS = {
   tientos: { pide: [{ de: ['cueroChico'], cuantos: 1 }], filo: true, da: ['cuerda', 3] },
   boleadoras: { pide: [{ de: ['piedra'], cuantos: 3 }, { de: ['cueroChico', 'cueroSeco'], cuantos: 1 }], filo: true, da: ['boleadoras', 1] },
   velas: { pide: [{ de: ['grasa'], cuantos: 2 }], da: ['vela', 3] },
+  maleta: { pide: [{ de: ['cueroSeco', 'suela'], cuantos: 1 }, { de: ['cuerda'], cuantos: 2 }], filo: true, da: ['maleta', 1] },
   lazo: { pide: [{ de: ['suela'], cuantos: 1 }] },
   botas: { pide: [{ de: ['suela'], cuantos: 1 }] },
   charque: { pide: [{ de: ['carneCruda'], cuantos: 1 }] },
@@ -235,7 +240,7 @@ export const VINO = { calor: 25, sueno: -12, borracho: 150, tope: 600, /** Las q
 export const MARCA = { segundos: 5, /** El hierro se calienta en un fogón prendido, a esta distancia del corral. */ fuego: 130, reconoce: 60, chance: 0.5, espera: 1440, buscado: 25 };
 export const PELEA = { separar: 6, dejar: -8, fama: 3, /** Minutos antes del final en que ya no se puede separar. */ margen: 60 };
 export const TRATO = { ayuda: 12, vendimia: 25, regalo: 8, minga: 6, baile: 12, robo: -45, saqueo: -10, /** Lo que se cuentan entre ellos. */ contagio: 0.3, amigo: 25, regala: 40, putea: -25, niega: -60, cadaRegalo: 8640 };
-export const CASA = { ladra: 70, cadaLadrido: 6, /** Probabilidad de alhaja en el arcón. */ alhaja: 0.3, /** Minutos de alerta: por un robo, y por un ladrido. */ alerta: 2880, aviso: 480, repone: 8640, buscado: 25, fama: 12, salen: [8, 18] };
+export const CASA = { ladra: 70, cadaLadrido: 6, /** Probabilidad de alhaja en el arcón, de una maleta y de unas alforjas. */ alhaja: 0.3, maleta: 0.3, alforjas: 0.3, /** Minutos de alerta: por un robo, y por un ladrido. */ alerta: 2880, aviso: 480, repone: 8640, buscado: 25, fama: 12, salen: [8, 18] };
 export const LADRONES = { hora: 120, lejos: 420, probabilidad: 0.14, parte: 0.34 };
 export const LUZ = { /** Cuánto se corre si vas agachado, y fama por enterrar un hueso. */ agachado: 0.4, fama: 3, probabilidad: 0.25, ve: 260, huye: 90, velocidad: 34, apaga: 26, cavar: 6, plata: [15, 60], hallazgo: [0.35, 0.35] };
 export const DUENO = { aparece: 8640, vuelve: 17280, pide: 30, rompe: 45 };

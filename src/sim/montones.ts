@@ -1,6 +1,6 @@
 /** Las cosas en el mundo: lo tirado, las pilas, arcones, estantes y lo enterrado. */
 import { avisar, cartel } from './avisos.ts';
-import { esCarne, tieneCuchillo, traspasar } from './bolsa.ts';
+import { esCarne, lugaresBolsa, tieneCuchillo, traspasar } from './bolsa.ts';
 import { bolsa as leerBolsa, coordenada, entero, lista, num, propio, uno } from './guardado.ts';
 import { dist, techoPropio } from './lugares.ts';
 import { CASAS, type Punto } from './mapa.ts';
@@ -12,12 +12,14 @@ export const CUEROS_SECOS: readonly Articulo[] = ['cueroSeco', 'cueroSecoMarcado
 export const CUEROS_FRESCOS: readonly Articulo[] = ['cuero', 'cueroMarcado'];
 export const esCuero = (a: Articulo): boolean => CUEROS_SECOS.includes(a) || CUEROS_FRESCOS.includes(a);
 const esComida = (a: Articulo): boolean => esCarne(a) || a === 'galleta';
+/** Lo que sigue estando dos años después en un arcón o tirado. */
+export const aguanta = (a: Articulo): boolean => !esCuero(a) && !esComida(a);
 
-const TOPE_KILOS: Record<Monton['clase'], number> = { suelo: Infinity, escondite: Infinity, pila: MONTON.pila, arcon: MONTON.arcon, estante: MONTON.estante };
+export const TOPE_KILOS: Record<Monton['clase'], number> = { suelo: Infinity, escondite: Infinity, pila: MONTON.pila, arcon: MONTON.arcon, estante: MONTON.estante };
 const vacio = (q: Monton): boolean => !q.bolsa.length && !q.plata;
 const esFijo = (q: Monton): boolean => q.obra !== null || q.casa !== null;
 /** Un montón sin nada desaparece; el arcón y el estante no. */
-function limpiar(m: Mundo, q: Monton): void {
+export function limpiar(m: Mundo, q: Monton): void {
   if (vacio(q) && !esFijo(q)) m.montones.splice(m.montones.indexOf(q), 1);
 }
 
@@ -80,7 +82,7 @@ export function dejarEn(m: Mundo, pos: Punto, bultos: readonly Bulto[], plata: n
 }
 
 /** Un montón al que se llega con la mano. */
-function aMano(m: Mundo, id: number): Monton | undefined {
+export function aMano(m: Mundo, id: number): Monton | undefined {
   const q = m.montones.find((c) => c.id === id);
   return q && q.clase !== 'escondite' && dist(q.pos, m.jugador.pos) <= MONTON.radio ? q : undefined;
 }
@@ -104,7 +106,7 @@ export function meter(m: Mundo, id: number, que: number | 'plata'): boolean {
 }
 
 function tomar(m: Mundo, q: Monton, b: Bulto): number {
-  const van = traspasar(q.bolsa, b, m.jugador.bolsa, TOPES.peso);
+  const van = traspasar(q.bolsa, b, m.jugador.bolsa, TOPES.peso, lugaresBolsa(m));
   if (van) avisar(m, { tipo: 'consiguio', articulo: b.articulo, cantidad: van });
   return van;
 }
@@ -190,7 +192,7 @@ export function correrMontones(m: Mundo): void {
 export function heredarMontones(m: Mundo): void {
   for (const q of [...m.montones]) {
     if (q.casa !== null) continue;
-    q.bolsa = q.bolsa.filter((b) => !esCuero(b.articulo) && !esComida(b.articulo));
+    q.bolsa = q.bolsa.filter((b) => aguanta(b.articulo));
     limpiar(m, q);
   }
 }

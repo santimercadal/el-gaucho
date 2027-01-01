@@ -33,3 +33,30 @@ El lazo, las botas, el charque, el pañuelo y el poncho siguen como estaban. Tod
 ## El mapa
 
 Está en [etapa-4.md](etapa-4.md).
+
+## Acomodar, maleta y alforjas (reglas)
+
+Cada cosa tiene su casillero (`Bulto.lugar`) y se guarda con la partida. Bolsa, caballo, arcón del cuarto o de la casa y pilas del campo se tratan igual (`Donde`):
+
+| Pedido | Qué hace |
+|---|---|
+| `mover` | `de`, `desde` (casillero), `a`, `hasta` y `cantidad`. Mueve, parte la pila, junta dos iguales (tope 99) o las cambia de lugar. Sin `hasta` busca solo |
+| `ordenar` | Junta las pilas y deja todo seguido, por clase |
+| `maleta` | Ponérsela o sacársela |
+| `caballo` con `alforjas` o `sinAlforjas` | Ponerlas o sacarlas |
+
+`casilleros(m, donde)` (`src/sim/acomodo.ts`) da los casilleros para dibujarlos, o `null` si no se llega. De un arcón ajeno solo se saca.
+
+- **Maleta:** 8 casilleros más. Se compra (14 reales en la pulpería), se fabrica (un cuero seco o una suela, 2 cuerdas y filo) o se encuentra en una casa.
+- **Alforjas:** 6 casilleros y 20 kg más para el caballo. Van sobre el recado. Se compran (18 reales, también en la posta) o se encuentran.
+- Llenas no se sacan: primero hay que bajar lo que no entra sin ellas.
+- **El caballo que se pierde:** si lo roban de noche o lo confiscan a la fuerza por robado, se va con todo y se dice. Si se lo llevan por una deuda, la requisa o una apuesta, o si se da de regalo, la carga y las alforjas quedan (en la bolsa o en el suelo).
+- **Al morir:** la maleta queda con el cuerpo. De los caballos que no vuelven al rancho quedan en el suelo las alforjas y lo que aguanta dos años.
+- Las partidas de antes (versión 8) abren sin maleta ni alforjas y con todo en el orden en que estaba.
+
+### Lo histórico
+
+- Alforjas: dos bolsas unidas que iban a los costados del animal. Un [vocabulario criollo](https://elarcondelahistoria.com/vocabulario-criollo-abreviado/) las nombra así en la bestia de carga que llevaba el jinete, y dice que la gente de campo usaba árganas (cilindros de cuero abiertos en una punta) como maletas para llevar sus cosas a caballo. El texto no da fecha.
+- **[a verificar]** Que se usaran con esos nombres en la Banda Oriental entre 1797 y 1828, y que fueran sobre la parte de atrás del recado.
+- **[a verificar]** «Maleta» como bolso que lleva la persona cruzado al cuerpo: no lo confirmamos. En el habla de campo parece más bien una bolsa que iba en el caballo. Se usa por ser el nombre que se entiende.
+- **[a verificar]** Los precios, pesos y lugares son de juego.

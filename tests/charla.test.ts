@@ -43,7 +43,7 @@ function mundo(o: Opciones = {}): Mundo {
     jugador: {
       pos: { x: 0, y: 0 }, mirada: { vista: 'frente', espejo: false, paso: 0 }, agachado: false, durmiendo: false, corre: false, aire: 100,
       cuerpo: { salud: 100, comida: 100, agua: 100, sueno: 100, calor: 100 }, males: o.males ?? {},
-      ropa, bolsa: [], plata: 0, chifle: 4,
+      ropa, bolsa: [], plata: 0, chifle: 4, maleta: false,
     },
     vacas: [], peones: [], viboras: [], vecinos: [],
     tumbas: (o.tumbas ?? []).map((nombre) => ({

@@ -64,6 +64,7 @@ export function responder(m: Mundo, e: Estado, id: string): Respuesta | null {
       if (id === 'esconder') return pedir({ tipo: 'esconder', que: e.elegido < 0 ? 'plata' : e.elegido }, luego);
       const p: Pedido | null = id === 'comer' ? { tipo: 'comer', bulto: e.elegido } : id === 'tirar' ? { tipo: 'tirar', bulto: e.elegido }
         : id === 'trago' ? { tipo: 'tomarChifle' } : id === 'yuyos' ? { tipo: 'usarYuyos' } : id === 'vendarse' ? { tipo: 'vendarse' }
+          : id === 'ponerse-maleta' ? { tipo: 'maleta', que: 'ponerse' } : id === 'sacar-maleta' ? { tipo: 'maleta', que: 'sacarse' }
           : id === 'vino' ? { tipo: 'tomarVino' } : id === 'guardar-arma' ? { tipo: 'empunar', arma: null } : id === 'empunar' ? { tipo: 'empunar', arma: m.jugador.bolsa[e.elegido]!.articulo as Arma } : null;
       return p ? pedir(p, luego) : null;
     }
@@ -280,7 +281,7 @@ function delCaballo(m: Mundo, e: Estado & { tipo: 'caballo' }, id: string): Resp
   if (id === 'no') return panel({ ...e, soltando: false, mensaje: '' }, true);
   if (id === 'soltar-si') return pedir({ tipo: 'caballo', caballo, que: 'soltar' }, (ok, dicho) => (ok ? CERRAR : decir(ok, dicho)));
   if (id === 'seguir' || id === 'quedarse') return pedir({ tipo: 'caballo', caballo, que: id }, (ok, dicho) => (ok ? CERRAR : decir(ok, dicho)));
-  if (id === 'ensillar' || id === 'desensillar') return pedir({ tipo: 'caballo', caballo, que: id }, decir);
+  if (id === 'ensillar' || id === 'desensillar' || id === 'alforjas' || id === 'sinAlforjas') return pedir({ tipo: 'caballo', caballo, que: id }, decir);
   if (clase === 'c') return pedir({ tipo: 'cargar', caballo, bulto: Number(dato) }, decir);
   if (clase === 'd') return pedir({ tipo: 'descargar', caballo, bulto: Number(dato) }, decir);
   return null;

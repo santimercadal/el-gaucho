@@ -31,6 +31,7 @@ export function caerPreso(m: Mundo, { q, fase }: Momento, lado: 0 | 1): void {
   // El caballo y las armas se los quedan. Así era.
   const arriba = montado(m);
   if (arriba) m.caballos = m.caballos.filter((c) => c !== arriba);
+  if (arriba && (arriba.alforjas || arriba.carga.length)) cartel(m, 'El caballo quedó en sus manos, con las alforjas y la carga.');
   m.jugador.bolsa = m.jugador.bolsa.filter((b) => !(ARMAS as readonly Articulo[]).includes(b.articulo) && b.articulo !== 'flecha' && b.articulo !== 'polvora');
   for (const c of m.companeros) if (c.hace === 'sigue' && rancho(m)) { c.hace = 'rancho'; c.pos = null; }
   if (m.perro.estado === 'sigue') m.perro.estado = 'queda';

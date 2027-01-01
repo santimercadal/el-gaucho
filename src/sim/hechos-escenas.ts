@@ -1,6 +1,7 @@
 /** Los ingleses en Montevideo (1807), la Agraciada (1825) y las familias que bajan de las Misiones (1828). Todo sale del reloj. */
 import { cartel, avisar } from './avisos.ts';
 import { dar, gastar } from './bolsa.ts';
+import { tirarAlforjas } from './caballos.ts';
 import { minutoDelMes } from './campanas.ts';
 import { apuntarHecho } from './hechos.ts';
 import { ASPECTOS, aLado, alguien, comidaQueDar, cosa, dist, mirarHacia, sumarFama } from './hechos-comun.ts';
@@ -169,6 +170,7 @@ export function darCaballo(m: Mundo): boolean {
   if (!nocheDeLaPlaya(m.minuto) || t < PLAYA.llegan || dist(hombreDeLaPlaya(), m.jugador.pos) > 90 || m.gesta.hizo.includes('caballoPlaya')) return false;
   const i = m.caballos.findIndex((c) => c.dueno === 'mio' && c.estado !== 'montado' && dist(c.pos, laPlaya().pos) < PLAYA.caballos);
   if (i < 0) return no(m, 'No tenés un caballo de repuesto a mano.');
+  tirarAlforjas(m, m.caballos[i]!);
   m.caballos.splice(i, 1);
   unaVez(m, 'caballoPlaya');
   sumarFama(m, 6);

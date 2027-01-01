@@ -3,7 +3,7 @@ import { CUADRO_INICIAL, elegirCuadro } from './andar.ts';
 import { armaEnMano, hojaPara } from './armas-mano.ts';
 import { MATRERO } from './numeros-armas.ts';
 import { avisar, cartel, reales } from './avisos.ts';
-import { dar, gastar, tiene } from './bolsa.ts';
+import { dar, gastar, lugaresBolsa, tiene } from './bolsa.ts';
 import { laPartidaEs } from './bandos-base.ts';
 import { cuelaPapel, prender, seLoLlevan } from './cabildo.ts';
 import { PARTIDA } from './numeros-cabildo.ts';
@@ -259,7 +259,7 @@ function cobrar(m: Mundo, c: Cruce): void {
     const arriba = k.caballo.estado === 'montado';
     m.caballos.splice(m.caballos.indexOf(k.caballo), 1);
     if (arriba) m.jugador.pos = lugarLibre(m.jugador.pos, choque(m));
-    cartel(m, `Se llevaron ${nombreCaballo(k.caballo)}.`);
+    cartel(m, `Se llevaron ${nombreCaballo(k.caballo)}${k.caballo.alforjas || k.caballo.carga.length ? ' con todo lo que llevaba' : ''}.`);
   }
   m.buscado = Math.max(0, m.buscado - (alcanza ? 60 : 30));
   det.final = [alcanza ? '«Cuentas claras. Y la próxima, con los papeles en regla.»' : '«No alcanza. Nos llevamos lo que hay y la deuda queda anotada.»'];
@@ -393,7 +393,7 @@ export function pedidoCruce(m: Mundo, p: Pedido): boolean | null {
       if (p.articulo === 'damajuana') {
         const i = j.bolsa.findIndex((b) => b.articulo === 'damajuana');
         if (i < 0) return false;
-        if (j.bolsa.length + 2 > TOPES.bultos) return no('No entra más en la bolsa.');
+        if (j.bolsa.length + 2 > lugaresBolsa(m)) return no('No entra más en la bolsa.');
         gastar(m, i);
         dar(m, 'yuyos', 3);
         dar(m, 'lazo', 1);
