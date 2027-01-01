@@ -2,7 +2,7 @@
  * El campo en isométrico: ranchos, árboles, corrales, carretas y todo lo que se apoya en el pasto. El origen de cada
  * modelo es donde la cosa toca el suelo en el juego: el medio del borde sur de su base (sim/cosas.ts).
  */
-import { azar, Lienzo } from '../../../src/arte/lienzo.ts';
+import { azar, Lienzo, SOMBRA } from '../../../src/arte/lienzo.ts';
 import { P, TELAS } from '../../../src/arte/paleta.ts';
 import { Modelo, matriz, type Material, type V3 } from '../../../src/arte/iso/solido.ts';
 import { armarAnimal } from '../../../src/arte/iso/animales.ts';
@@ -17,8 +17,8 @@ const CUERO: Material = { rampa: [P.maderaHonda, P.maderaSombra, P.madera, P.mad
 const BARRO: Material = { rampa: [P.tierraHonda, P.tierraSombra, P.tierra, P.tierraLuz], textura: ({ p }) => (azar(Math.floor(p[0]), Math.floor(p[1]), 9) < 0.08 ? -1 : 0) };
 
 /** Un techo de paja a cuatro aguas, con su cumbrera atada. */
-function pajizo(m: Modelo, x0: number, x1: number, y0: number, y1: number, z0: number, zc: number, cum: number, s: number): void {
-  const z1 = z0 + 3.4, my = (y0 + y1) / 2, fy = (y1 - y0) / 2, h = zc - z1, mat = quincha(zc, s);
+function pajizo(m: Modelo, x0: number, x1: number, y0: number, y1: number, z0: number, zc: number, cum: number, s: number, mat: Material = quincha(zc, s)): void {
+  const z1 = z0 + 3.4, my = (y0 + y1) / 2, fy = (y1 - y0) / 2, h = zc - z1;
   m.convexo(mat, [
     { n: [0, 0, -1], p: [0, 0, z0] }, { n: [1, 0, 0], p: [x1, 0, z1] }, { n: [-1, 0, 0], p: [x0, 0, z1] }, { n: [0, 1, 0], p: [0, y1, z1] }, { n: [0, -1, 0], p: [0, y0, z1] },
     { n: [0, h, fy], p: [0, y1, z1] }, { n: [0, -h, fy], p: [0, y0, z1] }, { n: [h, 0, cum], p: [x1, 0, z1] }, { n: [-h, 0, cum], p: [x0, 0, z1] },
@@ -34,25 +34,75 @@ function tunel(m: Modelo, mat: Material, x0: number, x1: number, cy: number, w: 
 
 // ───────── Casas del campo ─────────
 
+/** La humedad que sube del suelo: manchones más oscuros al pie de la pared. */
+const humedo = (base: Material, semilla: number): Material => ({ ...base, textura: (t) => {
+  const a = Math.abs(t.n[1]) > Math.abs(t.n[0]) ? t.p[0] : t.p[1], q = azar(Math.floor((a + 90) / 9), 1, semilla), sube = q < 0.5 ? 2 + q * 14 + azar(Math.floor(a + 90), 2, semilla) * 2 : 0;
+  return t.p[2] < sube ? -1 : base.textura!(t);
+} });
+/** Paja vieja en un faldón (o remiendo nuevo): un manchón de bordes deshilachados. */
+const gastada = (base: Material, x: number, z: number, paso: number): Material => ({ ...base, textura: (t) => {
+  const d = Math.hypot((t.p[0] - x) / 13, (t.p[2] - z) / 7) + (azar(Math.floor(t.p[0]), 5, 77) - 0.5) * 0.55;
+  return base.textura!(t) + (d < 1 ? paso : 0);
+} });
+const TINAJA: Material = { rampa: [P.tierraHonda, P.tejaSombra, P.teja, P.tejaLuz], textura: ({ p }) => (Math.abs(p[2] - 8) < 0.6 ? -1 : 0) };
+/** Una tinaja de barro con su tapa de tabla. */
+export function tinaja(m: Modelo, x: number, y: number): void {
+  m.juntas(() => { m.elipsoide(TINAJA, [x, y, 5.4], [4.6, 4.6, 5.6]); m.tronco(TINAJA, [x, y, 9.6], 2.6, 3, 2.4, 10); });
+  m.tronco(TABLA(3), [x, y, 12], 3.4, 3.4, 1, 10);
+}
+/** Leña cortada, apilada con las puntas para el que mira. */
+export function lenera(m: Modelo, x: number, y: number): void {
+  const punta: Material = { rampa: [P.maderaSombra, P.madera, P.maderaLuz, P.tierraLuz] };
+  for (const [i, j] of [[0, 0], [1, 0], [2, 0], [3, 0], [0.5, 1], [1.5, 1], [2.5, 1], [1.5, 2]] as const) {
+    const cx = x + i * 4, z = 1.9 + j * 3.1;
+    m.hueso(PALO(i * 3 + j), [cx, y - 5, z], [cx, y + 3, z], 1.9);
+    m.elipsoide(punta, [cx, y + 3.6, z], [1.5, 1.2, 1.5]);
+  }
+}
+/** Ropa tendida entre dos horcones, a lo largo de y. */
+export function ropa(m: Modelo, x: number, y0: number, y1: number, semilla: number): void {
+  for (const y of [y0, y1]) m.hueso(PALO(3), [x, y, 0], [x, y, 19], 1.1);
+  m.hueso(SOGA, [x, y0, 18], [x, y1, 17], 0.45);
+  const telas = [TELAS[0]!, TELAS[1]!, TELAS[3]!, TELAS[5]!, TELAS[2]!];
+  let y = y0 + 2;
+  for (let i = 0; y < y1 - 5; i++) {
+    const an = 5 + Math.floor(azar(i, semilla, 3) * 4), q = telas[Math.floor(azar(i, semilla, 4) * telas.length)]!, largo = 7 + Math.floor(azar(i, semilla, 5) * 6);
+    m.caja(deTono(q), [x - 0.5, y, 17.4 - largo], [x + 0.9, Math.min(y1 - 2, y + an), 17.4]);
+    y += an + 2;
+  }
+}
+/** v: par la puerta a un lado, impar al otro; cada dos, otro desgaste y otras cosas a la vista. */
 export function rancho(v: number): Cuadro {
+  const lado = v % 2, uso = Math.floor(v / 2);
   return sacar((m) => {
-    const W = 39, D = 50, H = 23, viga = PALO(7), pared = adobe(4 + v);
+    const W = 39, D = 50, H = 23, viga = PALO(7), pared = humedo(adobe(4 + v), 20 + v);
     m.juntas(() => m.caja(pared, [-W, -D, 0], [W, 0, H]));
     for (const [x, y] of [[-W, 0], [W, 0], [W, -D]] as const) m.tronco(viga, [x, y, 0], 1.8, 1.6, H, 8);
-    const px = v ? 14 : -16;
+    const px = lado ? 14 : -16;
     m.caja(PALO(3), [px - 8, -1, 0], [px + 8, 1.1, 20]);
-    if (v) { m.caja(NEGRO, [px - 6, 0, 0], [px + 6, 1.6, 18.4]); m.caja(CUERO, [px - 6, 1, 3], [px + 1, 2.3, 18.4]); }
+    if (lado) { m.caja(NEGRO, [px - 6, 0, 0], [px + 6, 1.6, 18.4]); m.caja(CUERO, [px - 6, 1, 3], [px + 1, 2.3, 18.4]); }
     else m.caja({ rampa: [P.maderaHonda, P.maderaHonda, P.maderaSombra, P.madera], textura: ({ p }) => (Math.floor(p[0]) % 3 === 0 ? -1 : p[2] > 13 && p[2] < 14.4 ? 1 : 0) }, [px - 6, 0, 0], [px + 6, 1.7, 18.4]);
     m.caja(PIEDRA, [px - 8, 0, 0], [px + 8, 4.5, 1.2]);
     const ventana = (sur: boolean, a: number): void => {
       const c = (mat: Material, d: number, f: number, z0: number, z1: number, s = 0): void => { m.caja(mat, sur ? [a - f + s, -1, z0] : [W - 1, a - f + s, z0], sur ? [a + f + s, d, z1] : [W + d, a + f + s, z1]); };
       c(TABLA(5), 1.1, 6, 9, 18.5); c(NEGRO, 1.5, 4.6, 10.4, 17); for (const s of [-2.6, 0, 2.6]) c(PALO(6), 2, 0.55, 10.2, 17.2, s);
     };
-    ventana(true, v ? -18 : 18); ventana(false, -27);
-    pajizo(m, -W - 6, W + 6, -D - 6, 6, H - 2, H + 25, 26, 11 + v);
-    // Un banco contra la pared, o la leña arrimada.
-    if (v) { for (let i = 0; i < 5; i++) m.hueso(TABLA(i), [-34 + (i % 2), 5 + (i % 3) * 3, 1.4 + Math.floor(i / 3) * 2.6], [-20, 5 + (i % 3) * 3, 1.4 + Math.floor(i / 3) * 2.6], 1.5); }
-    else { m.caja(TABLA(8), [6, 7, 5], [28, 11, 6.6]); for (const x of [8, 26]) for (const y of [8, 10]) m.hueso(PALO(8), [x, y, 0.5], [x, y, 5], 0.8); }
+    ventana(true, lado ? -18 : 18); ventana(false, uso === 2 ? -14 : -27);
+    // El techo, con la paja vieja o remendada donde le tocó.
+    const z1 = H + 25, mat = uso === 0 ? quincha(z1, 11 + v) : gastada(quincha(z1, 11 + v), uso === 1 ? 16 : -20, uso === 1 ? 33 : 28, uso === 1 ? -1 : 1);
+    pajizo(m, -W - 6, W + 6, -D - 6, 6, H - 2, z1, 26, 11 + v, mat);
+    if (uso === 0) {
+      // Un banco contra la pared, o la leña arrimada.
+      if (lado) { lenera(m, -34, 7); } else { m.caja(TABLA(8), [6, 7, 5], [28, 11, 6.6]); for (const x of [8, 26]) for (const y of [8, 10]) m.hueso(PALO(8), [x, y, 0.5], [x, y, 5], 0.8); }
+    } else if (uso === 1) {
+      tinaja(m, lado ? -2 : 4, 7); tinaja(m, lado ? 31 : -34, 6);
+      if (lado) lenera(m, -34, 8); else lenera(m, 20, 8);
+    } else {
+      ropa(m, W + 9, -48, -22, v);
+      // Ajos colgados bajo el alero y un balde olvidado.
+      for (let i = 0; i < 5; i++) m.elipsoide(CAL, [(lado ? -34 : 32) + (i % 2) * 1.6, 1.6, 19 - i * 2.4], [1.7, 1.5, 1.6]);
+      m.tronco(DUELA, [lado ? -6 : 6, 8, 0], 3.2, 4, 6, 10);
+    }
   });
 }
 export function pulperia(v: number): Cuadro {
@@ -217,13 +267,17 @@ export function ombu(v: number): Cuadro {
   }));
 }
 type Monte = 'tala' | 'coronilla' | 'espinillo' | 'ceibo' | 'sauce';
-/** Cómo es cada árbol: alto del tronco, ancho de la copa, tamaño de las matas y su color. */
-const ARBOL: Record<Monte, { alto: number; copa: number; mata: number; n: number; hojas: (s: number) => Material; corteza: (s: number) => Material; gordo: number }> = {
-  tala: { alto: 15, copa: 15, mata: 5.8, n: 15, gordo: 2.8, corteza: CORTEZA, hojas: (s) => follaje(s, 5) },
-  coronilla: { alto: 13, copa: 14, mata: 7, n: 17, gordo: 3.2, corteza: CORTEZA, hojas: (s) => follaje(s, 4.4, [P.hojaHonda, P.hojaHonda, P.hojaSombra, P.hoja]) },
-  espinillo: { alto: 12, copa: 14, mata: 5.4, n: 14, gordo: 2.4, corteza: CORTEZA, hojas: (s) => conFlor(follaje(s, 4.6, [P.hojaSombra, P.hojaSombra, P.hoja, P.hojaLuz]), P.flor, P.paja, s, 0.24) },
-  ceibo: { alto: 17, copa: 16, mata: 6.6, n: 16, gordo: 3.4, corteza: (s) => madera(2, s, [P.maderaHonda, P.maderaSombra, P.calHonda, P.calHonda]), hojas: (s) => conFlor(follaje(s, 5.4), P.rojoLuz, P.rojo, s, 0.34) },
-  sauce: { alto: 24, copa: 17, mata: 7, n: 13, gordo: 3.4, corteza: CORTEZA, hojas: (s) => colgante(s) },
+/** Cómo es cada árbol: lo que usan el que está parado, el volteado y el tocón. */
+const ARBOL: Record<Monte, { alto: number; hojas: (s: number) => Material; corteza: (s: number) => Material; gordo: number }> = {
+  // El tala: copa rala y despeinada, hoja chica, tronco gris.
+  tala: { alto: 14, gordo: 2.8, corteza: (s) => madera(2, s, [P.lineaSuave, P.maderaSombra, P.calHonda, P.calSombra]), hojas: (s) => follaje(s, 4, [P.hojaHonda, P.hojaSombra, P.olivo, P.olivoLuz]) },
+  // La coronilla: baja, cerrada y muy oscura.
+  coronilla: { alto: 9, gordo: 3.6, corteza: CORTEZA, hojas: (s) => follaje(s, 4.6, [P.hojaHonda, P.hojaHonda, P.hojaSombra, P.hoja]) },
+  // El espinillo: varios troncos finos y la copa aparasolada, con pompones amarillos.
+  espinillo: { alto: 17, gordo: 2.1, corteza: CORTEZA, hojas: (s) => conFlor(follaje(s, 3.6, [P.olivoSombra, P.olivoSombra, P.olivo, P.olivoLuz]), P.flor, P.paja, s, 0.11) },
+  // El ceibo: tronco grueso y torcido, y las flores coloradas.
+  ceibo: { alto: 15, gordo: 4, corteza: (s) => madera(2, s, [P.maderaHonda, P.maderaSombra, P.calHonda, P.calHonda]), hojas: (s) => conFlor(follaje(s, 5), P.rojoLuz, P.rojo, s, 0.3) },
+  sauce: { alto: 22, gordo: 3.4, corteza: CORTEZA, hojas: (s) => follaje(s, 4.4, [P.hojaSombra, P.hoja, P.hojaLuz, P.pastoLuz]) },
 };
 /** Flores en racimos de dos o tres píxeles. */
 const conFlor = (hoja: Material, flor: number, honda: number, s: number, cuanta: number): Material => ({ rampa: hoja.rampa, textura: (t) => {
@@ -232,30 +286,115 @@ const conFlor = (hoja: Material, flor: number, honda: number, s: number, cuanta:
   if (azar(i, j, s + 61) < cuanta * 1.7) { const a = t.u - i * 5 - Math.floor(azar(i, j, s + 62) * 3), b = t.v - j * 4 - Math.floor(azar(i, j, s + 63) * 2); if (a >= 0 && b >= 0 && a < 3 && b < 3 && a + b < 4) return b === 2 || a === 2 ? honda : flor; }
   return hoja.textura!(t);
 } });
-/** El sauce: ramitas que caen, cada columna con su largo. */
-const colgante = (s: number): Material => ({ rampa: [P.hojaHonda, P.hojaSombra, P.hoja, P.hojaLuz], textura: ({ u, v }) => { const k = azar(Math.floor(u / 2), Math.floor((v + azar(Math.floor(u / 2), 3, s) * 9) / 9), s); return k < 0.3 ? -1 : k > 0.78 ? 1 : 0; } });
-function copa(m: Modelo, t: Monte, s: number, c: V3): void {
-  const q = ARBOL[t], hojas = q.hojas(s + 40);
-  m.juntas(() => {
-    m.elipsoide(hojas, [c[0], c[1], c[2] + 2], [q.copa * 0.72, q.copa * 0.72, q.copa * 0.5]);
-    for (let i = 0; i < q.n; i++) {
-      const a = i * 2.4 + s, r = q.copa * Math.sqrt((i + 0.5) / q.n) * 0.86, g = q.mata * entre(i, s + 9, 0.85, 1.2);
-      m.elipsoide(hojas, [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, c[2] + 8 - r * 0.55 + entre(i, s + 8, -2, 2)], [g, g, g * 0.75]);
-      if (t === 'sauce' && r > q.copa * 0.45) m.tronco(hojas, [c[0] + Math.cos(a) * (r + 2), c[1] + Math.sin(a) * (r + 2), c[2] - entre(i, s + 7, 13, 20)], 2.2, 5.4, 24, 8);
-    }
-  });
+/** Las ramas del sauce: hilos que cuelgan, cada columna con su tono. */
+const LLORON = (s: number): Material => ({ rampa: [P.hojaSombra, P.hoja, P.hojaLuz, P.pastoLuz], textura: ({ u, v }) => (azar(u, Math.floor((v + azar(u, 3, s) * 7) / 5), s) < 0.28 ? -1 : u % 2 ? 0 : 0.6) });
+
+/** Un mechón de copa: el bollo y dos más chicos que le rompen el borde. */
+function mechon(m: Modelo, hojas: Material, x: number, y: number, z: number, g: number, chato: number, s: number, puntas = 2): void {
+  m.elipsoide(hojas, [x, y, z], [g, g, g * chato]);
+  const chica = puntas > 2 ? 0.36 : 0.52;
+  for (let i = 0; i < puntas; i++) { const a = entre(s + i, 5, 0, 1.2) + (i * 6.28) / puntas, d = puntas > 2 ? 0.95 : 0.8; m.elipsoide(hojas, [x + Math.cos(a) * g * d, y + Math.sin(a) * g * d, z + entre(s + i, 6, -1.5, 2.5)], [g * chica, g * chica, g * chica * chato]); }
 }
-export function arbol(t: Monte, v: number): Cuadro {
-  const q = ARBOL[t], s = v * 7 + t.length;
-  return sacar((m) => m.en([0, -2, 0], matriz(0), () => {
-    const palo = q.corteza(s), codo: V3 = [entre(1, s, -3, 3), entre(2, s, -3, 3), q.alto];
+/** Cada especie con su porte. t: el tamaño de ese ejemplar. */
+const PORTE: Record<Monte, (m: Modelo, s: number, t: number) => void> = {
+  tala: (m, s, t) => {
+    const q = ARBOL.tala, palo = q.corteza(s), hojas = q.hojas(s + 40);
+    const codo: V3 = [entre(1, s, -4, 4), entre(2, s, -4, 4), q.alto * t];
+    const puntas: V3[] = Array.from({ length: 6 }, (_, i) => { const a = i * 1.9 + s, r = (i ? entre(i, s, 9, 17) : 2) * t; return [codo[0] + Math.cos(a) * r, codo[1] + Math.sin(a) * r, (q.alto + (i ? entre(i, s + 4, 9, 20) : 25)) * t]; });
     m.juntas(() => {
       m.hueso(palo, [0, 0, 0], codo, q.gordo, q.gordo * 0.75);
       for (let i = 0; i < 3; i++) { const a = i * 2.1 + s; m.hueso(palo, [0, 0, 1.5], [Math.cos(a) * 5, Math.sin(a) * 5, 0], q.gordo * 0.6, 0.6); }
-      for (let i = 0; i < 4; i++) { const a = i * 1.6 + s; m.hueso(palo, codo, [codo[0] + Math.cos(a) * q.copa * 0.6, codo[1] + Math.sin(a) * q.copa * 0.6, q.alto + 11], q.gordo * 0.6, 0.9); }
+      for (const p of puntas) m.hueso(palo, codo, p, q.gordo * 0.5, 0.7);
     });
-    copa(m, t, s, [codo[0], codo[1], q.alto + 13]);
-  }));
+    // Cada rama lleva su propio penacho: entre uno y otro se ve el cielo.
+    puntas.forEach((p, i) => m.juntas(() => mechon(m, hojas, p[0], p[1], p[2] + 1, (i ? entre(i, s + 7, 5, 6.4) : 7) * t, 0.62, s + i * 3, 6)));
+  },
+  coronilla: (m, s, t) => {
+    const q = ARBOL.coronilla, palo = q.corteza(s), hojas = q.hojas(s + 40);
+    m.juntas(() => { m.hueso(palo, [0, 0, 0], [entre(1, s, -2, 2), entre(2, s, -2, 2), q.alto * t], q.gordo, q.gordo * 0.8); for (let i = 0; i < 3; i++) { const a = i * 2.1 + s; m.hueso(palo, [0, 0, 1.5], [Math.cos(a) * 6, Math.sin(a) * 6, 0], q.gordo * 0.6, 0.8); } });
+    m.juntas(() => {
+      m.elipsoide(hojas, [0, 0, 20 * t], [13 * t, 13 * t, 10 * t]);
+      for (const [n, radio, z, g] of [[9, 12, 15, 6.4], [7, 9, 23, 6.6], [3, 4, 29, 6]] as const)
+        for (let i = 0; i < n; i++) { const a = (i * 2 * Math.PI) / n + s + n, r = (radio + entre(i, s + n, -2, 2)) * t; mechon(m, hojas, Math.cos(a) * r, Math.sin(a) * r, (z + entre(i, s + n + 1, -2, 2)) * t, g * t, 0.82, s + i + n); }
+    });
+  },
+  espinillo: (m, s, t) => {
+    const q = ARBOL.espinillo, palo = q.corteza(s), hojas = q.hojas(s + 40);
+    const ramas: V3[] = Array.from({ length: 3 }, (_, i) => { const a = i * 2.2 + s, r = entre(i, s, 7, 13) * t; return [Math.cos(a) * r, Math.sin(a) * r, (q.alto + entre(i, s + 3, 0, 7)) * t]; });
+    m.juntas(() => { for (const p of ramas) { const medio: V3 = [p[0] * 0.25 + entre(3, s, -2, 2), p[1] * 0.25, p[2] * 0.55]; m.hueso(palo, [0, 0, 0], medio, q.gordo, q.gordo * 0.75); m.hueso(palo, medio, p, q.gordo * 0.75, 0.8); m.hueso(palo, medio, [p[0] * 1.5, p[1] * 0.4, p[2] * 0.85], 0.9, 0.6); } });
+    m.juntas(() => {
+      for (const [i, p] of ramas.entries()) mechon(m, hojas, p[0], p[1], p[2] + 3, 9.4 * t, 0.46, s + i * 5);
+      for (let i = 0; i < 7; i++) { const a = i * 2.4 + s, r = Math.sqrt((i + 0.5) / 7) * 19 * t; mechon(m, hojas, Math.cos(a) * r, Math.sin(a) * r, (q.alto + 9 - r * 0.25 + entre(i, s + 8, -1, 2)) * t, entre(i, s + 9, 5, 6.6) * t, 0.5, s + i * 7); }
+    });
+  },
+  ceibo: (m, s, t) => {
+    const q = ARBOL.ceibo, palo = q.corteza(s), hojas = q.hojas(s + 40);
+    const lado = azar(s, 1, 5) < 0.5 ? -1 : 1, rodilla: V3 = [4.5 * lado, -2 * lado, 8 * t], codo: V3 = [-1.5 * lado, 1 * lado, q.alto * t];
+    const puntas: V3[] = Array.from({ length: 5 }, (_, i) => { const a = i * 2.4 + s, r = entre(i, s, 7, 16) * t; return [Math.cos(a) * r, Math.sin(a) * r, (q.alto + entre(i, s + 4, 7, 17)) * t]; });
+    m.juntas(() => {
+      m.hueso(palo, [0, 0, 0], rodilla, q.gordo, q.gordo * 0.85); m.hueso(palo, rodilla, codo, q.gordo * 0.85, q.gordo * 0.6);
+      for (let i = 0; i < 4; i++) { const a = i * 1.6 + s; m.hueso(palo, [0, 0, 2], [Math.cos(a) * 7, Math.sin(a) * 7, 0], q.gordo * 0.55, 0.8); }
+      for (const p of puntas) m.hueso(palo, codo, p, q.gordo * 0.45, 0.8);
+    });
+    m.juntas(() => { for (const [i, p] of puntas.entries()) mechon(m, hojas, p[0], p[1], p[2] + 2, entre(i, s + 2, 7, 9) * t, 0.7, s + i * 3); mechon(m, hojas, 0, 0, (q.alto + 19) * t, 9 * t, 0.72, s); });
+    // Los racimos que asoman por fuera de la copa.
+    const flor = liso(P.rojoSombra, P.rojo, P.rojoLuz, P.rojoLuz);
+    for (const [i, p] of puntas.entries()) { const a = entre(i, s + 11, -0.4, 2.2); m.hueso(flor, [p[0] + Math.cos(a) * 7 * t, p[1] + Math.sin(a) * 7 * t, p[2] + 4], [p[0] + Math.cos(a) * 10.5 * t, p[1] + Math.sin(a) * 10.5 * t, p[2] + entre(i, s + 12, 1, 8)], 1.5, 0.7); }
+  },
+  sauce: (m, s, t) => {
+    const q = ARBOL.sauce, palo = q.corteza(s), hojas = q.hojas(s + 40), hilo = LLORON(s), alto = q.alto * t;
+    m.juntas(() => {
+      m.hueso(palo, [0, 0, 0], [entre(1, s, -3, 3), entre(2, s, -3, 3), alto], q.gordo, q.gordo * 0.7);
+      for (let i = 0; i < 3; i++) { const a = i * 2.1 + s; m.hueso(palo, [0, 0, 2], [Math.cos(a) * 6, Math.sin(a) * 6, 0], q.gordo * 0.6, 0.7); }
+      for (let i = 0; i < 4; i++) { const a = i * 1.6 + s; m.hueso(palo, [0, 0, alto * 0.75], [Math.cos(a) * 11 * t, Math.sin(a) * 11 * t, alto + 12 * t], 1.8, 0.8); }
+    });
+    m.juntas(() => { mechon(m, hojas, 0, 0, alto + 17 * t, 10 * t, 0.75, s); for (let i = 0; i < 7; i++) { const a = i * 0.9 + s, r = entre(i, s, 7, 11) * t; mechon(m, hojas, Math.cos(a) * r, Math.sin(a) * r, alto + entre(i, s + 1, 9, 15) * t, 6.4 * t, 0.75, s + i); } });
+    // La cortina: ramas finas que bajan en arco, cada una de su largo. Sin grupo: la raya las separa.
+    for (let i = 0; i < 30; i++) {
+      const a = i * 2.4 + s, r = entre(i, s + 5, 9, 18) * t, z = alto + entre(i, s + 6, 7, 16) * t, abajo = Math.max(3, entre(i, s + 7, -2, 20) * t);
+      const c: V3 = [Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8, z], d: V3 = [Math.cos(a) * r, Math.sin(a) * r, z - 5], f: V3 = [Math.cos(a) * (r + 0.5), Math.sin(a) * (r + 0.5), abajo];
+      m.juntas(() => { m.hueso(hilo, c, d, 1.5, 1.4); m.hueso(hilo, d, f, 1.4, 0.5); });
+    }
+  },
+};
+const TALLES = [1, 0.86, 1.1, 0.94] as const;
+export function arbol(t: Monte, v: number): Cuadro {
+  const s = v * 7 + t.length;
+  return asentar(sacar((m) => m.en([0, -2, 0], matriz(0), () => PORTE[t](m, s, TALLES[v % 4]!))), s);
+}
+/** La sombra de un árbol: un pie oscuro pegado al tronco, unida a la de la copa y con el sol colándose entre las hojas. */
+function asentar({ l, ox, oy }: Cuadro, s: number, pie = 9): Cuadro {
+  let n = 0, su = 0, sv = 0;
+  for (let y = 0; y < l.al; y++) for (let x = 0; x < l.an; x++) if (l.leer(x, y) === SOMBRA) { n++; su += x; sv += y; }
+  const r = new Lienzo(l.an + 4, l.al + 6);
+  r.pegar(l, 2, 0);
+  ox += 2;
+  // Una sombra entera, sin hebras sueltas: primero se tapan los agujeros y después se abren unos claros redondos.
+  for (let paso = 0; paso < 2; paso++) {
+    const llenar: number[] = [];
+    for (let y = 1; y < r.al - 1; y++) for (let x = 1; x < r.an - 1; x++) {
+      if (r.leer(x, y)) continue;
+      let c = 0;
+      for (let j = -1; j <= 1; j++) for (let i = -2; i <= 2; i++) if (r.leer(x + i, y + j) === SOMBRA) c++;
+      if (c >= 7) llenar.push(y * r.an + x);
+    }
+    for (const i of llenar) r.px[i] = SOMBRA;
+  }
+  const hondo = (x: number, y: number): boolean => [r.leer(x - 4, y), r.leer(x + 4, y), r.leer(x, y - 3), r.leer(x, y + 3)].every((q) => q === SOMBRA);
+  const claros: [number, number][] = [];
+  for (let y = 3; y < r.al - 3; y += 5) for (let x = 4; x < r.an - 4; x += 7) {
+    const cx = x + Math.floor(azar(x, y, s + 90) * 4), cy = y + Math.floor(azar(x, y, s + 91) * 2);
+    if (azar(x, y, s + 92) < 0.3 && hondo(cx, cy)) claros.push([cx, cy]);
+  }
+  for (const [x, y] of claros) for (const [i, j] of [[0, 0], [1, 0], [-1, 0], [0, 1], [1, 1], [0, -1]] as const) r.px[(y + j) * r.an + x + i] = 0;
+  const poner = (x: number, y: number): void => { if (x >= 0 && y >= 0 && x < r.an && y < r.al && !r.px[y * r.an + x]) r.px[y * r.an + x] = SOMBRA; };
+  const mancha = (cx: number, cy: number, an: number, al: number): void => { for (let y = -al; y <= al; y++) for (let x = -an; x <= an; x++) if ((x * x) / (an * an) + (y * y) / (al * al) <= 1) poner(Math.round(cx + x), Math.round(cy + y)); };
+  mancha(ox + 2, oy, pie, Math.round(pie / 2.4));
+  if (n) {
+    const u = su / n + 2, v = sv / n;
+    for (let k = 1; k < 4; k++) mancha(ox + ((u - ox) * k) / 4, oy + ((v - oy) * k) / 4, pie - 2, 3);
+  }
+  return { l: r, ox, oy };
 }
 export const caido = (t: Monte, espejo: boolean): Cuadro => sacar((m) => {
   const q = ARBOL[t], k = espejo ? -1 : 1, palo: Material = madera(0, 4, q.corteza(1).rampa);
@@ -266,17 +405,21 @@ export const caido = (t: Monte, espejo: boolean): Cuadro => sacar((m) => {
 });
 function tocon(m: Modelo, t: Monte): void { const g = ARBOL[t].gordo + 0.8; m.tronco(ARBOL[t].corteza(2), [0, -2, 0], g + 1, g, 4.6, 9); m.tronco({ rampa: [P.madera, P.maderaLuz, P.tierraLuz], textura: ({ p }) => (Math.floor(Math.hypot(p[0], p[1])) % 2 ? -1 : 0) }, [0, -2, 4.6], g - 0.4, g - 0.4, 0.3, 9); }
 export const toconDe = (t: Monte): Cuadro => sacar((m) => tocon(m, t));
-export const palmera = (v: number): Cuadro => sacar((m) => m.en([0, -2, 0], matriz(v * 0.5), () => {
-  const alto = 46 + v * 7, tronco: Material = { rampa: [P.lineaSuave, P.maderaSombra, P.calHonda, P.calSombra], textura: ({ p }) => (Math.floor(p[2] / 2.6) % 2 ? -1 : 0) };
-  m.tronco(tronco, [0, 0, 0], 3.6, 2.2, alto, 9); m.elipsoide(liso(P.pajaHonda, P.pajaSombra, P.paja), [0, 0, alto], [4, 4, 4.6]);
-  for (let i = 0; i < 6; i++) m.elipsoide(liso(P.pajaSombra, P.fuego, P.fuegoLuz), [Math.cos(i) * 3.6, Math.sin(i) * 3.6, alto - 3.4 - (i % 2) * 2], [1.6, 1.6, 1.6]);
-  // Cada hoja: un nervio que sube y cae, con los folíolos colgando.
-  for (let i = 0; i < 14; i++) {
-    const a = (i * Math.PI * 2) / 14 + (i % 2) * 0.2, largo = 19 + (i % 3) * 3, sube = i % 2 ? 9 : 3, hoja = liso(P.hojaHonda, P.hojaSombra, i % 2 ? P.hoja : P.hojaSombra, i % 2 ? P.hojaLuz : P.hoja);
-    const en = (t: number): V3 => [Math.cos(a) * largo * t, Math.sin(a) * largo * t, alto + 2 + sube * 4 * t * (1 - t) + 3 * t - 17 * t * t];
-    m.juntas(() => { for (let k = 0; k < 6; k++) { const p = en(k / 6), q = en((k + 1) / 6); m.hueso(hoja, p, q, 1.3 - k * 0.12); if (k) for (const s of [-1, 1]) m.hueso(hoja, p, [p[0] - Math.sin(a) * 3.6 * s + Math.cos(a) * 2, p[1] + Math.cos(a) * 3.6 * s + Math.sin(a) * 2, p[2] - 4.6], 1, 0.4); } });
+/** El butiá: tronco corto con las marcas de las hojas viejas, y hojas verde azuladas que se arquean hasta abajo. */
+export const palmera = (v: number): Cuadro => asentar(sacar((m) => m.en([0, -2, 0], matriz(v * 0.7), () => {
+  const alto = [34, 44, 27, 39][v % 4]!, tronco: Material = { rampa: [P.lineaSuave, P.maderaSombra, P.calHonda, P.calSombra], textura: ({ p }) => { const a = Math.atan2(p[1], p[0]) * 3 + Math.floor(p[2] / 3) * 0.9; return p[2] % 3 < 0.9 || ((a % 1.6) + 1.6) % 1.6 < 0.35 ? -1 : 0; } };
+  m.tronco(tronco, [0, 0, 0], 5, 4, alto, 10);
+  m.elipsoide({ rampa: [P.pajaHonda, P.maderaSombra, P.pajaSombra, P.paja], textura: ({ u, v: fila }) => ((u + fila * 2) % 4 === 0 ? -1 : 0) }, [0, 0, alto + 1], [5.6, 5.6, 5]);
+  const hojas: [number, number, number][] = Array.from({ length: 15 }, (_, i) => [(i * Math.PI * 2) / 15 + (i % 2) * 0.15, 20 + (i % 3) * 3, i % 3 === 0 ? 5 : i % 3 === 1 ? 11 : 16]);
+  for (const [i, [a, largo, sube]] of hojas.entries()) {
+    const hoja = liso(P.hojaHonda, P.glaucoSombra, i % 2 ? P.glauco : P.glaucoSombra, i % 2 ? P.glaucoLuz : P.glauco);
+    const en = (t: number): V3 => [Math.cos(a) * largo * t, Math.sin(a) * largo * t, alto + 3 + sube * 3.2 * t * (1 - t) - 14 * t * t * t];
+    m.juntas(() => { for (let k = 0; k < 7; k++) { const p = en(k / 7), q = en((k + 1) / 7); m.hueso(hoja, p, q, 1.2 - k * 0.1, 1.1 - k * 0.1); if (k) for (const lado of [-1, 1]) m.hueso(hoja, p, [p[0] - Math.sin(a) * 3.2 * lado + Math.cos(a) * 2.6, p[1] + Math.cos(a) * 3.2 * lado + Math.sin(a) * 2.6, p[2] - 2.6], 0.9, 0.3); } });
   }
-}));
+  // El racimo de butiás.
+  const fruta = liso(P.tejaSombra, P.fuego, P.fuegoLuz, P.fuegoLuz);
+  for (let i = 0; i < 9; i++) m.elipsoide(fruta, [3.6 + (i % 3) * 1.5, 4.6 - (i % 2) * 1.4, alto - 2 - Math.floor(i / 3) * 2.2], [1.5, 1.5, 1.5]);
+})), 40 + v, 7);
 
 /** Yuyos: hebra por hebra, a mano alzada. Un volumen de un píxel queda duro. */
 function hebras(an: number, hondo: number, n: number, alto: [number, number], colores: readonly [number, number, number, number], s: number, punta?: (l: Lienzo, x: number, y: number, i: number) => void, cae = 9): Cuadro {
@@ -304,7 +447,14 @@ export const trigal = (segado: boolean): Cuadro => {
   }
   return { l, ox, oy };
 };
-export const mata = (v: number): Cuadro => sacar((m) => { const h = follaje(12 + v, 5); m.juntas(() => { for (let i = 0; i < 9; i++) { const a = i * 2.4, r = Math.sqrt(i / 9) * 7; m.elipsoide(h, [Math.cos(a) * r, -4 + Math.sin(a) * r, 5 + (7 - r) * 0.6], [4.6, 4.6, 4]); } }); });
+/** El arbusto del campo: varas que salen del pie y penachos chicos, con huecos; uno con florcitas blancas. */
+export const mata = (v: number): Cuadro => asentar(sacar((m) => {
+  const verde = follaje(12 + v, 3.4, v ? [P.hojaHonda, P.hojaSombra, P.olivo, P.olivoLuz] : [P.hojaHonda, P.hojaSombra, P.hoja, P.hojaLuz]);
+  const h = verde;
+  const puntas = Array.from({ length: 10 }, (_, i): V3 => { const a = i * 2.4 + v, r = Math.sqrt((i + 0.4) / 10) * 9.5; return [Math.cos(a) * r, -4 + Math.sin(a) * r, 4 + (10 - r) * 0.85 + entre(i, v + 4, -2, 2.5)]; });
+  m.juntas(() => { for (const p of puntas) m.hueso(PALO(2), [0, -4, 0], p, 0.9, 0.5); });
+  puntas.forEach((p, i) => m.juntas(() => mechon(m, h, p[0], p[1], p[2], entre(i, v + 6, 2.8, 3.8), 0.75, v * 13 + i, 4)));
+}), 20 + v, 6);
 /** Los yuyos de una sola vara ya estaban dibujados como se ven: van parados, con su sombra al costado. */
 export function parado(l0: Lienzo): Cuadro {
   const l = new Lienzo(l0.an + 12, l0.al + 4), oy = l0.al - 2; l.pegar(l0, 2, 0); return { l, ox: 2 + Math.floor(l0.an / 2), oy };
@@ -415,7 +565,7 @@ export const lagar = (): Cuadro => sacar((m) => m.en([0, -8, 0], matriz(0), () =
   m.caja(TABLA(3), [-3, 15, 6], [3, 24, 7.4]); m.tronco(PALO(4), [0, 25, 0], 3.6, 4.2, 5, 9); m.elipsoide(UVA, [0, 25, 5], [3.4, 3.4, 0.7]);
 }));
 const DUELA: Material = { rampa: [P.maderaHonda, P.maderaSombra, P.madera, P.maderaLuz], textura: ({ p, n }) => (n[2] > 0.8 ? 0 : (p[2] > 2 && p[2] < 3.4) || (p[2] > 8 && p[2] < 9.4) ? P.lineaSuave : Math.floor((Math.atan2(p[1], p[0]) + 4) * 4) % 3 === 0 ? -1 : 0) };
-const tonel = (m: Modelo, x: number, y: number, z = 0): void => { m.juntas(() => { m.tronco(DUELA, [x, y, z], 4.4, 5.2, 5.6, 12); m.tronco({ ...DUELA, textura: (t) => DUELA.textura!({ ...t, p: [t.p[0], t.p[1], t.p[2] + 5.6] }) }, [x, y, z + 5.6], 5.2, 4.4, 5.6, 12); }); };
+export const tonel = (m: Modelo, x: number, y: number, z = 0): void => { m.juntas(() => { m.tronco(DUELA, [x, y, z], 4.4, 5.2, 5.6, 12); m.tronco({ ...DUELA, textura: (t) => DUELA.textura!({ ...t, p: [t.p[0], t.p[1], t.p[2] + 5.6] }) }, [x, y, z + 5.6], 5.2, 4.4, 5.6, 12); }); };
 export const barril = (v: number): Cuadro => sacar((m) => { tonel(m, 0, -3); if (v) m.tronco(liso(P.aguaHonda, P.agua, P.aguaLuz), [0, -3, 11.2], 3.5, 3.5, 0.2, 12); });
 export const barrilVasos = (): Cuadro => sacar((m) => { tonel(m, 0, -3); m.juntas(() => { m.tronco(liso(P.tierraHonda, P.teja, P.tierra, P.tierraLuz), [-1, -4, 11.2], 2, 2.8, 4, 9); m.tronco(liso(P.tierraHonda, P.teja, P.tierra), [-1, -4, 15.2], 2.6, 1.2, 3, 9); }); for (const [x, y] of [[2.4, -1], [2.6, -4.4]] as const) m.tronco(liso(P.calSombra, P.hueso), [x, y, 11.2], 0.9, 1.1, 2.4, 7); });
 export const noque = (v: number): Cuadro => sacar((m) => m.en([0, -7, 0], matriz(0), () => {
@@ -595,3 +745,8 @@ export const mastil = (paño: (x: number, fila: number) => number): Cuadro => sa
   // El paño, en tiras: cada una un poco corrida, para que ondee.
   m.juntas(() => { for (let i = 0; i < 31; i++) { const y = -1 + Math.sin(i / 4.2) * 2.4 * Math.min(1, i / 8), z = 66 - Math.sin(i / 5) * 0.8 - i * 0.06, sombra = Math.cos(i / 4.2) > 0.3; bloque(m, { rampa: [P.cal], textura: ({ p }) => paño(i + (sombra ? 100 : 0), Math.max(0, Math.min(19, Math.floor((z - p[2]) * 1.2247)))) }, [1 + i, y - 1, z - 16.4], [2.01 + i, y + 1, z]); } });
 });
+
+/** Lo que queda arrimado a las casas. */
+export const detalleTinaja = (): Cuadro => sacar((m) => { tinaja(m, -4, -4); tinaja(m, 5, -6); });
+export const detalleLenia = (): Cuadro => sacar((m) => lenera(m, -6, -4));
+export const detalleRopa = (v: number): Cuadro => sacar((m) => m.en([0, -2, 0], matriz(Math.PI / 2), () => ropa(m, 0, -17, 17, 9 + v)));
