@@ -28,11 +28,12 @@ export const EN_PAUSA: readonly Opcion[] = [
 export const filasDe = (seccion: Seccion, c: Contexto): Fila[] => FILAS.filter((f) =>
   f.seccion === seccion && !f.oculta && (!f.solo || (f.solo === 'dedo') === c.dedo) && (f.clave !== 'tamano' || c.tamanos.length > 1));
 
-/** El valor de al lado, dando la vuelta. Se saltean los que esta pantalla no aguanta. */
-export function alLado(f: Fila, a: Ajustes, paso: 1 | -1, c: Contexto): Ajustes {
+/** El valor de al lado, dando la vuelta (o hasta el tope, con `tope`). Se saltean los que esta pantalla no aguanta. */
+export function alLado(f: Fila, a: Ajustes, paso: 1 | -1, c: Contexto, tope = false): Ajustes {
   const valores = f.valores.map((q) => q.v).filter((v) => f.clave !== 'tamano' || c.tamanos.includes(v as Ajustes['tamano']));
   const i = Math.max(0, valores.indexOf(a[f.clave]));
-  return { ...a, [f.clave]: valores[(i + paso + valores.length) % valores.length]! } as Ajustes;
+  const j = tope ? Math.max(0, Math.min(valores.length - 1, i + paso)) : (i + paso + valores.length) % valores.length;
+  return { ...a, [f.clave]: valores[j]! } as Ajustes;
 }
 
 const VOLVER: Opcion = { id: 'volver', rotulo: 'Volver' };
@@ -40,6 +41,7 @@ const VOLVER: Opcion = { id: 'volver', rotulo: 'Volver' };
 function opciones(seccion: Seccion, c: Contexto): Opcion[] {
   return filasDe(seccion, c).map((f) => ({
     id: `op:${f.clave}`, rotulo: f.rotulo,
+    ...(f.escala ? { escalones: { van: Number(c.ajustes[f.clave]), de: f.valores.length - 1 } } : null),
     // Un tamaño que acá no entra se ve como el normal, que es como queda la pantalla.
     detalle: f.valores.find((q) => q.v === (f.clave === 'tamano' && !c.tamanos.includes(c.ajustes.tamano) ? 'normal' : c.ajustes[f.clave]))!.rotulo,
   }));
@@ -102,7 +104,7 @@ export function panelDePausa(vista: Vista, raiz: Raiz, c: Contexto): Panel {
 }
 
 /** Lo que deja una elección: otra vista, ajustes nuevos, o algo que hace quien abrió la pausa. */
-export type Paso = { vista?: Vista; ajustes?: Ajustes; hacer?: 'seguir' | 'copiar' | 'portada' };
+export type Paso = { vista?: Vista; ajustes?: Ajustes; hacer?: 'seguir' | 'copiar' | 'portada'; /** Al mover un volumen se oye cómo quedó. */ muestra?: 'efectos' | 'ambiente' };
 
 /** Un escalón para atrás. Desde el principio, se sigue. */
 export function volver(vista: Vista, raiz: Raiz): Paso {
@@ -112,7 +114,7 @@ export function volver(vista: Vista, raiz: Raiz): Paso {
   return { vista: { v: 'pausa', mensaje: '' } };
 }
 
-export function elegir(vista: Vista, raiz: Raiz, id: string, c: Contexto, paso: 1 | -1 = 1): Paso {
+export function elegir(vista: Vista, raiz: Raiz, id: string, c: Contexto, paso: 1 | -1 = 1, /** Con las flechas, un volumen no salta del máximo al mínimo. */ conFlechas = false): Paso {
   if (id === 'volver' || id === 'cerrar') return volver(vista, raiz);
   if (id === 'seguir' || id === 'copiar' || id === 'portada') return { hacer: id };
   if (id === 'ajustes' || id === 'ayuda') return { vista: { v: id } };
@@ -121,7 +123,9 @@ export function elegir(vista: Vista, raiz: Raiz, id: string, c: Contexto, paso: 
   if (id.startsWith('sec:')) return { vista: { v: 'seccion', seccion: id.slice(4) as Seccion } };
   if (id.startsWith('tecla:')) return { vista: { v: 'teclas', esperando: id.slice(6) as Accion } };
   const fila = id.startsWith('op:') && FILAS.find((f) => f.clave === id.slice(3));
-  return fila ? { ajustes: alLado(fila, c.ajustes, paso, c) } : {};
+  if (!fila) return {};
+  const ajustes = alLado(fila, c.ajustes, paso, c, conFlechas && fila.escala);
+  return fila.seccion === 'sonido' ? { ajustes, muestra: fila.clave === 'volAmbiente' ? 'ambiente' : 'efectos' } : { ajustes };
 }
 
 /** Le pone a la acción que se estaba esperando la tecla apretada. */

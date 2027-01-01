@@ -2,6 +2,7 @@
 import { P } from '../arte/paleta.ts';
 import { conTeclas, renglon } from '../plataforma/ajustes.ts';
 import type { Accion } from '../plataforma/entrada.ts';
+import { sonar } from '../plataforma/sonido.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
 import { bitMarca } from './elegir.ts';
 import { caja, centradoVarios, centradoY, medidor, rgb, texto, tonoFondo, velo } from './dibujo.ts';
@@ -75,6 +76,14 @@ export class Ventana {
 
   /** Devuelve lo elegido: el id de una opción, 'cerrar' o null. */
   tecla(accion: Accion): string | null {
+    const antes = this.foco;
+    const elegido = this.conTecla(accion);
+    if (elegido !== null && this.foco === antes) sonar('boton');
+    else if (this.foco !== antes) sonar('foco');
+    return elegido;
+  }
+
+  private conTecla(accion: Accion): string | null {
     if (!this.panel || !this.medidas) return null;
     if (accion === 'volver') return this.panel.cerrar ? 'cerrar' : null;
     if (accion === 'confirmar') {
@@ -114,6 +123,7 @@ export class Ventana {
     if (!b) return null;
     this.foco = b.id;
     const elegido = this.activar(b.id);
+    sonar('boton');
     if (elegido === null) this.dibujar();
     return elegido;
   }
@@ -339,7 +349,8 @@ export class Ventana {
       img.setPosition(b.x + 4 + Math.floor((16 - img.width) / 2), b.y + Math.floor((b.al - img.height) / 2));
       x = b.x + 24;
     }
-    const detalle = o.detalle ? this.escribir(0, centradoY(b.y, b.al), o.detalle, apagada || o.tenue ? P.calHonda : P.calSombra) : null;
+    // Los escalones se dibujan en el lugar del detalle.
+    const detalle = o.detalle && !o.escalones ? this.escribir(0, centradoY(b.y, b.al), o.detalle, apagada || o.tenue ? P.calHonda : P.calSombra) : null;
     if (detalle) detalle.x = b.x + b.an - Math.ceil(detalle.width) - 7;
     // La barra va pegada al detalle: cuánto se lleva andado.
     const ancho = o.barra === undefined ? 0 : Math.min(48, Math.floor(b.an / 5));
@@ -349,8 +360,9 @@ export class Ventana {
       caja(g, bx, by, ancho, 5, P.maderaHonda, P.linea);
       g.fillStyle(rgb(P.pajaLuz)).fillRect(bx + 1, by + 1, Math.round((ancho - 2) * Math.min(1, o.barra!)), 3);
     }
+    const gradas = o.escalones ? this.escalones(g, b, o.escalones) : 0;
     const todo = b.x + b.an - 6 - x;
-    const libre = ancho ? bx - 4 - x : detalle ? detalle.x - 6 - x : todo;
+    const libre = gradas ? gradas - 6 - x : ancho ? bx - 4 - x : detalle ? detalle.x - 6 - x : todo;
     const color = o.destacado ? P.rosado : o.tenue || apagada ? P.calHonda : P.hueso;
     // Una pregunta larga usa dos renglones si la fila alcanza; si no, se corta con puntos.
     const renglones = envolver(o.rotulo, libre, this.medir);
@@ -371,6 +383,16 @@ export class Ventana {
     }
     const arriba = centradoVarios(b.y, b.al, renglones.length, paso);
     renglones.forEach((r, i) => this.escribir(x, arriba + i * paso, r, color));
+  }
+
+  /** Una escalerita: llenos los que van, huecos los que faltan. Devuelve dónde empieza. */
+  private escalones(g: Phaser.GameObjects.Graphics, b: Boton, { van, de }: { van: number; de: number }): number {
+    const x = b.x + b.an - 7 - (de * 7 - 2), base = b.y + Math.floor((b.al + 11) / 2);
+    for (let i = 0; i < de; i++) {
+      const alto = 4 + i + (i >> 1), px = x + i * 7;
+      caja(g, px, base - alto, 5, alto, i < van ? P.pajaLuz : P.maderaHonda, P.linea);
+    }
+    return x;
   }
 
   private marco(g: Phaser.GameObjects.Graphics, b: Boton, fondo: number): void {

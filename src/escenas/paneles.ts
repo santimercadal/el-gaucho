@@ -36,7 +36,7 @@ import { bautizar, construir, fabricar, marca, monton, obra, pelea, perro, recet
 
 export { NOMBRE_ARTICULO, esComida, esCuero };
 
-export type Opcion = { id: string; rotulo: string; detalle?: string; /** De 0 a 1: se dibuja al costado del detalle. */ barra?: number; icono?: string; tenue?: boolean; activo?: boolean; destacado?: boolean;
+export type Opcion = { id: string; rotulo: string; detalle?: string; /** De 0 a 1: se dibuja al costado del detalle. */ barra?: number; /** En lugar del detalle: cuántos escalones van. */ escalones?: { van: number; de: number }; icono?: string; tenue?: boolean; activo?: boolean; destacado?: boolean;
   /** Lo que va en la esquina del casillero. */ esquina?: string; /** Del pie, pero de la cosa elegida: va en su ficha. */ enFicha?: boolean;
   /** Del pie, y sola en su fila. */ solo?: boolean };
 export type Parrafo = { texto: string; tono?: 'tenue' | 'alerta' | 'titulo' };

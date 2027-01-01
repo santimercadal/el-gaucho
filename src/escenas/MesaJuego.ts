@@ -3,12 +3,14 @@ import { enMonedas, reales } from '../sim/avisos.ts';
 import { CASILLEROS, cuadroNaipe, hojaDeNaipes, type Talle } from '../arte/naipes.ts';
 import { P } from '../arte/paleta.ts';
 import type { Accion } from '../plataforma/entrada.ts';
+import { sonar } from '../plataforma/sonido.ts';
 import { sucesosMesa, turnoDe } from '../sim/mesa.ts';
 import { aspectoParroquiano, elParroquiano } from '../sim/parroquia.ts';
 import { malPulso } from '../sim/tragos.ts';
 import type { Mesa, Mundo, Pedido } from '../sim/tipos.ts';
 import type { CaraTaba } from '../sim/tipos-juegos.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
+import { deMesa } from './sonidos.ts';
 import { caja, centradoVarios, centradoY, medidor, rgb, texto, textura } from './dibujo.ts';
 import { RETRATO, retratar } from './retrato.ts';
 import { adentro, envolver, moverFoco, type Enfocable, type Medir, type Rect, type Rumbo } from './logica.ts';
@@ -174,6 +176,8 @@ export class MesaJuego {
     const s = sucesosMesa(this.m).shift();
     if (s) {
       this.quieta = 0;
+      const suena = deMesa(s);
+      if (suena) sonar(suena);
       const e = contar(q, s, this.hablo);
       this.hablo = s.de === 'mesa' && s.que.tipo === 'habla' && s.que.frase ? s.que.silla : -1;
       if (e.globo) this.globo = e.globo;

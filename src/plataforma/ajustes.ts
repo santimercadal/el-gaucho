@@ -18,25 +18,35 @@ export type Ajustes = {
   sostener: 'mantener' | 'tocar';
   lado: 'izquierda' | 'derecha';
   botones: 'normales' | 'grandes';
+  sonido: 'si' | 'no';
+  /** Escalones de 0 a 5. */
+  volGeneral: Escalon; volAmbiente: Escalon; volEfectos: Escalon;
   /** Solo las teclas cambiadas: acción y código de tecla. */
   teclas: Partial<Record<Accion, string>>;
 };
+export type Escalon = '0' | '1' | '2' | '3' | '4' | '5';
 export type Clave = Exclude<keyof Ajustes, 'teclas'>;
 
-export type Seccion = 'juego' | 'acceso';
+export type Seccion = 'juego' | 'sonido' | 'acceso';
 export const SECCIONES: readonly { id: Seccion; rotulo: string }[] = [
-  { id: 'juego', rotulo: 'El juego' }, { id: 'acceso', rotulo: 'Accesibilidad' },
+  { id: 'juego', rotulo: 'El juego' }, { id: 'sonido', rotulo: 'Sonido' }, { id: 'acceso', rotulo: 'Accesibilidad' },
 ];
 
 export type Fila = {
   clave: Clave; seccion: Seccion; rotulo: string;
-  /** El primero es el de fábrica. */
+  /** El primero es el de fábrica, salvo que diga `defecto`. */
   valores: readonly { v: string; rotulo: string }[];
   /** Solo se muestra jugando así. */
   solo?: 'dedo' | 'teclado';
   /** Se guarda y se lee, pero todavía no cambia nada a la vista: no se ofrece. */
   oculta?: boolean;
+  defecto?: string;
+  /** Los valores son escalones de menor a mayor: se dibujan y las flechas no dan la vuelta. */
+  escala?: boolean;
 };
+
+const ESCALONES = ['0', '1', '2', '3', '4', '5'].map((v) => ({ v, rotulo: `${v} de 5` }));
+const volumen = (clave: Clave, rotulo: string, defecto: Escalon): Fila => ({ clave, seccion: 'sonido', rotulo, defecto, escala: true, valores: ESCALONES });
 
 export const FILAS: readonly Fila[] = [
   // La velocidad del texto la va a usar la charla: queda lista, sin fila a la vista.
@@ -44,6 +54,10 @@ export const FILAS: readonly Fila[] = [
   { clave: 'tamano', seccion: 'juego', rotulo: 'Tamaño', valores: [{ v: 'normal', rotulo: 'Normal' }, { v: 'grande', rotulo: 'Grande' }, { v: 'chico', rotulo: 'Chico' }] },
   { clave: 'avisos', seccion: 'juego', rotulo: 'Avisos', valores: [{ v: 'cortos', rotulo: 'Cortos' }, { v: 'largos', rotulo: 'Largos' }] },
   { clave: 'ayudas', seccion: 'juego', rotulo: 'Ayudas', valores: [{ v: 'si', rotulo: 'A la vista' }, { v: 'no', rotulo: 'Ocultas' }] },
+  { clave: 'sonido', seccion: 'sonido', rotulo: 'Sonido', valores: [{ v: 'si', rotulo: 'Prendido' }, { v: 'no', rotulo: 'Apagado' }] },
+  volumen('volGeneral', 'General', '4'),
+  volumen('volAmbiente', 'Ambiente', '4'),
+  volumen('volEfectos', 'Efectos', '4'),
   { clave: 'letra', seccion: 'acceso', rotulo: 'Letra', valores: [{ v: 'normal', rotulo: 'Normal' }, { v: 'grande', rotulo: 'Grande' }] },
   { clave: 'contraste', seccion: 'acceso', rotulo: 'Contraste', valores: [{ v: 'normal', rotulo: 'Normal' }, { v: 'alto', rotulo: 'Alto' }] },
   { clave: 'movimiento', seccion: 'acceso', rotulo: 'Movimiento y destellos', valores: [{ v: 'todo', rotulo: 'Todos' }, { v: 'menos', rotulo: 'Menos' }] },
@@ -118,7 +132,7 @@ export const rotuloDeAccion = (accion: Accion): string => REASIGNABLES.find((r) 
 
 // ───────── Leer y guardar ─────────
 
-export const porDefecto = (): Ajustes => ({ ...(Object.fromEntries(FILAS.map((f) => [f.clave, f.valores[0]!.v])) as Omit<Ajustes, 'teclas'>), teclas: {} });
+export const porDefecto = (): Ajustes => ({ ...(Object.fromEntries(FILAS.map((f) => [f.clave, f.defecto ?? f.valores[0]!.v])) as Omit<Ajustes, 'teclas'>), teclas: {} });
 
 const esObjeto = (d: unknown): d is Record<string, unknown> => typeof d === 'object' && d !== null && !Array.isArray(d);
 

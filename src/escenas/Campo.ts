@@ -7,6 +7,7 @@ import { ajustes, alCambiarAjustes, teclaDe } from '../plataforma/ajustes.ts';
 import { Enganche, Palanca, RADIO_PALANCA, RADIO_PASEO, conectarTeclado, type Accion } from '../plataforma/entrada.ts';
 import { alCambiarManera, conDedo, recienCambio } from '../plataforma/tacto.ts';
 import { medirPantalla } from '../plataforma/pantalla.ts';
+import { ambientar, callarMundo, pausarSonido, sonar } from '../plataforma/sonido.ts';
 import { bajarCopia, faltaAvisarGuardado, guardarPartida, movimientoReducido, pedirPermanencia, seguirPartida } from '../plataforma/partida.ts';
 import { calderaCerca } from '../sim/mate.ts';
 import { caballoAlLado, elCaballo, montado, nombreCaballo } from '../sim/caballos.ts';
@@ -37,6 +38,7 @@ import { Mapa } from './Mapa.ts';
 import { MesaJuego } from './MesaJuego.ts';
 import { Paisaje } from './Paisaje.ts';
 import { Pausa } from './Pausa.ts';
+import { Oido } from './sonidos.ts';
 import { abrirMate, rotuloMate } from './paneles-mate.ts';
 import { NOMBRE_ARTICULO, armar, type Estado } from './paneles.ts';
 import { Ventana } from './Ventana.ts';
@@ -83,6 +85,7 @@ export class Campo extends motor.Scene {
   private pintando: boolean | null = null;
   private bautizo = false;
   private ambiente!: Ambiente;
+  private oido!: Oido;
   private hud!: Hud;
   private ventana!: Ventana;
   private teclado!: ReturnType<typeof conectarTeclado>;
@@ -162,6 +165,8 @@ export class Campo extends motor.Scene {
     // Lo que se avisa en el suelo: por encima del pasto y debajo de todo lo parado.
     this.sombras = this.add.graphics().setDepth(BAJO_TODO + 1);
     this.ambiente = new Ambiente(this);
+    this.oido = new Oido({ sonar, ambientar });
+    pausarSonido(false);
     this.hud = new Hud(this);
     this.ventana = new Ventana(this, () => (this.tactil ? Math.max(20, Math.ceil(40 / this.css())) : 20));
     this.lazo = this.add.graphics();
@@ -209,6 +214,8 @@ export class Campo extends motor.Scene {
       sinAjustes();
       this.menu?.cerrar();
       this.menu = null;
+      callarMundo();
+      pausarSonido(false);
       this.scale.off('resize', acomodar);
       window.removeEventListener('blur', pausar);
       window.removeEventListener('focus', seguir);
@@ -255,6 +262,7 @@ export class Campo extends motor.Scene {
   private pausar(si: boolean): void {
     if (si === this.enPausa) return;
     this.enPausa = si;
+    pausarSonido(si || !!this.menu);
     for (const o of this.pausa) o.destroy();
     this.pausa = [];
     if (!si) return;
@@ -277,6 +285,7 @@ export class Campo extends motor.Scene {
   private abrirPausa(): void {
     if (this.menu) return;
     this.soltarTodo();
+    pausarSonido(true);
     guardarPartida(this.mundo);
     this.menu = new Pausa(this, 'pausa', {
       seguir: () => this.cerrarPausa(),
@@ -291,6 +300,7 @@ export class Campo extends motor.Scene {
   private cerrarPausa(): void {
     this.menu?.cerrar();
     this.menu = null;
+    pausarSonido(false);
     this.soltarTodo();
     // Lo que se haya cambiado se ve antes de que el mundo vuelva a andar.
     this.mostrarMundo(0, accionPosible(this.mundo), false);
@@ -476,6 +486,8 @@ export class Campo extends motor.Scene {
   }
 
   private abrir(estado: Estado): void {
+    // Al abrir un arcón o un montón de cosas guardadas.
+    if (estado.tipo === 'monton' || (estado.tipo === 'ciudad' && estado.vista === 'cuarto')) sonar('arcon');
     if (this.colocando) this.dejarDeColocar();
     this.estado = estado;
     this.desdePanel = 0;
@@ -550,6 +562,7 @@ export class Campo extends motor.Scene {
   private pedido(p: Pedido, luego: ((ok: boolean, dicho: string) => void) | null = null): { ok: boolean; dicho: string } {
     const ok = pedir(this.mundo, p);
     const avisos = avanzar(this.mundo, QUIETO, 0);
+    this.oido.pedido(this.mundo, p, ok);
     const dicho = avisos.flatMap((a) => (a.tipo === 'cartel' ? [a.texto] : [])).join(' ');
     if (!luego) { this.atender(avisos); return { ok, dicho }; }
     this.atender(avisos.filter((a) => a.tipo !== 'cartel'));
@@ -752,6 +765,7 @@ export class Campo extends motor.Scene {
   }
 
   private atender(avisos: Aviso[]): void {
+    this.oido.avisos(this.mundo, avisos);
     for (const a of avisos) {
       switch (a.tipo) {
         case 'cartel': this.hud.cartel(a.texto, !!this.mundo.faena); break;
@@ -844,6 +858,8 @@ export class Campo extends motor.Scene {
       this.paisaje.colocar(m.minuto, this.colocando, lugar.pos, lugar.motivo === null, this.manera);
     }
     this.ambiente.actualizar(m, ms, this.actores.fijas);
+    if (ms) this.oido.accion(m, posible, accion, ms);
+    this.oido.cuadro(m, ms, this.reloj, { fuegos: this.actores.fijas.de('fogon'), rayos: this.ambiente.rayos });
     this.dibujarTrazos(posible, accion);
 
     this.grito.queda -= ms;

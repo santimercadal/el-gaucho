@@ -5,6 +5,8 @@ import { alVolverAtras } from '../plataforma/atras.ts';
 import { conectarTeclado, type Accion } from '../plataforma/entrada.ts';
 import { alCambiarManera, conDedo, recienCambio } from '../plataforma/tacto.ts';
 import { medirPantalla } from '../plataforma/pantalla.ts';
+import { ambientar, arrancarSonido, pausarSonido } from '../plataforma/sonido.ts';
+import { mezclaDe } from './sonidos.ts';
 import { abrirCopia, bajarCopia, guardarPartida } from '../plataforma/partida.ts';
 import { dondeEstoy } from '../sim/carta.ts';
 import { MESES, fechaDe } from '../sim/tiempo.ts';
@@ -38,6 +40,8 @@ export class Inicio extends motor.Scene {
     this.sinAtras = null;
     this.mensaje = '';
     this.cartel = [];
+    arrancarSonido();
+    pausarSonido(false);
     this.cameras.main.setRoundPixels(true);
     this.fondo = new PortadaFondo(this);
     const css = (): number => medirPantalla(this.game.canvas.parentElement!).zoom / (window.devicePixelRatio || 1);
@@ -118,7 +122,10 @@ export class Inicio extends motor.Scene {
 
   update(_: number, delta: number): void {
     const minuto = this.minuto();
-    this.fondo.actualizar(Math.min(delta, 50), minuto, this.actual() ? fechaDe(minuto).anio : 1797);
+    const f = fechaDe(minuto);
+    this.fondo.actualizar(Math.min(delta, 50), minuto, this.actual() ? f.anio : 1797);
+    // En la portada se oye el campo a esa hora, apenas.
+    ambientar(mezclaDe({ hora: f.hora, luz: f.luz, estacion: f.estacion, clima: 'despejado', lluvia: 0, mojado: 0, fuerza: 0.2, rafaga: 0, adentro: false, ciudad: 0, arroyo: null, olas: null, fuego: null }));
   }
 
   /** La hora de la partida; sin partida, la del reloj de verdad. */

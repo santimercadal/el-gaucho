@@ -5,6 +5,7 @@
 import { ajustes, ponerAjustes } from '../plataforma/ajustes.ts';
 import { capturarTecla, type Accion } from '../plataforma/entrada.ts';
 import { medirPantalla, tamanosDe } from '../plataforma/pantalla.ts';
+import { muestra } from '../plataforma/sonido.ts';
 import { conDedo } from '../plataforma/tacto.ts';
 import { elegir, panelDePausa, ponerTecla, volver, type Contexto, type Paso, type Raiz, type Vista } from './paneles-pausa.ts';
 import { Ventana } from './Ventana.ts';
@@ -46,7 +47,7 @@ export class Pausa {
   tecla(a: Accion): void {
     if (a === 'volver') return this.dar(volver(this.vista, this.raiz));
     // En una opción, los costados cambian el valor.
-    if ((a === 'izquierda' || a === 'derecha') && this.ventana.enfocado.startsWith('op:')) return this.dar(elegir(this.vista, this.raiz, this.ventana.enfocado, this.contexto(), a === 'derecha' ? 1 : -1));
+    if ((a === 'izquierda' || a === 'derecha') && this.ventana.enfocado.startsWith('op:')) return this.dar(elegir(this.vista, this.raiz, this.ventana.enfocado, this.contexto(), a === 'derecha' ? 1 : -1, true));
     const id = this.ventana.tecla(a);
     if (id) this.dar(elegir(this.vista, this.raiz, id, this.contexto()));
   }
@@ -77,6 +78,7 @@ export class Pausa {
     if (p.hacer === 'copiar' && this.salidas.copiar) this.vista = { v: 'pausa', mensaje: this.salidas.copiar() };
     // Guardar avisa a la escena, que vuelve a acomodar todo.
     if (p.ajustes) ponerAjustes(p.ajustes);
+    if (p.muestra) muestra(p.muestra);
     this.dibujar(otra);
   }
 
