@@ -1,0 +1,1 @@
+import{t}from"./index-DEwvmKH5.js";function e(e){let n=t(e.x,e.y,e.lado,e.lado,e.anio),r=new Uint8ClampedArray(n.px.length*4);for(let t=0;t<n.px.length;t++){let e=n.px[t];r[t*4]=e>>>16&255,r[t*4+1]=e>>>8&255,r[t*4+2]=e&255,r[t*4+3]=e>>>24}return{clave:e.clave,an:n.an,al:n.al,puntos:r}}export{e as atender};
