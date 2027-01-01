@@ -16,7 +16,7 @@ export const NECESIDAD = {
 
 /** Correr a pie. veces: contra el paso; corre, anda, para, duerme: segundos de 100 a 0 y de 0 a 100. */
 export const AGUANTE = {
-  veces: 1.6, corre: 10, anda: 26, para: 13, duerme: 6, /** Con menos aire que esto no se arranca. */ minimo: 20,
+  veces: 1.6, corre: 22, anda: 17, para: 9, duerme: 5, /** Con menos aire que esto no se arranca. */ minimo: 20,
   /** Lo que achica el aguante cada necesidad en rojo, estar enfermo y llevar la carga completa; peor: de ahí no baja. */
   falta: 0.7, enfermo: 0.75, cargado: 0.55, peor: 0.3, /** Desde qué parte de lo que se carga sin esfuerzo empieza a pesar. */ liviano: 0.5,
   /** Con menos fuelle que esto, el cartel lo dice. */ flojo: 0.6, /** Cuánta sed de más da, contra la de siempre. */ sed: 2,

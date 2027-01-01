@@ -26,7 +26,7 @@ Hay que comer, tomar agua, dormir y abrigarse. Puede picarte una yarará en el p
 
 También te mojás, con la lluvia o al cruzar un arroyo, y hay que secarse al sol o en el fogón. La ropa se saca, se cuelga y se cambia prenda por prenda **(pedido)**.
 
-**Correr cansa (pedido).** Con Shift se corre a pie, 1,6 veces más rápido que caminando, unos diez segundos con el cuerpo entero. El aire vuelve parado (13 segundos) o caminando (26). Con hambre, sed, sueño, enfermo o cargado dura menos, y correr da sed. El que se queda sin aire tiene que juntar un poco para arrancar otra vez. No se corre agachado, con las manos ocupadas ni con un animal en el lazo, y los animales sienten venir al que corre. A caballo, la misma tecla hace galopar: las barras del caballo van debajo de la propia. Reglas en `src/sim/aguante.ts`.
+**Correr cansa (pedido).** Con Shift se corre a pie, 1,6 veces más rápido que caminando, unos 22 segundos con el cuerpo entero. El aire vuelve parado (9 segundos) o caminando (17). Con hambre, sed, sueño, enfermo o cargado dura menos, y correr da sed. El que se queda sin aire tiene que juntar un poco para arrancar otra vez. No se corre agachado, con las manos ocupadas ni con un animal en el lazo, y los animales sienten venir al que corre. A caballo, la misma tecla hace galopar: las barras del caballo van debajo de la propia. Reglas en `src/sim/aguante.ts`.
 
 Es impredecible, pero justo: nada mata sin un aviso, casi todo da un rato para actuar, y ninguna cura es segura. Detalle y base histórica en [supervivencia.md](supervivencia.md).
 

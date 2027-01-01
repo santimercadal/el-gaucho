@@ -40,7 +40,7 @@ test('corriendo se anda bastante más, y gasta el aire; caminando no', () => {
   const a = campo(), b = campo();
   const rapido = trote(a, 4, true), lento = trote(b, 4, false);
   assert.ok(rapido > lento * 1.45, `${rapido} ${lento}`);
-  assert.ok(a.jugador.aire < 65 && a.jugador.aire > 50, `${a.jugador.aire}`);
+  assert.ok(a.jugador.aire < 85 && a.jugador.aire > 75, `${a.jugador.aire}`);
   assert.equal(b.jugador.aire, 100);
   assert.ok(a.jugador.cuerpo.agua < b.jugador.cuerpo.agua, 'correr da sed');
   assert.ok(a.jugador.corre && figuraDe(a).corre);
@@ -51,7 +51,7 @@ test('corriendo se anda bastante más, y gasta el aire; caminando no', () => {
 test('sin aire se camina, y hay que juntar un poco para arrancar de nuevo', () => {
   const m = campo();
   const t = dura(m);
-  assert.ok(t > 8 && t < 11, `${t}`);
+  assert.ok(t > 20 && t < 24, `correr tiene que servir: ${t}`);
   avanzar(m, { ...ida, corre: true }, 0.05);
   assert.ok(!m.jugador.corre);
   correr(m, AGUANTE.para * 0.1, QUIETO);
