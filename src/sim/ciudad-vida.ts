@@ -1,6 +1,6 @@
 /** Vivir adentro: el cuarto de doña Encarnación, la casa, el arcón, la ropa de ciudad, la Casa de Comedias y los tambores. */
 import { cartel } from './avisos.ts';
-import { traspasar } from './bolsa.ts';
+import { lugaresBolsa, traspasar } from './bolsa.ts';
 import { aprendeVos } from './destrezas.ts';
 import { llamaCiudad } from './ciudad-despues.ts';
 import { otraGente } from './epoca.ts';
@@ -88,7 +88,7 @@ export function sacarDelArcon(m: Mundo, que: number | 'plata'): boolean {
   }
   const b = Number.isInteger(que) ? m.ciudad.arcon[que] : undefined;
   if (!b) return false;
-  return traspasar(m.ciudad.arcon, b, j.bolsa, TOPES.peso) > 0 || no(m, 'No podés cargar más.');
+  return traspasar(m.ciudad.arcon, b, j.bolsa, TOPES.peso, lugaresBolsa(m)) > 0 || no(m, 'No podés cargar más.');
 }
 
 // ---------- La ropa ----------

@@ -1,6 +1,7 @@
 /** Dar la palabra, cumplirla, faltar a ella e irse. */
 import { cartel } from './avisos.ts';
-import { agregar, tiene, dar } from './bolsa.ts';
+import { agregar, lugaresBolsa, tiene, dar } from './bolsa.ts';
+import { dejarEn } from './montones.ts';
 import { enemigosDe, losDe, seFia, vigente } from './bandos-base.ts';
 import { tratarBando } from './bandos.ts';
 import { gradoDe, sumarMerito } from './guerra.ts';
@@ -116,4 +117,7 @@ export function darLicencia(m: Mundo): boolean {
 }
 export const pagaDelMes = (m: Mundo, bando: IdBando): number => ENGANCHE.paga + ENGANCHE.porGrado * gradoDe(m, bando);
 /** Lo que se devuelve al sacar un caballo prestado con carga. */
-export const devolver = (m: Mundo, carga: Mundo['jugador']['bolsa']): void => { for (const b of carga) agregar(m.jugador.bolsa, b); };
+export const devolver = (m: Mundo, carga: Mundo['jugador']['bolsa']): void => {
+  // Lo que no entra queda en el suelo: no se pierde.
+  for (const b of carga) if (!agregar(m.jugador.bolsa, b, lugaresBolsa(m))) dejarEn(m, m.jugador.pos, [b], 0);
+};

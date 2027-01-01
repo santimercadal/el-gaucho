@@ -1,4 +1,6 @@
 /** Etapa 13: apostar lo que se lleva, deber con plata en la mano y decidir si se paga. */
+import { acomodar } from '../src/sim/bolsa.ts';
+import { TOPES } from '../src/sim/numeros.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { responder, type Respuesta } from '../src/escenas/elegir.ts';
@@ -47,6 +49,8 @@ test('se apuesta un poco de cada cosa: ganar devuelve todo igual, perder lo entr
   for (const gano of [true, false]) {
     const { m, ids, caballo } = enLaMesa();
     const id = ids[0]!;
+    // Cada cosa en su casillero: lo que vuelve de la mesa vuelve al mismo.
+    acomodar(m.jugador.bolsa, TOPES.bultos);
     const antes = structuredClone(m.jugador);
     assert.ok(sentarse(m, [id], DE_TODO(m, caballo)));
     const vale = 20 + 5 + 5 + 3 * 4 + MESA.poncho + FIADO.caballo;

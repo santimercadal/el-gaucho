@@ -3,10 +3,9 @@ import type { Aspecto } from '../arte/personaje.ts';
 import { avisar, cartel, reales } from './avisos.ts';
 import { dar, gastar } from './bolsa.ts';
 import { andarHacia, rutaVacia, type Ruta } from './camino.ts';
-import { montado, nombreCaballo } from './caballos.ts';
+import { montado, nombreCaballo, tirarAlforjas } from './caballos.ts';
 import { persona, renombreDe, semillaDe } from './charla-pais.ts';
 import { coordenada, entero, lista, mirada, num, propio, uno } from './guardado.ts';
-import { dejarEn } from './montones.ts';
 import { aprendeVos, labia as conLabia, puede } from './destrezas.ts';
 import { embarazoAvanzado } from './hijos.ts';
 import { DESTREZA } from './numeros-gente.ts';
@@ -198,7 +197,7 @@ function llevarseAnimal(m: Mundo, d: Deuda): boolean {
   if (caballo) {
     m.caballos = m.caballos.filter((c) => c !== caballo);
     // Se llevan el animal, no lo que iba cargado.
-    if (caballo.carga.length) dejarEn(m, caballo.pos, caballo.carga, 0);
+    tirarAlforjas(m, caballo);
     cartel(m, `Se cansaron de esperarte: se llevaron ${caballo.nombre ? 'a ' + caballo.nombre : 'tu ' + nombreCaballo(caballo)} por la deuda.`);
   } else {
     const vaca = m.vacas.find((v) => v.mia && v.estado === 'suelta');

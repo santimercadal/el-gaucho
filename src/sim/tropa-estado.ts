@@ -1,5 +1,6 @@
 /** El estado guardado de la pieza tropa: cómo nace, qué se hereda y cómo se valida entero. */
 import { BATALLAS } from './campanas.ts';
+import { tirarAlforjas } from './caballos.ts';
 import { bool, entero, lista, num, propio, uno } from './guardado.ts';
 import { TOPES } from './numeros.ts';
 import { BANDOS, type IdBando } from './tipos-bandos.ts';
@@ -68,5 +69,9 @@ export function validarTropa(dato: unknown, m: Mundo): void {
   });
   // El caballo prestado no se guarda: vuelve a la caballada.
   const reyuno = entero(propio(d, 'reyuno'), 0, 1e9, 0);
-  if (reyuno) m.caballos = m.caballos.filter((c) => c.id !== reyuno);
+  if (reyuno) {
+    const prestado = m.caballos.find((c) => c.id === reyuno);
+    if (prestado) tirarAlforjas(m, prestado);
+    m.caballos = m.caballos.filter((c) => c.id !== reyuno);
+  }
 }

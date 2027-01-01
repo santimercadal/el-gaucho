@@ -2,7 +2,7 @@
 import { cartel, reales } from './avisos.ts';
 import { mandaEn, losDe } from './bandos-base.ts';
 import { tratarBando } from './bandos.ts';
-import { montado } from './caballos.ts';
+import { montado, tirarAlforjas } from './caballos.ts';
 import { rancho } from './casas.ts';
 import { labia } from './destrezas.ts';
 import { dist } from './lugares.ts';
@@ -44,7 +44,10 @@ function llevarse(m: Mundo, casa: Obra, pide: { vacas: number; caballos: number 
     if (nacio) Object.assign(v, { mia: false, casa: null, estado: 'suelta', conDueno: nacio.conDueno, pos: { x: nacio.x, y: nacio.y } });
     else m.vacas = m.vacas.filter((z) => z !== v);
   }
+  // Se llevan los animales; la carga y las alforjas quedan.
+  const quedo = caballos.map((c) => tirarAlforjas(m, c)).some(Boolean);
   m.caballos = m.caballos.filter((c) => !caballos.includes(c));
+  if (quedo) cartel(m, 'Lo que llevaban esos caballos quedó en el suelo.');
   const partes = [vacas.length ? `${vacas.length} ${vacas.length === 1 ? 'vaca' : 'vacas'}` : '', caballos.length ? `${caballos.length} ${caballos.length === 1 ? 'caballo' : 'caballos'}` : ''].filter(Boolean);
   if (!partes.length) { cartel(m, 'No encontraron qué llevarse.'); return; }
   const monto = Math.round(vacas.reduce((s, v) => s + REQUISA.valeVaca * valorPorRaza(v, fechaDe(m.minuto).anio), 0)) + caballos.length * REQUISA.valeCaballo;

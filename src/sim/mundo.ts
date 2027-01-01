@@ -7,13 +7,14 @@ import { LLEGA, asentar, candidatos, recordar } from './anos-salto.ts';
 import { corriendo, respirar } from './aguante.ts';
 import { armasNuevas, correrArmas } from './armas.ts';
 import { avisosDe, cartel } from './avisos.ts';
-import { dar, peso } from './bolsa.ts';
+import { acomodar, agregar, dar, peso } from './bolsa.ts';
 import { cupo, prepararCaminos } from './camino.ts';
 import { cambiarClima } from './clima.ts';
 import { envejecerCuerpo } from './cuerpo.ts';
 import { pideGalope, sinCreciente } from './caballos.ts';
 import { DE_LEJOS, moverGanado, vacasNuevas } from './ganado.ts';
 import { bajoTecho, dist, miradaDe } from './lugares.ts';
+import { LUGARES_CUERPO } from './guardado.ts';
 import { CASAS, INICIO, adentroDe, type Punto } from './mapa.ts';
 import { SALTO } from './numeros-anos.ts';
 import { correrMate, mateNuevo, moverMate } from './mate.ts';
@@ -53,7 +54,7 @@ function jugadorNuevo(aspecto: Aspecto): Jugador {
   return {
     pos: { x: INICIO.x, y: INICIO.y }, mirada: miradaDe(), agachado: false, durmiendo: false, corre: false, aire: 100,
     cuerpo: { salud: 100, comida: 100, agua: 100, sueno: 100, calor: 100 }, males: {}, ropa,
-    bolsa: [], plata: 0, chifle: COMIDA.sorbos,
+    bolsa: [], plata: 0, chifle: COMIDA.sorbos, maleta: false,
   };
 }
 
@@ -81,7 +82,7 @@ export function crearMundo(semilla: number, nombre: string, aspecto: Aspecto): M
 }
 
 /** Lo que aguanta dos años a la intemperie. La comida ya no existe y los cueros y yuyos se arruinan. */
-const PERDURA: readonly Articulo[] = ['facon', 'lazo', 'chifle', 'mate', 'caldera', 'caronero', 'sable', 'trabuco'];
+const PERDURA: readonly Articulo[] = ['facon', 'lazo', 'chifle', 'mate', 'caldera', 'caronero', 'sable', 'trabuco', 'maleta', 'alforjas'];
 
 /**
  * Pasan dos años y sigue otra persona en el mismo pago. De quien murió queda la cruz, si había gente
@@ -97,10 +98,11 @@ export function heredar(m: Mundo, nombre: string, aspecto: Aspecto, quien: Suces
   // A nadie se lo entierra en el piso de una casa: la fosa va afuera, al costado.
   const casa = [...CASAS, ...m.obras.filter((o) => o.clase === 'rancho').map((o) => o.pos)].find((c) => adentroDe(c, j.pos));
   const pos = enterrada && casa ? lugarLibre({ x: casa.x + 76, y: casa.y - 6 }, choque(m)) : { x: j.pos.x, y: j.pos.y };
-  m.tumbas.push({
-    pos, nombre: m.nombre, minuto: m.muerte.minuto, enterrada, tela: m.aspecto.tela,
-    bolsa: j.bolsa.filter((b) => PERDURA.includes(b.articulo)).map((b) => ({ ...b })), plata: j.plata,
-  });
+  const cuerpo = j.bolsa.filter((b) => PERDURA.includes(b.articulo)).map((b) => ({ ...b }));
+  // La maleta que llevaba puesta queda con el cuerpo, como cualquier otra cosa.
+  if (j.maleta) agregar(cuerpo, { articulo: 'maleta', cantidad: 1, nacio: Math.floor(m.minuto), calidad: 1 }, LUGARES_CUERPO);
+  acomodar(cuerpo, LUGARES_CUERPO);
+  m.tumbas.push({ pos, nombre: m.nombre, minuto: m.muerte.minuto, enterrada, tela: m.aspecto.tela, bolsa: cuerpo, plata: j.plata });
   while (m.tumbas.length > (saltaron(m) ? TOPES.cruces : TOPES.tumbas)) m.tumbas.shift();
   const minuto = (Math.floor(m.minuto / MINUTOS_DIA) + HERENCIA.dias) * MINUTOS_DIA + HERENCIA.hora * 60;
   relevar(m, { nombre: sigue?.nombre ?? nombre, aspecto: sigue?.aspecto ?? aspecto, minuto, familia: !!sigue, quien: sigue?.quien ?? null, asentar: () => heredarFamilia(m, sigue), cartel: 'Pasaron dos años.' });

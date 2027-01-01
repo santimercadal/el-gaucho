@@ -1,6 +1,6 @@
 /** Los que quedaron en el campo: se les puede sacar lo que tienen y darles sepultura. */
 import { avisar, cartel } from './avisos.ts';
-import { traspasar } from './bolsa.ts';
+import { lugaresBolsa, traspasar } from './bolsa.ts';
 import { dist } from './lugares.ts';
 import { ENTIERRO, RADIO, SAQUEO, TOPES } from './numeros.ts';
 import { loVen } from './peones.ts';
@@ -14,7 +14,7 @@ function alLado(m: Mundo, indice: number): Tumba | undefined {
 
 /** Pasa a la bolsa lo que dé el peso y el lugar. Devuelve cuántas unidades pasaron. */
 function pasarBulto(m: Mundo, t: Tumba, b: Bulto): number {
-  const van = traspasar(t.bolsa, b, m.jugador.bolsa, TOPES.peso);
+  const van = traspasar(t.bolsa, b, m.jugador.bolsa, TOPES.peso, lugaresBolsa(m));
   if (van) avisar(m, { tipo: 'consiguio', articulo: b.articulo, cantidad: van });
   return van;
 }

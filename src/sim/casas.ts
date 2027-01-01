@@ -1,4 +1,6 @@
 /** Las casas: la gente y el perro de las ajenas, lo que les saques, y lo que te saquen de la tuya. */
+import { azar as deCelda } from '../arte/lienzo.ts';
+import { acomodar } from './bolsa.ts';
 import { cuidaLaCasa } from './familia.ts';
 import { avisar, cartel, reales } from './avisos.ts';
 import { entero, num, propio } from './guardado.ts';
@@ -48,13 +50,19 @@ export function guardianes(m: Mundo, dt: number): void {
   }
 }
 
-function surtido(m: Mundo): { bolsa: Bulto[]; plata: number } {
+function surtido(m: Mundo, casa: number): { bolsa: Bulto[]; plata: number } {
   const nacio = Math.floor(m.minuto);
   const hay = (articulo: Articulo, cantidad: number): Bulto => ({ articulo, cantidad, nacio, calidad: 1 });
   const bolsa = [hay('galleta', 2 + Math.floor(azar(m) * 3)), hay('carneAsada', 1 + Math.floor(azar(m) * 2))];
   bolsa.push(hay('yerba', 2));
   if (azar(m) < CASA.alhaja) bolsa.push(hay('alhaja', 1));
-  return { bolsa, plata: 2 + Math.floor(azar(m) * 9) };
+  const plata = 2 + Math.floor(azar(m) * 9);
+  // A veces hay una maleta o unas alforjas. Sale de la casa y de la vez, sin gastar el azar de la partida.
+  const vez = Math.floor(m.minuto / CASA.repone);
+  if (deCelda(casa, vez, m.semilla) < CASA.maleta) bolsa.push(hay('maleta', 1));
+  if (deCelda(casa + 7, vez, m.semilla) < CASA.alforjas) bolsa.push(hay('alforjas', 1));
+  acomodar(bolsa, TOPES.bultos);
+  return { bolsa, plata };
 }
 
 /** El arcón se arma y se repone recién cuando alguien anda cerca. */
@@ -68,7 +76,7 @@ export function surtirCasas(m: Mundo): void {
       if (!hacerLugar(m)) continue;
       m.montones.push((arcon = { id: m.serie++, clase: 'arcon', pos: { x: c.arcon.x, y: c.arcon.y }, bolsa: [], plata: 0, obra: null, casa: c.id, desde: m.minuto }));
     }
-    Object.assign(arcon, surtido(m));
+    Object.assign(arcon, surtido(m, CASAS.indexOf(c)));
     estado.repuso = m.minuto;
   }
 }

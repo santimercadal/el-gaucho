@@ -1,6 +1,6 @@
 /** Entrada de las faenas por estación. El núcleo llama solo a esto. Contrato en docs/etapa-5.md. */
 import { avisar, cartel } from './avisos.ts';
-import { traspasar } from './bolsa.ts';
+import { lugaresBolsa, traspasar } from './bolsa.ts';
 import { bajarse, montado } from './caballos.ts';
 import { ESQUILA } from './faena-esquila.ts';
 import { TAMBO } from './faena-tambo.ts';
@@ -203,7 +203,7 @@ function empezar(m: Mundo, clase: ClaseFaena, quien: string): boolean {
 function entregar(m: Mundo, articulo: Articulo, cantidad: number): void {
   if (cantidad <= 0) return;
   const falta = [{ articulo, cantidad, nacio: Math.floor(m.minuto), calidad: 1 }];
-  const van = traspasar(falta, falta[0]!, m.jugador.bolsa, TOPES.peso);
+  const van = traspasar(falta, falta[0]!, m.jugador.bolsa, TOPES.peso, lugaresBolsa(m));
   if (van) avisar(m, { tipo: 'consiguio', articulo, cantidad: van });
   if (falta.length && dejarEn(m, m.jugador.pos, falta, 0)) cartel(m, 'No te entra todo: quedó en el suelo.');
 }

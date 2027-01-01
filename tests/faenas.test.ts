@@ -217,7 +217,7 @@ test('trillar montado rinde más rápido y deja a pie para aventar', (t) => {
     m.faena!.paso = 'trillar';
     m.faena!.hechos = 1;
     poner(m, { x: m.faena!.pos.x + 70, y: m.faena!.pos.y + TRIGO.era.y });
-    if (conCaballo) m.caballos.push({ id: 9000, pelaje: 0, nombre: '', pos: { ...m.jugador.pos }, mirada: { vista: 'frente', espejo: false, paso: 0 }, estado: 'queda', dueno: 'mio', robado: false, mansedumbre: 100, aire: 100, fondo: 100, ligereza: 1, recado: true, carga: [], casa: { ...m.jugador.pos } });
+    if (conCaballo) m.caballos.push({ id: 9000, pelaje: 0, nombre: '', pos: { ...m.jugador.pos }, mirada: { vista: 'frente', espejo: false, paso: 0 }, estado: 'queda', dueno: 'mio', robado: false, mansedumbre: 100, aire: 100, fondo: 100, ligereza: 1, recado: true, alforjas: false, carga: [], casa: { ...m.jugador.pos } });
     const bot = jugador(true);
     let s = 0;
     if (conCaballo) {

@@ -234,12 +234,12 @@ export function marca(_m: Mundo, e: De<'marca'>): Panel {
 
 export const NOMBRE_RECETA: Record<Receta, string> = {
   cuerda: 'Cuerda de paja', tientos: 'Cuerda de cuero', hachaPiedra: 'Hacha de piedra', lanza: 'Lanza', boleadoras: 'Boleadoras', velas: 'Velas',
-  arco: 'Arco', flecha: 'Flechas', honda: 'Honda', caronero: 'Facón caronero',
+  arco: 'Arco', flecha: 'Flechas', honda: 'Honda', caronero: 'Facón caronero', maleta: 'Maleta',
   lazo: 'Lazo', botas: 'Botas', charque: 'Charque', panuelo: 'Pañuelo', poncho: 'Poncho',
 };
 const ICONO_RECETA: Record<Receta, string> = {
   cuerda: 'item-cuerda', tientos: 'item-cuerda', hachaPiedra: 'item-hachaPiedra', lanza: 'item-lanza', boleadoras: 'item-boleadoras', velas: 'item-vela',
-  arco: 'item-arco', flecha: 'item-flecha', honda: 'item-honda', caronero: 'item-caronero',
+  arco: 'item-arco', flecha: 'item-flecha', honda: 'item-honda', caronero: 'item-caronero', maleta: 'item-maleta',
   lazo: 'item-lazo', botas: 'item-botas', charque: 'item-charque', panuelo: 'item-panuelo', poncho: 'item-poncho',
 };
 const TODAS = Object.keys(RECETAS) as Receta[];

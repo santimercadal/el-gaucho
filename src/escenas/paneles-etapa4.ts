@@ -3,7 +3,7 @@ import { botonesBandos } from './paneles-bandos.ts';
 import { botonesCampana } from './paneles-campana.ts';
 import { botonesCabildo } from './paneles-cabildo.ts';
 import { botonesCiudad } from './paneles-ciudad.ts';
-import { elCaballo, nombreCaballo } from '../sim/caballos.ts';
+import { elCaballo, kilosCaballo, nombreCaballo } from '../sim/caballos.ts';
 import { nombreOficio, saludoDe, temasDe, tratosDe, vistaCruce } from '../sim/charla-pais.ts';
 import { limpiarNombre } from '../sim/guardado.ts';
 import { dist } from '../sim/lugares.ts';
@@ -59,7 +59,7 @@ function ficha(m: Mundo, e: De<'caballo'>, c: Caballo, lejos: boolean): Panel {
   const parrafos: Parrafo[] = [
     { texto: `${mayuscula(PELAJES[c.pelaje]!)}, ${mansedumbreEnPalabras(c)} y ${ligerezaEnPalabras(c.ligereza)}.` },
     { texto: `Aire: ${aireEnPalabras(c.aire)}. Fondo: ${fondoEnPalabras(c.fondo)}.`, tono: c.fondo <= CABALLO.cansado ? 'alerta' : 'tenue' },
-    { texto: c.recado ? `Con recado. Carga: ${kilos(peso)} de ${CABALLO.carga} kg.` : 'En pelo: sin recado no lleva carga.', tono: 'tenue' },
+    { texto: c.recado ? `Con recado${c.alforjas ? ' y alforjas' : ''}. Carga: ${kilos(peso)} de ${kilosCaballo(c)} kg.` : 'En pelo: sin recado no lleva carga.', tono: 'tenue' },
   ];
   if (c.robado) parrafos.push({ texto: 'Es robado: la partida lo puede reconocer.', tono: 'alerta' });
   // Lo que no se puede, explicado. De a una cosa, para que entre en pantallas chicas.
@@ -72,6 +72,8 @@ function ficha(m: Mundo, e: De<'caballo'>, c: Caballo, lejos: boolean): Panel {
     c.estado === 'sigue' ? { id: 'quedarse', rotulo: 'Que se quede', activo: puede(!arriba) } : { id: 'seguir', rotulo: 'Que te siga', activo: puede(!arriba) },
     c.recado ? { id: 'desensillar', rotulo: 'Desensillar', activo: puede(!c.carga.length) } : { id: 'ensillar', rotulo: 'Ensillar', activo: puede(hayRecado) },
     { id: 'carga', rotulo: 'Carga', activo: puede(c.recado) },
+    ...(c.alforjas ? [{ id: 'sinAlforjas', rotulo: 'Sacar alforjas', activo: puede(true) }]
+      : m.jugador.bolsa.some((b) => b.articulo === 'alforjas') ? [{ id: 'alforjas', rotulo: 'Poner alforjas', activo: puede(c.recado) }] : []),
     { id: 'nombre', rotulo: 'Poner nombre', activo: puede(true) },
     { id: 'soltar', rotulo: 'Soltar', activo: puede(!arriba && !c.recado && !c.carga.length) },
   ];
@@ -93,7 +95,7 @@ function carga(m: Mundo, e: De<'caballo'>, c: Caballo, lejos: boolean): Panel {
   return {
     titulo: tituloCaballo(c),
     parrafos: [
-      { texto: `${cargar ? 'Cargar' : 'Bajar'}. Lleva ${kilos(peso)} de ${CABALLO.carga} kg.`, tono: peso > CABALLO.carga ? 'alerta' : 'tenue' },
+      { texto: `${cargar ? 'Cargar' : 'Bajar'}. Lleva ${kilos(peso)} de ${kilosCaballo(c)} kg.`, tono: peso > kilosCaballo(c) ? 'alerta' : 'tenue' },
       ...(aviso ? [{ texto: aviso }] : []),
       ...mensaje(e.mensaje),
     ],

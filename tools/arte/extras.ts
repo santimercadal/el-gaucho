@@ -231,6 +231,16 @@ const ITEMS: Record<Articulo | 'carnePasada', () => Lienzo> = {
     '................', '................', '...ll...........', '..lMMm......ll..', '..lMMWWWWWWlMMm.', '..WWWWWwWWWWMMm.', '.WWwWWWWWWwWWWw.', '.wWWWwWWwWWWWww.',
     '.RRwwkRRwwkwwRr.', '.RRRRRtmRRRRRRr.', '..rrrrtmrrrrrr..', '..MMm.tm...MMm..', '......Pp........', '.....P..q.......', '.....PPPq.......', '................',
   ], COL),
+  // La maleta: un saco de cuero con la tapa cosida, la hebilla y el tiento para cruzársela.
+  maleta: patron([
+    '................', '......mmmm......', '....mm....mm....', '...m........m...', '..m..........m..', '..llllllllllll..', '.lMMMMMMMMMMMMm.', '.lMMMMMMMMMMMMm.',
+    '.lmMMMMMMMMMMmm.', '.lMmmMMMMMMmmMm.', '.lMMMmmmmmmMMMm.', '.lMMMMMYYMMMMMm.', '.mMMMMMMMMMMMMm.', '..mmmmmmmmmmmm..', '................', '................',
+  ], COL),
+  // Las alforjas: dos bolsas de cuero unidas por la faja que va sobre el recado.
+  alforjas: patron([
+    '................', '................', '.....llllll.....', '....lMMMMMMm....', '...lMm....mMm...', '..llMm....mMll..', '.llllll..llllll.', '.lMMMMm..lMMMMm.',
+    '.mmmmmm..mmmmmm.', '.lMMYMm..lMYMMm.', '.lMMMMm..lMMMMm.', '.lTTTTm..lTTTTm.', '.mMMMMm..mMMMMm.', '..mmmm....mmmm..', '................', '................',
+  ], COL),
   // Collar de oro con una piedra colorada.
   alhaja: patron([
     '................', '................', '....YY....YY....', '...Y..Y..Y..f...', '...f...YY...f...', '...Y........f...', '....f......f....', '.....Y....f.....',

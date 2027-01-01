@@ -3,8 +3,8 @@ import type { Aspecto } from '../arte/personaje.ts';
 import { azar as deCelda } from '../arte/lienzo.ts';
 import { elegirCuadro } from './andar.ts';
 import { cartel, reales } from './avisos.ts';
-import { gastar, pasada } from './bolsa.ts';
-import { nombreCaballo } from './caballos.ts';
+import { dar, gastar, pasada } from './bolsa.ts';
+import { nombreCaballo, tirarAlforjas } from './caballos.ts';
 import { noTeSigue } from './charla-bandos.ts';
 import { andarHacia, rutaVacia } from './camino.ts';
 import { BANDO } from './numeros-bandos.ts';
@@ -142,6 +142,8 @@ function darle(m: Mundo, c: Companero, caballo: number | undefined): boolean {
     const q = caballosParaDar(m).find((k) => k.id === caballo);
     if (!q || c.caballo >= 0) return false;
     m.caballos.splice(m.caballos.indexOf(q), 1);
+    // Las alforjas son tuyas: se las sacás antes de dárselo.
+    if (q.alforjas && !dar(m, 'alforjas', 1)) tirarAlforjas(m, q);
     c.caballo = q.pelaje;
     if (c.quiere === 'caballo' && !c.cumplido) { cumplir(m, c); return true; }
     querer(c, LEALTAD.cumplir / 2);

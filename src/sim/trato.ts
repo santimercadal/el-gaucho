@@ -25,6 +25,7 @@ import { pedidoCabildo } from './cabildo.ts';
 import { pedidoCiudad } from './ciudad.ts';
 import { pedidoSeguidores } from './seguidores.ts';
 import { pedidoViaje } from './viaje.ts';
+import { pedidoAcomodo } from './acomodo.ts';
 import { PRENDAS_CUERPO, type Articulo, type Mundo, type Pedido, type QuienVecino } from './tipos.ts';
 
 export type Precios = { compra: Partial<Record<Articulo, number>>; venta: Partial<Record<Articulo, number>> };
@@ -47,6 +48,9 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
   const c = j.cuerpo;
   const no = (texto: string): boolean => { cartel(m, texto); return false; };
   switch (p.tipo) {
+    case 'mover':
+    case 'ordenar':
+    case 'maleta': return pedidoAcomodo(m, p);
     case 'llevar': {
       const t = m.tumbas[p.tumba];
       const visto = t?.saqueoVisto;

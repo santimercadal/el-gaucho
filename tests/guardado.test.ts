@@ -32,7 +32,7 @@ function sano(m: Mundo): void {
 }
 
 test('sin partida o con basura que no es una partida, no hay partida', () => {
-  for (const d of [null, undefined, 0, 'x', [], {}, { version: 9 }, { version: '3' }, NaN, () => 0]) assert.equal(validarMundo(d), null);
+  for (const d of [null, undefined, 0, 'x', [], {}, { version: 10 }, { version: '3' }, NaN, () => 0]) assert.equal(validarMundo(d), null);
   for (const texto of [null, '', '{', 'null', '[1,2]', '"hola"', `{"version":2,"x":"${'a'.repeat(TOPE)}"}`]) assert.equal(cargar(memoria(texto)), null);
   assert.equal(cargar(), null); // en Node no hay localStorage utilizable
 });
@@ -182,7 +182,7 @@ test('la copia en archivo va y vuelve igual, y lo que no es una partida se recha
   const m = nuevo(3);
   m.jugador.plata = 17;
   assert.deepEqual(deTexto(aTexto(m)!), m);
-  for (const malo of ['', 'hola', '{}', '[]', 'null', '{"version":9}', 'x'.repeat(TOPE + 1)]) assert.equal(deTexto(malo), null);
+  for (const malo of ['', 'hola', '{}', '[]', 'null', '{"version":10}', 'x'.repeat(TOPE + 1)]) assert.equal(deTexto(malo), null);
   m.nombre = "Ñata O'Paz";
   assert.equal(nombreDeCopia(m), 'el-gaucho-nata-opaz-marzo-1797.json');
 });

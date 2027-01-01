@@ -27,13 +27,16 @@ export type EstadoPrenda = { donde: 'puesta' | 'colgada' | 'guardada' | 'perdida
 export const ARTICULOS = ['facon', 'lazo', 'chifle', 'carneCruda', 'carneAsada', 'galleta', 'cuero', 'cueroMarcado', 'yuyos',
   'hacha', 'palo', 'vara', 'lena', 'paja', 'corteza', 'cueroSeco', 'cueroSecoMarcado', 'suela', 'sarmiento', 'damajuana', 'alhaja', 'recado',
   'charque', 'pan', 'leche', 'queso', 'lana', 'marcela', 'guaco', 'lanza', 'boleadoras', 'tenaza', 'yerba', 'mate', 'caldera', 'pluma', 'grasa', 'cueroChico', 'vela', 'piedra', 'cuerda', 'hachaPiedra',
-  'caronero', 'sable', 'arco', 'flecha', 'honda', 'trabuco', 'polvora'] as const;
+  'caronero', 'sable', 'arco', 'flecha', 'honda', 'trabuco', 'polvora', 'maleta', 'alforjas'] as const;
 export type Articulo = (typeof ARTICULOS)[number];
 /** Lo que se puede llevar en la mano, en el orden en que se pasa de una a otra. */
 export const ARMAS = ['facon', 'caronero', 'sable', 'lanza', 'boleadoras', 'honda', 'arco', 'trabuco'] as const satisfies readonly Articulo[];
 export type Arma = (typeof ARMAS)[number];
 /** nacio: minuto de juego en que se obtuvo; decide si la carne se pasó. calidad 0 a 1, para cueros. */
-export type Bulto = { articulo: Articulo; cantidad: number; nacio: number; calidad: number };
+/** lugar: el casillero que ocupa en donde está guardado. Sin él, el primero libre (ver bolsa.ts). */
+export type Bulto = { articulo: Articulo; cantidad: number; nacio: number; calidad: number; lugar?: number };
+/** Dónde hay cosas guardadas: la bolsa, la carga de un caballo, un montón (arcón, estante, pila o suelo) o el arcón de la ciudad. */
+export type Donde = 'bolsa' | 'arconCiudad' | { caballo: number } | { monton: number };
 
 /** Todo de 0 a 100, y 100 es estar bien. */
 export type Cuerpo = { salud: number; comida: number; agua: number; sueno: number; calor: number };
@@ -52,6 +55,7 @@ export type Jugador = {
   cuerpo: Cuerpo; males: Partial<Record<Mal, number>>;
   ropa: Record<PrendaCuerpo, EstadoPrenda>;
   bolsa: Bulto[]; plata: number; chifle: number;
+  /** Lleva la maleta de cuero: tiene más lugares. */ maleta: boolean;
 };
 
 export const PELAJES = ['zaino', 'alazán', 'bayo', 'gateado', 'lobuno', 'tordillo', 'moro', 'rosillo', 'overo', 'tobiano'] as const;
@@ -77,6 +81,8 @@ export type Caballo = {
   ligereza: number;
   /** Con apero puesto. Sin apero se monta en pelo: no lleva carga y cansa más. */
   recado: boolean; carga: Bulto[]; casa: Punto;
+  /** Van sobre el recado: más lugares y más kilos. Nunca sin recado. */
+  alforjas: boolean;
 };
 /** Animal del campo que solo está y dispara. No se guarda. */
 export type ClaseBicho = 'nandu' | 'venado' | 'tatu' | 'mulita' | 'peludo' | 'chancho' | 'oveja';
@@ -442,7 +448,10 @@ export type Pedido =
   | { tipo: 'visita'; que: 'pagar' | 'hablar' | 'negarse' }
   /** Caballo. montar: sube al más cercano tuyo, o se baja. Si no hay ninguno al lado, silba. */
   | { tipo: 'montar' } | { tipo: 'tomarCaballo'; caballo: number } | { tipo: 'nombrarCaballo'; caballo: number; nombre: string }
-  | { tipo: 'caballo'; caballo: number; que: 'seguir' | 'quedarse' | 'soltar' | 'ensillar' | 'desensillar' }
+  | { tipo: 'caballo'; caballo: number; que: 'seguir' | 'quedarse' | 'soltar' | 'ensillar' | 'desensillar' | 'alforjas' | 'sinAlforjas' }
+  /** Acomodar lo guardado, por casillero. Sin hasta: junto a lo igual o al primero libre. Sin cantidad: toda la pila. */
+  | { tipo: 'mover'; de: Donde; desde: number; a: Donde; hasta?: number; cantidad?: number }
+  | { tipo: 'ordenar'; donde: Donde } | { tipo: 'maleta'; que: 'ponerse' | 'sacarse' }
   | { tipo: 'cargar'; caballo: number; bulto: number } | { tipo: 'descargar'; caballo: number; bulto: number }
   /** País: gente de los sitios y del camino. */
   | { tipo: 'preguntarA'; quien: string; tema: string } | { tipo: 'venderA'; quien: string; bulto: number } | { tipo: 'comprarA'; quien: string; articulo: Articulo }
@@ -472,7 +481,7 @@ export type Pedido =
   | PedidoCampana;
 /** Quién sigue: 'nadie' es alguien que no te conocía. */
 export type Sucesor = 'nadie' | 'pareja' | number | `companero:${string}`;
-export type Receta = 'lazo' | 'botas' | 'charque' | 'panuelo' | 'poncho' | 'lanza' | 'boleadoras' | 'velas' | 'cuerda' | 'tientos' | 'hachaPiedra' | 'arco' | 'flecha' | 'honda' | 'caronero';
+export type Receta = 'lazo' | 'botas' | 'charque' | 'panuelo' | 'poncho' | 'lanza' | 'boleadoras' | 'velas' | 'cuerda' | 'tientos' | 'hachaPiedra' | 'arco' | 'flecha' | 'honda' | 'caronero' | 'maleta';
 
 /** Cosas que pasaron en este cuadro: la escena las muestra y después las olvida. */
 export type Aviso =

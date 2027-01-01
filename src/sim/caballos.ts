@@ -3,7 +3,8 @@ import { embarazoAvanzado } from './hijos.ts';
 import { azar as deCelda } from '../arte/lienzo.ts';
 import { CUADRO_INICIAL, elegirCuadro, mover, type Cuadro } from './andar.ts';
 import { avisar, cartel } from './avisos.ts';
-import { dar, gastar, tiene, traspasar } from './bolsa.ts';
+import { acomodar, dar, gastar, lugaresBolsa, pesoDe, tiene, traspasar } from './bolsa.ts';
+import { aguanta, dejarEn } from './montones.ts';
 import { andarHacia, rutaVacia, type Choque, type Ruta } from './camino.ts';
 import { danar } from './cuerpo.ts';
 import { fallasMax, franjaLazo, puede, sigilo } from './destrezas.ts';
@@ -12,7 +13,7 @@ import { tomar } from './fauna.ts';
 import { bolsa as leerBolsa, bool, coordenada, entero, limpiarNombre, lista, mirada as leerMirada, num, propio, uno } from './guardado.ts';
 import { dist, miradaDe } from './lugares.ts';
 import { CASAS, adentroDe, type Punto, type Tipo } from './mapa.ts';
-import { CABALLO, LAZO, RADIO, RIO, TOPES, VINO } from './numeros.ts';
+import { ALFORJAS, CABALLO, LAZO, PESO, RADIO, RIO, TOPES, VINO } from './numeros.ts';
 import { loVen } from './peones.ts';
 import { nivel, pasoCrecido } from './rios.ts';
 import { anchoDelAgua, cercaDeAgua, orillaHonda, pasoEn } from './terreno.ts';
@@ -44,7 +45,7 @@ export function caballoNuevo(o: { id: number; pos: Punto; semilla: number; dueno
   return {
     id: o.id, pelaje: Math.floor(al(1) * PELAJES.length), nombre: '', pos: { x: o.pos.x, y: o.pos.y }, mirada: { vista: 'costado', espejo: al(2) < 0.5, paso: 0 },
     estado: 'suelto', dueno: o.dueno, robado: false, mansedumbre: o.manso, aire: 100, fondo: 100, ligereza: Math.round((0.9 + al(3) * 0.22) * 100) / 100,
-    recado: o.recado === true, carga: [], casa: { x: o.pos.x, y: o.pos.y },
+    recado: o.recado === true, alforjas: false, carga: [], casa: { x: o.pos.x, y: o.pos.y },
   };
 }
 const propios = (m: Mundo): Caballo[] => m.caballos.filter((c) => c.dueno === 'mio');
@@ -76,6 +77,20 @@ export function sumarCaballo(m: Mundo, o: { pos: Punto; semilla: number; manso?:
 function apropiar(m: Mundo, c: Caballo): void {
   if (c.id < 0) { tomar(m, c.id); c.id = m.serie++; }
   c.dueno = 'mio';
+}
+
+// ---------- La carga y el apero ----------
+export const lugaresCaballo = (c: Pick<Caballo, 'alforjas'>): number => CABALLO.bultos + (c.alforjas ? ALFORJAS.lugares : 0);
+export const kilosCaballo = (c: Pick<Caballo, 'alforjas'>): number => CABALLO.carga + (c.alforjas ? ALFORJAS.kilos : 0);
+
+/** El caballo cambia de manos pero lo tuyo no: la carga y las alforjas quedan en el suelo. Devuelve si había algo. */
+export function tirarAlforjas(m: Mundo, c: Caballo): boolean {
+  const cosas = [...c.carga, ...(c.alforjas ? [{ articulo: 'alforjas' as const, cantidad: 1, nacio: Math.floor(m.minuto), calidad: 1 }] : [])];
+  if (!cosas.length) return false;
+  dejarEn(m, c.pos, cosas, 0);
+  c.carga = [];
+  c.alforjas = false;
+  return true;
 }
 
 // ---------- Por dónde pasa ----------
@@ -444,7 +459,10 @@ export function correrCaballos(m: Mundo, antes: number): void {
   const faltan = m.caballos.filter((c) => c.dueno === 'mio' && c.estado === 'queda' && !cuidado(m, c) && azar(m) < chance);
   if (!faltan.length) return;
   m.caballos = m.caballos.filter((c) => !faltan.includes(c));
-  cartel(m, faltan.length === 1 ? `Te robaron ${nombreCaballo(faltan[0]!)}, que había quedado solo.` : `Te robaron ${faltan.length} caballos que habían quedado solos.`);
+  // Se llevan todo lo que tenía puesto, y se dice.
+  const puesto = [faltan.some((c) => c.recado) && 'el recado', faltan.some((c) => c.alforjas) && 'las alforjas', faltan.some((c) => c.carga.length) && 'la carga'].filter(Boolean).join(', ');
+  cartel(m, (faltan.length === 1 ? `Te robaron ${nombreCaballo(faltan[0]!)}, que había quedado solo.` : `Te robaron ${faltan.length} caballos que habían quedado solos.`)
+    + (puesto ? ` Se fueron con ${puesto}.` : ''));
 }
 /** Cerca tuyo y despierto, o en lo de uno, no lo tocan. */
 const cuidado = (m: Mundo, c: Caballo): boolean => (dist(c.pos, m.jugador.pos) < 220 && m.jugador.males.borracho === undefined)
@@ -488,12 +506,12 @@ export function pedidoCaballo(m: Mundo, p: Pedido): boolean | null {
     if (!b) return false;
     if (!c.recado) return no('Sin recado no hay dónde atar la carga.');
     if (b.articulo === 'recado') return no('El recado va puesto, no cargado.');
-    if (c.carga.length >= CABALLO.bultos && !c.carga.some((q) => q.articulo === b.articulo)) return no('No entra más arriba del caballo.');
-    return traspasar(j.bolsa, b, c.carga, CABALLO.carga) > 0 || no('El caballo no puede con más peso.');
+    const lleno = pesoDe(c.carga) + PESO[b.articulo] > kilosCaballo(c) ? 'El caballo no puede con más peso.' : 'No entra más arriba del caballo.';
+    return traspasar(j.bolsa, b, c.carga, kilosCaballo(c), lugaresCaballo(c)) > 0 || no(lleno);
   }
   if (p.tipo === 'descargar') {
     const b = c.carga[p.bulto];
-    return !!b && (traspasar(c.carga, b, j.bolsa, Infinity) > 0 || no('No entra más en la bolsa.'));
+    return !!b && (traspasar(c.carga, b, j.bolsa, Infinity, lugaresBolsa(m)) > 0 || no('No entra más en la bolsa.'));
   }
   switch (p.que) {
     case 'seguir': if (c.estado === 'montado') return false; c.estado = 'sigue'; return true;
@@ -515,8 +533,25 @@ export function pedidoCaballo(m: Mundo, p: Pedido): boolean | null {
     case 'desensillar':
       if (!c.recado) return false;
       if (c.carga.length) return no('Primero bajá la carga.');
+      if (c.alforjas) return no('Sacale antes las alforjas.');
       if (!dar(m, 'recado', 1)) return no('No entra más en la bolsa.');
       c.recado = false;
+      return true;
+    case 'alforjas': {
+      const i = j.bolsa.findIndex((b) => b.articulo === 'alforjas');
+      if (c.alforjas) return false;
+      if (i < 0) return no('No tenés alforjas.');
+      if (!c.recado) return no('Las alforjas van sobre el recado: ensillalo primero.');
+      gastar(m, i);
+      c.alforjas = true;
+      return true;
+    }
+    case 'sinAlforjas':
+      if (!c.alforjas) return false;
+      if (c.carga.length > CABALLO.bultos || pesoDe(c.carga) > CABALLO.carga) return no(`Van llenas: sin ellas no entra la carga. Bajá hasta ${CABALLO.bultos} bultos y ${CABALLO.carga} kg.`);
+      if (!dar(m, 'alforjas', 1)) return no('No entran en la bolsa.');
+      c.alforjas = false;
+      acomodar(c.carga, CABALLO.bultos);
       return true;
     default: return false;
   }
@@ -526,7 +561,13 @@ export function pedidoCaballo(m: Mundo, p: Pedido): boolean | null {
 export function heredarCaballos(m: Mundo): void {
   // Quedan los que estaban en el rancho; los demás se fueron o se los llevaron.
   const casa = elHogar(m);
-  m.caballos = casa ? m.caballos.filter((c) => c.dueno === 'mio' && c.estado !== 'montado' && dist(c.pos, casa.pos) < 260) : [];
+  const vuelven = casa ? m.caballos.filter((c) => c.dueno === 'mio' && c.estado !== 'montado' && dist(c.pos, casa.pos) < 260) : [];
+  // Lo que llevaban los que no volvieron queda donde estaban, si aguanta dos años.
+  for (const c of m.caballos) if (c.dueno === 'mio' && !vuelven.includes(c)) {
+    c.carga = c.carga.filter((b) => aguanta(b.articulo));
+    tirarAlforjas(m, c);
+  }
+  m.caballos = vuelven;
   for (const c of m.caballos) Object.assign(c, { estado: 'queda', aire: 100, fondo: 100, robado: false, casa: { ...c.pos } });
   domas.delete(m);
 }
@@ -545,10 +586,11 @@ export function validarCaballos(dato: unknown, m: Mundo): void {
     const pos = estado === 'montado' ? { ...m.jugador.pos } : lugarLibre(leido, choque(m));
     const nombre = propio(d, 'nombre');
     const recado = bool(propio(d, 'recado'));
+    const alforjas = recado && bool(propio(d, 'alforjas'));
     m.caballos.push({
       id, pelaje: entero(propio(d, 'pelaje'), 0, PELAJES.length - 1, 0), nombre: typeof nombre === 'string' ? limpiarNombre(nombre) : '', pos, mirada: leerMirada(propio(d, 'mirada')),
       estado, dueno: 'mio', robado: bool(propio(d, 'robado')), mansedumbre: num(propio(d, 'mansedumbre'), 0, 100, 100), aire: num(propio(d, 'aire'), 0, 100, 100), fondo: num(propio(d, 'fondo'), 0, 100, 100),
-      ligereza: num(propio(d, 'ligereza'), 0.9, 1.12, 1), recado, carga: recado ? leerBolsa(propio(d, 'carga'), m.minuto).slice(0, CABALLO.bultos) : [], casa: coordenada(propio(d, 'casa')) ?? { ...pos },
+      ligereza: num(propio(d, 'ligereza'), 0.9, 1.12, 1), recado, alforjas, carga: recado ? leerBolsa(propio(d, 'carga'), m.minuto, lugaresCaballo({ alforjas })) : [], casa: coordenada(propio(d, 'casa')) ?? { ...pos },
     });
   }
   m.serie = Math.max(m.serie, 1 + Math.max(0, ...m.caballos.map((c) => c.id)));

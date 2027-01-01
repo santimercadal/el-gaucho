@@ -2,13 +2,14 @@
 import { cartel, reales } from './avisos.ts';
 import { aQuienConga, congaNueva, jugarConga, reglasConga, validarConga } from './conga.ts';
 import { decideConga } from './conga-rival.ts';
-import { montado } from './caballos.ts';
+import { agregar, lugaresBolsa } from './bolsa.ts';
+import { montado, tirarAlforjas } from './caballos.ts';
 import { anotarQueDebe, apuro, credito, deber, deudaDeJuego, valeEnPago } from './deudas.ts';
 import { bolsa, entero, lista, propio, uno } from './guardado.ts';
 import { aprendeVos, puede } from './destrezas.ts';
 import { DESTREZA } from './numeros-gente.ts';
 import { dist } from './lugares.ts';
-import { PRECIOS, TOPES } from './numeros.ts';
+import { MALETA, PRECIOS, TOPES } from './numeros.ts';
 import { FIADO, MESA } from './numeros-pulperia.ts';
 import { MESAS, conocido, elParroquiano, mesaCerca, presentes, quererMas } from './parroquia.ts';
 import { aQuienTaba, decideTaba, jugarTaba, tabaNueva, validarTaba } from './taba.ts';
@@ -151,15 +152,13 @@ function entregarCaballo(m: Mundo, con: string, id: number): void {
   const c = m.caballos.find((x) => x.id === id && x.dueno === 'mio');
   if (!c) { deber(m, con, FIADO.caballo, 'juego'); return; }
   m.caballos = m.caballos.filter((x) => x !== c);
+  // Se llevan el animal, no lo tuyo.
+  tirarAlforjas(m, c);
   cartel(m, `${elParroquiano(con)!.nombre} se llevó ${c.nombre ? 'a ' + c.nombre : 'el caballo'}.`);
 }
 /** Vuelve a la bolsa tal como salió; si ya no entra, en plata. */
 function guardarBulto(m: Mundo, b: Bulto): void {
-  const { bolsa } = m.jugador;
-  const igual = bolsa.find((q) => q.articulo === b.articulo && q.nacio === b.nacio && q.calidad === b.calidad && q.cantidad + b.cantidad <= TOPES.cantidad);
-  if (igual) igual.cantidad += b.cantidad;
-  else if (bolsa.length < TOPES.bultos) bolsa.push({ ...b });
-  else m.jugador.plata = Math.min(TOPES.plata, m.jugador.plata + valeEnMesa(b) * b.cantidad);
+  if (!agregar(m.jugador.bolsa, b, lugaresBolsa(m))) m.jugador.plata = Math.min(TOPES.plata, m.jugador.plata + valeEnMesa(b) * b.cantidad);
 }
 /** Se terminó: vuelve lo apostado con lo ganado, o se lo llevan. */
 function liquidar(m: Mundo, gano: boolean): void {
@@ -201,10 +200,8 @@ function liquidar(m: Mundo, gano: boolean): void {
 function devolver(m: Mundo, a: Extract<Apuesta, { clase: 'bulto' }>): void {
   const base = valeEnPago(a.articulo, 1) * a.cantidad;
   const calidad = base ? Math.max(0, Math.min(1, a.cuanto / base)) : 1;
-  const igual = m.jugador.bolsa.find((b) => b.articulo === a.articulo && b.cantidad + a.cantidad <= TOPES.cantidad);
-  if (igual) igual.cantidad += a.cantidad;
-  else if (m.jugador.bolsa.length < TOPES.bultos) m.jugador.bolsa.push({ articulo: a.articulo, cantidad: a.cantidad, nacio: Math.floor(m.minuto), calidad });
-  else m.jugador.plata = Math.min(TOPES.plata, m.jugador.plata + a.cuanto);
+  const vuelve = { articulo: a.articulo, cantidad: a.cantidad, nacio: Math.floor(m.minuto), calidad };
+  if (!agregar(m.jugador.bolsa, vuelve, lugaresBolsa(m))) m.jugador.plata = Math.min(TOPES.plata, m.jugador.plata + a.cuanto);
 }
 
 const alcanza = (m: Mundo, q: Mesa, silla: number): boolean => (silla === 0 ? m.jugador.plata : conocido(m, q.sillas[silla]!).plata) >= q.vale;
@@ -320,7 +317,7 @@ export function moverMesa(m: Mundo): void {
 
 function leerLote(a: unknown, cuanto: number, m: Mundo): Apuesta | null {
   const l = { clase: 'lote' as const, plata: entero(propio(a, 'plata'), 0, TOPES.plata, 0), palabra: entero(propio(a, 'palabra'), 0, TOPES.plata, 0),
-    cosas: bolsa(propio(a, 'cosas'), m.minuto), poncho: propio(a, 'poncho') === true, caballo: entero(propio(a, 'caballo'), 0, 1e9, 0), cuanto };
+    cosas: bolsa(propio(a, 'cosas'), m.minuto, TOPES.bultos + MALETA.lugares), poncho: propio(a, 'poncho') === true, caballo: entero(propio(a, 'caballo'), 0, 1e9, 0), cuanto };
   return sumaLote(l) === cuanto ? l : null;
 }
 export function validarMesa(dato: unknown, m: Mundo): void {
