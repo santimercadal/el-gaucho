@@ -41,7 +41,7 @@ export function medirPanel(p: Panel, an: number, al: number, fila: number, medir
   if (p.ficha) return medirFicha(p, an, al, fila, medir, pagina) ?? medirPanel(enLista(p), an, al, fila, medir, pagina);
   const retratoAlLado = !!p.retrato && an >= 300;
   // En pantallas bajas el panel se ensancha: así los botones no se comen la lista.
-  const w = Math.min(an - 8, al < 300 ? 460 : retratoAlLado ? 360 : 304);
+  const w = Math.min(an - 8, p.angosto ? 304 : al < 300 ? 460 : retratoAlLado ? 360 : 304);
   const hMax = al - 8;
   const x = Math.floor((an - w) / 2);
   const pad = 6;
@@ -50,9 +50,9 @@ export function medirPanel(p: Panel, an: number, al: number, fila: number, medir
   const cabeza = altoTitulo + 3;
 
   const escala = !p.retrato ? 0 : al >= 460 ? 3 : 2;
-  const columna = retratoAlLado ? 24 * escala + 8 : 0;
+  const columna = retratoAlLado ? 24 * escala + 10 : 0;
   const anTexto = w - pad * 2 - columna;
-  const altoRetrato = p.retrato && !retratoAlLado ? 36 * escala + 4 : 0;
+  const altoRetrato = p.retrato && !retratoAlLado ? 36 * escala + 8 : 0;
 
   const renglones: Medidas['renglones'] = [];
   let altoTexto = 0;
@@ -101,7 +101,7 @@ export function medirPanel(p: Panel, an: number, al: number, fila: number, medir
   const filasVisibles = hojas > 1 && !solo ? porPagina : visibles.length;
   const altoLista = filasVisibles * (fila + 2) + (paginas > 1 ? fila + 3 : 0);
 
-  const altoCuerpo = retratoAlLado ? Math.max(altoTexto + altoLista, 36 * escala + 4) : altoRetrato + altoTexto + altoLista + altoGrilla + altoCampo;
+  const altoCuerpo = retratoAlLado ? Math.max(altoTexto + altoLista, 36 * escala + 6) : altoRetrato + altoTexto + altoLista + altoGrilla + altoCampo;
   const h = Math.min(hMax, cabeza + altoCuerpo + altoPie + pad);
   const y = Math.floor((al - h) / 2);
 
@@ -109,8 +109,8 @@ export function medirPanel(p: Panel, an: number, al: number, fila: number, medir
   let retrato: Medidas['retrato'] = null;
   if (p.retrato) {
     retrato = retratoAlLado
-      ? { x: x + w - pad - 24 * escala, y: cy, an: 24 * escala, al: 36 * escala, escala }
-      : { x: x + Math.floor((w - 24 * escala) / 2), y: cy, an: 24 * escala, al: 36 * escala, escala };
+      ? { x: x + w - pad - 2 - 24 * escala, y: cy + 2, an: 24 * escala, al: 36 * escala, escala }
+      : { x: x + Math.floor((w - 24 * escala) / 2), y: cy + 2, an: 24 * escala, al: 36 * escala, escala };
     cy += altoRetrato;
   }
   for (const r of renglones) r.y += cy;
@@ -118,9 +118,10 @@ export function medirPanel(p: Panel, an: number, al: number, fila: number, medir
 
   const campo = p.campo === undefined ? null : { x: x + pad, y: cy, an: w - pad * 2, al: fila };
   cy += altoCampo;
-  const gx = x + Math.floor((w - lado * 11) / 2);
+  // La cuadrícula y la muestra que lleva al costado se centran juntas.
+  const gx = x + Math.floor((w - lado * 11 - 20) / 2) + 2;
   const grilla: Boton[] = p.grilla ? Array.from({ length: 121 }, (_, i) => ({
-    id: `g:${i % 11}:${Math.floor(i / 11)}`, opcion: null, x: gx + (i % 11) * lado, y: cy + Math.floor(i / 11) * lado, an: lado, al: lado,
+    id: `g:${i % 11}:${Math.floor(i / 11)}`, opcion: null, x: gx + (i % 11) * lado, y: cy + 2 + Math.floor(i / 11) * lado, an: lado, al: lado,
   })) : [];
   cy += altoGrilla;
 

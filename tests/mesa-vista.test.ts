@@ -17,7 +17,7 @@ import { nuevo, poner } from './util.ts';
 
 type Jugada = JugadaTruco | JugadaConga | JugadaTaba;
 const medirTexto = (s: string): number => s.length * 6 - 1;
-const PANTALLAS = [[320, 200], [342, 192], [384, 216], [427, 240], [480, 270]] as const;
+const PANTALLAS = [[320, 200], [342, 192], [384, 216], [427, 240], [480, 270], [270, 480], [271, 601]] as const;
 const MESAS = [['truco', 2], ['truco', 4], ['truco', 6], ['conga', 2], ['conga', 3], ['conga', 4], ['taba', 2], ['taba', 3], ['taba', 4]] as const;
 
 test('en ninguna pantalla se pisa nada, y todo queda adentro', () => {
@@ -33,7 +33,7 @@ test('en ninguna pantalla se pisa nada, y todo queda adentro', () => {
     if (juego === 'taba') cosas.push(['cancha', k.cancha], ['pulso', k.pulso]);
     else cosas.push(['mazo', k.mazo], ['pozo', k.pozo], ['mano', k.mano]);
     if (juego === 'truco') cosas.push(['tantos', k.tantos], ['mías', fila(k.mias, 3)]);
-    for (const [n, r] of cosas) assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.an <= k.pano.an && r.y + r.al <= al, `${n} se sale: ${donde}`);
+    for (const [n, r] of cosas) assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.an <= k.pano.an && r.y + r.al <= k.pano.al, `${n} se sale: ${donde}`);
     cosas.forEach(([n, a], i) => { for (const [o, b] of cosas.slice(i + 1)) assert.ok(!seTocan(a, b), `${n} pisa ${o}: ${donde}`); });
     assert.ok(k.globo.al >= 20, `sin lugar para hablar: ${donde}`);
     for (const n of juego === 'conga' ? [7, 8] : [1, 2, 3]) {

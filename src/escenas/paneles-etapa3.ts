@@ -240,7 +240,7 @@ export const NOMBRE_RECETA: Record<Receta, string> = {
 const ICONO_RECETA: Record<Receta, string> = {
   cuerda: 'item-cuerda', tientos: 'item-cuerda', hachaPiedra: 'item-hachaPiedra', lanza: 'item-lanza', boleadoras: 'item-boleadoras', velas: 'item-vela',
   arco: 'item-arco', flecha: 'item-flecha', honda: 'item-honda', caronero: 'item-caronero',
-  lazo: 'item-lazo', botas: 'item-suela', charque: 'item-charque', panuelo: 'item-lana', poncho: 'item-lana',
+  lazo: 'item-lazo', botas: 'item-botas', charque: 'item-charque', panuelo: 'item-panuelo', poncho: 'item-poncho',
 };
 const TODAS = Object.keys(RECETAS) as Receta[];
 /** La primera receta que lleva ese artículo. */

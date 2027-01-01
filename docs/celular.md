@@ -25,6 +25,8 @@ El cartel de lo que se tiene al lado (el caballo, una obra, el mate) también se
 
 Un dedo nunca está quieto del todo: lo que se toca tiene que aguantar que se corra unos píxeles. Para probarlo hay que mover el toque, no solo apretar y soltar.
 
+**La mesa de juego con el teléfono parado** pone los botones abajo, en dos columnas, y deja todo el ancho para las cartas (`parada` en `src/escenas/mesa-medidas.ts`).
+
 Ningún botón baja de 44 píxeles CSS, parado o acostado, y `tests/interfaz.test.ts` prueba que no se encimen. También prueba que los paneles no nombren teclas al jugar con el dedo.
 
 ## Instalarlo y jugar sin internet

@@ -61,7 +61,7 @@ export function salud(m: Mundo, e: De<'salud'>): Panel {
   if (!enLista) for (const k of tengo) {
     parrafos.push({ texto: `${MALES[k].nombre}${esHondo(k) ? `: ${cuanto(j.males[k]!)}` : ''}`, tono: 'titulo' }, { texto: MALES[k].ayuda, tono: 'tenue' });
   }
-  const lista = enLista ? tengo.map((k): Opcion => ({ id: `mal:${k}`, rotulo: MALES[k].nombre, detalle: esHondo(k) ? cuanto(j.males[k]!) : '' })) : [];
+  const lista = enLista ? tengo.map((k): Opcion => ({ id: `mal:${k}`, icono: `icono-${k}`, rotulo: MALES[k].nombre, detalle: esHondo(k) ? cuanto(j.males[k]!) : '' })) : [];
   if (!parrafos.length && !enLista) parrafos.push({ texto: 'Estás entero. Que dure.' });
   if (m.salud.inmune) parrafos.push({ texto: 'La viruela ya no te agarra.', tono: 'tenue' });
   const pie: Opcion[] = [];
@@ -229,7 +229,7 @@ export function familia(m: Mundo, e: De<'familia'>): Panel {
   return {
     titulo: 'Los tuyos',
     parrafos: [...(ramas.length < 2 ? [{ texto: 'Por ahora, nadie más que vos.', tono: 'tenue' as const }] : []), ...mensaje(e.mensaje)],
-    lista: ramas.map((r) => ({ id: `r:${r.id}`, rotulo: r.nombre, detalle: `${r.parentesco}, ${r.nacio}${r.murio === null ? '' : `-${r.murio}`}`, tenue: !r.vive })),
+    lista: ramas.map((r) => ({ id: `r:${r.id}`, rotulo: r.nombre, detalle: `${r.parentesco === 'vivió antes en este rancho' ? 'del rancho' : r.parentesco}, ${r.nacio}${r.murio === null ? '' : `-${r.murio}`}`, tenue: !r.vive })),
     pie: [{ id: 'tu-gente', rotulo: 'Los que te siguen' }, { id: 'almanaque', rotulo: 'El almanaque (L)' }], cerrar: true,
   };
 }

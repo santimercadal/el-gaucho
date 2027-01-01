@@ -156,7 +156,8 @@ export type Disposicion = {
  * no bajan de 44 px CSS. `accion` es la franja de abajo donde va el cartel de la acción.
  */
 export function disponer(an: number, al: number, css: number, tactil: boolean): Disposicion {
-  const t = Math.max(22, Math.ceil((tactil ? 48 : 30) / css));
+  // Par, para que el ícono de 16 quede justo al medio.
+  const t = Math.max(22, Math.ceil((tactil ? 48 : 30) / css / 2) * 2);
   const boton = (n: number, columna = 1): Rect => ({ x: an - (t + 6) * columna, y: al - (t + 6) * n, an: t, al: t });
   const barras: Rect = { x: 3, y: 3, an: 68, al: 69 };
   const reloj: Rect = { x: an - 119, y: 3, an: 116, al: 16 };
@@ -166,7 +167,7 @@ export function disponer(an: number, al: number, css: number, tactil: boolean): 
   const carteles: Rect = libre >= 200
     ? { x: Math.floor((an - Math.min(libre, 300)) / 2), y: 3, an: Math.min(libre, 300), al: 80 }
     : hueco >= 120 ? { x: 76, y: 3, an: Math.min(hueco, 300), al: 80 }
-      // Pantalla angosta: debajo de las barras y los males.
+      // Pantalla angosta: debajo de las barras; si hay más cosas ahí, el Hud lo baja.
       : { x: 6, y: 128, an: an - 12, al: 80 };
   const accionAl = 30;
   return {
@@ -174,6 +175,19 @@ export function disponer(an: number, al: number, css: number, tactil: boolean): 
     accion: { x: 4, y: al - accionAl - 4, an: tactil ? an - (t + 6) * 2 - 10 : an - 8, al: accionAl },
     botones: { accion: boton(1), agacharse: boton(2), bolsa: boton(3), mapa: boton(4), arma: boton(1, 2), montar: boton(2, 2) },
   };
+}
+
+/** Como envolver, pero con los renglones parejos: así un cartel centrado no deja una palabra sola abajo. */
+export function envolverParejo(s: string, an: number, medir: Medir): string[] {
+  let r = envolver(s, an, medir);
+  const n = r.length;
+  if (n < 2) return r;
+  for (let w = an - 6; w > an / 2; w -= 6) {
+    const q = envolver(s, w, medir);
+    if (q.length > n || q.some((t) => medir(t) > w)) break;
+    r = q;
+  }
+  return r;
 }
 
 /** Lo mismo, dicho para quien juega con el dedo, sin nombrar teclas ni mouse: «Bolsa (B)» es «Bolsa». */

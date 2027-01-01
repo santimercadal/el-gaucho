@@ -171,8 +171,8 @@ const ITEMS: Record<Articulo | 'carnePasada', () => Lienzo> = {
     '....GggGggGg....', '......gGgg......', '.....TUUUTt.....', '......gGg.......', '.....GgGgg......', '....Gg.g.gG.....', '....g..g..g.....', '................',
   ], COL),
   hacha: patron([
-    '................', '................', '.........PP.....', '........PPPp....', '.......MPPPPp...', '......lMmPPPq...', '.....lMm.pPqq...', '....lMm...qq....',
-    '...lMm..........', '..lMm...........', '.lMm............', '.lm.............', '.m..............', '................', '................', '................',
+    '................', '................', '..........PP....', '.........PPPp...', '........MPPPPp..', '.......lMmPPPq..', '......lMm.pPqq..', '.....lMm...qq...',
+    '....lMm.........', '...lMm..........', '..lMm...........', '..lm............', '..m.............', '................', '................', '................',
   ], COL),
   // Canto de campo, partido de un lado: el filo queda claro.
   piedra: patron([
@@ -204,8 +204,8 @@ const ITEMS: Record<Articulo | 'carnePasada', () => Lienzo> = {
     '.UtUmjjmmmmm....', '.tUUlhhlllllll..', '....UUMMMMMMMMm.', '....UtUmmmmmmmm.', '....tUUnnnnnnnn.', '................', '................', '................',
   ], COL),
   paja: patron([
-    '................', '..K..K.K..K..K..', '...K.J.K.KJ.K...', '...JKJKJKJKJj...', '....JKJKJKJj....', '.....JKJKJj.....', '.....uUUUtu.....', '.....utttuu.....',
-    '.....JKJKJj.....', '....JKJKJKJj....', '...JKJjKJjKJj...', '...JjKjJjKjJj...', '..Jj.Jj.Jj.Jj...', '................', '................', '................',
+    '................', '................', '..K..K.K..K..K..', '...K.J.K.KJ.K...', '...JKJKJKJKJj...', '....JKJKJKJj....', '.....JKJKJj.....', '.....uUUUtu.....',
+    '.....utttuu.....', '.....JKJKJj.....', '....JKJKJKJj....', '...JKJjKJjKJj...', '...JjKjJjKjJj...', '..Jj.Jj.Jj.Jj...', '................', '................',
   ], COL),
   corteza: patron([
     '................', '................', '....mMMMm.......', '...mMllMMm......', '..mMlTTMMm......', '..mMTTmMm.mMm...', '..mMTm.mm.mllMm.', '..mMTm...mMTTMm.',
@@ -264,8 +264,8 @@ const CHICOS: Record<string, () => Lienzo> = {
   ], COL),
   // Alguien en cuclillas, de costado.
   agachado: patron([
-    '................', '................', '................', '.........WWW....', '........WWWWW...', '........WWWWW...', '.........WWw....', '......WWWWw.....',
-    '.....WWWWWWWWW..', '....WWWWWw..ww..', '....WWWWw.......', '....WWWWWWWW....', '....wWWwwWWw....', '.....WWw.WWw....', '...wwWWw.WWWW...', '................',
+    '................', '................', '.........WWW....', '........WWWWW...', '........WWWWW...', '.........WWw....', '......WWWWw.....', '.....WWWWWWWWW..',
+    '....WWWWWw..ww..', '....WWWWw.......', '....WWWWWWWW....', '....wWWwwWWw....', '.....WWw.WWw....', '...wwWWw.WWWW...', '................', '................',
   ], COL),
 };
 
@@ -292,18 +292,33 @@ const moneda = (luz: string, cara: string, media: string, canto: string) => patr
   '.............', `...${luz.repeat(5)}${cara.repeat(2)}...`, `..${luz}${cara.repeat(2)}${media.repeat(3)}${cara.repeat(3)}..`, `.${luz}${cara.repeat(2)}${media}${luz}${media.repeat(2)}${cara.repeat(3)}${media}.`,
   `.${cara.repeat(3)}${media.repeat(4)}${cara.repeat(2)}${media.repeat(2)}.`, `.${canto}${cara.repeat(7)}${media}${canto.repeat(2)}.`, `..${canto.repeat(2)}${media.repeat(5)}${canto.repeat(2)}..`, `....${canto.repeat(5)}....`, '.............',
 ], COL);
+/** Lo que se hace en el telar y con la suela: en la bolsa va como ropa, y acá se ve qué es. */
+const PRENDAS_HECHAS: Record<string, () => Lienzo> = {
+  'item-panuelo': patron([
+    '................', '................', '................', '.RR..........Rr.', '.sRRRRRRRRRRRRr.', '..sRRRRRRRRRRr..', '..RRWRRRWRRRWr..', '...RRRRRRRRRr...',
+    '....RRWRRRWr....', '....sRRRRRRr....', '.....RRWRRr.....', '......RRRr......', '.......Rr.......', '................', '................', '................',
+  ], COL),
+  'item-poncho': patron([
+    '................', '................', '..R.R.R.R.R.r...', '..sRWRRRRRRWRr..', '..sRWRRRRRRWRr..', '..RRWRRRRRRWRr..', '..RRWRROORRWRr..', '..RRWRROORRWRr..',
+    '..RRWRROORRWRr..', '..RRWRRRRRRWRr..', '..RRWRRRRRrWrr..', '..RRWRRRRrrWrr..', '..RRwRRRrrrwrr..', '..R.R.R.R.r.r...', '................', '................',
+  ], COL),
+  'item-botas': patron([
+    '................', '................', '..lMMMm.lMMMm...', '..lMMMm.lMMMm...', '..lMMmm.lMMmm...', '...lMMm..lMMm...', '...lMMm..lMMm...', '...lMMm..lMMm...',
+    '...lMMm..lMMm...', '...lMMMm.lMMMm..', '...lMMMMmlMMMMm.', '...MMMMmmMMMMmm.', '...tttttttttttt.', '................', '................', '................',
+  ], COL),
+};
 const MONEDAS: Record<string, () => Lienzo> = {
   'moneda-onza': moneda('i', 'Y', 'J', 'j'), 'moneda-peso': moneda('W', 'P', 'p', 'q'),
   'moneda-real': patron(['.........', '..WWPPP..', '.WPPpPPp.', '.PPppPpp.', '.qPPPppq.', '..qqqqq..', '.........'], COL),
   // El montoncito de la bolsa: plata, y una onza que asoma.
   'item-plata': patron([
-    '................', '................', '................', '......WPPPp.....', '.....WPPpPPp....', '.....qPPPPpq....', '.....WqqqqqP....', '.....qPPPPpq....',
-    '.....WqqqqqPii..', '..WPPqPPPPpqYJ..', '.WPPpPqqqqqYJYj.', '.qPPPPpqYYYYYJj.', '.Wqqqqqqjjjjjj..', '.qPPPPpq........', '..qqqqq.........', '................',
+    '................', '................', '......WPPPp.....', '.....WPPpPPp....', '.....qPPPPpq....', '.....WqqqqqP....', '.....qPPPPpq....', '.....WqqqqqPii..',
+    '..WPPqPPPPpqYJ..', '.WPPpPqqqqqYJYj.', '.qPPPPpqYYYYYJj.', '.Wqqqqqqjjjjjj..', '.qPPPPpq........', '..qqqqq.........', '................', '................',
   ], COL),
 };
 
 export const EXTRAS: Extra[] = [
-  ...Object.entries(MONEDAS).map(([nombre, dibujar]) => ({ nombre, dibujar })),
+  ...Object.entries({ ...MONEDAS, ...PRENDAS_HECHAS }).map(([nombre, dibujar]) => ({ nombre, dibujar })),
   ...DEL_PAIS,
   ...ETAPA5,
   ...COSAS,

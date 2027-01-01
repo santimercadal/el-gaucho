@@ -8,6 +8,8 @@ import { INICIO } from '../sim/mapa.ts';
 import { MESES, fechaDe } from '../sim/tiempo.ts';
 import type { Mundo } from '../sim/tipos.ts';
 import type { Panel } from './paneles.ts';
+import { medidor, texto } from './dibujo.ts';
+import { P } from '../arte/paleta.ts';
 import { Ventana } from './Ventana.ts';
 import { Suelo } from './Zonas.ts';
 
@@ -18,6 +20,7 @@ export class Inicio extends motor.Scene {
   /** La partida del archivo recién abierto, todavía sin aceptar. */
   private copia: Mundo | null = null;
   private mensaje = '';
+  private cartel: Phaser.GameObjects.BitmapText[] = [];
 
   constructor() {
     super('inicio');
@@ -26,6 +29,7 @@ export class Inicio extends motor.Scene {
   create(): void {
     this.confirma = this.copia = null;
     this.mensaje = '';
+    this.cartel = [];
     this.cameras.main.setRoundPixels(true);
     this.suelo = new Suelo(this);
     const css = (): number => medirPantalla(this.game.canvas.parentElement!).zoom / (window.devicePixelRatio || 1);
@@ -36,7 +40,7 @@ export class Inicio extends motor.Scene {
       const centro = this.actual()?.jugador.pos ?? INICIO;
       this.cameras.main.setScroll(Math.round(centro.x - an / 2), Math.round(centro.y - al / 2));
     };
-    const redibujar = (): void => { enfocar(); this.ventana.redibujar(); };
+    const redibujar = (): void => { enfocar(); this.ventana.redibujar(); this.titular(); };
     const teclado = conectarTeclado((a) => {
       if (a === 'volver' && this.confirma) return this.elegir('no', false);
       const id = this.ventana.tecla(a);
@@ -57,7 +61,24 @@ export class Inicio extends motor.Scene {
       this.ventana.cerrar();
     });
     enfocar();
-    this.ventana.mostrar(this.panel(), true);
+    this.mostrar(true);
+  }
+
+  private mostrar(nuevo: boolean): void {
+    this.ventana.mostrar({ ...this.panel(), angosto: true }, nuevo);
+    this.titular();
+  }
+
+  /** El nombre del juego, grande y al medio de lo que queda libre arriba del panel. */
+  private titular(): void {
+    for (const t of this.cartel) t.destroy();
+    this.cartel = [];
+    const nombre = 'El Gaucho', libre = this.ventana.lugar?.y ?? 0, ancho = medidor(this)(nombre);
+    // Las mayúsculas miden 7 de alto.
+    const k = Math.min(5, Math.floor((this.scale.width * 0.8) / ancho), Math.floor((libre - 10) / 9));
+    if (k < 2) return;
+    const x = Math.floor((this.scale.width - ancho * k) / 2), y = Math.floor((libre - 7 * k) / 2) - 3 * k;
+    this.cartel = ([[k, P.linea], [0, P.pajaLuz]] as const).map(([d, color], i) => texto(this, x + d, y + d, nombre, color).setScale(k).setScrollFactor(0).setDepth(3e6 + i));
   }
 
   update(): void {
@@ -85,13 +106,13 @@ export class Inicio extends motor.Scene {
     };
     const aviso = this.mensaje ? [{ texto: this.mensaje, tono: 'alerta' as const }] : [];
     if (!m) return {
-      titulo: 'El Gaucho',
-      parrafos: [{ texto: 'Banda Oriental, 1797. No sos nadie todavía.' }, ...aviso],
+      titulo: 'Banda Oriental, 1797',
+      parrafos: [{ texto: 'No sos nadie todavía.' }, ...aviso],
       lista: [], pie: [{ id: 'si', rotulo: 'Empezar', destacado: true }, { id: 'abrir', rotulo: 'Abrir una copia' }], cerrar: false,
     };
     return {
-      titulo: 'El Gaucho',
-      parrafos: [{ texto: 'Hay una partida empezada:' }, { texto: cuando(m), tono: 'titulo' }, ...aviso],
+      titulo: 'Hay una partida empezada',
+      parrafos: [{ texto: `${cuando(m)}.` }, ...aviso],
       lista: [
         { id: 'seguir', rotulo: 'Seguir' }, { id: 'nueva', rotulo: 'Empezar de nuevo' },
         { id: 'bajar', rotulo: 'Guardar una copia' }, { id: 'abrir', rotulo: 'Abrir una copia' },
@@ -119,9 +140,9 @@ export class Inicio extends motor.Scene {
       this.copia = m;
       this.confirma = m ? 'copia' : null;
       this.mensaje = m ? '' : 'Ese archivo no es una partida de El Gaucho.';
-      this.ventana.mostrar(this.panel(), true);
+      this.mostrar(true);
     });
-    this.ventana.mostrar(this.panel(), id !== 'bajar');
+    this.mostrar(id !== 'bajar');
   }
 
   private usar(m: Mundo): void {

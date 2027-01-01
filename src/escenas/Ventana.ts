@@ -3,7 +3,7 @@ import { P } from '../arte/paleta.ts';
 import type { Accion } from '../plataforma/entrada.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
 import { bitMarca } from './elegir.ts';
-import { caja, centradoY, medidor, rgb, texto } from './dibujo.ts';
+import { caja, centradoVarios, centradoY, medidor, rgb, texto } from './dibujo.ts';
 import { adentro, envolver, moverFoco, sinTecla, type Medir, type Rumbo } from './logica.ts';
 import type { Panel } from './paneles.ts';
 import { moverEnFicha } from './ventana-ficha.ts';
@@ -41,6 +41,11 @@ export class Ventana {
   /** Dónde quedó el renglón para escribir, si el panel tiene uno. */
   get campo(): { x: number; y: number; an: number; al: number } | null {
     return this.medidas?.campo ?? null;
+  }
+
+  /** Dónde quedó el panel. */
+  get lugar(): { x: number; y: number; an: number; al: number } | null {
+    return this.medidas?.caja ?? null;
   }
 
   get abierta(): boolean {
@@ -192,7 +197,11 @@ export class Ventana {
       t.x = Math.floor((p.antes.x + p.despues.x + p.despues.an - t.width) / 2);
     }
     for (const b of m.pie) this.boton(b, b.opcion!.rotulo);
-    if (m.cerrar) this.boton(m.cerrar, '×');
+    if (m.cerrar) {
+      // Se toca en todo el rincón, pero se dibuja cuadrado y despegado del marco.
+      const c = m.cerrar, lado = (c.al - 5) | 1;
+      this.boton({ ...c, x: c.x + c.an - 2 - lado, y: c.y + 2, an: lado, al: lado }, '×');
+    }
   }
 
   /** La carga, los cuadritos con lo que se lleva y la ficha de lo elegido. */
@@ -227,7 +236,7 @@ export class Ventana {
     caja(g, b.x, b.y, b.an, b.al, elegida ? P.maderaLuz : o.tenue ? P.maderaSombra : P.madera, enfocado ? P.fuegoBlanco : elegida ? P.paja : o.destacado ? P.rojo : P.linea);
     if (enfocado) g.fillStyle(rgb(P.fuegoBlanco)).fillRect(b.x + 1, b.y + 1, b.an - 2, 1).fillRect(b.x + 1, b.y + b.al - 2, b.an - 2, 1).fillRect(b.x + 1, b.y + 1, 1, b.al - 2).fillRect(b.x + b.an - 2, b.y + 1, 1, b.al - 2);
     if (o.icono && this.escena.textures.get(OBJETOS_ATLAS).has(o.icono))
-      this.poner(this.escena.add.image(b.x + ((b.an - 16) >> 1), b.y + ((b.al - 16) >> 1) - 1, OBJETOS_ATLAS, o.icono).setOrigin(0).setAlpha(o.tenue ? 0.45 : 1));
+      this.poner(this.escena.add.image(b.x + ((b.an - 16) >> 1), b.y + ((b.al - 16) >> 1) - (o.barra === undefined ? 0 : 1), OBJETOS_ATLAS, o.icono).setOrigin(0).setAlpha(o.tenue ? 0.45 : 1));
     if (o.barra !== undefined) {
       const l = this.poner(this.escena.add.graphics());
       l.fillStyle(rgb(P.linea)).fillRect(b.x + 3, b.y + b.al - 5, b.an - 6, 3);
@@ -281,34 +290,46 @@ export class Ventana {
   private opcion(b: Boton, elegida: boolean): void {
     const o = b.opcion!;
     const g = this.poner(this.escena.add.graphics());
-    this.marco(g, b, elegida ? P.madera : P.maderaSombra);
-    let x = b.x + 5;
+    const apagada = o.activo === false;
+    this.marco(g, b, elegida ? P.madera : apagada ? P.maderaHonda : P.maderaSombra);
+    // El marco del foco ocupa tres píxeles: lo de adentro empieza después.
+    let x = b.x + 7;
     // Un ícono que el atlas no trae dibujaría el primer cuadro: mejor nada.
     if (o.icono && this.escena.textures.get(OBJETOS_ATLAS).has(o.icono)) {
-      this.poner(this.escena.add.image(b.x + 3, b.y + Math.floor((b.al - 16) / 2), OBJETOS_ATLAS, o.icono).setOrigin(0));
-      x = b.x + 23;
+      const img = this.poner(this.escena.add.image(0, 0, OBJETOS_ATLAS, o.icono).setOrigin(0).setAlpha(apagada ? 0.45 : 1));
+      img.setPosition(b.x + 4 + Math.floor((16 - img.width) / 2), b.y + Math.floor((b.al - img.height) / 2));
+      x = b.x + 24;
     }
-    const detalle = o.detalle ? this.escribir(0, centradoY(b.y, b.al), o.detalle, P.calSombra) : null;
-    if (detalle) detalle.x = b.x + b.an - Math.ceil(detalle.width) - 5;
+    const detalle = o.detalle ? this.escribir(0, centradoY(b.y, b.al), o.detalle, apagada || o.tenue ? P.calHonda : P.calSombra) : null;
+    if (detalle) detalle.x = b.x + b.an - Math.ceil(detalle.width) - 7;
     // La barra va pegada al detalle: cuánto se lleva andado.
     const ancho = o.barra === undefined ? 0 : Math.min(48, Math.floor(b.an / 5));
-    const bx = (detalle ? detalle.x - 4 : b.x + b.an - 5) - ancho;
+    const bx = (detalle ? detalle.x - 4 : b.x + b.an - 7) - ancho;
     if (ancho) {
       const by = b.y + Math.floor((b.al - 5) / 2);
       caja(g, bx, by, ancho, 5, P.maderaHonda, P.linea);
       g.fillStyle(rgb(P.pajaLuz)).fillRect(bx + 1, by + 1, Math.round((ancho - 2) * Math.min(1, o.barra!)), 3);
     }
-    const libre = (ancho ? bx - 4 : detalle ? detalle.x - 4 : b.x + b.an - 4) - x;
-    const color = o.destacado ? P.rosado : o.tenue ? P.calHonda : P.hueso;
+    const todo = b.x + b.an - 6 - x;
+    const libre = ancho ? bx - 4 - x : detalle ? detalle.x - 6 - x : todo;
+    const color = o.destacado ? P.rosado : o.tenue || apagada ? P.calHonda : P.hueso;
     // Una pregunta larga usa dos renglones si la fila alcanza; si no, se corta con puntos.
     const renglones = envolver(o.rotulo, libre, this.medir);
     const caben = Math.max(1, Math.floor((b.al - 1) / 10));
+    // Un nombre y un detalle que no entran lado a lado van uno abajo del otro, sin partir palabras.
+    const apretado = renglones.length > caben || o.rotulo.split(' ').some((w) => this.medir(w) > libre);
+    if (apretado && detalle && !ancho && b.al >= 22 && this.medir(o.rotulo) <= todo && this.medir(o.detalle!) <= todo) {
+      const y = centradoVarios(b.y, b.al, 2, 10);
+      detalle.setPosition(x, y + 10);
+      this.escribir(x, y, o.rotulo, color);
+      return;
+    }
     if (renglones.length > caben) {
       let ultimo = renglones.slice(caben - 1).join(' ');
       while (ultimo && this.medir(`${ultimo}…`) > libre) ultimo = ultimo.slice(0, -1);
       renglones.splice(caben - 1, renglones.length, `${ultimo.trimEnd()}…`);
     }
-    const arriba = centradoY(b.y, b.al) - (renglones.length - 1) * 5;
+    const arriba = centradoVarios(b.y, b.al, renglones.length, 10);
     renglones.forEach((r, i) => this.escribir(x, arriba + i * 10, r, color));
   }
 

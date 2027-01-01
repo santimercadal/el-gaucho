@@ -9,10 +9,10 @@ import { malPulso } from '../sim/tragos.ts';
 import type { Mesa, Mundo, Pedido } from '../sim/tipos.ts';
 import type { CaraTaba } from '../sim/tipos-juegos.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
-import { caja, centradoY, medidor, rgb, texto, textura } from './dibujo.ts';
+import { caja, centradoVarios, centradoY, medidor, rgb, texto, textura } from './dibujo.ts';
 import { RETRATO, retratar } from './retrato.ts';
 import { adentro, envolver, moverFoco, type Enfocable, type Medir, type Rect, type Rumbo } from './logica.ts';
-import { CARTA, CHICA, apilar, medirMesa, repartirMano, type Fila, type MedidasMesa } from './mesa-medidas.ts';
+import { CARTA, CHICA, apilar, medirMesa, parada, repartirMano, type Asiento, type Fila, type MedidasMesa } from './mesa-medidas.ts';
 import { botones, contar, corto, jugadaDeCarta, manoDe, ordenada, queDecidir, sueltoDe, type BotonMesa, type Modo } from './mesa-textos.ts';
 
 const PROFUNDIDAD = 2e6;
@@ -275,20 +275,35 @@ export class MesaJuego {
     const k = (this.medidas = medirMesa(an, al, q.juego, q.sillas.length));
     for (let y = 0; y < al; y += 64) for (let x = 0; x < an; x += 64) this.poner(this.escena.add.image(x, y, OBJETOS_ATLAS, q.juego === 'taba' ? 'mesa-pasto' : 'mesa-tablas').setOrigin(0));
     const g = this.grafico();
-    g.fillStyle(rgb(P.linea), 0.45).fillRect(k.pano.an + 2, 0, an - k.pano.an - 2, al);
-    g.fillStyle(rgb(P.linea)).fillRect(k.pano.an + 2, 0, 1, al);
+    const corte: Rect = parada(an, al) ? { x: 0, y: k.pano.al, an, al: al - k.pano.al } : { x: k.pano.an + 2, y: 0, an: an - k.pano.an - 2, al };
+    g.fillStyle(rgb(P.linea), 0.45).fillRect(corte.x, corte.y, corte.an, corte.al);
+    g.fillStyle(rgb(P.linea)).fillRect(corte.x, corte.y, corte.y ? an : 1, corte.y ? 1 : al);
 
     this.rivales(q, k);
     if (q.juego === 'truco') this.truco(q, k);
     else if (q.juego === 'conga') this.conga(q, k);
     else this.cancha(q, k);
     this.enfocables(q, k, an, al);
-    if (this.gesto) this.rotulo(this.gesto.silla ? k.gesto.x : k.gesto.x, k.gesto.y, this.cortar(this.gesto.texto, k.gesto.an), P.pajaLuz);
+    // Con varios rivales el globo va en el mismo lugar que el gesto.
+    if (this.gesto && (!this.globo || q.sillas.length === 2 || q.juego === 'taba')) this.alMedio(k.gesto, k.gesto.y, this.gesto.texto, P.pajaLuz);
     // Mientras no puse cartas, ese lugar es de la nota.
     const anNota = q.juego === 'truco' && !q.partida.mesa[0]!.length ? k.pano.an - k.nota.x - 4 : k.nota.an;
-    if (this.nota) envolver(this.nota, anNota, this.medir).slice(0, 3).forEach((r, i) => this.rotulo(k.nota.x, k.nota.y + i * 11 - 1, r, P.hueso));
+    if (this.nota) envolver(this.nota, anNota, this.medir).slice(0, 3).forEach((r, i) => {
+      if (q.juego === 'taba') this.alMedio(k.nota, k.nota.y + i * 11 - 1, r, P.hueso);
+      else this.rotulo(k.nota.x, k.nota.y + i * 11 - 1, r, P.hueso);
+    });
     if (this.globo) this.hablar(k);
     if (vuela) { this.lanzar(vuela.cara, this.hablo); this.taba!.t = vuela.t; }
+  }
+  /** Un renglón centrado en ese ancho. */
+  private alMedio(r: { x: number; an: number }, y: number, s: string, color: number): void {
+    const t = this.cortar(s, r.an);
+    this.rotulo(r.x + Math.floor((r.an - this.medir(t)) / 2), y, t, color);
+  }
+  /** Lo que se lee de cada rival: al medio de su lugar, o al lado del retrato si es uno solo. */
+  private deAsiento(a: Asiento, y: number, s: string, color: number): void {
+    if (a.medio) this.alMedio(a.nombre, y, s, color);
+    else this.rotulo(a.nombre.x, y, this.cortar(s, a.nombre.an), color);
   }
   private cortar(s: string, an: number): string {
     if (this.medir(s) <= an) return s;
@@ -308,7 +323,7 @@ export class MesaJuego {
       this.poner(this.escena.add.image(r.x, r.y + 1, `mesa-${q.sillas[a.silla]}`).setOrigin(0).setCrop(0, 1, RETRATO.an, alto).setScale(r.escala)).y -= r.escala;
       const fuera = q.juego === 'conga' && q.partida.afuera[a.silla];
       const nombre = q.juego === 'conga' ? `${corto(q, a.silla)}: ${fuera ? 'afuera' : q.partida.puntos[a.silla]}` : corto(q, a.silla);
-      this.rotulo(a.nombre.x, a.nombre.y, this.cortar(nombre, a.nombre.an), fuera ? P.calHonda : amigo ? P.pastoLuz : P.hueso);
+      this.deAsiento(a, a.nombre.y, nombre, fuera ? P.calHonda : amigo ? P.pastoLuz : P.hueso);
     }
   }
 
@@ -320,8 +335,8 @@ export class MesaJuego {
     for (const a of k.asientos) {
       const jugo = cuentas ? t.vistas[a.silla]! : t.mesa[a.silla]!;
       if (a.dorsos) this.abanico(a.dorsos, Array<'dorso'>(Math.max(0, 3 - jugo.length)).fill('dorso'));
-      this.abanico(a.jugadas, jugo, ultima);
-      if (t.afuera[a.silla]) this.rotulo(a.jugadas.x, a.jugadas.y + 10, 'Al mazo', P.calSombra);
+      this.abanico(a.medio ? { ...a.jugadas, x: a.jugadas.x + Math.floor(((3 - Math.max(1, jugo.length)) * a.jugadas.paso) / 2) } : a.jugadas, jugo, ultima);
+      if (t.afuera[a.silla]) { if (a.medio) this.alMedio(a.nombre, a.jugadas.y + 10, 'Al mazo', P.calSombra); else this.rotulo(a.jugadas.x, a.jugadas.y + 10, 'Al mazo', P.calSombra); }
     }
     this.naipe(k.mazo.x + 2, k.mazo.y - 1, 'dorso', 'chica');
     this.naipe(k.mazo.x, k.mazo.y, 'dorso', 'chica');
@@ -391,8 +406,8 @@ export class MesaJuego {
     this.poner(this.escena.add.image(k.cancha.x, k.cancha.y, OBJETOS_ATLAS, 'cancha-taba').setOrigin(0).setScale(2));
     if (this.cayo) this.poner(this.escena.add.image(k.cancha.x + 14 + k.cancha.an - 60, k.cancha.y + 46, OBJETOS_ATLAS, `taba-${this.cayo}`).setOrigin(0.5, 1).setScale(2));
     this.monedas(k.cancha.x - 30, k.cancha.y + k.cancha.al - 4, enLaMesa(q));
-    k.asientos.forEach((a) => this.rotulo(a.nombre.x, a.nombre.y + (a.retrato.escala === 2 ? 13 : 11), `${q.partida.suertes[a.silla]} de ${q.partida.tiros[a.silla]}`, P.calSombra));
-    this.rotulo(k.pulso.x, k.pulso.y - 13, `Tenés ${reales(this.m.jugador.plata)}. Van ${q.vale} por tiro.`, P.pajaLuz);
+    k.asientos.forEach((a) => this.deAsiento(a, a.nombre.y + (a.retrato.escala === 2 ? 13 : 11), `${q.partida.suertes[a.silla]} de ${q.partida.tiros[a.silla]}`, P.calSombra));
+    this.alMedio({ x: 4, an: k.pano.an - 8 }, k.pulso.y - 15, `Tenés ${reales(this.m.jugador.plata)}. Van ${q.vale} por tiro.`, P.pajaLuz);
     if (this.pulso !== null) { this.marca = this.grafico(); this.pintarPulso(); }
   }
   private pintarPulso(): void {
@@ -436,7 +451,7 @@ export class MesaJuego {
       if (this.foco === id) this.borde({ x: r.x - 1, y: r.y - 1, an: r.an + 2, al: r.al + 2 }, P.fuegoBlanco);
       this.focos.push({ ...f, ...r });
     }
-    for (const f of this.focos) if (f.boton && f.x > k.pano.an) this.boton(f, f.boton);
+    for (const f of this.focos) if (f.boton && (f.x > k.pano.an || f.y >= k.pano.al)) this.boton(f, f.boton);
   }
   private boton(r: Rect, b: BotonMesa): void {
     const g = this.grafico();
@@ -463,6 +478,6 @@ export class MesaJuego {
     const px = Math.max(x + 3, Math.min(x + w - 6, punta));
     if (a) g.fillStyle(rgb(P.linea)).fillRect(px - 1, y - 3, 4, 3).fillStyle(rgb(P.cal)).fillRect(px, y - 2, 2, 3);
     else g.fillStyle(rgb(P.linea)).fillRect(px - 1, y + h, 4, 3).fillStyle(rgb(P.cal)).fillRect(px, y + h - 1, 2, 3);
-    renglones.forEach((r, i) => this.escribir(x + 5, y + 1 + i * 11, r, P.linea));
+    renglones.forEach((r, i) => this.escribir(x + 5, centradoVarios(y, h, renglones.length) + i * 11, r, P.linea));
   }
 }

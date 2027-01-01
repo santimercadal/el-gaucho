@@ -117,7 +117,9 @@ function conTalle(p: Panel, an: number, al: number, fila: number, medir: Medir, 
   const caja: Rect = { x: fx, y: cy, an: anFicha, al: cuerpo - 2 };
   for (const t of textos) renglones.push({ x: fx + 5, y: cy + t.y, texto: t.texto, tono: t.tono });
   const pide = (f.pide ?? []).map((q, i) => ({ x: fx + 5, y: cy + fy + i * PEDIDO, an: anFicha - 10, ...q }));
-  titulo.forEach((texto, i) => renglones.push({ x: fx + 5 + (f.icono ? ICONO + 6 : 0), y: cy + 5 + i * RENGLON, texto, tono: 'titulo' }));
+  // El nombre, al medio del ícono que tiene al lado.
+  const arribaTitulo = !f.icono ? cy + 5 : Math.max(cy + 1, cy + 1 + Math.floor((ICONO - 7 - (titulo.length - 1) * RENGLON) / 2));
+  titulo.forEach((texto, i) => renglones.push({ x: fx + 5 + (f.icono ? ICONO + 6 : 0), y: arribaTitulo + i * RENGLON, texto, tono: 'titulo' }));
 
   const pie: Boton[] = [];
   const repartir = (grupos: Opcion[][], px0: number, py0: number, ancho: number): void => grupos.forEach((grupo, k) => {

@@ -403,7 +403,7 @@ export class Creador extends motor.Scene {
     if (aplica) this.orden.push(foco);
     const enfocado = aplica && this.conTeclas && this.foco === foco;
     caja(g, x, y, an, al - 1, aplica ? P.maderaSombra : P.maderaHonda, enfocado ? P.fuegoBlanco : aplica ? P.maderaSombra : P.maderaHonda);
-    this.escribir(x + 4, centradoY(y, al - 1), o.rotulo(a), aplica ? P.cal : P.piedraSombra);
+    this.escribir(x + 5, centradoY(y, al - 1), o.rotulo(a), aplica ? P.cal : P.piedraSombra);
 
     const flecha = Math.max(14, al - 1);
     const izq = x + 72;

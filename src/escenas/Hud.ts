@@ -10,9 +10,9 @@ import { debeEnTotal } from '../sim/deudas.ts';
 import type { Caballo, Mal, Mundo } from '../sim/tipos.ts';
 import { destino } from '../sim/carta.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
-import { caja, centradoY, medidor, rgb, texto } from './dibujo.ts';
+import { caja, centradoVarios, centradoY, medidor, rgb, texto } from './dibujo.ts';
 import { enPantalla, rumboHacia } from './iso.ts';
-import { BOTONES, adentro, colaNueva, correrCola, disponer, encolar, enLeguas, envolver, type Boton, type Disposicion, type Medir, type Rect } from './logica.ts';
+import { BOTONES, adentro, colaNueva, correrCola, disponer, encolar, enLeguas, envolver, envolverParejo, type Boton, type Disposicion, type Medir, type Rect } from './logica.ts';
 
 const PROFUNDIDAD = 1e6;
 const BARRAS = [['salud', 'icono-salud', P.rojo], ['comida', 'icono-comida', P.paja], ['agua', 'icono-agua', P.aguaLuz], ['sueno', 'icono-sueno', P.florVioleta], ['calor', 'icono-calor', P.fuego]] as const;
@@ -65,6 +65,8 @@ export class Hud {
   /** Ya corrió alguna vez: la tecla no hace falta recordarla. */
   private corrio = false;
   private escena: Phaser.Scene;
+  /** Lo que ocupa la columna de la izquierda, con el arma y los males. */
+  private columna = { an: 0, al: 0 };
   /** Lo que se dice en el mundo va por encima de los carteles de abajo. */
   private pisoHabla = 0;
   private medir: Medir;
@@ -183,7 +185,7 @@ export class Hud {
     this.claves.males = males;
     for (const o of this.males) o.destroy();
     this.males = [];
-    let y = this.disposicion.barras.y + FILAS * 11 + 2 + alto + RENGLON_PLATA + conArma;
+    let y = this.disposicion.barras.y + FILAS * 11 + 2 + alto + RENGLON_PLATA + conArma, an = 72;
     for (const mal of Object.keys(m.jugador.males) as Mal[]) {
       const g = this.fijo(this.escena.add.graphics());
       caja(g, 3, y, Math.ceil(this.medir(MALES[mal])) + 18, 13, P.rojoSombra, P.linea);
@@ -192,8 +194,10 @@ export class Hud {
       if (this.escena.textures.get(OBJETOS_ATLAS).has(icono)) this.males.push(this.fijo(this.escena.add.image(5, y + 2, OBJETOS_ATLAS, icono).setOrigin(0), 1));
       this.males.push(
         this.fijo(texto(this.escena, 17, centradoY(y, 13), MALES[mal], P.hueso), 1));
+      an = Math.max(an, Math.ceil(this.medir(MALES[mal])) + 21);
       y += 14;
     }
+    if (an !== this.columna.an || y !== this.columna.al) { this.columna = { an, al: y }; this.sucio = true; }
     if (m.buscado > 0) {
       const { reloj } = this.disposicion;
       const ry = reloj.y + reloj.al + 2;
@@ -220,13 +224,13 @@ export class Hud {
     const g = this.fijo(this.escena.add.graphics());
     const an = Math.ceil(this.medir(queda));
     const x = 3 + 20 + (an ? an + 4 : 0);
-    caja(g, 3, y, x + (this.tactil ? 0 : 15) - 3, 20, P.maderaHonda, P.linea);
+    caja(g, 3, y, x + (this.tactil ? 0 : 16) - 3, 20, P.maderaHonda, P.linea);
     this.arma = [g, this.fijo(this.escena.add.image(5, y + 2, OBJETOS_ATLAS, `item-${arma}`).setOrigin(0), 1)];
     const seca = esDeTiro(arma) && (arma === 'trabuco' ? !m.armas.cargado : !cuantasTira(m, arma));
     if (queda) this.arma.push(this.fijo(texto(this.escena, 24, centradoY(y, 20), queda, seca ? P.rosado : P.hueso), 1));
     if (!this.tactil) {
-      caja(g, x, y + 3, 12, 13, P.cal, P.linea);
-      this.arma.push(this.fijo(texto(this.escena, x + 3, centradoY(y + 3, 13), 'R', P.linea), 1));
+      caja(g, x, y + 3, 13, 13, P.cal, P.linea);
+      this.arma.push(this.fijo(texto(this.escena, x + 4, centradoY(y + 3, 13), 'R', P.linea), 1));
     }
     return true;
   }
@@ -266,13 +270,14 @@ export class Hud {
   /** Tu aire, con la tecla de correr al lado. A caballo la tecla hace galopar. */
   private pintarAguante(m: Mundo): void {
     const { aire } = m.jugador;
+    const { x } = this.disposicion.barras;
     const mal = aire < AGUANTE.minimo;
     this.corrio ||= m.jugador.corre;
-    const conTecla = !this.tactil && !this.corrio;
+    // Mientras hay un cartel, la tecla se corre: ahí no entran los dos.
+    const conTecla = !this.tactil && !this.corrio && (!this.cola.visibles.length || this.disposicion.carteles.x > x + 98);
     const clave = `${Math.ceil(aire / 2)}${mal}${conTecla}`;
     if (clave === this.claves.aguante) return;
     this.claves.aguante = clave;
-    const { x } = this.disposicion.barras;
     const y = this.disposicion.barras.y + BARRAS.length * 11;
     const g = this.aguante.clear();
     const [icono, tecla] = this.deAguante as [Cosa, Cosa];
@@ -313,18 +318,19 @@ export class Hud {
     const cielo = m.clima === 'despejado' ? '' : m.clima === 'nublado' ? 'Nublado' : m.clima === 'lluvia' ? 'Llueve' : 'Tormenta';
     // Los minutos van de diez en diez: a este paso el reloj no necesita más.
     const hora = `${f.hora}:${String(f.minuto - (f.minuto % 10)).padStart(2, '0')} · ${MESES[f.mes]} ${f.anio}`;
-    if (hora + cielo === this.claves.reloj) return;
-    this.claves.reloj = hora + cielo;
+    const clave = `${hora}${cielo}${m.buscado > 0}`;
+    if (clave === this.claves.reloj) return;
+    this.claves.reloj = clave;
     const { reloj } = this.disposicion;
     const an = Math.ceil(this.medir(hora)) + 10;
     const x = reloj.x + reloj.an - an;
     const g = this.reloj.clear();
     caja(g, x, reloj.y, an, reloj.al, P.maderaHonda, P.paja);
     this.hora.setText(hora).setPosition(x + 5, centradoY(reloj.y, reloj.al));
-    // Debajo de "Te buscan", que va pegado al reloj.
+    // Debajo de "Te buscan", si está: va pegado al reloj.
     const anCielo = Math.ceil(this.medir(cielo)) + 8;
     const cx = reloj.x + reloj.an - anCielo;
-    const cy = reloj.y + reloj.al + 16;
+    const cy = reloj.y + reloj.al + 2 + (m.buscado > 0 ? 14 : 0);
     if (cielo) caja(g, cx, cy, anCielo, 13, P.maderaHonda, P.linea);
     this.cielo.setText(cielo).setPosition(cx + 4, centradoY(cy, 13));
   }
@@ -335,7 +341,7 @@ export class Hud {
     const cerca = va && enPantalla({ x: va.pos.x - m.jugador.pos.x, y: va.pos.y - m.jugador.pos.y });
     const hacia = cerca ? rumboHacia(cerca.x, cerca.y * 2) : 0;
     const { reloj } = this.disposicion;
-    const y = reloj.y + reloj.al + 2 + (m.clima !== 'despejado' ? 28 : m.buscado > 0 ? 14 : 0);
+    const y = reloj.y + reloj.al + 2 + (m.clima !== 'despejado' ? 14 : 0) + (m.buscado > 0 ? 14 : 0);
     const clave = va ? `${va.nombre}|${enLeguas(va.leguas)}|${hacia}|${y}` : '';
     if (clave === this.claves.rumbo) return;
     this.claves.rumbo = clave;
@@ -379,10 +385,10 @@ export class Hud {
     const medio = y + Math.floor(al / 2);
     if (this.tactil) this.accion.push(this.fijo(this.escena.add.image(x + 5, medio - 8, OBJETOS_ATLAS, 'icono-mano').setOrigin(0), 1));
     else {
-      caja(g, x + 6, medio - 7, 14, 14, P.cal, P.linea);
-      this.accion.push(this.fijo(texto(this.escena, x + 10, centradoY(medio - 7, 14), 'E', P.linea), 1));
+      caja(g, x + 6, medio - 7, 13, 13, P.cal, P.linea);
+      this.accion.push(this.fijo(texto(this.escena, x + 10, centradoY(medio - 7, 13), 'E', P.linea), 1));
     }
-    renglones.forEach((r, i) => this.accion.push(this.fijo(texto(this.escena, x + prefijo + 4, centradoY(y, al) - (renglones.length - 1) * 5 + i * 11, r, P.hueso), 1)));
+    renglones.forEach((r, i) => this.accion.push(this.fijo(texto(this.escena, x + prefijo + 4, centradoVarios(y, al, renglones.length) + i * 11, r, P.hueso), 1)));
     this.pintarObra(pie.obra);
   }
 
@@ -436,7 +442,7 @@ export class Hud {
     this.carteles = [];
     const d = this.disposicion;
     const globo = (dicho: string, x: number, an: number, y: (al: number) => number, borde: number, color: number): number => {
-      const renglones = envolver(dicho, an - 12, this.medir);
+      const renglones = envolverParejo(dicho, an - 12, this.medir);
       const ancho = Math.ceil(Math.max(...renglones.map(this.medir))) + 12;
       const al = renglones.length * 11 + 8;
       const gx = x + Math.floor((an - ancho) / 2);
@@ -447,12 +453,16 @@ export class Hud {
       renglones.forEach((r, i) => this.carteles.push(this.fijo(texto(this.escena, gx + Math.floor((ancho - this.medir(r)) / 2), gy + 3 + i * 11, r, color), 3)));
       return al;
     };
-    let y = d.carteles.y;
+    // En pantallas angostas van debajo de toda la columna; en las demás, al lado.
+    let y = d.carteles.x < 72 ? Math.max(d.carteles.y, this.columna.al + 3) : d.carteles.y;
     for (const q of this.cola.visibles) y += globo(q.texto, d.carteles.x, d.carteles.an, () => y, P.paja, P.hueso) + 3;
     if (this.habla) {
       const piso = this.pisoHabla;
-      const an = Math.min(d.accion.an, 280);
-      globo(this.habla, d.accion.x + Math.floor((d.accion.an - an) / 2), an, (al) => piso - al - 4, P.hojaLuz, P.pajaLuz);
+      // Si la columna de la izquierda llega hasta ahí abajo, se corre al costado.
+      const corre = this.columna.al > piso - 38 ? this.columna.an + 4 - d.accion.x : 0;
+      const sitio = d.accion.an - corre;
+      const an = Math.min(sitio, 280);
+      globo(this.habla, d.accion.x + corre + Math.floor((sitio - an) / 2), an, (al) => piso - al - 4, P.hojaLuz, P.pajaLuz);
     }
   }
 }

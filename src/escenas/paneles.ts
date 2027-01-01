@@ -43,6 +43,7 @@ export type Cara = { aspecto: Aspecto; chico?: 'guri' | 'grande' };
 /** grilla: las filas de la marca, para pintar. campo: lo que va escrito en el renglón para escribir. */
 export type Panel = { titulo: string; parrafos: Parrafo[]; lista: Opcion[]; pie: Opcion[]; cerrar: boolean; retrato?: boolean; cara?: Cara; elegida?: string; grilla?: number[]; campo?: string;
   /** Con ficha, la lista se muestra en casilleros. casillas: cuántos se dibujan, con los vacíos. carga: parte y marca, de 0 a 1. */
+  /** No se ensancha aunque la pantalla sea baja. */ angosto?: boolean;
   ficha?: Ficha; casillas?: number; carga?: { parte: number; marca: number; texto: string } };
 /** Lo que se cuenta de la cosa elegida. pide: los ingredientes, uno por renglón. */
 export type Ficha = { icono?: string; titulo: string; textos: Parrafo[]; pide?: { icono: string; texto: string; falta: boolean }[] };
@@ -134,7 +135,7 @@ function bolsa(m: Mundo, e: Estado & { tipo: 'bolsa' }): Panel {
       ...(conCalidad(q.articulo) ? { barra: q.calidad } : null),
     };
   });
-  if (j.plata) lista.push({ id: 'b:-1', icono: 'item-plata', rotulo: 'Plata', detalle: reales(j.plata), esquina: j.plata > 999 ? '+999' : String(j.plata) });
+  if (j.plata) lista.push({ id: 'b:-1', icono: 'item-plata', rotulo: 'Plata', detalle: reales(j.plata), esquina: j.plata > 999 ? '999' : String(j.plata) });
 
   const pie: Opcion[] = [];
   const hacer = (o: Opcion): void => { pie.push({ ...o, enFicha: true }); };

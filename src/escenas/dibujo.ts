@@ -46,6 +46,9 @@ export function medidor(escena: Phaser.Scene): Medir {
 /** Fila donde arranca un texto para que las mayúsculas queden centradas en una caja de alto `al`. */
 export const centradoY = (y: number, al: number): number => y + Math.floor((al - 7) / 2) - 3;
 
+/** Lo mismo para varios renglones, cada uno `paso` más abajo: dónde arranca el primero. */
+export const centradoVarios = (y: number, al: number, cuantos: number, paso = 11): number => y + Math.floor((al - 7 - (cuantos - 1) * paso) / 2) - 3;
+
 /** Rectángulo con borde de 1 px. */
 export function caja(g: Phaser.GameObjects.Graphics, x: number, y: number, an: number, al: number, fondo: number, borde: number): void {
   g.fillStyle(rgb(borde)).fillRect(x, y, an, al);
