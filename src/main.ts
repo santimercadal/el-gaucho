@@ -4,6 +4,7 @@ import { Campo } from './escenas/Campo.ts';
 import { Carga } from './escenas/Carga.ts';
 import { Creador } from './escenas/Creador.ts';
 import { Inicio } from './escenas/Inicio.ts';
+import { prepararSinInternet } from './plataforma/instalar.ts';
 import { guardarAlIrse } from './plataforma/partida.ts';
 import { vigilarManera } from './plataforma/tacto.ts';
 import { conectarPantalla, medirPantalla } from './plataforma/pantalla.ts';
@@ -26,6 +27,7 @@ const juego = new motor.Game({
 
 guardarAlIrse();
 vigilarManera();
+if (import.meta.env.PROD) void prepararSinInternet();
 juego.events.once('ready', () => conectarPantalla(juego, marco));
 
 if (import.meta.env.DEV) Object.assign(window, { __juego: juego });

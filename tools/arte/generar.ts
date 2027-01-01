@@ -7,6 +7,7 @@ import { ETAPA8 } from './etapa8.ts';
 import { ETAPA9 } from './etapa9.ts';
 import { EXTRAS } from './extras.ts';
 import { hacerFuente } from './fuente.ts';
+import { TAMANOS, dibujarIcono } from './icono.ts';
 import { MUNDO } from './iso/mundo.ts';
 import { aPNG } from './png.ts';
 
@@ -49,3 +50,5 @@ escribir('objetos.json', JSON.stringify({ frames, meta: { image: 'objetos.png', 
 const { hoja, xml } = hacerFuente();
 escribir('fuente.png', aPNG(hoja));
 escribir('fuente.xml', xml);
+
+for (const t of TAMANOS) escribir(`icono-${t}.png`, aPNG(dibujarIcono(t)));
