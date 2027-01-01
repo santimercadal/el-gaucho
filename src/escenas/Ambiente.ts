@@ -47,6 +47,8 @@ export class Ambiente {
   private pasto: { queda: number; img: Phaser.GameObjects.Image; x: number } | null = null;
   private temblando = 0;
   private herido = 0;
+  /** Cuántos relámpagos van: el trueno lo cuenta quien hace sonar. */
+  rayos = 0;
   /** Milisegundos desde que cayó el último rayo. */
   private rayo = 1e9;
   private proximo = 5000;
@@ -206,6 +208,7 @@ export class Ambiente {
     this.proximo -= ms;
     if (m.clima === 'tormenta' && this.proximo <= 0) {
       this.rayo = 0;
+      this.rayos++;
       this.proximo = 7000 + Math.random() * 12000;
     }
     const brillo = this.rayo < (this.reducido ? DESTELLO_SUAVE : DESTELLO) ? destello(this.rayo, this.reducido) : 0;

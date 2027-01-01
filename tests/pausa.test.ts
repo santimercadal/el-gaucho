@@ -18,7 +18,7 @@ const { Campo } = await import('../src/escenas/Campo.ts');
 const c = (dedo = false, ajustes = porDefecto()): Contexto => ({ dedo, ajustes, tamanos: ['chico', 'normal', 'grande'] });
 const VISTAS: Vista[] = [
   { v: 'pausa', mensaje: '' }, { v: 'pausa', mensaje: 'Se bajó un archivo con tu partida.' }, { v: 'ajustes' },
-  { v: 'seccion', seccion: 'juego' }, { v: 'seccion', seccion: 'acceso' }, { v: 'teclas', esperando: null }, { v: 'teclas', esperando: 'bolsa' }, { v: 'ayuda' },
+  { v: 'seccion', seccion: 'juego' }, { v: 'seccion', seccion: 'acceso' }, { v: 'seccion', seccion: 'sonido' }, { v: 'teclas', esperando: null }, { v: 'teclas', esperando: 'bolsa' }, { v: 'ayuda' },
 ];
 
 test('en pausa el mundo no avanza', () => {
