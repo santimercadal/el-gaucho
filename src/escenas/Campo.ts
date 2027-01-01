@@ -156,7 +156,6 @@ export class Campo extends motor.Scene {
     this.reloj = this.desdeGuardado = this.desdePanel = this.muerto = this.ronquido = this.ensena = 0;
     this.corrida = { x: 0, y: 0 };
     this.saludos = saludosNuevos();
-    (window as any).__campo = this; //TEMPORAL
     this.enseno = false;
     this.tactil = conDedo();
     this.reducido = movimientoReducido();
