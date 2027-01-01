@@ -1,7 +1,10 @@
 /** Lo que se carga y se suelta al andar: el suelo y todo lo que está parado en el mapa. Solo mira el Mundo. */
 import { P } from '../arte/paleta.ts';
 import { TIPOS, TROZO, type Objeto, type Punto, type Tipo } from '../sim/mapa.ts';
-import { epocaDe, objetosDeZona, versionZonas } from '../sim/zonas.ts';
+import { epocaDe, mesActual, objetosDeZona, versionZonas } from '../sim/zonas.ts';
+import { estacionDeMes } from '../sim/viento.ts';
+import { estacionado } from '../arte/suelo.ts';
+import { azar } from '../arte/lienzo.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
 import { cuadroEn } from './dibujo.ts';
 import { dibujosDe } from './Dibujos.ts';
@@ -13,6 +16,7 @@ export const BAJO_TODO = -1e6;
 /** x, y: en el mundo. u: la columna de la pantalla. cuadro: el de siempre. sin: el atlas no lo trae y no se muestra. ancha: se ordena con su planta y no con su centro. */
 export type Pieza = { id: number; objeto: Objeto; img: Phaser.GameObjects.Image; x: number; y: number; u: number; cuadro: string; sin: boolean; ancha: boolean; centro: Punto };
 
+const VARIADOS = new Set<Tipo>(['tala', 'coronilla', 'espinillo', 'ceibo', 'sauce', 'palmera', 'rancho']);
 /** Lo que se adelanta el suelo a la pantalla: al galope son más de dos segundos. */
 const ANTES = 500;
 /** Trozos de suelo que se guardan (un mega cada uno). */
@@ -29,6 +33,8 @@ const rango = (v: Vista, margen: number): { x0: number; y0: number; x1: number; 
 export class Suelo {
   private escena: Phaser.Scene;
   private puestos = new Map<string, { img: Phaser.GameObjects.Image; x: number; y: number }>();
+  /** Los lugares de la ventana que todavía esperan su trozo. */
+  private sinDibujo = new Set<string>();
   /** Todo lo que se ve ya está dibujado. */
   listo = false;
 
@@ -39,7 +45,7 @@ export class Suelo {
   }
 
   actualizar(v: Vista, hoy: number): void {
-    const anio = epocaDe(hoy);
+    const anio = epocaDe(hoy), estacion = estacionDeMes(mesActual());
     const dibujos = dibujosDe(this.escena);
     const cerca = rango(v, ANTES);
     const quiere: { clave: string; x: number; y: number; d: number; seVe: boolean }[] = [];
@@ -47,7 +53,7 @@ export class Suelo {
       const x = cx * TROZO;
       const y = cy * TROZO;
       quiere.push({
-        clave: `suelo-${anio}-${cx}-${cy}`, x, y, d: Math.hypot(x + TROZO / 2 - v.x - v.an / 2, y + TROZO / 2 - v.y - v.al / 2),
+        clave: `suelo-${anio}-${estacion}-${cx}-${cy}`, x, y, d: Math.hypot(x + TROZO / 2 - v.x - v.an / 2, y + TROZO / 2 - v.y - v.al / 2),
         seVe: x < v.x + v.an && x + TROZO > v.x && y < v.y + v.al && y + TROZO > v.y,
       });
     }
@@ -55,9 +61,11 @@ export class Suelo {
     const claves = new Set(quiere.map((q) => q.clave));
     dibujos.olvidar((k) => !k.startsWith('suelo-') || claves.has(k));
     let falta = false;
+    this.sinDibujo.clear();
     for (const q of quiere) {
       if (!dibujos.hay(q.clave)) {
-        dibujos.pedir({ clave: q.clave, x: q.x, y: q.y, lado: TROZO, anio });
+        dibujos.pedir({ clave: q.clave, x: q.x, y: q.y, lado: TROZO, anio: estacionado(anio, estacion) });
+        this.sinDibujo.add(`${q.x},${q.y}`);
         falta ||= q.seVe;
       } else {
         const p = this.puestos.get(q.clave);
@@ -75,7 +83,8 @@ export class Suelo {
       this.puestos.delete(k);
       dibujos.tirar(k);
     }
-    for (const [k, p] of this.puestos) p.img.setVisible(claves.has(k) && p.x < v.x + v.an && p.x + TROZO > v.x && p.y < v.y + v.al && p.y + TROZO > v.y);
+    // Al cambiar de estación, el trozo viejo se queda hasta que llega el nuevo: nunca un hueco.
+    for (const [k, p] of this.puestos) p.img.setVisible((claves.has(k) || this.sinDibujo.has(`${p.x},${p.y}`)) && p.x < v.x + v.an && p.x + TROZO > v.x && p.y < v.y + v.al && p.y + TROZO > v.y);
   }
 }
 
@@ -131,7 +140,10 @@ export class Fijas {
 
   private armar(q: Objeto): Pieza {
     const { base } = TIPOS[q.tipo], [medio, fondo] = base ?? [0, 0];
-    const nombre = this.cuadros.has(`${q.tipo}-${q.variante}`) ? `${q.tipo}-${q.variante}` : `${q.tipo}-0`;
+    // Los árboles y los ranchos tienen más caras que las dos del mapa: cuál, lo dice el lugar (siempre la misma).
+    const otra = q.variante + 2 * Math.floor(azar(Math.round(q.x), Math.round(q.y), 910) * 3);
+    const cual = this.cuadros.has(`${q.tipo}-${otra}`) && VARIADOS.has(q.tipo) ? otra : q.variante;
+    const nombre = this.cuadros.has(`${q.tipo}-${cual}`) ? `${q.tipo}-${cual}` : `${q.tipo}-0`;
     const sin = !this.cuadros.has(nombre), ancha = medio > 11 || fondo > 16;
     const e = enPantalla(q), img = (this.libres.pop() ?? this.escena.add.image(0, 0, OBJETOS_ATLAS)).setPosition(e.x, e.y).setAlpha(1).setVisible(!sin);
     const p: Pieza = { id: q.id, objeto: q, img, x: q.x, y: q.y, u: e.x, cuadro: nombre, sin, ancha, centro: { x: q.x, y: q.y - fondo / 2 } };

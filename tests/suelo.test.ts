@@ -62,7 +62,7 @@ test('todo sale opaco, con la paleta y siempre igual', () => {
 
 test('el pago es el de siempre', () => {
   const huella = createHash('sha256').update(new Uint8Array(dibujarSuelo(512, 512, 512, 512).px.buffer)).digest('hex');
-  assert.equal(huella, 'ac5ab9eb6ba8fd75dab4b991f6016c8d8d1c955210d90b7460145dc7e19bf4fc');
+  assert.equal(huella, '328d4aa27476bdd47c639082f74e6431fda3d0c230ba260741f7864472250d28');
 });
 
 test('un pueblo sin fundar no deja marca', () => {
