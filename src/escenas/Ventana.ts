@@ -4,13 +4,21 @@ import type { Accion } from '../plataforma/entrada.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
 import { bitMarca } from './elegir.ts';
 import { caja, centradoY, medidor, rgb, texto } from './dibujo.ts';
-import { adentro, envolver, moverFoco, type Medir, type Rumbo } from './logica.ts';
+import { adentro, envolver, moverFoco, sinTecla, type Medir, type Rumbo } from './logica.ts';
 import type { Panel } from './paneles.ts';
 import { moverEnFicha } from './ventana-ficha.ts';
+import { conDedo } from '../plataforma/tacto.ts';
 import { enfocables, medirPanel, type Boton, type Medidas } from './ventana-medidas.ts';
 
 const PROFUNDIDAD = 2e6;
 const RUMBOS: Partial<Record<Accion, Rumbo>> = { arriba: 'arriba', abajo: 'abajo', izquierda: 'izquierda', derecha: 'derecha' };
+
+/** El mismo panel, sin nombrar teclas ni mouse. */
+const paraElDedo = (p: Panel): Panel => ({
+  ...p,
+  pie: p.pie.map((o) => ({ ...o, rotulo: sinTecla(o.rotulo) })),
+  parrafos: p.parrafos.map((q) => ({ ...q, texto: sinTecla(q.texto) })),
+});
 
 export class Ventana {
   private panel: Panel | null = null;
@@ -133,7 +141,7 @@ export class Ventana {
   }
 
   private dibujar(): void {
-    const panel = this.panel!;
+    const panel = conDedo() ? paraElDedo(this.panel!) : this.panel!;
     this.borrar();
     const { width: an, height: al } = this.escena.scale;
     const m = medirPanel(panel, an, al, this.fila(), this.medir, this.pagina);

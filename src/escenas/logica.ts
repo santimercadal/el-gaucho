@@ -143,9 +143,12 @@ export function franjasDeNoche(an: number, al: number, fuegos: readonly { x: num
 
 // ───────── Disposición de la pantalla de juego ─────────
 
+/** Los botones del teléfono: de abajo para arriba, los de la orilla y los de al lado. */
+export const BOTONES = ['accion', 'agacharse', 'bolsa', 'mapa', 'correr', 'montar', 'arma'] as const;
+export type Boton = (typeof BOTONES)[number];
 export type Disposicion = {
   barras: Rect; reloj: Rect; carteles: Rect; accion: Rect; boton: number;
-  botones: { accion: Rect; agacharse: Rect; bolsa: Rect };
+  /** Solo se ven y se tocan jugando con el dedo. */ botones: Record<Boton, Rect>;
 };
 
 /**
@@ -154,8 +157,7 @@ export type Disposicion = {
  */
 export function disponer(an: number, al: number, css: number, tactil: boolean): Disposicion {
   const t = Math.max(22, Math.ceil((tactil ? 48 : 30) / css));
-  const x = an - t - 6;
-  const boton = (n: number): Rect => ({ x, y: al - (t + 6) * n, an: t, al: t });
+  const boton = (n: number, columna = 1): Rect => ({ x: an - (t + 6) * columna, y: al - (t + 6) * n, an: t, al: t });
   const barras: Rect = { x: 3, y: 3, an: 68, al: 69 };
   const reloj: Rect = { x: an - 119, y: 3, an: 116, al: 16 };
   // Arriba: centrados si entran; si no, en el hueco entre las barras y el reloj. Nunca tapan el medio.
@@ -169,10 +171,13 @@ export function disponer(an: number, al: number, css: number, tactil: boolean): 
   const accionAl = 30;
   return {
     barras, reloj, carteles, boton: t,
-    accion: { x: 4, y: al - accionAl - 4, an: an - t - 16, al: accionAl },
-    botones: { accion: boton(1), agacharse: boton(2), bolsa: boton(3) },
+    accion: { x: 4, y: al - accionAl - 4, an: tactil ? an - (t + 6) * 2 - 10 : an - 8, al: accionAl },
+    botones: { accion: boton(1), agacharse: boton(2), bolsa: boton(3), mapa: boton(4), correr: boton(1, 2), montar: boton(2, 2), arma: boton(3, 2) },
   };
 }
+
+/** Lo mismo, dicho para quien juega con el dedo, sin nombrar teclas ni mouse: «Bolsa (B)» es «Bolsa». */
+export const sinTecla = (dicho: string): string => dicho.replace(/ \([A-Z]\)$/, '').replace('Escribilo y apretá Enter.', 'Tocá el renglón y escribilo.').replace('con el mouse, o con las flechas y E.', 'con el dedo.');
 
 const RUMBOS = ['este', 'sudeste', 'sur', 'sudoeste', 'oeste', 'noroeste', 'norte', 'noreste'] as const;
 /** Para dónde queda, en el mundo: x al este, y al sur. */

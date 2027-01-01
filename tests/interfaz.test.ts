@@ -5,6 +5,7 @@ import { bitMarca, pintar, responder, type Respuesta } from '../src/escenas/eleg
 import { claveFigura, cuadroMonton, cuadroPerro, cuadroTumba, cuadroVaca, etapaParral, figuraDe, lugarColocar, personaAlAzar, piezasObra, rotuloAccion, signoPeon } from '../src/escenas/mundo-vista.ts';
 import { armar, despuesDeMorir, type Estado, type Panel } from '../src/escenas/paneles.ts';
 import { enfocables, medirPanel } from '../src/escenas/ventana-medidas.ts';
+import { sinTeclas } from './paneles-util.ts';
 import { calcularPantalla } from '../src/plataforma/pantalla.ts';
 import { LIMITES, type Aspecto } from '../src/arte/personaje.ts';
 import { temas, respuesta } from '../src/sim/charla.ts';
@@ -15,7 +16,7 @@ import { nuevo } from './util.ts';
 
 const medir = (s: string): number => s.length * 6 - 1;
 /** Los tres tamaños que se prueban, con y sin dedo. */
-const PANTALLAS = [[1280, 720, 1, false], [1280, 800, 1, false], [1366, 768, 1, false], [375, 812, 3, true], [360, 640, 3, true], [812, 375, 3, true], [375, 812, 1, true], [812, 375, 1, true]] as const;
+const PANTALLAS = [[1280, 720, 1, false], [1280, 800, 1, false], [1366, 768, 1, false], [375, 812, 3, true], [360, 640, 3, true], [812, 375, 3, true], [375, 812, 1, true], [812, 375, 1, true], [412, 915, 2.625, true], [915, 412, 2.625, true], [640, 360, 3, true], [667, 375, 2, true]] as const;
 
 test('envolver no pasa del ancho ni pierde palabras', () => {
   const texto = 'Te encontré en el camino, de cara al pasto. Pensé que venías sin remedio.';
@@ -79,7 +80,8 @@ test('la pantalla de juego no encima nada y los botones miden 44 px CSS o más',
     const css = p.zoom / dpr;
     const d = disponer(p.an, p.al, css, tactil);
     const donde = `${an}×${al}@${dpr}`;
-    const botones = Object.values(d.botones);
+    // Con teclado y mouse no se dibujan.
+    const botones = tactil ? Object.values(d.botones) : [];
     if (tactil) assert.ok(d.boton * css >= 44, donde);
     const fijos = [d.barras, d.reloj, d.accion, ...botones];
     for (let i = 0; i < fijos.length; i++) for (let j = i + 1; j < fijos.length; j++) assert.ok(!seTocan(fijos[i]!, fijos[j]!), `${donde} ${i}-${j}`);
@@ -173,6 +175,7 @@ test('todos los paneles entran en pantalla, sin botones encimados', () => {
     armar(muerto, { tipo: 'muerte' }),
     armar(muerto, { tipo: 'anios', paso: 2 }),
   ];
+  paneles.forEach(sinTeclas);
   for (const [an, al, dpr, tactil] of PANTALLAS) {
     const p = calcularPantalla(an, al, dpr);
     const fila = tactil ? Math.max(20, Math.ceil(40 / (p.zoom / dpr))) : 20;

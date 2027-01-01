@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { responder, type Respuesta } from '../src/escenas/elegir.ts';
 import { armar, type Estado, type Panel } from '../src/escenas/paneles.ts';
-import { seTocan } from '../src/escenas/logica.ts';
+import { seTocan, sinTecla } from '../src/escenas/logica.ts';
 import { enfocables, medirPanel } from '../src/escenas/ventana-medidas.ts';
 import { calcularPantalla } from '../src/plataforma/pantalla.ts';
 import type { Mundo } from '../src/sim/tipos.ts';
@@ -10,8 +10,16 @@ import type { Mundo } from '../src/sim/tipos.ts';
 const medir = (s: string): number => s.length * 6 - 1;
 const PANTALLAS = [[1280, 720, 1, false], [1280, 800, 1, false], [1366, 768, 1, false], [375, 812, 3, true], [360, 640, 3, true], [812, 375, 3, true], [375, 812, 1, true], [812, 375, 1, true]] as const;
 
+/** Con el dedo no se nombra ni una tecla ni el mouse. */
+export function sinTeclas(panel: Panel): void {
+  for (const t of [...panel.pie.map((o) => o.rotulo), ...panel.parrafos.map((q) => q.texto)]) {
+    assert.doesNotMatch(sinTecla(t), /\([A-Z]\)|\bEnter\b|mouse|flechas y|\b(con|tecla) (la )?[A-Z]\b/, panel.titulo);
+  }
+}
+
 /** Ningún botón encimado ni fuera de la ventana, el texto adentro y toda la lista alcanzable. */
 export function entra(panel: Panel): void {
+  sinTeclas(panel);
   for (const [an, al, dpr, tactil] of PANTALLAS) {
     const p = calcularPantalla(an, al, dpr);
     const fila = tactil ? Math.max(20, Math.ceil(40 / (p.zoom / dpr))) : 20;

@@ -24,7 +24,7 @@ Node ejecuta los `.ts` directo: imports con extensión `.ts`, sin enums ni param
 - **Isométrico:** las reglas del juego andan en el mundo plano; solo `src/escenas/` proyecta. Lo que tiene volumen se modela una vez y se dibuja desde ahí; planos quedan solo los íconos y artículos.
 - **Píxeles:** ampliación entera en píxeles físicos, posiciones de dibujo enteras, sin rotar ni escalar a medias. Lo simétrico se escribe por la mitad y se espeja. Colores solo de `paleta.ts`. Todo dibujo nuevo se mira ampliado antes de darlo por bueno.
 - **Seguridad:** sin `eval`, `innerHTML` ni recursos de terceros; lo que viene de `localStorage` se valida entero.
-- **Pantalla:** se desarrolla y se prueba para la compu. El celular queda para más adelante: no sumarle trabajo ahora, y no romper lo que ya anda.
+- **Pantalla:** primero la compu. El celular tiene una versión básica: lo que se suma tiene que poder hacerse también con el dedo. Con teclado y mouse no aparece nada táctil, y con el dedo no se nombra ninguna tecla (`src/plataforma/tacto.ts`, `docs/celular.md`).
 - **Peso:** no sumar dependencias si alcanza con unas líneas.
 - **Costo:** solo herramientas gratuitas. Avisar antes si algo necesita pago, cuentas o base de datos.
 - **Historia:** charrúas, minuanes, guaraníes, africanos y mujeres son personajes con intereses propios.

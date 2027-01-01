@@ -5,6 +5,7 @@
 import { ESCALA_CARTA, dibujarCarta, marcoDeCarta, peso, rosaDeLosVientos } from '../arte/carta.ts';
 import { P } from '../arte/paleta.ts';
 import type { Accion } from '../plataforma/entrada.ts';
+import { conDedo } from '../plataforma/tacto.ts';
 import { anotaciones, conocido, destino, dondeEstoy, leguas, lugares } from '../sim/carta.ts';
 import { fecha } from '../sim/mundo.ts';
 import { PAIS } from '../sim/pais.ts';
@@ -12,7 +13,7 @@ import { nombreSitio } from '../sim/sitios.ts';
 import { MESES } from '../sim/tiempo.ts';
 import type { Mundo } from '../sim/tipos.ts';
 import { caja, centradoY, medidor, rgb, texto, textura } from './dibujo.ts';
-import { acomodarNombres, enLeguas, enRumbo, type Rect } from './logica.ts';
+import { acomodarNombres, adentro, enLeguas, enRumbo, type Rect } from './logica.ts';
 
 const PROFUNDIDAD = 2e6;
 /** De lejos, medio país; de cerca, unas leguas. */
@@ -40,10 +41,14 @@ export class Mapa {
   private rumbear: (sitio: string | null) => void;
   private reloj = 0;
   private sucio = false;
+  /** Con el dedo no hay teclas: acercar y guardar son botones. `alto` es cuánto miden. */
+  private botones: (Rect & { que: 'zoom' | 'guardar' })[] = [];
+  private alto: () => number;
 
-  constructor(escena: Phaser.Scene, m: Mundo, rumbear: (sitio: string | null) => void) {
+  constructor(escena: Phaser.Scene, m: Mundo, rumbear: (sitio: string | null) => void, alto: () => number) {
     this.escena = escena;
     this.rumbear = rumbear;
+    this.alto = alto;
     this.m = m;
     this.centro = { ...m.jugador.pos };
     this.dibujar();
@@ -57,28 +62,34 @@ export class Mapa {
       const s = l[(l.findIndex((q) => q.id === this.m.rumbo) + 1) % l.length];
       if (s) this.elegir(s.id);
     }
-    if (a === 'confirmar') {
-      this.zoom = this.zoom ? 0 : 1;
-      if (this.zoom) this.centro = { ...this.m.jugador.pos };
-      this.sucio = true;
-    }
+    if (a === 'confirmar') this.acercar();
     const e = ESCALAS[this.zoom] * PASO;
     this.correr(a === 'izquierda' ? -e : a === 'derecha' ? e : 0, a === 'arriba' ? -e : a === 'abajo' ? e : 0);
     return true;
+  }
+  private acercar(): void {
+    this.zoom = this.zoom ? 0 : 1;
+    if (this.zoom) this.centro = { ...this.m.jugador.pos };
+    this.sucio = true;
   }
   private elegir(sitio: string | null): void {
     this.rumbear(sitio);
     this.sucio = true;
   }
   apoyar(x: number, y: number): void { this.agarre = { x, y }; this.corrido = 0; }
-  soltar(): void {
+  /** Devuelve true si se tocó el botón de guardarlo. */
+  soltar(): boolean {
     const p = this.agarre;
     this.agarre = null;
-    if (!p || this.corrido > QUIETO) return;
+    if (!p || this.corrido > QUIETO) return false;
+    const boton = this.botones.find((b) => adentro(b, p.x, p.y));
+    if (boton?.que === 'zoom') this.acercar();
+    if (boton) return boton.que === 'guardar';
     const lejos = (q: { x: number; y: number }): number => Math.hypot(q.x - p.x, q.y - p.y);
     const cerca = this.puntos.filter((q) => lejos(q) <= PUNTERIA).sort((a, b) => lejos(a) - lejos(b))[0];
     // Otro clic en el mismo lugar lo saca.
     if (cerca) this.elegir(cerca.id === this.m.rumbo ? null : cerca.id);
+    return false;
   }
   arrastrar(x: number, y: number): void {
     if (!this.agarre) return;
@@ -145,8 +156,23 @@ export class Mapa {
     const cercano = todos.find((s) => leguas(s.pos, m.jugador.pos) >= 0.5);
     const q = va ?? (cercano && { nombre: nombreSitio(cercano, anio), pos: cercano.pos, leguas: leguas(cercano.pos, m.jugador.pos) });
     if (q) ocupado.push(cartel(`${va ? 'Vas a' : 'Lo más cerca'}: ${q.nombre}, ${enLeguas(q.leguas)} al ${enRumbo(q.pos.x - m.jugador.pos.x, q.pos.y - m.jugador.pos.y)}`, BORDE + 5, BORDE + 22));
-    const ayuda = `Clic o Tab: a dónde ir. E: ${this.zoom ? 'de lejos' : 'de cerca'}. M: guardar`;
-    ocupado.push(cartel(ayuda, izquierda ? an - BORDE - 15 - Math.ceil(medir(ayuda)) : BORDE + 5, al - BORDE - 20));
+    const dedo = conDedo();
+    const ayuda = dedo ? 'Tocá el lugar a donde querés ir' : `Clic o Tab: a dónde ir. E: ${this.zoom ? 'de lejos' : 'de cerca'}. M: guardar`;
+    const alto = dedo ? this.alto() : 0;
+    const alLado = (w: number): number => (izquierda ? an - BORDE - 5 - w : BORDE + 5);
+    ocupado.push(cartel(ayuda, alLado(Math.ceil(medir(ayuda)) + 10), al - BORDE - 20 - (dedo ? alto + 3 : 0)));
+    this.botones = [];
+    if (dedo) {
+      const w = Math.max(alto, Math.ceil(Math.max(medir('Alejar'), medir('Acercar'), medir('Guardar'))) + 14);
+      const x = alLado(w * 2 + 4);
+      const y = al - BORDE - 5 - alto;
+      for (const [que, rotulo, bx] of [['zoom', this.zoom ? 'Alejar' : 'Acercar', x], ['guardar', 'Guardar', x + w + 4]] as const) {
+        caja(g, bx, y, w, alto, P.madera, P.linea);
+        this.poner(texto(escena, bx + Math.floor((w - medir(rotulo)) / 2), centradoY(y, alto), rotulo, P.hueso), 3);
+        this.botones.push({ que, x: bx, y, an: w, al: alto });
+      }
+      ocupado.push(...this.botones);
+    }
 
     // Los nombres: primero los pueblos, de mayor a menor; el que no entra sin pisar a otro no se escribe.
     const enCarta = (p: { x: number; y: number }): { x: number; y: number } => ({ x: Math.round((p.x - x0) / escala), y: Math.round((p.y - y0) / escala) });

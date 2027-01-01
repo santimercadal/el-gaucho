@@ -287,7 +287,8 @@ export function ayudaDeSabina(tactil: boolean): string[] {
     tactil ? 'Para andar, apoyá el pulgar a la izquierda y arrastralo.' : 'Para andar: las flechas o WASD. Con Shift corrés y con Q te agachás.',
     tactil ? 'El botón de la mano hace lo que dice el cartel: hablar, beber, enlazar.' : 'Con E o espacio hacés lo que dice el cartel: hablar, beber, enlazar.',
     tactil ? 'El de la bolsa guarda comida y ropa, y ahí está Construir.' : 'Con B abrís tu bolsa: comida y ropa. Con C, lo que podés construir.',
-    ...(tactil ? [] : ['Este país es grande para andarlo a pie. Conseguite un caballo. Con M ves el mapa.']),
+    ...(tactil ? ['El de las piernas es para correr: se toca una vez, y otra para parar.'] : []),
+    `Este país es grande para andarlo a pie. Conseguite un caballo. ${tactil ? 'El papel doblado es' : 'Con M ves'} el mapa.`,
   ];
 }
 

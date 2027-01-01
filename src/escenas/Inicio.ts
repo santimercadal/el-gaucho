@@ -1,6 +1,7 @@
 /** La portada: seguir, empezar, y llevarse o abrir una copia. Lo que pisa una partida pide confirmación. */
 import motor from 'motor-phaser';
 import { conectarTeclado } from '../plataforma/entrada.ts';
+import { alCambiarManera, conDedo, recienCambio } from '../plataforma/tacto.ts';
 import { medirPantalla } from '../plataforma/pantalla.ts';
 import { abrirCopia, bajarCopia, guardarPartida } from '../plataforma/partida.ts';
 import { INICIO } from '../sim/mapa.ts';
@@ -27,9 +28,8 @@ export class Inicio extends motor.Scene {
     this.mensaje = '';
     this.cameras.main.setRoundPixels(true);
     this.suelo = new Suelo(this);
-    const tactil = window.matchMedia('(pointer: coarse)').matches;
     const css = (): number => medirPantalla(this.game.canvas.parentElement!).zoom / (window.devicePixelRatio || 1);
-    this.ventana = new Ventana(this, () => (tactil ? Math.max(20, Math.ceil(40 / css())) : 20));
+    this.ventana = new Ventana(this, () => (conDedo() ? Math.max(20, Math.ceil(40 / css())) : 20));
 
     const enfocar = (): void => {
       const { width: an, height: al } = this.scale;
@@ -42,13 +42,16 @@ export class Inicio extends motor.Scene {
       const id = this.ventana.tecla(a);
       if (id) this.elegir(id, false);
     });
+    const dejar = alCambiarManera(redibujar);
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      if (recienCambio()) return;
       const id = this.ventana.pulsar(p.x, p.y);
       if (id) this.elegir(id, true);
     });
     this.scale.on('resize', redibujar);
     this.events.once('shutdown', () => {
       teclado.cerrar();
+      dejar();
       this.scale.off('resize', redibujar);
       this.input.off('pointerdown');
       this.ventana.cerrar();

@@ -3,6 +3,7 @@ import motor from 'motor-phaser';
 import { Lienzo, SOMBRA } from '../arte/lienzo.ts';
 import { P } from '../arte/paleta.ts';
 import { Palanca, RADIO_PALANCA, conectarTeclado, type Accion } from '../plataforma/entrada.ts';
+import { alCambiarManera, conDedo, recienCambio } from '../plataforma/tacto.ts';
 import { medirPantalla } from '../plataforma/pantalla.ts';
 import { faltaAvisarGuardado, guardarPartida, movimientoReducido, pedirPermanencia, seguirPartida } from '../plataforma/partida.ts';
 import { calderaCerca } from '../sim/mate.ts';
@@ -81,6 +82,9 @@ export class Campo extends motor.Scene {
   private estado: Estado | null = null;
   private enPausa = false;
   private agachadoFijo = false;
+  /** El botón de correr queda puesto hasta que se para un rato, se agacha o se queda sin aire. */
+  private correFijo = false;
+  private parado = 0;
   private dedoAccion: number | null = null;
   private pulso = false;
   private apretaba = false;
@@ -115,14 +119,14 @@ export class Campo extends motor.Scene {
     this.escrito = null;
     this.mapa = null;
     this.mesa = null;
-    this.agachadoFijo = false;
+    this.agachadoFijo = this.correFijo = false;
     this.dedoAccion = null;
     this.pulso = false;
     this.apretaba = false;
     this.esperaSoltar = true;
     this.reloj = this.desdeGuardado = this.desdePanel = this.muerto = this.ronquido = this.ensena = 0;
     this.enseno = false;
-    this.tactil = (this.registry.get('tactil') as boolean | undefined) ?? window.matchMedia('(pointer: coarse)').matches;
+    this.tactil = conDedo();
     this.reducido = movimientoReducido();
     seguirPartida(this.mundo);
     pedirPermanencia();
@@ -154,7 +158,7 @@ export class Campo extends motor.Scene {
     });
     const soltar = (p: Phaser.Input.Pointer): void => {
       this.pintando = null;
-      this.mapa?.soltar();
+      if (this.mapa?.soltar()) this.guardarMapa();
       this.palanca.levantar(p.id);
       if (p.id === this.dedoAccion) this.dedoAccion = null;
     };
@@ -169,11 +173,13 @@ export class Campo extends motor.Scene {
     document.addEventListener('visibilitychange', verse);
     const acomodar = (): void => this.acomodar();
     this.scale.on('resize', acomodar);
+    const dejar = alCambiarManera(() => { this.tactil = conDedo(); this.agachadoFijo = this.correFijo = false; this.acomodar(); });
     this.events.once('shutdown', () => {
       this.sacarCampo();
       guardarPartida(this.mundo);
       seguirPartida(null);
       this.teclado.cerrar();
+      dejar();
       this.scale.off('resize', acomodar);
       window.removeEventListener('blur', pausar);
       window.removeEventListener('focus', seguir);
@@ -276,7 +282,7 @@ export class Campo extends motor.Scene {
     this.palanca.soltar();
     this.dedoAccion = null;
     this.pulso = false;
-    this.mapa = new Mapa(this, this.mundo, (sitio) => this.pedido({ tipo: 'rumbo', sitio }));
+    this.mapa = new Mapa(this, this.mundo, (sitio) => this.pedido({ tipo: 'rumbo', sitio }), () => Math.max(20, Math.ceil(44 / this.css())));
   }
   /** Se abre sola cuando hay partida: también al volver a una guardada. */
   private abrirMesa(): void {
@@ -330,11 +336,7 @@ export class Campo extends motor.Scene {
 
   private apoyar(p: Phaser.Input.Pointer): void {
     if (this.enPausa) return this.pausar(false);
-    if (p.wasTouch && !this.tactil) {
-      this.tactil = true;
-      this.registry.set('tactil', true);
-      this.acomodar();
-    }
+    if (recienCambio() && (this.mapa || this.mesa || this.estado)) return;
     if (this.mapa) return this.mapa.apoyar(p.x, p.y);
     if (this.mesa) return this.mesa.apoyar(p.x, p.y);
     if (this.estado) {
@@ -349,14 +351,16 @@ export class Campo extends motor.Scene {
       return;
     }
     if (this.mundo.muerte) return;
-    const { botones } = this.hud.disposicion;
-    const cartel = this.hud.cartelAccion;
-    if (adentro(botones.accion, p.x, p.y) || (!p.wasTouch && cartel && adentro(cartel, p.x, p.y))) {
+    const { cartelAccion, cartelObra } = this.hud;
+    const boton = this.hud.botonEn(p.x, p.y);
+    if (boton === 'accion' || (!p.wasTouch && cartelAccion && adentro(cartelAccion, p.x, p.y))) {
       this.dedoAccion = p.id;
       this.pulso = true;
-    } else if (adentro(botones.agacharse, p.x, p.y)) this.agachadoFijo = !this.agachadoFijo;
-    else if (adentro(botones.bolsa, p.x, p.y)) this.abrirBolsa();
-    else this.palanca.apoyar(p.id, p.x, p.y, this.scale.width);
+    } else if (boton === 'agacharse') { this.agachadoFijo = !this.agachadoFijo; this.correFijo = false; }
+    else if (boton === 'correr') { this.correFijo = !this.correFijo; this.agachadoFijo = false; this.parado = 0; }
+    else if (boton) this.tecla(boton);
+    else if (cartelObra && adentro(cartelObra, p.x, p.y)) this.tecla('obra');
+    else if (p.wasTouch) this.palanca.apoyar(p.id, p.x, p.y, this.scale.width);
   }
 
   // ---------- Paneles ----------
@@ -576,6 +580,7 @@ export class Campo extends motor.Scene {
     const teclas = this.teclado.direccion();
     // Las teclas y la palanca van con la pantalla.
     const dir = andarDe(teclas.x || teclas.y ? teclas : this.palanca.direccion());
+    this.soltarFijos(dir, ms);
     let posible = accionPosible(m);
     const nueva = accion && !this.apretaba;
     this.apretaba = accion;
@@ -608,17 +613,25 @@ export class Campo extends motor.Scene {
     }
 
     const durmiendo = m.jugador.durmiendo;
-    this.atender(avanzar(m, { dir, accion, agachado: this.agachadoFijo || this.teclado.apretada('agacharse'), corre: this.teclado.apretada('correr') }, ms / 1000));
+    this.atender(avanzar(m, { dir, accion, agachado: this.agachadoFijo || this.teclado.apretada('agacharse'), corre: this.correFijo || this.teclado.apretada('correr') }, ms / 1000));
     if (durmiendo !== m.jugador.durmiendo) guardarPartida(m);
     posible = accionPosible(m);
     this.mostrarMundo(ms, posible, accion);
+  }
+
+  /** Lo que el teléfono deja puesto con un toque, cuando ya no corresponde. */
+  private soltarFijos(dir: Punto, ms: number): void {
+    const arriba = !!montado(this.mundo);
+    if (arriba) this.agachadoFijo = false;
+    this.parado = dir.x || dir.y ? 0 : this.parado + ms;
+    if (this.parado > 1500 || (!arriba && this.mundo.jugador.aire === 0)) this.correFijo = false;
   }
 
   /** Modo colocar: se camina para mover la silueta; la acción la planta. */
   private ubicar(clase: ClaseObra, dir: Punto, planta: boolean, ms: number): void {
     const m = this.mundo;
     if (m.muerte || m.jugador.durmiendo) return this.dejarDeColocar();
-    this.atender(avanzar(m, { dir, accion: false, agachado: this.agachadoFijo || this.teclado.apretada('agacharse'), corre: this.teclado.apretada('correr') }, ms / 1000));
+    this.atender(avanzar(m, { dir, accion: false, agachado: this.agachadoFijo || this.teclado.apretada('agacharse'), corre: this.correFijo || this.teclado.apretada('correr') }, ms / 1000));
     const lugar = puedePlantar(m, clase, lugarColocar(m, clase), this.manera);
     if (planta) {
       this.esperaSoltar = true;
@@ -759,9 +772,9 @@ export class Campo extends motor.Scene {
     const ayuda = !m.tumbas.length && !m.muerte && !j.durmiendo && cerca ? ayudaDeSabina(this.tactil)[frase] : undefined;
     if (!this.enseno && montado(m) && posible?.tipo !== 'jineteada') { this.enseno = true; this.ensena = 9000; }
     this.ensena = Math.max(0, this.ensena - ms);
-    const deACaballo = this.ensena && montado(m) && !this.tactil ? 'Shift: galopar. V: bajarte o silbarle. F: ver el caballo. M: mapa.' : null;
+    const deACaballo = !this.ensena || !montado(m) ? null : this.tactil ? 'El botón de correr lo hace galopar. Con la herradura te bajás o le silbás.' : 'Shift: galopar. V: bajarte o silbarle. F: ver el caballo. M: mapa.';
     this.hud.decir(ayuda ? `Sabina: ${ayuda}` : deACaballo);
-    this.hud.actualizar(m, ms, { rotulo, obra, activa: !!posible || j.durmiendo || lugar?.motivo === null, agachado: j.agachado }, this.reducido);
+    this.hud.actualizar(m, ms, { rotulo, obra, activa: !!posible || j.durmiendo || lugar?.motivo === null, agachado: j.agachado, corre: this.correFijo }, this.reducido);
   }
 
   private vista(): Vista {

@@ -1,6 +1,6 @@
 /** Barras, reloj, carteles, cartel de acción y botones. Se redibuja solo lo que cambia. */
 import { P } from '../arte/paleta.ts';
-import { cuantasTira } from '../sim/armas.ts';
+import { cuantasTira, siguienteArma } from '../sim/armas.ts';
 import { armaEnMano, esDeTiro } from '../sim/armas-mano.ts';
 import { montado } from '../sim/caballos.ts';
 import { AGUANTE, CABALLO, NECESIDAD } from '../sim/numeros.ts';
@@ -12,7 +12,7 @@ import { destino } from '../sim/carta.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
 import { caja, centradoY, medidor, rgb, texto } from './dibujo.ts';
 import { enPantalla, rumboHacia } from './iso.ts';
-import { colaNueva, correrCola, disponer, encolar, enLeguas, envolver, type Disposicion, type Medir, type Rect } from './logica.ts';
+import { BOTONES, adentro, colaNueva, correrCola, disponer, encolar, enLeguas, envolver, type Boton, type Disposicion, type Medir, type Rect } from './logica.ts';
 
 const PROFUNDIDAD = 1e6;
 const BARRAS = [['salud', 'icono-salud', P.rojo], ['comida', 'icono-comida', P.paja], ['agua', 'icono-agua', P.aguaLuz], ['sueno', 'icono-sueno', P.florVioleta], ['calor', 'icono-calor', P.fuego]] as const;
@@ -41,13 +41,29 @@ const MALES: Record<Mal, string> = { veneno: 'Veneno', sangrado: 'Sangrás', emp
   infeccion: 'Infección', descompostura: 'Descompostura', pulmonia: 'Pulmonía', viruela: 'Viruela', coral: 'Ves doble' };
 
 /** obra: lo que abre la tecla F, o nada. */
-export type Pie = { rotulo: string; obra: string; activa: boolean; agachado: boolean };
+export type Pie = { rotulo: string; obra: string; activa: boolean; agachado: boolean; corre: boolean };
+/** Lo que muestra cada botón del teléfono; null: ahora no hace falta. */
+function iconoDe(m: Mundo, b: Boton): string | null {
+  switch (b) {
+    case 'accion': return 'icono-mano';
+    // A caballo no hay cómo agacharse.
+    case 'agacharse': return montado(m) ? null : 'icono-agachado';
+    case 'montar': return m.caballos.some((c) => c.dueno === 'mio') ? 'icono-herradura' : null;
+    case 'arma': { const a = armaEnMano(m) ?? siguienteArma(m); return a && `item-${a}`; }
+    default: return `icono-${b}`;
+  }
+}
 type Cosa = Phaser.GameObjects.Graphics | Phaser.GameObjects.BitmapText | Phaser.GameObjects.Image;
 
 export class Hud {
   disposicion!: Disposicion;
   /** El cartel de acción que está a la vista, para poder pulsarlo con el mouse. */
   cartelAccion: Rect | null = null;
+  /** El de la obra, el caballo o el mate que se tiene al lado. */
+  cartelObra: Rect | null = null;
+  private aLaVista: Boton[] = [];
+  /** Ya corrió alguna vez: la tecla no hace falta recordarla. */
+  private corrio = false;
   private escena: Phaser.Scene;
   /** Lo que se dice en el mundo va por encima de los carteles de abajo. */
   private pisoHabla = 0;
@@ -130,7 +146,7 @@ export class Hud {
     this.pintarReloj(m);
     this.pintarRumbo(m);
     this.pintarAccion(pie);
-    this.pintarBotones(pie);
+    this.pintarBotones(m, pie);
     if (this.sucio) this.pintarCarteles();
   }
 
@@ -251,7 +267,9 @@ export class Hud {
   private pintarAguante(m: Mundo): void {
     const { aire } = m.jugador;
     const mal = aire < AGUANTE.minimo;
-    const clave = `${Math.ceil(aire / 2)}${mal}`;
+    this.corrio ||= m.jugador.corre;
+    const conTecla = !this.tactil && !this.corrio;
+    const clave = `${Math.ceil(aire / 2)}${mal}${conTecla}`;
     if (clave === this.claves.aguante) return;
     this.claves.aguante = clave;
     const { x } = this.disposicion.barras;
@@ -263,8 +281,8 @@ export class Hud {
     icono.setPosition(x + 1, y);
     caja(g, x + 12, y + 1, an, 7, P.maderaHonda, mal ? P.rojo : P.linea);
     g.fillStyle(rgb(mal ? P.rojo : P.pastoLuz)).fillRect(x + 13, y + 2, Math.max(aire > 0 ? 1 : 0, Math.round(((an - 2) * aire) / 100)), 5);
-    tecla.setVisible(!this.tactil);
-    if (this.tactil) return;
+    tecla.setVisible(conTecla);
+    if (!conTecla) return;
     caja(g, x + 62, y - 2, Math.ceil(this.medir('Shift')) + 6, 13, P.cal, P.linea);
     tecla.setPosition(x + 65, centradoY(y - 2, 13));
   }
@@ -342,7 +360,7 @@ export class Hud {
     this.claves.accion = clave;
     for (const o of this.accion) o.destroy();
     this.accion = [];
-    this.cartelAccion = null;
+    this.cartelAccion = this.cartelObra = null;
     this.sucio = true;
     const zona = this.disposicion.accion;
     this.pisoHabla = zona.y + zona.al;
@@ -370,37 +388,45 @@ export class Hud {
 
   /** La segunda tecla, arriba de la acción: abre el panel de la obra que se tiene al lado. */
   private pintarObra(rotulo: string): void {
-    if (!rotulo || this.tactil) return;
+    if (!rotulo) return;
     const zona = this.disposicion.accion;
-    const an = Math.ceil(this.medir(rotulo)) + 28;
+    // Con el dedo va sin la letra y más alto, para acertarle.
+    const conTecla = !this.tactil;
+    const an = Math.min(zona.an, Math.ceil(this.medir(rotulo)) + (conTecla ? 28 : 16));
+    const al = conTecla ? 17 : Math.max(22, this.disposicion.boton - 6);
     const x = zona.x + Math.floor((zona.an - an) / 2);
-    const y = this.pisoHabla - 19;
+    const y = this.pisoHabla - al - 2;
     const g = this.fijo(this.escena.add.graphics());
-    caja(g, x, y, an, 17, P.maderaHonda, P.linea);
-    caja(g, x + 4, y + 2, 13, 13, P.cal, P.linea);
-    this.accion.push(g, this.fijo(texto(this.escena, x + 8, centradoY(y + 2, 13), 'F', P.linea), 1), this.fijo(texto(this.escena, x + 22, centradoY(y, 17), rotulo, P.hueso), 1));
+    caja(g, x, y, an, al, P.maderaHonda, P.linea);
+    this.accion.push(g, this.fijo(texto(this.escena, x + (conTecla ? 22 : 8), centradoY(y, al), rotulo, P.hueso), 1));
+    if (conTecla) { caja(g, x + 4, y + 2, 13, 13, P.cal, P.linea); this.accion.push(this.fijo(texto(this.escena, x + 8, centradoY(y + 2, 13), 'F', P.linea), 1)); }
+    this.cartelObra = { x, y, an, al };
     this.pisoHabla = y;
   }
 
-  private pintarBotones(pie: Pie): void {
-    const clave = `${pie.activa},${pie.agachado}`;
+  /** Qué botón hay ahí. Con teclado y mouse no hay ninguno. */
+  botonEn(x: number, y: number): Boton | null {
+    return this.aLaVista.find((b) => adentro(this.disposicion.botones[b], x, y)) ?? null;
+  }
+
+  private pintarBotones(m: Mundo, pie: Pie): void {
+    const iconos = this.tactil ? BOTONES.map((b) => iconoDe(m, b)) : [];
+    const prendido: Partial<Record<Boton, boolean>> = { accion: pie.activa, agacharse: pie.agachado, correr: pie.corre, arma: !!armaEnMano(m), montar: !!montado(m) };
+    const clave = iconos.map((i, n) => `${i}${prendido[BOTONES[n]!] ? '+' : ''}`).join() + this.tactil;
     if (clave === this.claves.botones) return;
     this.claves.botones = clave;
     for (const o of this.botones) o.destroy();
-    const { botones } = this.disposicion;
+    this.botones = [];
+    this.aLaVista = BOTONES.filter((_, n) => iconos[n]);
+    if (!this.aLaVista.length) return;
     const g = this.fijo(this.escena.add.graphics());
-    this.botones = [g];
-    const lista = [[botones.accion, 'icono-mano', 'E', pie.activa], [botones.agacharse, 'icono-agachado', 'Q', pie.agachado], [botones.bolsa, 'icono-bolsa', 'B', false]] as const;
-    for (const [r, icono, tecla, prendido] of lista) {
+    this.botones.push(g);
+    for (const b of this.aLaVista) {
+      const r = this.disposicion.botones[b], si = !!prendido[b];
       g.fillStyle(rgb(P.linea), 0.85).fillRect(r.x + 1, r.y, r.an - 2, r.al).fillRect(r.x, r.y + 1, r.an, r.al - 2);
-      g.fillStyle(rgb(prendido ? P.pajaSombra : P.madera)).fillRect(r.x + 2, r.y + 2, r.an - 4, r.al - 4);
-      g.fillStyle(rgb(prendido ? P.pajaLuz : P.maderaLuz)).fillRect(r.x + 2, r.y + 2, r.an - 4, 1);
-      this.botones.push(this.fijo(this.escena.add.image(r.x + Math.floor((r.an - 16) / 2), r.y + Math.floor((r.al - 16) / 2), OBJETOS_ATLAS, icono).setOrigin(0), 1));
-      if (this.tactil) continue;
-      // La tecla, en su propia chapita: suelta sobre el pasto claro no se lee.
-      const medio = r.y + Math.floor(r.al / 2);
-      caja(g, r.x - 12, medio - 6, 10, 13, P.maderaHonda, P.linea);
-      this.botones.push(this.fijo(texto(this.escena, r.x - 10, centradoY(medio - 6, 13), tecla, P.hueso), 1));
+      g.fillStyle(rgb(si ? P.pajaSombra : P.madera)).fillRect(r.x + 2, r.y + 2, r.an - 4, r.al - 4);
+      g.fillStyle(rgb(si ? P.pajaLuz : P.maderaLuz)).fillRect(r.x + 2, r.y + 2, r.an - 4, 1);
+      this.botones.push(this.fijo(this.escena.add.image(r.x + Math.floor((r.an - 16) / 2), r.y + Math.floor((r.al - 16) / 2), OBJETOS_ATLAS, iconos[BOTONES.indexOf(b)]!).setOrigin(0), 1));
     }
   }
 
