@@ -1,6 +1,6 @@
 # Plan de mejoras: menús, charla, inventario, mapa y casas
 
-Sale de la revisión del 1 de enero de 2027 y de lo que pidió Santiago. Cada pieza va en su rama, la hace un subagente y la revisa Opus antes de unirla a `main`. Nada se publica sin el sí de Santiago.
+Sale de la revisión del 1 de enero de 2027 y de lo que pidió Santiago. Cada pieza va en su rama, la hace un subagente y la revisa Opus antes de unirla a `main`. Cómo se publica está al final.
 
 ## Qué se encontró
 
@@ -65,6 +65,15 @@ Santiago pidió poner acá el énfasis, aunque cueste más. Las muestras se mira
 - Pasto que se mueve con el viento, orillas y sombras más trabajadas, más variedad de árboles y yuyos según la zona, humo, polvo al galopar y hojas en otoño.
 - Transiciones suaves entre pastos, tierra y agua. Casas con desgaste y detalles que no se repiten.
 - Listo con seis lugares fotografiados antes y después, todos mejores, y la misma velocidad de juego.
+
+**2C. Sonidos** · rama `mejora/sonido` · `plataforma/sonido.ts` nuevo, `ajustes.ts`, `Pausa.ts` y los avisos en las escenas. Después de 1A, 2A y 2B
+
+- Hechos por código con el audio del navegador: sin archivos de terceros, sin dependencias y sin costo.
+- Ambiente según lugar, hora y clima: viento, grillos, arroyo, olas, lluvia sobre pasto o techo, truenos, ciudad. Cosas: pasos según el suelo, cascos, fuego, hacha, agua, golpes, naipes, monedas y botones. Más bajos cuanto más lejos.
+- En los ajustes se prende y se apaga, con volumen general, de ambiente y de efectos. Arranca con el primer toque, como pide el navegador, y se calla al pausar o al cambiar de pestaña.
+- Nunca es la única señal de algo: lo que se oye también se ve.
+- Cada pieza que venga después suma los suyos: voces al hablar, aves, pesca y carretas.
+- Listo cuando se oye bien y parejo en compu y teléfono, el apagado queda guardado, no hay zumbidos ni cortes y hay pruebas de qué suena cuándo.
 
 ### Tanda 3
 
@@ -166,7 +175,6 @@ Santiago pidió poner acá el énfasis, aunque cueste más. Las muestras se mira
 - Cuesta mucho y ocupa más memoria, sobre todo en el teléfono. Primero se hace una prueba con un solo lugar para decidir viéndola.
 - **No empezar sin su sí.**
 
-## Para decidir con Santiago
+## Publicar
 
-- **Sonido.** El juego no tiene ninguno. Se puede hacer por código y gratis: pasos, fuego, pájaros, botones.
-- **Casas.** Si después del primer paso conviene seguir con todas o dejar algunas cerradas.
+Santiago pidió el 1 de enero de 2027 que lo de este plan se publique sin preguntarle. Se publica al cerrar cada tanda, en el repositorio `el-gaucho` y en su página, solo con todas las pruebas en verde y el juego abierto y mirado. Después se comprueba que la página abra bien; si falla, se vuelve a la versión anterior y se avisa. Una pieza a medias no se publica.
