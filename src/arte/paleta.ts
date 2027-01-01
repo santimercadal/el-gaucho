@@ -21,9 +21,28 @@ export const P = {
   papel: c(0xe3d2a8), papelLuz: c(0xecdfbb), papelSombra: c(0xcfb888), papelHondo: c(0xab925f),
   papelMar: c(0xd3d0ad),
   tinta: c(0x4b3424), tintaSuave: c(0x84663f), tintaAzul: c(0x4a6b7a), tintaAzulSuave: c(0x8fa49c),
+  // El monte: verde azulado del butiá y verde oliva del espinillo y el tala.
+  glauco: c(0x7f9c80), glaucoLuz: c(0xa3b99a), glaucoSombra: c(0x587560),
+  olivo: c(0x808c40), olivoLuz: c(0xa3a94e), olivoSombra: c(0x5d6c37),
   // Grises neutros: la ropa colgada se dibuja así y la escena la tiñe.
   gris: c(0xd6d6d6), grisLuz: c(0xf2f2f2), grisSombra: c(0xaaaaaa),
 } as const;
+
+/**
+ * El campo según la estación (0 verano, 1 otoño, 2 invierno, 3 primavera): solo cambian los verdes y los secos del suelo.
+ * El verano amarillea, el otoño se pone ocre, el invierno queda apagado y la primavera, más vivo.
+ */
+const DE_ESTACION: readonly (readonly [number, number, number, number, number, number, number])[] = [
+  // pasto, pastoLuz, pastoSombra, pastoHondo, seco, secoLuz, secoSombra
+  [0x959f4b, 0xadb359, 0x7c8a43, 0x596c3a, 0xbcaa5a, 0xd6c075, 0x988644],
+  [0x8b9b4d, 0xa2ad58, 0x728446, 0x50663a, 0xb5a65a, 0xcfbb71, 0x927f44],
+  [0x7c9159, 0x91a366, 0x667c50, 0x495f44, 0xa6a16a, 0xc0b881, 0x857f52],
+  [0x7fa64b, 0x97bb58, 0x668f45, 0x47703a, 0xaeae5c, 0xc9c373, 0x8a8a46],
+];
+export const CAMPO_DE: readonly ReadonlyMap<number, number>[] = DE_ESTACION.map((fila) => {
+  const base = [P.pasto, P.pastoLuz, P.pastoSombra, P.pastoHondo, P.seco, P.secoLuz, P.secoSombra];
+  return new Map<number, number>(base.map((q, i) => [q, c(fila[i]!)]));
+});
 
 export type Tono = { nombre: string; base: number; sombra: number; luz: number };
 const t = (nombre: string, base: number, sombra: number, luz: number): Tono => ({ nombre, base: c(base), sombra: c(sombra), luz: c(luz) });

@@ -5,7 +5,7 @@
  * Todo sale de funciones del punto; lo que se calcula por bloques son cotas, nunca valores aproximados.
  */
 import { Lienzo, azar, ruido } from './lienzo.ts';
-import { P } from './paleta.ts';
+import { CAMPO_DE, P } from './paleta.ts';
 import { TIPOS } from '../sim/cosas.ts';
 import { CASAS, OBJETOS, PASO, RADIO_PASO, espesura, orillaAgua, orillaCamino } from '../sim/mapa.ts';
 import { CAMINOS_REALES, PASOS_RIO, enMapa, type Paso } from '../sim/pais.ts';
@@ -98,6 +98,7 @@ const arenaVado = ondas(8, 64);
 const hondura = ondas(16, 56);
 const camLuz = ondas(30, 21);
 const camSurco = ondas(9, 22);
+const bordeCamino = ondas(7, 517);
 const camPasto = ondas(17, 23);
 const ola = ondas(26, 43);
 const cresta = ondas(34, 44);
@@ -200,11 +201,32 @@ function empedrado(x: number, y: number): number {
   const col = Math.floor(a / 6);
   const [u, v] = [((a % 6) + 6) % 6, ((y % 4) + 4) % 4];
   if (azar(col, fila, 133) < 0.1 + Math.max(0, manchaCalle(x, y) - 0.55) * 4) return azar((x - y) >> 1, (x + y) >> 2, 134) < 0.12 ? P.tierraSombra : P.tierra;
-  if (v === 3 || u === 5) return P.tierraSombra;
+  if (v === 3 || u === 5) return manchaCalle(x, y) < 0.4 && azar((x - y) >> 1, (x + y) >> 1, 554) < 0.3 ? P.pastoSombra : P.tierraSombra;
   if (v === 0 && u < 4) return P.piedraLuz;
   return azar(col, fila, 135) < 0.3 ? P.piedraSombra : P.piedra;
 }
-const tierraCalle = (x: number, y: number): number => (azar((x - y) >> 1, (x + y) >> 1, 136) < 0.035 ? P.tierraSombra : manchaCalle(x, y) > 0.6 ? P.tierraLuz : P.tierra);
+/** La tierra de las calles: manchas de barro seco, cascotes, briznas de paja caídas de las carretas. */
+function tierraCalle(x: number, y: number): number {
+  const u = x - y, v = (x + y) >> 1;
+  const m = manchaCalle(x, y) + (azar(u >> 1, v >> 1, 550) - 0.5) * 0.04;
+  const piedra = azar(u >> 1, v, 551);
+  if (piedra < 0.004) return P.piedra;
+  if (azar(u >> 1, v - 1, 551) < 0.004) return P.tierraHonda;
+  // Paja suelta, de a dos o tres hebras.
+  if (azar((u + v * 2) >> 2, v >> 2, 552) < 0.035 && (u + v * 2) % 4 < 3 && v % 4 === 1) return P.paja;
+  if (m < 0.34) return azar(u >> 1, v, 136) < 0.25 ? P.tierra : P.tierraSombra;
+  if (azar(u >> 1, v, 136) < 0.05) return P.tierraSombra;
+  return m > 0.6 ? P.tierraLuz : P.tierra;
+}
+/** Yuyos que salen al pie de las veredas y entre las piedras: matitas de cinco píxeles. */
+function yuyal(x: number, y: number): number {
+  const u = x - y, v = (x + y) >> 1, cx = Math.floor(u / 9), cy = Math.floor(v / 6);
+  if (azar(cx, cy, 553) > 0.3) return 0;
+  const i = u - cx * 9 - 2, j = v - cy * 6 - 1;
+  if (j === 3 && i >= 0 && i <= 4) return P.pastoHondo;
+  if ((j === 2 && i >= 0 && i <= 4 && i !== 1) || (j === 1 && (i === 0 || i === 2 || i === 4))) return P.pastoSombra;
+  return j === 0 && i === 2 ? P.pasto : 0;
+}
 /** El tablado del muelle: tablas atravesadas, con el borde y los pilotes. */
 function tablado(x: number, y: number): number {
   const [u, v] = [x - MUELLE.x0, y - MUELLE.y0];
@@ -216,6 +238,18 @@ function tablado(x: number, y: number): number {
   const tabla = Math.floor(v / 6);
   if (azar(tabla, u >> 3, 137) < 0.06) return P.maderaSombra;
   return k === 0 ? P.maderaLuz : azar(tabla, 1, 138) < 0.35 ? P.maderaSombra : P.madera;
+}
+/** La sombra del muelle en el agua y los pilotes que lo tienen, del lado que se ve. 0: agua como siempre. */
+function bajoMuelle(x: number, y: number): number {
+  if (x < MUELLE.x0 || y < MUELLE.y0 || x > MUELLE.x1 + 12 || y > MUELLE.y1 + 12 || enMuelle(x, y)) return 0;
+  let k = 1;
+  while (k <= 12 && !enMuelle(x - k, y - k)) k++;
+  if (k > 12) return 0;
+  // Un pilote cada 22 píxeles de borde, con su anillo de espuma.
+  const borde = x - k >= MUELLE.x1 - 2 ? y - k - MUELLE.y0 : x - k - MUELLE.x0;
+  const en = ((borde % 22) + 22) % 22;
+  if (en < 3) return k > 10 ? P.espuma : en === 0 ? P.madera : en === 1 ? P.maderaSombra : P.maderaHonda;
+  return k <= 3 ? P.maderaHonda : k <= 8 ? P.marHondo : 0;
 }
 /** Las calles, la plaza y las veredas. 0: ahí el suelo es el de siempre. */
 function pisoDeCiudad(x: number, y: number, dm: number): number {
@@ -238,6 +272,12 @@ function pisoDeCiudad(x: number, y: number, dm: number): number {
     const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2 + 8];
     const d = Math.abs(Math.abs(x - cx) * ((y1 - y0) / (x1 - x0)) - Math.abs(y - cy));
     if (d < 7 || Math.hypot((x - cx) / 1.5, y - cy) < 26) return empedrado(x, y);
+    // Contra las veredas y las sendas crecen yuyos.
+    if (borde < 17 || y - y0 < 18 || d < 15) { const q = yuyal(x, y); if (q) return q; }
+    // Las huellas de las carretas, que cruzan la plaza como les viene.
+    const rueda = y - cy - 46 - Math.round(Math.sin(x / 70) * 14);
+    if ((rueda === 0 || rueda === 17) && azar(x >> 3, 1, 555) < 0.8) return P.tierraSombra;
+    if ((rueda === 1 || rueda === 18) && azar(x >> 3, 2, 555) < 0.7) return P.tierraLuz;
     return tierraCalle(x, y);
   }
   const calle = CALLES.reduce((d, c) => Math.min(d, Math.abs(x + 0.5 - c)), 999);
@@ -247,6 +287,7 @@ function pisoDeCiudad(x: number, y: number, dm: number): number {
   const v = y - fila;
   if (calle < 23) return v >= 9 && v < 46 ? empedrado(x, y) : calle > 22 || y % 14 === 0 ? P.piedraSombra : P.piedraLuz;
   if (v < 9) return vereda(x, v, 9);
+  if (v < 15 || (v > 52 && calle < 34)) { const q = yuyal(x, y); if (q) return q; }
   return v < 52 ? (Math.abs(v - 24) < 1 || Math.abs(v - 38) < 1 ? P.tierraSombra : empedrado(x, y)) : tierraCalle(x, y);
 }
 
@@ -369,6 +410,16 @@ function pisoDeArena(x: number, y: number, d: number): number {
   if (d < 14 && azar((x - y) >> 1, (x + y) >> 2, 60) < (14 - d) / 6) q = P.arenaSombra;
   // Rizos del viento
   if ((((x + y) >> 1) + Math.floor(ondaVado(x, y) * 7)) % 9 === 0 && azar(Math.floor((x - y) / 6), (x + y) >> 4, 65) < 0.4) q = n > 0.68 ? P.arena : P.arenaSombra;
+  // La línea de resaca: lo que dejó la marea, en una franja cortada.
+  const marea = d - 16 - (ondaVado(x, y) - 0.5) * 12;
+  if (marea > -2.5 && marea < 2.5 && azar(Math.floor((x - y) / 7), (x + y) >> 3, 560) < 0.6) {
+    const r = azar((x - y) >> 1, (x + y) >> 1, 561);
+    if (r < 0.34) return r < 0.1 ? P.hojaSombra : r < 0.2 ? P.maderaSombra : P.tierraSombra;
+    if (r > 0.94) return P.hueso;
+  }
+  // Caracoles en grupitos.
+  const cu = (x - y) >> 1, cv = (x + y) >> 1;
+  if (azar(cu >> 3, cv >> 3, 562) < 0.12 && azar(cu, cv, 563) < 0.07) return azar(cu, cv, 564) < 0.5 ? P.hueso : P.rosado;
   const g = azar(x, y, 66);
   if (g < 0.0016) q = P.hueso;
   else if (g < 0.006) q = P.tierraSombra;
@@ -392,6 +443,16 @@ function colorMar(x: number, y: number, d: number): number {
     }
   }
   if (d > -7) return azar((x - y) >> 1, (x + y) >> 2, 67) < (d + 7) / 9 ? P.arenaSombra : P.aguaLuz;
+  // El fondo se trasluce: toscas sumergidas y la arena en ondas.
+  if (d > -34) {
+    const u = x - y, w = (x + y) >> 1, cy = Math.floor(w / 6), cx = Math.floor((u + cy * 7) / 13);
+    if (azar(cx, cy, 565) < 0.14 * (1 + d / 40)) {
+      const i = u + cy * 7 - cx * 13 - 3, j = w - cy * 6 - 1, ancho = 3 + Math.floor(azar(cx, cy, 566) * 4);
+      if (j === 0 && i >= 1 && i < ancho - 1) return d > -18 ? P.tierraSombra : P.agua;
+      if ((j === 1 || j === 2) && i >= 0 && i < ancho) return d > -18 ? (j === 2 ? P.aguaHonda : P.agua) : P.aguaHonda;
+    }
+    if (d > -20 && (w + Math.floor(ondaVado(x, y) * 5)) % 5 === 0 && azar(Math.floor(u / 6), w >> 3, 567) < 0.5 + d / 50) return d > -13 ? P.arenaSombra : P.aguaLuz;
+  }
   const h = d + (hondura(x, y) - 0.5) * 14;
   const v = (x + y) >> 1;
   const fila = Math.floor(v / 7);
@@ -425,6 +486,13 @@ const MATITAS = [
   ['l..', 'o.l', '.o.'],
   ['.l.l.', '.o.o.'],
 ];
+/** Qué tono de brizna va sobre cada color de suelo: [pie, punta]. */
+const BRIZNAS = new Map<number, readonly [number, number]>([
+  [P.pasto, [P.pastoSombra, P.pastoLuz]], [P.pastoLuz, [P.pasto, P.secoLuz]], [P.pastoSombra, [P.pastoHondo, P.pasto]],
+  [P.seco, [P.secoSombra, P.secoLuz]], [P.secoLuz, [P.seco, P.pajaLuz]],
+]);
+const FLECOS = [['l...l', '.o.l.', '.ooo.'], ['..l..', 'l.o..', '.ooh.'], ['.l..l', '.o.o.', 'hooh.']];
+
 // Matas del palmar y del bañado, más altas.
 const ALTAS = [
   ['..l....', 'l.l..l.', 'l.m.l..', '.ml.m.l', '.mm.mm.', '..omo..'],
@@ -463,10 +531,16 @@ function porCeldas(q: Ventana, C: number, aire: number, hacer: (cx: number, cy: 
 /** Dónde cae en la ventana un punto del mundo. */
 const enVentana = (q: Ventana, x: number, y: number): [number, number] => [x - y - q.u0, ((x + y) >> 1) - q.v0];
 
+/** El año con la estación (0 a 3) adentro, para pedir el suelo de ese momento. */
+export const estacionado = (anio: number, estacion: number): number => anio + (estacion + 1) * 10000;
+
 /**
  * El suelo de la ventana (u0, v0, an, al) de pantalla. anio: los pueblos todavía sin fundar no dejan marca.
  */
-export function dibujarSuelo(u0: number, v0: number, an: number, al: number, anio = 1797): Lienzo {
+export function dibujarSuelo(u0: number, v0: number, an: number, al: number, cuando = 1797): Lienzo {
+  // La estación viaja con el año: estacionado(anio, estacion). Sin estación, los colores de siempre.
+  const anio = cuando % 10000;
+  const estacion = Math.floor(cuando / 10000) - 1;
   const l = new Lienzo(an, al);
   const px = l.px;
   const q0 = ventana(u0, v0, an, al);
@@ -522,9 +596,9 @@ export function dibujarSuelo(u0: number, v0: number, an: number, al: number, ani
       const [secoMin, secoMax] = cotasMancha(bx, by, 120, 13);
       const [claroMin, claroMax] = cotasMancha(bx, by, 56, 11);
       const [oscMin, oscMax] = cotasMancha(bx, by, 72, 15);
-      const seco0 = secoMin > 0.691 ? 1 : secoMax < 0.689 ? 0 : 2;
-      const claro0 = claroMin > 0.691 ? 1 : claroMax < 0.689 ? 0 : 2;
-      const oscuro0 = oscMax < 0.249 ? 1 : oscMin > 0.251 ? 0 : 2;
+      const seco0 = secoMin > 0.72 ? 1 : secoMax < 0.66 ? 0 : 2;
+      const claro0 = claroMin > 0.72 ? 1 : claroMax < 0.66 ? 0 : 2;
+      const oscuro0 = oscMax < 0.22 ? 1 : oscMin > 0.28 ? 0 : 2;
       // Monte: el del pago, o las motas sueltas que dejan los picos del ruido.
       const hayMonte = Math.hypot((bx - 1190) / 340, (by - 1290) / 190) < 1.35 || cotas(bx, by, bx + B - 1, by + B - 1, 13, 71)[1] > 0.81;
       const hayLabor = HILERAS.some((h) => by + B > h.y - 12 && by < h.y + 12 && bx + B > h.x0 - 8 && bx < h.x1 + 8);
@@ -550,7 +624,7 @@ export function dibujarSuelo(u0: number, v0: number, an: number, al: number, ani
           let q: number;
           const dm = marAdentro ? -LEJOS : hayCosta ? costa(x, y) : LEJOS;
           if (da < 0) {
-            if (dm < 0) q = colorMar(x, y, dm);
+            if (dm < 0) q = bajoMuelle(x, y) || colorMar(x, y, dm);
             else {
               const vado = enVado(x, y);
               if (vado >= RADIO_PASO && da > -LEJOS && !enPasoPago(x, y) && orillaHonda(x, y) >= 0) q = colorCanada(x, y, da);
@@ -560,26 +634,31 @@ export function dibujarSuelo(u0: number, v0: number, an: number, al: number, ani
             let dc = hayCamino ? orillaCamino(x, y) : LEJOS;
             // Ante el portón las huellas se pierden en la tierra de la explanada.
             if (dc < 1.6 && pisadas && pisadas[i]! < 1 && Math.hypot(x - PORTON.x, y - PORTON.y - 30) < 130 + (bordePisado(x, y) - 0.5) * 30) dc = LEJOS;
-            if (dc < 0) {
+            // El borde del camino va mordido, no de regla.
+            const dj = dc < 12 ? dc + (bordeCamino(x, y) - 0.5) * 7 : dc;
+            if (dj < 0) {
               // Camino: borde oscuro, dos huellas de carreta y lomo al medio.
               const eje = dc + 11;
               q = P.tierra;
               if (camLuz(x, y) > 0.66) q = P.tierraLuz;
-              if (dc > -2) q = P.tierraSombra;
+              if (dj > -3 && azar((x - y) >> 1, (x + y) >> 1, 514) < 0.35 + (dj + 3) * 0.16) q = P.tierraSombra;
               else if (eje > 4 && eje < 6.6) q = camSurco(x, y) > 0.25 ? P.tierraSombra : P.tierra;
               else if (eje >= 6.6 && eje < 7.8) q = P.tierraLuz;
               else if (eje < 1.8 && camPasto(x, y) > 0.62) q = azar((x - y) >> 1, (x + y) >> 1, 24) < 0.5 ? P.seco : q;
               const g = azar((x - y) >> 1, (x + y) >> 2, 25);
-              if (dc < -2 && g < 0.008) q = y & 1 ? P.tierraSombra : P.tierraLuz;
+              if (dj < -2 && g < 0.008) q = y & 1 ? P.tierraSombra : P.tierraLuz;
+              if (dj > -5 && g > 0.975) q = (x + y) & 2 ? P.piedra : P.tierraHonda;
             } else {
-              const seco = seco0 === 2 ? esSeco(x, y) : seco0 === 1;
+              // Una mancha no termina en una línea: las dos se meten una en otra en puntas de pasto.
+              const filo = (azar((x - y) >> 1, (x + y) >> 2, 510) - 0.5) * 0.028;
+              const seco = seco0 === 2 ? manchaSeca(x, y) + filo > 0.69 : seco0 === 1;
               if (seco) {
                 q = P.seco;
-                if (claro0 === 2 ? esClaro(x, y) : claro0 === 1) q = P.secoLuz;
+                if (claro0 === 2 ? manchaClara(x, y) + filo > 0.69 : claro0 === 1) q = P.secoLuz;
               } else {
                 q = P.pasto;
-                if (claro0 === 2 ? esClaro(x, y) : claro0 === 1) q = P.pastoLuz;
-                else if (oscuro0 === 2 ? esOscuro(x, y) : oscuro0 === 1) q = P.pastoSombra;
+                if (claro0 === 2 ? manchaClara(x, y) + filo > 0.69 : claro0 === 1) q = P.pastoLuz;
+                else if (oscuro0 === 2 ? manchaOscura(x, y) + filo < 0.25 : oscuro0 === 1) q = P.pastoSombra;
               }
               let clase = seco ? 2 : 1;
               let arena = false;
@@ -626,11 +705,21 @@ export function dibujarSuelo(u0: number, v0: number, an: number, al: number, ani
                 q = surco || (monte > 0.1 ? pisoDeMonte(x, y, monte) : azar((x - y) >> 1, (x + y) >> 1, 80) < 0.03 ? P.tierraSombra : tonoPisado(x, y) > 0.6 ? P.tierraLuz : P.tierra);
                 pasto[i] = 0;
               }
-              if (dc < 1.6) q = monte > 0.1 ? P.pastoHondo : seco ? P.secoSombra : arena ? P.arenaSombra : P.pastoSombra;
+              if (dj < 6 && !urbano) {
+                // De un lado el pasto pisado, del otro la tierra que se desparrama, con piedritas.
+                const g = azar((x - y) >> 1, (x + y) >> 1, 511);
+                if (dj < 1.4 && g < 0.55) q = monte > 0.1 ? P.pastoHondo : seco ? P.secoSombra : arena ? P.arenaSombra : P.pastoSombra;
+                else if (g > 0.45 + dj * 0.09) { q = g > 0.9 ? P.tierra : P.tierraSombra; pasto[i] = 0; }
+                const piedra = azar((x - y) >> 1, (x + y) >> 1, 512);
+                if (piedra < 0.016) q = (x - y) & 1 ? P.piedra : P.piedraLuz;
+              }
               // Ribera: barro y pasto hondo junto al agua.
-              if (da < 5 && !(dm < 9)) {
-                q = da < 2.2 ? P.tierraSombra : arena ? P.arenaSombra : P.pastoHondo;
+              const barro = da < 10 ? da + (azar((x - y) >> 1, (x + y) >> 2, 515) - 0.5) * 4 : da;
+              if (barro < 6 && !(dm < 9)) {
+                const g = azar((x - y) >> 1, (x + y) >> 1, 516);
+                q = barro < 2.4 ? (g < 0.3 ? P.tierraHonda : P.tierraSombra) : arena ? P.arenaSombra : g < 0.28 ? P.pastoSombra : P.pastoHondo;
                 if (dc < 3 || enPasoPago(x, y) || enVado(x, y) < RADIO_PASO) q = da < 2.2 ? P.tierraSombra : P.tierra;
+                if (g > 0.955) q = g > 0.98 ? P.piedraLuz : P.piedra;
                 pasto[i] = 0;
               }
             }
@@ -665,13 +754,52 @@ export function dibujarSuelo(u0: number, v0: number, an: number, al: number, ani
       });
     });
 
+  // La textura del pasto: briznas cortas en tapices, del tono de abajo. Donde no hay, queda liso y descansa la vista.
+  porCeldas(q0, 6, 6, (cx, cy) => {
+    const x = cx * 6 + Math.floor(azar(cx, cy, 520) * 5);
+    const y = cy * 6 + Math.floor(azar(cx, cy, 521) * 5);
+    const tapiz = ruido(x, y, 75, 522);
+    if (azar(cx, cy, 523) > (tapiz > 0.56 ? 0.55 : 0.05)) return;
+    const [u, v] = enVentana(q0, x, y);
+    const forma = azar(cx, cy, 524);
+    // El tono sale de cada píxel y no del pie: así una brizna partida por el borde del trozo calza con el vecino.
+    const poner = (i: number, j: number, punta: 0 | 1): void => {
+      const k = sobre(u + i, v + j);
+      if (k !== 1 && k !== 2) return;
+      const tonos = BRIZNAS.get(px[(v + j) * an + u + i]!);
+      if (tonos) l.punto(u + i, v + j, tonos[punta]);
+    };
+    poner(0, 0, 0); poner(0, -1, 1);
+    if (forma < 0.6) { poner(2, 0, 0); poner(2, -1, 1); poner(1, 1, 0); }
+    if (forma < 0.25) { poner(-1, -2, 1); poner(2, -2, 1); }
+  });
+
+  // Flecos de pasto que se asoman sobre el camino y sobre la barranca.
+  porCeldas(q0, 6, 8, (cx, cy) => {
+    const x = cx * 6 + Math.floor(azar(cx, cy, 530) * 5);
+    const y = cy * 6 + Math.floor(azar(cx, cy, 531) * 5);
+    const suerte = azar(cx, cy, 532);
+    if (suerte > 0.6) return;
+    const dc = orillaCamino(x, y);
+    const camino = dc > -3 && dc < 3 && suerte < 0.38;
+    if (!camino && dc < 4) return;
+    if (!camino) { const da = orillaAgua(x, y); if (da < 2 || da > 8) return; }
+    if (enCiudad(x, y) || enMuelle(x, y) || orillaCosta(x, y) < 110 || enLoPisado(lugares, x, y)) return;
+    const [u, v] = enVentana(q0, x, y);
+    FLECOS[Math.floor(azar(cx, cy, 533) * FLECOS.length)]!.forEach((f, j) => {
+      for (let i = 0; i < f.length; i++) if (f[i] !== '.') l.punto(u + i - 2, v + j - 2, f[i] === 'l' ? P.pasto : f[i] === 'o' ? P.pastoSombra : P.pastoHondo);
+    });
+  });
+
   // Flores en grupitos, solo donde el ruido dice que hay manchón.
   const F = 11;
   porCeldas(q0, F, 8, (cx, cy) => {
       const x = cx * F + Math.floor(azar(cx, cy, 41) * (F - 3));
       const y = cy * F + Math.floor(azar(cx, cy, 42) * (F - 3));
       const manchon = ruido(x, y, 70, 43) > 0.7;
-      if (azar(cx, cy, 44) > (manchon ? 0.4 : 0.008) || !libreDeBorde(x, y) || esSeco(x, y)) return;
+      // En primavera revienta de flores; en invierno casi no queda ninguna.
+      const cuantas = estacion === 3 ? 1.6 : estacion === 2 ? 0.15 : 1;
+      if (azar(cx, cy, 44) > (manchon ? 0.4 : 0.008) * cuantas || !libreDeBorde(x, y) || esSeco(x, y)) return;
       const [u, v] = enVentana(q0, x, y);
       const color = [P.flor, P.hueso, P.florVioleta][Math.floor(ruido(x, y, 160, 45) * 2.999)]!;
       const poner = (i: number, j: number, q: number) => { const k = sobre(u + i, v + j); if (k > 0 && k < 3) l.punto(u + i, v + j, q); };
@@ -684,6 +812,8 @@ export function dibujarSuelo(u0: number, v0: number, an: number, al: number, ani
   lajas(l, q0, lugares);
   if (cerca({ pos: PASO, largo: 34 } as Paso, x0, y0, wan, wal)) piedrasDelPaso(l, q0);
   for (const p of pasos) if (p.camino) piedrasDeVado(l, p, q0);
+  const verdes = CAMPO_DE[estacion];
+  if (verdes) for (let i = 0; i < px.length; i++) { const q = verdes.get(px[i]!); if (q !== undefined) px[i] = q; }
   return l;
 }
 
@@ -735,6 +865,30 @@ function matas(l: Lienzo, q0: Ventana, lugares: readonly Sitio[]): void {
 }
 const enLoPisado = (lugares: readonly Sitio[], x: number, y: number): boolean =>
   lugares.some((q) => Math.hypot(q.pos.x - x, q.pos.y - y) < 1100 && huellas(q).some((h) => enHuella(h, x, y) < 1.5));
+/**
+ * Qué hay en un punto, para saber qué planta va: 'agua', nada (camino, tierra pisada, calle, arena) o el pasto que sea.
+ * hondo: cuánto adentro del agua.
+ */
+export type Piso = 'agua' | 'nada' | 'orilla' | 'humedo' | 'claro' | 'pasto' | 'oscuro' | 'seco' | 'sierra' | 'paja';
+export function pisoEn(x: number, y: number, anio: number): Piso {
+  const da = orillaAgua(x, y);
+  if (da < 0) return 'agua';
+  if (enCiudad(x, y) || enMuelle(x, y) || enCiudadela(x, y) || da < 3 || orillaCamino(x, y) < 5 || pisado(x, y) || labrado(x, y) !== 0) return 'nada';
+  if (enPasoPago(x, y) || bajoMonte(x, y) > 0.1) return 'nada';
+  const t = tierraAhi(x, y);
+  const costa_ = orillaCosta(x, y);
+  const clase = claseEn(x, y);
+  if (costa_ < playa(x, y) + 8) return clase === 6 ? 'paja' : 'nada';
+  const lugares = SITIOS.filter((s) => abierto(s, anio) && Math.abs(s.pos.x - x) < 1100 && Math.abs(s.pos.y - y) < 1100);
+  if (lugares.some((s) => huellas(s).some((h) => enHuella(h, x, y) < 1.35))) return 'nada';
+  if (clase === 5) return 'humedo';
+  if (da < 26) return 'orilla';
+  if (clase === 3) return 'sierra';
+  if (clase === 4) return 'paja';
+  if (da < 80 || cuantoBanado(t.banado, x, y) > 0.3) return 'humedo';
+  return esSeco(x, y) ? 'seco' : esClaro(x, y) ? 'claro' : esOscuro(x, y) ? 'oscuro' : 'pasto';
+}
+
 /** La clase de piso de un punto, con las mismas reglas del bucle. */
 function claseEn(x: number, y: number): number {
   const t = tierraAhi(x, y);
@@ -814,10 +968,17 @@ function colorAgua(x: number, y: number, da: number, A: (x: number, y: number) =
   if (k === 5) return P.maderaHonda;
   if (k <= 7) return P.aguaHonda;
   // Orillas de los costados y de abajo
-  if (da > -1.3) return P.espuma;
+  const roto = azar(su >> 2, sv >> 1, 540);
+  if (da > -2.2) return roto < 0.62 ? P.espuma : P.aguaLuz;
   const izquierda = A(x - 2, y + 2) >= 0;
   if (izquierda) return P.aguaHonda;
-  if (da > -4) return P.aguaLuz;
+  // El fondo de la orilla se trasluce: arena, y piedras con el lomo claro.
+  if (da > -11) {
+    const piedra = azar(su >> 2, (sv + ((su >> 2) & 1)) >> 1, 541);
+    if (piedra < 0.1) return (sv + ((su >> 2) & 1)) & 1 ? P.tierraSombra : da > -6 ? P.tierra : P.aguaHonda;
+    if (da > -5) return azar(su >> 1, sv, 542) < (da + 5) / 4 ? P.tierra : P.aguaLuz;
+    if (azar(su >> 1, sv, 543) < (da + 11) / 9) return P.aguaLuz;
+  }
   // Reflejos: rayas horizontales cortas
   const fila = Math.floor(sv / 6);
   const celda = Math.floor((su + fila * 11) / 19);

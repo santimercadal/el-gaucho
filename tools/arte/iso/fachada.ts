@@ -32,6 +32,27 @@ export type Frente = { l: Lienzo; x: number; y: number };
 export type Copia = { de: readonly [x0: number, y0: number, x1: number, y1: number]; a: number };
 type Lado = { /** Columna de pared pelada, que se repite. */ limpia: number; copias?: readonly Copia[] };
 
+/** Los revoques, que son lo único que se gasta: ni rejas ni postigos ni molduras de piedra. */
+const REVOQUE: ReadonlySet<number> = new Set([P.cal, P.calSombra, P.hueso, P.tierra, P.tierraLuz]);
+/**
+ * Los años sobre una pared: la humedad que sube del suelo, los chorreados que bajan de la cornisa y algún
+ * desconchado con el ladrillo a la vista. a: a lo largo de la pared; z: la altura. Cada casa, los suyos.
+ */
+function gastado(q: number, a: number, z: number, semilla: number): number {
+  if (!REVOQUE.has(q)) return q;
+  const x = Math.floor(a), h = Math.floor(z * ALZA);
+  const tramo = Math.floor(x / 9), f = x / 9 - tramo;
+  const sube = 2 + (azar(tramo, semilla, 981) * (1 - f) + azar(tramo + 1, semilla, 981) * f) * 9;
+  if (h < sube - 1 || (h < sube && (x + h) & 1)) return oscuro(q);
+  const cx = Math.floor(x / 31), cz = Math.floor(h / 23);
+  if (azar(cx, cz * 7 + semilla, 982) < 0.13) {
+    const i = x - cx * 31 - 8 - Math.floor(azar(cx, cz, 983) * 12), j = h - cz * 23 - 7 - Math.floor(azar(cx, cz, 984) * 8);
+    const d = Math.hypot(i / 7, j / 4.5) + (azar(x >> 1, h >> 1, 985) - 0.5) * 0.5;
+    if (d < 1) return h % 4 === 0 || (x + (Math.floor(h / 4) & 1) * 4) % 8 === 0 ? P.tierraSombra : P.teja;
+    if (d < 1.3 && j > 0) return oscuro(q);
+  }
+  return q;
+}
 const leer = ({ l }: Frente, x: number, y: number): number => { const q = x < 0 || y < 0 || x >= l.an || y >= l.al ? 0 : l.px[y * l.an + x]!; return q >>> 24 === 255 ? q : 0; };
 /** La fila de la fachada que cae a esa altura. */
 const filaDe = (f: Frente, z: number): number => f.y - 1 - Math.floor(z * ALZA + 1e-6);
@@ -43,14 +64,15 @@ export function muro(f: Frente, lado: Lado, arriba: Material = CAL, corrido = 0)
     rampa: arriba.rampa,
     textura: (t) => {
       const { p, n } = t, fila = filaDe(f, p[2]);
-      if (n[1] > 0.9) return leer(f, Math.floor(p[0] + 1e-6) + f.x, fila);
+      const semilla = f.l.an + f.x;
+      if (n[1] > 0.9) return gastado(leer(f, Math.floor(p[0] + 1e-6) + f.x, fila), p[0], p[2], semilla);
       if (n[0] > 0.9) {
         const k = Math.floor(corrido - p[1] + 1e-6);
         for (const { de: [x0, y0, x1, y1], a } of lado.copias ?? []) if (k >= a && k < a + x1 - x0 && fila >= y0 && fila < y1) { const q = leer(f, x0 + k - a, fila); if (q) return oscuro(q); }
         // Los filetes del dibujo no dan la vuelta: se toma el color de más arriba.
         let q = leer(f, lado.limpia, fila);
         for (let k = 1; q === P.linea && k < 6; k++) q = leer(f, lado.limpia, fila - k);
-        return q ? oscuro(q) : 0;
+        return q ? oscuro(gastado(q, k + 500, p[2], semilla)) : 0;
       }
       return arriba.textura?.(t) ?? 0;
     },

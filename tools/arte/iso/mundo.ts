@@ -17,14 +17,14 @@ export const MUNDO: ReadonlyMap<string, () => Cuadro> = new Map<string, () => Cu
   ...n(2, 'garita', U.garita), ...n(2, 'farol', U.farol), ...n(3, 'tendal', U.tendal), ...n(2, 'fardos', U.fardos), ...n(2, 'bote', U.bote), ...n(2, 'barco', U.barco),
   ['lanchon', () => U.bote(0, false, 62, 20)], ['lanchon-remo', () => U.bote(0, true, 62, 20)], ...n(7, 'mastil', (v) => C.mastil(banderaDe(v))),
   // Casas del campo y lo que se levanta.
-  ...n(2, 'rancho', C.rancho), ...n(2, 'pulperia', C.pulperia), ...n(2, 'rancho-lata', C.ranchoLata), ['casa-fondo', C.casaFondo], ['casa-frente', C.casaFrente], ['casa-baja', C.casaBaja], ['casa-techo', C.casaTecho],
+  ...n(6, 'rancho', C.rancho), ['detalle-tinaja', C.detalleTinaja], ['detalle-lenia', C.detalleLenia], ...n(2, 'detalle-ropa', C.detalleRopa), ...n(2, 'pulperia', C.pulperia), ...n(2, 'rancho-lata', C.ranchoLata), ['casa-fondo', C.casaFondo], ['casa-frente', C.casaFrente], ['casa-baja', C.casaBaja], ['casa-techo', C.casaTecho],
   ...(['terron', 'piedra'] as const).flatMap((de): [string, () => Cuadro][] => [[`casa-fondo-${de}`, () => C.casaFondo(de)], [`casa-frente-${de}`, () => C.casaFrente(de)], [`casa-baja-${de}`, () => C.casaBaja(de)], [`rancho-obra-3-${de}`, () => C.ranchoObra(3, de)]]),
   ...[1, 2, 3].map((v): [string, () => Cuadro] => [`rancho-obra-${v}`, () => C.ranchoObra(v)]), ['enramada-0', () => C.enramada(false)], ['enramada-abierta', () => C.enramada(true)],
   ...n(3, 'corral', C.corral), ['cerco', () => C.cerco(false)], ['cerco-v', () => C.cerco(true)], ['corral-obra-fondo', C.corralObraFondo], ['corral-obra-frente', C.corralObraFrente],
   ...n(3, 'alambre', (v) => C.alambre('x', v)), ['alambre-2-e', () => C.alambre('x', 2, true)], ...n(4, 'alambreV', (v) => C.alambre('y', v)), ['alambre-cortado', () => C.alambreCortado('x')], ['alambreV-cortado', () => C.alambreCortado('y')],
   ...n(4, 'alambreObra', C.alambreObra), ['rollo-alambre', C.rolloAlambre], ['portera-0', () => C.portera('x', false)], ['portera-abierta', () => C.portera('x', true)], ['porteraV-0', () => C.portera('y', false)], ['porteraV-abierta', () => C.portera('y', true)],
   // Monte y yuyos.
-  ...n(2, 'ombu', C.ombu), ...n(2, 'palmera', C.palmera), ...MONTE.flatMap((t): [string, () => Cuadro][] => [...n(2, t, (v) => C.arbol(t, v)), [`caido-${t}`, () => C.caido(t, false)], [`caido-${t}-e`, () => C.caido(t, true)], [`tocon-${t}`, () => C.toconDe(t)]]),
+  ...n(2, 'ombu', C.ombu), ...n(4, 'palmera', C.palmera), ...MONTE.flatMap((t): [string, () => Cuadro][] => [...n(4, t, (v) => C.arbol(t, v)), [`caido-${t}`, () => C.caido(t, false)], [`caido-${t}-e`, () => C.caido(t, true)], [`tocon-${t}`, () => C.toconDe(t)]]),
   ...n(2, 'pajonal', C.pajonal), ['pajonal-cortado', C.pajonalCortado], ...n(2, 'junco', C.junco), ...n(2, 'mata', C.mata), ...yuyo('cardo'), ...yuyo('marcela'), ...yuyo('guaco'), ...n(2, 'trigal', (v) => C.trigal(!!v)),
   ...n(4, 'parra', C.parra), ...n(3, 'parral', C.parral), ...n(2, 'roca', C.roca), ...n(2, 'piedra', C.piedra),
   // Trabajo, fuego y agua.

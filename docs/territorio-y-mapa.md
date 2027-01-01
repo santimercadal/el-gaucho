@@ -111,3 +111,12 @@ En 1797 no existen: hay jurisdicciones y pagos. En 1816 aparecen los primeros so
 - [La Redota: caminos, pasos y postas (MEC)](https://www.gub.uy/ministerio-educacion-cultura/sites/ministerio-educacion-cultura/files/documentos/publicaciones/dia_del_patrimonio-revista_2011-_la_redota.pdf)
 - [Banda Oriental, poblaciones](https://uruguay.fandom.com/es/wiki/Banda_Oriental)
 - [Natural Earth](https://live.osgeo.org/en/overview/naturalearth_overview.html)
+
+## El monte y el viento en el juego
+
+Cada especie tiene su porte para que se reconozca de lejos. Lo que se dibuja y todavía no está confirmado para la Banda Oriental de la época:
+
+- El reparto por zonas: tala y coronilla en el monte de campo, espinillo suelto en la cuchilla, ceibo y sauce contra el agua, ombú solitario, palmera butiá hacia el este. **[a verificar]**
+- El sauce de las costas: el llorón es asiático; el criollo tiene la copa menos caída. **[a verificar]**
+- La época de flor del ceibo y del espinillo y la de fruto del butiá; en el juego no cambian con el mes. **[a verificar]**
+- El viento (`src/sim/viento.ts`) entra casi siempre del sudoeste y va rolando; su fuerza depende del cielo. **[a verificar]**

@@ -12,6 +12,7 @@ import type { ClaseObra, Manera, Mundo } from '../sim/tipos.ts';
 import { conUva } from '../sim/vendimia.ts';
 import { PLANTA, enCaja } from '../sim/vivo.ts';
 import { SOBRE_NOCHE } from './Actores.ts';
+import { Brisa } from './Brisa.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
 import { apoyar, cuadroEn, rgb } from './dibujo.ts';
 import { bordeDe, enPantalla, filasDe, hondo, hondura } from './iso.ts';
@@ -21,6 +22,12 @@ import { cuadroMonton, piezasCasa, piezasHecha, piezasObra, type PiezaObra } fro
 /** Cuánto tiembla el árbol con cada hachazo y cuánto se ve volteado, en milisegundos. */
 const GOLPE = 180;
 const CAIDO = 1600;
+
+/** Lo que cada casa del mapa tiene arrimado: contra la pared o al costado, donde no corta el paso a la puerta. */
+const ARRIMADO: Record<(typeof CASAS)[number]['id'], PiezaObra[]> = {
+  chacra: [{ cuadro: 'detalle-tinaja', dx: -52, dy: 6 }, { cuadro: 'detalle-ropa-0', dx: 78, dy: -30 }],
+  puesto: [{ cuadro: 'detalle-lenia', dx: -36, dy: 8 }, { cuadro: 'detalle-ropa-1', dx: -82, dy: -22 }],
+};
 
 export class Paisaje {
   private escena: Phaser.Scene;
@@ -39,12 +46,14 @@ export class Paisaje {
   private silueta: { img: Phaser.GameObjects.Image; dx: number; dy: number }[] = [];
   private claveSilueta: string | null = null;
   private planta: Phaser.GameObjects.Graphics;
+  private brisa: Brisa;
 
   constructor(escena: Phaser.Scene, fijas: Fijas) {
     this.escena = escena;
     this.fijas = fijas;
     this.cuadros = new Set(escena.textures.get(OBJETOS_ATLAS).getFrameNames());
     this.planta = escena.add.graphics().setDepth(SOBRE_NOCHE + 1);
+    this.brisa = new Brisa(escena, fijas);
   }
 
   /** Si el atlas no trae el cuadro, nada: dibujaría otro. */
@@ -147,6 +156,7 @@ export class Paisaje {
   /** abierto: el montón que se está mirando, para dibujar el arcón con la tapa levantada. */
   actualizar(m: Mundo, ms: number, reloj: number, abierto: number | null): void {
     this.monte(m, ms, reloj);
+    this.brisa.actualizar(m, ms, reloj);
     for (let i = this.caidos.length - 1; i >= 0; i--) {
       const c = this.caidos[i]!;
       c.queda -= ms;
@@ -157,7 +167,7 @@ export class Paisaje {
     const mirado = abierto === null ? undefined : m.montones.find((q) => q.id === abierto);
     // Las casas, las obras y los montones se rearman solo cuando cambia algo de lo que se ve.
     const obras = [
-      ...CASAS.map((c) => ({ k: c.id, pos: c, piezas: [...piezasCasa(adentroDe(c, pos)), { cuadro: mirado?.casa === c.id ? 'arcon-1' : 'arcon-0', dx: c.arcon.x - c.x, dy: c.arcon.y - c.y }] })),
+      ...CASAS.map((c) => ({ k: c.id, pos: c, piezas: [...piezasCasa(adentroDe(c, pos)), { cuadro: mirado?.casa === c.id ? 'arcon-1' : 'arcon-0', dx: c.arcon.x - c.x, dy: c.arcon.y - c.y }, ...ARRIMADO[c.id]] })),
       ...m.obras.map((o) => ({ k: `${o.id}`, pos: o.pos, piezas: piezasObra(m, o, mirado?.obra === o.id, o.clase === 'enramada' ? enCaja(PLANTA.enramada, o.pos, pos) : o.clase === 'rancho' && adentroDe(o.pos, pos)) })),
     ];
     // Los escondites no se dibujan nunca; arcones y estantes son su propio mueble.
