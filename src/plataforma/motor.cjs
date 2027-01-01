@@ -18,6 +18,9 @@ require('../../node_modules/phaser/src/loader/LoaderPlugin');
 require('../../node_modules/phaser/src/gameobjects/image/ImageFactory');
 require('../../node_modules/phaser/src/gameobjects/graphics/GraphicsFactory');
 require('../../node_modules/phaser/src/gameobjects/bitmaptext/static/BitmapTextFactory');
+// La lluvia (muchas gotas en un solo dibujo) y el mapa de luces de la noche.
+require('../../node_modules/phaser/src/gameobjects/blitter/BlitterFactory');
+require('../../node_modules/phaser/src/gameobjects/rendertexture/RenderTextureFactory');
 
 // Tipos de archivo del cargador.
 require('../../node_modules/phaser/src/loader/filetypes/ImageFile');

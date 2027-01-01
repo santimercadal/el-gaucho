@@ -1,8 +1,7 @@
-/** Noche, lluvia, relámpagos y los efectos de lo que pasa: humo, pasto que se mueve, temblor. */
+/** El cielo (luz de la hora, lluvia, nubes, neblina, helada, relámpagos) y los efectos de lo que pasa: humo, pasto que se mueve, temblor. */
 import { Lienzo } from '../arte/lienzo.ts';
 import { P } from '../arte/paleta.ts';
 import { movimientoReducido } from '../plataforma/partida.ts';
-import { llueve } from '../sim/clima.ts';
 import type { Punto } from '../sim/mapa.ts';
 import { fecha } from '../sim/mundo.ts';
 import type { Mundo } from '../sim/tipos.ts';
@@ -14,10 +13,16 @@ import type { Fijas } from './Zonas.ts';
 import { farolPrendido } from '../sim/ciudad.ts';
 import { utileria } from '../sim/campana.ts';
 import { FAROLES } from '../sim/traza.ts';
-import { ALFA_NOCHE, escalonNoche, franjasDeNoche } from './logica.ts';
+import { DESTELLO, DESTELLO_SUAVE, aNumero, charcosDe, claridad, destello, helada, intensidad, luzDeCielo, mezclar, mojadoDe, neblina, reflejo, type Color } from './cielo.ts';
+import { Lluvia } from './Lluvia.ts';
+import { Luz, type Foco } from './Luz.ts';
+import { Mojado } from './Mojado.ts';
+import { Nubes } from './Nubes.ts';
+import { Techos } from './Techos.ts';
+import { viento } from './viento.ts';
 
+/** Las capas del cielo, encima de todo lo del mundo. */
 const NOCHE = 5e5;
-type Gota = { img: Phaser.GameObjects.Image; x: number; y: number };
 type Efecto = { img: Phaser.GameObjects.Image | Phaser.GameObjects.BitmapText; queda: number; total: number; sube: number; y: number; x?: number; corre?: number; /** No se apaga al final. */ firme?: true };
 const ASTILLA = 'astilla';
 /** Un fuego que no se ve pero alumbra el borde de la pantalla. */
@@ -32,22 +37,31 @@ const farolesPrendidos = (m: Mundo): Punto[] => FAROLES.flatMap((f, i) => (farol
 
 export class Ambiente {
   private escena: Phaser.Scene;
-  private velo: Phaser.GameObjects.Graphics;
   private flash: Phaser.GameObjects.Graphics;
-  private gotas: Gota[] = [];
-  private salpicas: { img: Phaser.GameObjects.Image; queda: number }[] = [];
+  private piso: Mojado;
+  private lluvia: Lluvia;
+  private techos: Techos;
+  private nubes: Nubes;
+  private luz: Luz;
   private efectos: Efecto[] = [];
   private pasto: { queda: number; img: Phaser.GameObjects.Image; x: number } | null = null;
   private temblando = 0;
   private herido = 0;
-  private relampago = 0;
-  private proximo = 6000;
-  private claveVelo = '';
+  /** Milisegundos desde que cayó el último rayo. */
+  private rayo = 1e9;
+  private proximo = 5000;
   private claveFlash = '';
+  private reloj = 0;
+  /** Lo que se ve cambiar de a poco cuando cambia el tiempo. null: recién abierto, va derecho a lo que hay. */
+  private cae: { lluvia: number; nube: number } | null = null;
 
   constructor(escena: Phaser.Scene) {
     this.escena = escena;
-    this.velo = escena.add.graphics().setScrollFactor(0).setDepth(NOCHE);
+    this.piso = new Mojado(escena);
+    this.nubes = new Nubes(escena, this.piso, NOCHE - 4);
+    this.lluvia = new Lluvia(escena, this.piso, NOCHE - 1);
+    this.techos = new Techos(escena);
+    this.luz = new Luz(escena, NOCHE);
     this.flash = escena.add.graphics().setScrollFactor(0).setDepth(NOCHE + 2);
   }
 
@@ -141,30 +155,9 @@ export class Ambiente {
   }
 
   actualizar(m: Mundo, ms: number, fijas: Fijas): void {
-    const { width: an, height: al } = this.escena.scale;
-    const cam = this.escena.cameras.main;
-    this.velar(m, fijas, escalonNoche(fecha(m).luz), cam.scrollX, cam.scrollY, an, al);
-    this.llover(m, ms, an, al);
-
-    // Relámpago suave, espaciado y nunca repetido; con movimiento reducido no hay.
-    this.proximo -= ms;
-    if (m.clima === 'tormenta' && !this.reducido && this.proximo <= 0) {
-      this.relampago = 420;
-      this.proximo = 12000 + Math.random() * 14000;
-    }
-    this.relampago = Math.max(0, this.relampago - ms);
+    this.tiempo(m, ms, fijas);
     this.herido = Math.max(0, this.herido - ms);
     this.temblando = Math.max(0, this.temblando - ms);
-    const paso = this.herido > 0 ? 3 : this.relampago > 260 ? 2 : this.relampago > 0 ? 1 : 0;
-    const clave = `${paso},${an},${al}`;
-    if (clave !== this.claveFlash) {
-      this.claveFlash = clave;
-      this.flash.clear();
-      if (paso === 3) {
-        // Marco rojo de una sola vez, sin destellar.
-        this.flash.fillStyle(rgb(P.rojo), 0.7).fillRect(0, 0, an, 4).fillRect(0, al - 4, an, 4).fillRect(0, 4, 4, al - 8).fillRect(an - 4, 4, 4, al - 8);
-      } else if (paso) this.flash.fillStyle(rgb(P.hueso), paso === 2 ? 0.2 : 0.09).fillRect(0, 0, an, al);
-    }
 
     for (let i = this.efectos.length - 1; i >= 0; i--) {
       const e = this.efectos[i]!;
@@ -182,44 +175,73 @@ export class Ambiente {
     }
   }
 
-  private velar(m: Mundo, fijas: Fijas, escalon: number, sx: number, sy: number, an: number, al: number): void {
-    const nublado = m.clima === 'despejado' ? 0 : m.clima === 'nublado' ? 0.1 : m.clima === 'lluvia' ? 0.16 : 0.24;
-    // Tus fogones alumbran como los demás mientras tengan leña.
-    const fogones: Punto[] = escalon ? [...[...fijas.de('fogon')].filter((p) => p.img.visible || cercaDe(p, sx, sy, an, al)).map((p) => enPantalla(p)), ...m.obras.filter((o) => o.clase === 'fogon' && o.avance >= 1 && o.hasta > m.minuto).map((o) => enPantalla(o.pos)), ...farolesPrendidos(m), ...utileria(m).filter((u) => u.cuadro.startsWith('fogata') && cercaDe(u.pos, sx, sy, an, al)).map((u) => enPantalla(u.pos))] : [];
-    const clave = `${escalon},${m.clima},${an},${al},${escalon ? `${sx},${sy},${fogones.map((f) => `${f.x}:${f.y}`)}` : ''}`;
-    if (clave === this.claveVelo) return;
-    this.claveVelo = clave;
-    const g = this.velo.clear();
-    if (nublado) g.fillStyle(rgb(P.piedraSombra), nublado).fillRect(0, 0, an, al);
-    const fuegos = fogones.map((f) => ({ x: Math.round(f.x) - sx, y: Math.round(f.y) - 10 - sy }));
-    for (const f of franjasDeNoche(an, al, fuegos, ALFA_NOCHE[escalon]!)) g.fillStyle(rgb(P.linea), f.alfa).fillRect(f.x, f.y, f.an, f.al);
+  private tiempo(m: Mundo, ms: number, fijas: Fijas): void {
+    this.reloj += ms;
+    const reducido = this.reducido, { clima, minuto } = m;
+    const { width: an, height: al } = this.escena.scale;
+    const { scrollX, scrollY } = this.escena.cameras.main;
+
+    // Primero llegan el viento y las nubes; el agua arrecia de a poco y afloja de a poco.
+    const quiereLluvia = intensidad(clima, minuto), quiereNube = clima === 'nublado' ? 1 : 0;
+    const cae = this.cae ?? (this.cae = { lluvia: quiereLluvia, nube: quiereNube });
+    cae.lluvia += (quiereLluvia - cae.lluvia) * Math.min(1, ms / 3500);
+    cae.nube += (quiereNube - cae.nube) * Math.min(1, ms / 2500);
+    if (cae.lluvia < 0.02 && !quiereLluvia) cae.lluvia = 0;
+
+    const soplo = viento(scrollX + an / 2, scrollY + al / 2, minuto, clima);
+    const fuerza = reducido ? soplo.fuerza * 0.6 : soplo.fuerza;
+    const mojado = mojadoDe(m.crecida.chica), charcos = charcosDe(m.crecida.chica), blanco = helada(minuto, clima), niebla = neblina(minuto, clima);
+
+    this.piso.actualizar(fecha(m).anio, mojado, charcos, reflejo(minuto, clima), blanco);
+    this.lluvia.secos = cae.lluvia || clima !== 'despejado' ? Techos.secos(m) : [];
+    this.lluvia.actualizar(ms, cae.lluvia, minuto, clima, fuerza, reducido);
+    // Cuando para, los aleros siguen goteando un rato.
+    this.techos.actualizar(m, ms, fijas, cae.lluvia, cae.lluvia ? 0 : Math.max(0, mojado - 0.7), blanco);
+    this.nubes.actualizar(ms, cae.nube, niebla, fuerza, reducido);
+    this.iluminar(m, ms, fijas, blanco, niebla, scrollX, scrollY, an, al);
   }
 
-  private llover(m: Mundo, ms: number, an: number, al: number): void {
-    const cuantas = llueve(m.clima) ? Math.min(200, Math.floor((an * al) / (m.clima === 'tormenta' ? 700 : 1400))) : 0;
-    while (this.gotas.length < cuantas) {
-      const img = this.escena.add.image(0, 0, OBJETOS_ATLAS, 'gota').setScrollFactor(0).setDepth(NOCHE + 1);
-      this.gotas.push({ img, x: Math.random() * (an + 40), y: Math.random() * al });
+  private iluminar(m: Mundo, ms: number, fijas: Fijas, blanco: number, niebla: number, sx: number, sy: number, an: number, al: number): void {
+    this.rayo += ms;
+    this.proximo -= ms;
+    if (m.clima === 'tormenta' && this.proximo <= 0) {
+      this.rayo = 0;
+      this.proximo = 7000 + Math.random() * 12000;
     }
-    this.gotas.forEach((g, i) => {
-      g.img.setVisible(i < cuantas);
-      if (i >= cuantas) return;
-      g.y += ms * 0.26 * (1 + (i % 3) * 0.12);
-      g.x -= ms * 0.05;
-      if (g.y > al || g.x < -4) { g.y = -8 - (i % 9); g.x = Math.random() * (an + 40); }
-      g.img.setPosition(Math.round(g.x), Math.round(g.y));
-    });
-    const golpes = Math.min(30, Math.floor(cuantas / 4));
-    while (this.salpicas.length < golpes) {
-      const img = this.escena.add.image(0, 0, OBJETOS_ATLAS, 'salpica').setScrollFactor(0).setDepth(NOCHE + 1);
-      this.salpicas.push({ img, queda: Math.random() * 200 });
+    const brillo = this.rayo < (this.reducido ? DESTELLO_SUAVE : DESTELLO) ? destello(this.rayo, this.reducido) : 0;
+
+    let color: Color = luzDeCielo(m.minuto, m.clima);
+    // La helada y la neblina enfrían y lavan la mañana.
+    color = mezclar(color, [225, 236, 255], blanco * 0.5);
+    color = mezclar(color, [226, 230, 236], niebla * 0.25);
+    // Cuánto hacen falta las luces: nada con el sol afuera.
+    const oscuro = Math.max(0, Math.min(1, (196 - claridad(color)) / 70));
+    color = mezclar(color, [240, 244, 255], brillo);
+
+    const focos: Foco[] = [];
+    if (oscuro > 0) {
+      const fuego = (p: Punto): void => { const e = enPantalla(p); focos.push({ x: e.x, y: e.y - 8, clase: 'fuego' }); };
+      // Apenas un resplandor alrededor tuyo, para no perderte de vista.
+      const yo = enPantalla(m.jugador.pos);
+      focos.push({ x: yo.x, y: yo.y - 12, clase: 'luna' });
+      // Tus fogones alumbran como los demás mientras tengan leña.
+      for (const p of fijas.de('fogon')) if (p.img.visible || cercaDe(p, sx, sy, an, al)) fuego(p);
+      for (const o of m.obras) if (o.clase === 'fogon' && o.avance >= 1 && o.hasta > m.minuto) fuego(o.pos);
+      for (const u of utileria(m)) if (u.cuadro.startsWith('fogata') && cercaDe(u.pos, sx, sy, an, al)) fuego(u.pos);
+      for (const f of farolesPrendidos(m)) focos.push({ x: f.x, y: f.y, clase: 'farol' });
     }
-    this.salpicas.forEach((s, i) => {
-      s.img.setVisible(i < golpes);
-      s.queda -= ms;
-      if (s.queda > 0) return;
-      s.queda = 130 + Math.random() * 120;
-      s.img.setPosition(Math.floor(Math.random() * an), Math.floor(Math.random() * al));
-    });
+    this.luz.actualizar(aNumero(color), focos, oscuro * (1 - brillo), this.reloj, this.reducido);
+
+    // Con movimiento reducido no hay fogonazo: solo aclara el mapa de luz, despacio.
+    const paso = this.herido > 0 ? 9 : this.reducido ? 0 : Math.round(brillo * 4);
+    const clave = `${paso},${an},${al}`;
+    if (clave !== this.claveFlash) {
+      this.claveFlash = clave;
+      this.flash.clear();
+      if (paso === 9) {
+        // Marco rojo de una sola vez, sin destellar.
+        this.flash.fillStyle(rgb(P.rojo), 0.7).fillRect(0, 0, an, 4).fillRect(0, al - 4, an, 4).fillRect(0, 4, 4, al - 8).fillRect(an - 4, 4, 4, al - 8);
+      } else if (paso) this.flash.fillStyle(rgb(P.espuma), paso * 0.07).fillRect(0, 0, an, al);
+    }
   }
 }
