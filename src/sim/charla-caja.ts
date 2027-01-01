@@ -142,34 +142,34 @@ export function quienSaluda(s: Saludos, cercanos: readonly { clave: string; dist
 
 /** Lo que dice al verte pasar quien no te conoce mucho, según lo que hace. */
 const AL_PASAR: Partial<Record<string, readonly string[]>> = {
-  pulpero: ['Pase, pase.', 'Hay yerba fresca.', 'Se fía mañana.'], curandera: ['Andá con cuidado.', 'Abrigate, que refresca.', 'No pises la ruda.'],
-  paisano: ['Güen día.', '¿Pa dónde, che?', 'Lindo pingo, el mío.'], carneador: ['Buenas, paisano.', 'Ojo con la sangre.', '¿Sabés cuerear?'],
-  carneadora: ['No pise el cuero.', 'Con permiso, que quema.', 'Hay asado a la tarde.'],
-  chacarera: ['Buen día nos dé Dios.', 'Cuidado la huerta.', '¡Fuera, gallina!'], chacarero: ['Hay que regar.', 'Lindo día para arar.', 'Hum. Buenas.'],
-  puestero: ['Buenas y santas.', 'Arrimate después.', '¿Viste una colorada?'], soldado: ['Circule.', 'Sin novedad.', 'Nada de armar líos.'],
-  oficial: ['Siga.', 'Buenas, civil.', 'Marche derecho.'], alcalde: ['Buen día tenga.', 'Vaya con Dios.', 'La ley lo saluda.'],
-  escribano: ['Doy fe: buen día.', 'Sin firmar nada.', 'Cuidado la tinta.'], letrado: ['Muy buenos días.', 'A su orden.', 'Consulte sin miedo.'],
-  cacique: ['Buen camino.', 'Te vimos venir.', 'Andá tranquilo.'], baqueana: ['Va a cambiar el viento.', 'Ojo en el vado.', 'Pisá por lo firme.'],
+  pulpero: ['Pase, que hay sombra.', 'Hay yerba fresca.', 'Se fía mañana.'], curandera: ['Andá con cuidado.', '¿Esa tos es tuya?', 'Abrigate, que refresca.', 'No pises la ruda.'],
+  paisano: ['Güen día.', '¿Pa dónde, che?', 'Lindo pingo, el mío.'], carneador: ['¿Tenés piedra de afilar?', 'Ojo con la sangre.', '¿Sabés cuerear?'],
+  carneadora: ['No me pise el cuero.', 'Con permiso, que quema.', 'Hay asado a la tarde.'],
+  chacarera: ['Buen día nos dé Dios.', 'No hay uva todavía, no mire.', 'Cuidado la huerta.', '¡Fuera, gallina!'], chacarero: ['Falta agua. Siempre.', 'Hoy pica el tábano.', 'Hum. Buenas.'],
+  puestero: ['Gente. Mirá vos.', 'Arrimate después.', '¿Viste una colorada?'], soldado: ['Circule.', 'Sin novedad.', 'A ver esas manos.'],
+  oficial: ['Siga. Derecho.', 'No se detenga.', '¿Y usted adónde va?'], alcalde: ['Buen día tenga.', 'Audiencia, los martes.', 'La ley lo saluda.'],
+  escribano: ['Doy fe: buen día.', 'Hoy no firmo nada.', 'Cuidado la tinta.'], letrado: ['Muy buenos días.', 'Lo suyo tiene arreglo.', '¿Pleito? ¿No? Lástima.'],
+  cacique: ['Buen camino.', 'Te vimos venir.', 'Andá tranquilo. Te miran.'], baqueana: ['Va a cambiar el viento.', 'Ojo en el vado.', 'Pisá por lo firme.'],
   cura: ['La paz contigo.', 'Lo espero el domingo.', 'Dios lo acompañe.'], vecina: ['Pase, que barrí.', '¡Ay, el pan!', 'Salude a los suyos.'],
   vecino: ['¿Hay changa?', 'Acá, tirando.', 'Adiós, compadre.'], lavandera: ['¡Ojo la canasta!', 'El agua está helada hoy.', 'No salpique.'],
   aguatero: ['¡Agua fresca!', '¡Aguaaá!', '¡Del pozo, la buena!'], herrero: ['Ojo con las chispas.', '¿Anda herrado?', 'Hable fuerte.'],
-  posta: ['¿Muda de caballo?', 'Hay sombra y pasto.', 'Desensille.'], estanciera: ['Cierre la tranquera.', 'Buenas tardes tenga.', 'No me espante el ganado.'],
-  capataz: ['¡Paso, que pesa!', 'Siga, que hay barco.', 'Cuidado el fardo.'], barraquero: ['Se compran cueros.', 'Huele a plata.', '¿Trae suela?'],
-  patrona: ['Se alquila cuarto.', 'Límpiese los pies.', 'Sin gritos, gracias.'], marinero: ['Hello, amigo.', '¿Taberna? ¿Dónde?', 'Buen dia, yes.'],
-  comica: ['¡Venga el domingo!', 'Aplauda algo.', '¡Qué público!'], tendera: ['Llegó percal.', 'Mire sin tocar.', '¡Qué chaqueta!'],
-  farolero: ['Voy a prender.', 'Cuidado la escalera.', 'Noche sin luna.'],
+  posta: ['¿Muda de caballo?', 'Hay sombra y pasto.', 'Desensille.'], estanciera: ['Cierre la tranquera.', 'Salude, que no cuesta.', 'No me espante el ganado.'],
+  capataz: ['¡Paso, que pesa!', 'Si no carga, no estorbe.', 'Cuidado el fardo.'], barraquero: ['Se compran cueros.', 'Huele a plata.', '¿Trae suela?'],
+  patrona: ['Se alquila cuarto.', 'Límpiese los pies.', 'Sin gritos, gracias.'], marinero: ['Firme el piso, por fin.', '¿La taberna? ¿Queda?', 'Mañana zarpo. Dicen.'],
+  comica: ['¡Venga el domingo!', 'Aplauda algo, sea bueno.', '¡Qué público!'], tendera: ['Llegó percal.', 'Mire sin tocar.', '¡Qué chaqueta!'],
+  farolero: ['Voy a prender.', 'Cuidado la escalera.', 'Mecha corta, noche larga.'],
 };
-const DE_CUALQUIERA = ['Buenas.', 'Buen día.', 'Adiós, pues.'];
+const DE_CUALQUIERA = ['Buenas.', 'Lindo día.', 'Adiós, pues.'];
 
 /** El saludo corto del globo. oficio: el del sitio o el del vecino. azar: para no repetir siempre el mismo. */
 export function saludoCorto(m: Mundo, q: Quien, oficio: string, azar: number): string {
   const v = vinculo(m, q), f = fechaDe(m.minuto);
   const de = (l: readonly string[]): string => l[Math.abs(Math.floor(azar)) % l.length]!.replace('{n}', () => m.nombre);
-  if (v === 'entreOjos') return de(['Hm.', 'Seguí de largo.', 'Ojo vos.']);
-  if (v === 'pareja') return de(['No tardes.', 'Acá estoy.']);
-  if (v === 'leDebes') return de(['Acordate de lo mío.', 'Tenemos una cuenta.']);
-  if (v === 'amigo') return de(['¡{n}!', '¡Dichosos los ojos!', '¡Che, {n}! ¿Cómo andás?']);
-  if (m.clima === 'lluvia' || m.clima === 'tormenta') return de(['¡Qué manera de llover!', 'A cubierto, que te mojás.']);
-  if (f.luz < 0.5) return de(['Buenas noches.', 'Linda hora de andar.']);
+  if (v === 'entreOjos') return de(['Hm.', 'Seguí de largo.', 'Ojo vos.', 'No me saludes.']);
+  if (v === 'pareja') return de(['No tardes.', '¿Comiste?', 'Acá estoy.', 'Te guardé mate.']);
+  if (v === 'leDebes') return de(['Acordate de lo mío.', 'Yo no me olvidé, eh.', 'Tenemos una cuenta.', '¿Y? ¿Hoy tampoco?']);
+  if (v === 'amigo') return de(['¡{n}!', '¡Dichosos los ojos!', '¡Mirá quién anda!', '¡Che, {n}! ¿Cómo andás?', '¡{n}, vení un rato!']);
+  if (m.clima === 'lluvia' || m.clima === 'tormenta') return de(['¡Qué manera de llover!', 'Se va a salir el arroyo.', 'A cubierto, que te mojás.']);
+  if (f.luz < 0.5) return de(['Buenas noches.', 'Linda hora de andar.', '¿Quién va? Ah, buenas.']);
   return de(AL_PASAR[oficio] ?? DE_CUALQUIERA);
 }

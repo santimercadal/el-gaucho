@@ -183,7 +183,7 @@ export function noticia(f: Fecha): string {
   if (desde(1807, 8)) return 'Los ingleses se fueron de Montevideo. Dejaron trapos, cacharros y cuentas.';
   if (desde(1807, 1)) return 'Los ingleses tomaron Montevideo. Hasta un diario sacan.';
   if (desde(1806)) return 'Andan barcos ingleses por el Plata, y no vienen a saludar.';
-  if (desde(1805, 6)) return 'Llegó a Montevideo la vacuna contra la viruela. La trajeron en el cuerpo personas esclavizadas.';
+  if (desde(1805, 6)) return 'Llegó a Montevideo la vacuna contra la viruela. La trajeron viva, en el brazo de unos esclavos.';
   if (desde(1801)) return 'Hubo guerra: Portugal se quedó con las Misiones Orientales.';
   if (desde(1798)) return 'Los blandengues recorren la campaña y miran los cueros uno por uno.';
   return 'Están armando un cuerpo de blandengues para cuidar la campaña. Cuidarla de quién, habrá que ver.';

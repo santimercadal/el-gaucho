@@ -24,10 +24,10 @@ export const ASIENTO: Record<Asiento, { nombre: string; que: string }> = {
 
 /** Lo que se comenta a la salida: nadie celebra cómo está repartida la sala. */
 export const comentario = (m: Mundo): string => ({
-  luneta: otraGente() ? `${llamaCiudad('comica')}, en voz baja: «Buen banco. Ahora se sienta el que paga. No es justicia, pero se le parece de lejos».` : 'Josefa, en voz baja: «Buen banco. Mire quién quedó arriba, y pregúntese quién lo decidió».',
+  luneta: otraGente() ? `${llamaCiudad('comica')}, en voz baja: «Buen banco. Ahora se sienta el que paga. Antes, me cuentan, ni pagando».` : 'Josefa, en voz baja: «Buen banco. Jacinta también pagó, y mire adónde la mandaron».',
   parado: 'Un changador: «El de levita paga cuatro y se duerme. Yo pago uno y me entero de todo».',
   cazuela: 'Una vecina: «Nos encierran en la cazuela por decencia. Qué decentes, los de abajo».',
-  arriba: 'Jacinta, a tu lado: «Nuestra plata vale igual en la puerta. Adentro, se ve que no».',
+  arriba: 'Jacinta, a tu lado: «En la puerta me contaron la plata dos veces. Era la misma que la suya».',
 })[asiento(m)];
 
 export const josefa = (m: Mundo): string => `${llamaCiudad('comica')}: «¿Se enteró? ${noticia(fecha(m))}»`;
@@ -44,7 +44,7 @@ export const DESTINO: Record<NonNullable<Joao['destino']>, string> = {
   armas: 'João se presentó al cuerpo de libertos. Dijo que ya que iba a pelear, elegía él por qué.',
 };
 
-export const historiaJoao = 'Jacinta: «Mi hermano João está esclavizado en la barraca de don Jaume. Lavo ropa y junto para comprar su libertad. Ya junté algo».';
+export const historiaJoao = 'Jacinta: «A mi hermano João lo tiene don Jaume de esclavo, en la barraca. Lavo ropa y junto para comprar su libertad. Ya junté algo».';
 
 export function estadoJoao(m: Mundo): string {
   const j = m.ciudad.joao;
@@ -60,5 +60,5 @@ export function estadoJoao(m: Mundo): string {
 export const quienCuida: Record<'bultos' | 'agua' | 'faroles', { titulo: string; que: string; pide: string }> = {
   bultos: { titulo: 'El puerto', que: '«Bultos del muelle a la barraca, uno por uno. Pago al final, no antes.»', pide: 'Cargar bultos' },
   agua: { titulo: 'El agua', que: '«Del pozo a las casas que piden. Los baldes pesan más a la vuelta que a la ida.»', pide: 'Repartir agua' },
-  faroles: { titulo: 'Los faroles', que: '«Al anochecer, uno por uno. Si llueve, con paciencia.»', pide: 'Prender faroles' },
+  faroles: { titulo: 'Los faroles', que: '«Al anochecer, uno por uno. Si llueve, dos veces cada uno.»', pide: 'Prender faroles' },
 };

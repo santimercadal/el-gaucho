@@ -13,12 +13,12 @@ type Dotes = Partial<Record<Saber, number>>;
 type Ficha = { quiere: Anhelo; caballo: number; sabe: Dotes; /** Al aceptar. */ viene: string };
 /** Los de la mesa. Don Cosme no está: ya hizo su parte. */
 const DE_LA_MESA: Record<string, Ficha> = {
-  zurdo: { quiere: 'oficio', caballo: -1, sabe: { 'mañas': 60, palabra: 45, caballo: 15 }, viene: 'Voy. Pero enseñame a hacer algo que no sea mentir, que de eso ya sé.' },
+  zurdo: { quiere: 'oficio', caballo: -1, sabe: { 'mañas': 60, palabra: 45, caballo: 15 }, viene: 'Voy. Pero enseñame un oficio que no sea mentir, que en ese ya soy maestro.' },
   gervasia: { quiere: 'techo', caballo: -1, sabe: { manos: 55, palabra: 50, campo: 30, 'mañas': 30 }, viene: 'Voy, si hay un techo que no gotee. A mi edad la luna se mira desde adentro.' },
   benito: { quiere: 'vuelta', caballo: 3, sabe: { caballo: 60, campo: 45, lazo: 40, 'mañas': 25 }, viene: 'Tropear, tropeé con peores. Voy. Pero un día me acompañás a ver a mi hermana.' },
   pancho: { quiere: 'caballo', caballo: -1, sabe: { lazo: 35, campo: 30, pelea: 25 }, viene: '¡Quiero! ¿Qué era? Ah, sí, voy igual. Ando a pie: el último caballo lo canté con cuatro.' },
   ignacio: { quiere: 'techo', caballo: 6, sabe: { manos: 70, monte: 35, palabra: 20 }, viene: 'Voy. Si hay un rancho donde dejar las herramientas, te lo dejo mejor que nuevo.' },
-  rosario: { quiere: 'plata', caballo: 1, sabe: { caballo: 75, lazo: 50, pelea: 30, 'mañas': 30 }, viene: 'Voy. Estoy juntando para tropilla propia. No me hagas perder el tiempo y nos vamos a llevar bien.' },
+  rosario: { quiere: 'plata', caballo: 1, sabe: { caballo: 75, lazo: 50, pelea: 30, 'mañas': 30 }, viene: 'Voy. Estoy juntando para tropilla propia, así que apurate vos, que yo no me atraso.' },
   fagundes: { quiere: 'plata', caballo: 8, sabe: { monte: 60, palabra: 40, 'mañas': 55, pelea: 35 }, viene: 'Conozco pasos que no conoce ni el rey. Voy, y después hablamos de números.' },
 };
 /** De los sitios, los que podrían irse con alguien. Los demás tienen a quién atender. */
@@ -29,12 +29,12 @@ const DE_OFICIO: Partial<Record<OficioSitio, { caballo: boolean; sabe: Dotes }>>
   baqueana: { caballo: true, sabe: { monte: 60, caballo: 50, campo: 30 } },
   soldado: { caballo: true, sabe: { pelea: 55, caballo: 35 } },
 };
-const VIENE: Record<Anhelo, string> = {
-  techo: 'Voy. Lo que quiero es un techo donde dejar el poncho y encontrarlo al otro día.',
-  plata: 'Voy. Tengo una deuda vieja, de cuarenta reales. Ayudame con eso y no me vas a oír quejarme.',
-  caballo: 'Voy, pero a pie no sirvo para nada. Conseguime un caballo y vas a ver.',
-  vuelta: 'Voy. Algún día quiero volver a ver a los míos. No me voy a olvidar, y vos tampoco.',
-  oficio: 'Voy. Enseñame algo de lo tuyo, que de mirar no se aprende todo.',
+const VIENE: Record<Anhelo, readonly string[]> = {
+  techo: ['Voy. Lo que quiero es un techo donde dejar el poncho y encontrarlo al otro día.', 'Voy. Un catre, nomás. Hace años que duermo con las botas de almohada.'],
+  plata: ['Voy. Tengo una deuda vieja, de cuarenta reales. Ayudame con eso y no me vas a oír quejarme.', 'Voy. Debo cuarenta reales desde hace tanto que ya les tomé cariño. Sacámelos.'],
+  caballo: ['Voy, pero a pie no sirvo para nada. Conseguime un caballo y vas a ver.', 'Voy, y a pie voy a llegar siempre último. Con un caballo no me alcanzás.'],
+  vuelta: ['Voy. Algún día quiero volver a ver a los míos. No me voy a olvidar, y vos tampoco.', 'Voy. Me fui de casa enojado con todos. Un día de estos quiero pasar a pedir perdón.'],
+  oficio: ['Voy. Enseñame algo de lo tuyo, que de mirar no se aprende todo.', 'Voy. Vos hacé lo tuyo despacio y dejame preguntar.'],
 };
 
 const enSitio = (id: string): { s: Sitio; n: number } | null => {
@@ -64,7 +64,7 @@ export function fichaDe(id: string): Ficha | null {
   const montado = o.caballo || q.s.clase === 'toldos';
   const quieren: readonly Anhelo[] = montado ? ['techo', 'plata', 'vuelta', 'oficio'] : ['techo', 'plata', 'caballo', 'caballo', 'vuelta', 'oficio'];
   const quiere = quieren[Math.floor(deCelda(semilla, 1, 951) * quieren.length)]!;
-  const f: Ficha = { quiere, caballo: montado ? Math.floor(deCelda(semilla, 2, 951) * 10) : -1, sabe: o.sabe, viene: VIENE[quiere] };
+  const f: Ficha = { quiere, caballo: montado ? Math.floor(deCelda(semilla, 2, 951) * 10) : -1, sabe: o.sabe, viene: VIENE[quiere][semilla % VIENE[quiere].length]! };
   fichas.set(id, f);
   return f;
 }
@@ -121,12 +121,14 @@ export const CUMPLIDO: Record<Anhelo, string> = {
 };
 /** Cómo anda con vos. Es lo único que se ve de la lealtad. */
 export function animoDe(c: Companero): string {
-  if (c.avisado) return '«Yo hasta acá llegué. Mañana me voy.»';
-  if (c.hambre > 0) return c.hambre > 1 ? '«Con la panza vacía no se sigue a nadie.»' : '«Ayer no comimos. Digo, por si no te diste cuenta.»';
-  if (c.lealtad < 28) return '«Estuve pensando… nada, dejá.»';
-  if (c.lealtad < 50) return '«Acá andamos.»';
-  if (c.lealtad < 75) return '«Con vos se puede.»';
-  return '«Adonde vayas, avisame y ensillo.»';
+  // Cada uno lo dice a su modo, y siempre igual.
+  const segun = (l: readonly string[]): string => l[semillaDe(c.id) % l.length]!;
+  if (c.avisado) return segun(['«Yo hasta acá llegué. Mañana me voy.»', '«Mañana ensillo para el otro lado. Te aviso, que no soy de irme callando.»']);
+  if (c.hambre > 0) return c.hambre > 1 ? segun(['«Con la panza vacía no se sigue a nadie.»', '«Anoche masqué un tiento. Así no doy un paso más.»']) : segun(['«Ayer no comimos. Digo, por si no te diste cuenta.»', '«¿Hoy se come, o también es sorpresa?»']);
+  if (c.lealtad < 28) return segun(['«Estuve pensando… nada, dejá.»', '«Antes contaba más chistes, ¿no?»', '«Andá vos adelante.»']);
+  if (c.lealtad < 50) return segun(['«Acá andamos.»', '«Por ahora no me quejo. Por ahora.»', '«He tenido patrones peores. Y mejores, dos.»']);
+  if (c.lealtad < 75) return segun(['«Con vos se puede.»', '«Ayer me reí, mirá. Hacía tiempo.»', '«Me preguntaron con quién ando y lo dije en voz alta.»']);
+  return segun(['«Adonde vayas, avisame y ensillo.»', '«Si te metés en líos, guardame un lugar.»', '«Dormí, que miro yo.»']);
 }
 export const HACE: Record<Companero['hace'], string> = {
   sigue: 'Va con vos', rancho: 'Cuida el rancho', lena: 'Junta leña y paja', animales: 'Cuida los animales', pregunta: 'Anda averiguando', falta: 'Ya no está', seFue: 'Se fue',
