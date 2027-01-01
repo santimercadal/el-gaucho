@@ -55,7 +55,7 @@ export function luzDeCielo(minuto: number, clima: Clima): Color {
 
 /** El cielo que se refleja en un charco. */
 export function reflejo(minuto: number, clima: Clima): Color {
-  const alto: Color = clima === 'despejado' ? [150, 196, 232] : clima === 'nublado' ? [188, 196, 206] : [170, 180, 192];
+  const alto: Color = clima === 'despejado' ? [150, 196, 232] : clima === 'nublado' ? [172, 188, 208] : [142, 166, 194];
   const dorado = luzDelDia(minuto);
   // De noche el charco va casi gris: la luz azul ya lo tiñe encima.
   if (claridad(dorado) < 160) return mezclar(alto, [196, 176, 160], 0.75);

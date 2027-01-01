@@ -114,8 +114,8 @@ export class Mojado {
         const medio = this.clase(px, py);
         if (medio < 0) { falta = true; break; }
         // Solo en tierra y calles; en el empedrado, menos.
-        if (medio !== TIERRA_S && !(medio === PIEDRA_S && suerte < 0.25)) continue;
-        if (medio === TIERRA_S && suerte > 0.85) break;
+        if (medio !== TIERRA_S && !(medio === PIEDRA_S && suerte < 0.16)) continue;
+        if (medio === TIERRA_S && suerte > 0.46) break;
         // Si no entra el grande, el que entre.
         for (let t = tam; t >= 0; t--) {
           if (this.cabe(px, py, AN_CHARCO[t]!, AL_CHARCO[t]!)) { puesto = [px, py]; tam = t; break; }
