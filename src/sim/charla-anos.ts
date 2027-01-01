@@ -36,7 +36,7 @@ export function enPrimera(texto: string): string {
 
 /** Lo que cuenta cualquiera que haya vivido esos años, tenga o no tenga almanaque. */
 export const DE_SIEMPRE = [
-  'Antes no había alambre. Uno salía derecho y llegaba, o no llegaba, pero derecho.',
+  'Antes no había alambre. Uno salía derecho y llegaba. O no llegaba, pero derecho.',
   'La carne no valía nada. Se sacaba el cuero y lo demás era para los caranchos.',
   'La primera noche en este rancho llovió adentro igual que afuera. Después aprendí a quinchar.',
   'Había un vecino a dos leguas y nos parecía que estábamos amontonados.',
@@ -50,8 +50,8 @@ export const MARCOS = [
   '{t} Me acuerdo del año porque hacía frío: {a}.',
   'Decían que iba a quedar en los libros. {t} Fue en {a}. No sé si quedó.',
 ];
-export const SALUDOS_VIEJO = ['«Sentate. El mate está recién empezado.»', '«Arrimate, que de lejos no oigo. De cerca tampoco, pero disimulo.»', '«¿Ya anduviste? Yo de acá veo todo. Lo que no veo, lo invento.»', '«Hoy me duele la rodilla. Va a llover, o no.»'];
-export const AGOTADO = '«Ya te conté todo, me parece. Si querés, empezamos de nuevo.»';
+export const SALUDOS_VIEJO = ['«Sentate. El mate está recién empezado.»', '«Arrimate, que de lejos no oigo. De cerca tampoco, pero disimulo.»', '«¿Ya anduviste? Yo de acá veo todo. Lo que no veo, lo invento.»', '«Hoy me duele la rodilla. Va a llover. Ayer también me dolía y hubo sol, pero no importa.»'];
+export const AGOTADO = '«Ya te conté todo, me parece. Si querés, empezamos de nuevo. Capaz que me acuerdo mejor.»';
 /** Cuando quien cuenta no lo vivió. */
 export const LE_CONTARON = (de: string, g: Genero | null): string => (g === 'ella' ? `Tu abuela ${de} contaba:` : g === 'el' ? `Tu abuelo ${de} contaba:` : `${de} contaba:`);
 

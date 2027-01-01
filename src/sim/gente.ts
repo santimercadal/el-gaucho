@@ -2,6 +2,7 @@
 import { cartel, avisar } from './avisos.ts';
 import { dar, gastar, tiene } from './bolsa.ts';
 import { caballoNuevo, hayLugarParaOtro, montado, nombreCaballo, sumarCaballo } from './caballos.ts';
+import { turna } from './charla-oficios.ts';
 import { clavePaces, habitante, lugaresCerca, MARCADOS, radioDe, renombreDe, semillaCaballo, temasDe, tratosDe } from './charla-pais.ts';
 import { contar } from './carta.ts';
 import { alarma } from './cruces.ts';
@@ -108,7 +109,7 @@ export function moverGente(m: Mundo, _dt: number): void {
     // Cerca de los pueblos, al muy buscado lo conocen. Una voz de alto cada seis horas, como mucho.
     if (g.oficio === 'soldado' && m.buscado >= PAISANOS.reconoce && d < PAISANOS.alarma && m.minuto - v.alarma > 360 && !m.jugador.durmiendo && alarma(m, g.pos)) {
       v.alarma = m.minuto;
-      avisar(m, { tipo: 'grito', donde: { ...g.pos }, texto: '¡Alto! ¡A ese lo andan buscando!' });
+      avisar(m, { tipo: 'grito', donde: { ...g.pos }, texto: '¡Alto! ¡Ese es el que andan buscando!' });
     }
   }
 }
@@ -159,27 +160,27 @@ export function pedidoGente(m: Mundo, p: Pedido): boolean | null {
     return true;
   }
 
-  if (renombreDe(m, g.sitio) <= RENOMBRE.niega) return no('«Con vos no hay trato.»');
-  if (g.oficio === 'soldado') return no('«Soy soldado, no bolichero.»');
+  if (renombreDe(m, g.sitio) <= RENOMBRE.niega) return no(turna(m, g.quien, ['«Con vos no hay trato.»', '«Guardá la plata. La tuya no la quiero.»', '«Para vos está cerrado. Para los demás, no.»']));
+  if (g.oficio === 'soldado') return no(turna(m, g.quien, ['«Soy soldado, no bolichero.»', '«Lo único que tengo para dar es el alto.»']));
   const t = tratosDe(m, g.quien);
   const pagar = (precio: number): void => { j.plata = Math.min(TOPES.plata, Math.max(0, j.plata - precio)); };
 
   if (p.tipo === 'venderA') {
     const oferta = t.compra.find((o) => o.bulto === p.bulto);
     const b = j.bolsa[p.bulto];
-    if (!oferta || !b) return no('«Eso no me sirve.»');
+    if (!oferta || !b) return no(turna(m, g.quien, ['«Eso no me sirve.»', '«¿Y yo qué hago con eso?»', '«Llevalo nomás. De eso ya tengo de sobra.»']));
     pagar(-oferta.precio);
     if (MARCADOS.includes(b.articulo)) {
       m.buscado = Math.min(100, m.buscado + BUSCADO.venta);
       sumar(m, g.sitio, RENOMBRE.marca);
-      cartel(m, '«Con esa marca, te doy la mitad. Y yo no vi nada.»');
+      cartel(m, turna(m, g.quien, ['«Con esa marca, te doy la mitad. Y yo no vi nada.»', '«Esa marca tiene dueño. Va la mitad, y se tapa con una lona.»', '«La mitad. La otra mitad es por el susto.»']));
     } else trato(m, g.sitio);
     gastar(m, p.bulto);
     return true;
   }
   if (p.tipo === 'comprarA') {
     const oferta = t.venta.find((o) => o.articulo === p.articulo);
-    if (!oferta) return no('«De eso no tengo.»');
+    if (!oferta) return no(turna(m, g.quien, ['«De eso no tengo.»', '«Se acabó. Cuando venga la carreta, capaz.»', '«No trabajo eso. Preguntá más adelante.»']));
     if (j.plata < oferta.precio) return no('No te alcanza la plata.');
     if (!dar(m, oferta.articulo, 1)) return no('No entra más en la bolsa.');
     pagar(oferta.precio);
@@ -188,7 +189,7 @@ export function pedidoGente(m: Mundo, p: Pedido): boolean | null {
     return true;
   }
   if (p.tipo === 'comprarCaballo') {
-    if (!t.caballo) return no('«No tengo caballos para vender.»');
+    if (!t.caballo) return no(turna(m, g.quien, ['«No tengo caballos para vender.»', '«Los que ves son los que uso. No se venden.»']));
     if (!hayLugarParaOtro(m)) return no('No podés tener más caballos.');
     if (j.plata < t.caballo.precio) return no('No te alcanza la plata.');
     const c = sumarCaballo(m, { pos: { x: g.pos.x + 24, y: g.pos.y + 16 }, semilla: semillaCaballo(m, g.sitio), manso: 100 });
@@ -199,7 +200,7 @@ export function pedidoGente(m: Mundo, p: Pedido): boolean | null {
     return true;
   }
   if (p.tipo === 'venderCaballo') {
-    if (!t.caballo) return no('«No compro caballos.»');
+    if (!t.caballo) return no(turna(m, g.quien, ['«No compro caballos.»', '«¿Otro más para darle de comer? No.»']));
     const oferta = t.compraCaballos.find((o) => o.caballo === p.caballo);
     const c = m.caballos.find((q) => q.id === p.caballo);
     if (!oferta || !c) return no('Traé el caballo hasta acá.');
@@ -209,25 +210,25 @@ export function pedidoGente(m: Mundo, p: Pedido): boolean | null {
     if (c.robado) {
       sumar(m, g.sitio, RENOMBRE.robado);
       if (azar(m) < 0.6) m.buscado = Math.min(100, m.buscado + CABALLO.robado.buscado / 2);
-      cartel(m, '«Este tiene dueño. Te doy la mitad, y que no se sepa.»');
+      cartel(m, turna(m, g.quien, ['«Este tiene dueño. Te doy la mitad, y que no se sepa.»', '«Lo vi con otro arriba. La mitad, y de acá sale de noche.»']));
     } else trato(m, g.sitio, RENOMBRE.caballo);
     return true;
   }
   // Cambiar: el más cansado de los tuyos que esté ahí.
-  if (t.cambio === null) return no('«No cambio caballos.»');
+  if (t.cambio === null) return no(turna(m, g.quien, ['«No cambio caballos.»', '«El mío por el tuyo, no. Le tengo cariño.»']));
   const c = m.caballos.filter((q) => q.dueno === 'mio' && q.estado !== 'montado' && dist(q.pos, g.pos) <= PAISANOS.caballo).sort((a, b) => a.fondo - b.fondo)[0];
   if (!c) return no('Traé el caballo hasta acá.');
-  if (c.fondo > 90 && !c.robado) return no('«Ese está entero. ¿Para qué lo vas a cambiar?»');
+  if (c.fondo > 90 && !c.robado) return no(turna(m, g.quien, ['«Ese está entero. ¿Para qué lo vas a cambiar?»', '«Si ese está cansado, yo soy obispo. Seguí con él.»']));
   const enDamajuana = g.oficio === 'cacique';
   const precio = t.cambio * (c.robado ? 2 : 1);
-  if (enDamajuana && !tiene(m, 'damajuana')) return no('«El cambio es por una damajuana.»');
+  if (enDamajuana && !tiene(m, 'damajuana')) return no(turna(m, g.quien, ['«El cambio es por una damajuana.»', '«Plata no. Traeme una damajuana y elegís.»']));
   if (!enDamajuana && j.plata < precio) return no('No te alcanza la plata.');
   if (enDamajuana) gastar(m, j.bolsa.findIndex((b) => b.articulo === 'damajuana'));
   else pagar(precio);
   if (c.robado) {
     sumar(m, g.sitio, RENOMBRE.robado);
     m.buscado = Math.min(100, m.buscado + CABALLO.robado.buscado / 3);
-    cartel(m, '«A este lo conozco. Te lo cambio, pero no me gusta nada.»');
+    cartel(m, turna(m, g.quien, ['«A este lo conozco. Te lo cambio, pero no me gusta nada.»', '«Este caballo ya paró acá, con otro. Cambialo y no me cuentes.»']));
   } else trato(m, g.sitio);
   const fresco = caballoNuevo({ id: m.serie++, pos: c.pos, semilla: azar(m), dueno: 'mio', manso: 100, recado: c.recado });
   Object.assign(fresco, { estado: c.estado, alforjas: c.alforjas, carga: c.carga, casa: c.casa });

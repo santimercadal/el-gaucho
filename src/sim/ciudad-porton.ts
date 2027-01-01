@@ -3,6 +3,7 @@ import { esDeLosQueMandan, sitiada } from './bandos.ts';
 import { multaEnGuardia, papeleta, prender } from './cabildo.ts';
 import { cartel } from './avisos.ts';
 import { montado } from './caballos.ts';
+import { turna } from './charla-oficios.ts';
 import { anotarPortones, cajasDeCiudad, type EstadoPortones } from './ciudad-cajas.ts';
 import { labia } from './destrezas.ts';
 import { joaoAtrapado } from './ciudad-joao.ts';
@@ -48,7 +49,7 @@ function reconocido(m: Mundo): boolean {
   const chance = GUARDIA.base + (m.buscado - GUARDIA.reconoce) * GUARDIA.porPunto - (vestidoDeCiudad(m) ? 0.15 : 0);
   if (azar(m) >= chance) return false;
   m.ciudad.negado = hoy(m);
-  cartel(m, prender(m, 'sinPapeles') ? '«¡Vos sos el que andan buscando! Caminá.»' : '«Esa cara la tengo en un papel. Mandate mudar antes que llame.»');
+  cartel(m, prender(m, 'sinPapeles') ? turna(m, 'guardia', ['«¡Vos sos el que andan buscando! Caminá.»', '«Esa nariz la leí en un bando. Adentro.»']) : turna(m, 'guardia', ['«Esa cara la tengo en un papel. Mandate mudar antes que llame.»', '«Te conozco y no quiero escribir el parte. Andate.»']));
   return true;
 }
 
@@ -57,33 +58,33 @@ export type Paso = 'papel' | 'pagar' | 'labia' | 'multa';
 export function pedirPaso(m: Mundo, como: Paso): boolean {
   const no = (texto: string): boolean => { cartel(m, texto); return false; };
   if (!PORTONES.some((p) => Math.abs(m.jugador.pos.x - MURO_X) <= 14 + PORTON.cerca && m.jugador.pos.y > p.y0 - PORTON.cerca && m.jugador.pos.y < p.y1 + PORTON.cerca)) return no('La guardia está en el portón.');
-  if (trancado(m)) return no(sitiada(m.minuto) ? '«Con el sitio puesto no entra ni el Espíritu Santo.»' : '«Cerrado hasta las seis. Orden es orden.»');
-  if (m.ciudad.negado === hoy(m)) return no('«Ya te dije que no. Volvé otro día.»');
+  if (trancado(m)) return no(sitiada(m.minuto) ? turna(m, 'guardia', ['«Con el sitio puesto no entra ni el Espíritu Santo.»', '«Estamos sitiados, por si no viste los cañones. No se abre.»']) : turna(m, 'guardia', ['«Cerrado hasta las seis. Orden es orden.»', '«Hasta las seis no abro ni a mi madre, y eso que me lleva la vianda.»']));
+  if (m.ciudad.negado === hoy(m)) return no(turna(m, 'guardia', ['«Ya te dije que no. Volvé otro día.»', '«¿Otra vez? Hoy no. Mañana me toca a mí también, pero probá.»']));
   if (como === 'pagar' && m.jugador.plata < GUARDIA.peaje) return no('No tenés ni para eso.');
   if (como === 'papel' && !papeleta(m)) return no('No tenés papeleta que mostrar.');
   // Con una multa anotada, o se paga o hay que tener mucha labia.
   const multa = m.cabildo.multa ? multaEnGuardia(m) : 0;
-  if (multa && (como === 'papel' || como === 'pagar')) return no('«Eso está muy bien. ¿Y la multa?»');
+  if (multa && (como === 'papel' || como === 'pagar')) return no(turna(m, 'guardia', ['«Eso está muy bien. ¿Y la multa?»', '«Todo precioso. Pero acá figura una multa.»']));
   if (como === 'multa' && !multa) return no('No debés ninguna multa.');
   if (como === 'multa' && m.jugador.plata < multa) return no('No te alcanza para la multa.');
   if (reconocido(m)) return false;
   if (como === 'papel') {
     if (papeleta(m) === 'falsa' && azar(m) >= GUARDIA.falso + m.yo.sabe['mañas'] * GUARDIA.mañas) {
       m.ciudad.negado = hoy(m);
-      return no(prender(m, 'papelFalso') ? '«Esto lo firmó tu abuela. Preso.»' : '«Esta firma no es de nadie. Guardala antes que me enoje.»');
+      return no(prender(m, 'papelFalso') ? turna(m, 'guardia', ['«Esto lo firmó tu abuela. Preso.»', '«El sello está al revés. Caminá adelante.»']) : turna(m, 'guardia', ['«Esta firma no es de nadie. Guardala antes que me enoje.»', '«Yo no sé leer, pero esto está mal hecho. Sacalo de mi vista.»']));
     }
-    cartel(m, '«Está en orden. Pasá.»');
+    cartel(m, turna(m, 'guardia', ['«Está en orden. Pasá.»', '«Lindo papel. Pasá, y no lo mojes.»', '«Pasá. Y si vas por la plaza, traeme un pastel.»']));
   } else if (como === 'multa') {
     m.jugador.plata -= multa;
     m.cabildo.multa = 0;
-    cartel(m, '«Tachado. Pasá, que ya no figurás.»');
+    cartel(m, turna(m, 'guardia', ['«Tachado. Pasá, que ya no figurás.»', '«Una raya y a otra cosa. Pasá.»']));
   } else if (como === 'pagar') {
     m.jugador.plata -= GUARDIA.peaje;
-    cartel(m, '«Para la vela de la garita. Pasá, y no te vi.»');
+    cartel(m, turna(m, 'guardia', ['«Para la vela de la garita. Pasá, y no te vi.»', '«Uy, me entró tierra en los ojos. Pasá rápido.»', '«Esto es para los guachos de la tropa. Yo soy uno. Pasá.»']));
   } else {
     const chance = GUARDIA.labia + labia(m) + m.yo.sabe.palabra * GUARDIA.palabra + (vestidoDeCiudad(m) ? GUARDIA.ropa : 0);
-    if (azar(m) >= chance) { m.ciudad.negado = hoy(m); return no('«Lindo cuento. No. Por hoy, no.»'); }
-    cartel(m, '«Bueno, bueno. Pasá, que me vas a secar el oído.»');
+    if (azar(m) >= chance) { m.ciudad.negado = hoy(m); return no(turna(m, 'guardia', ['«Lindo cuento. No. Por hoy, no.»', '«Ese ya me lo contó otro, y llevaba gallinas. Hoy no.»'])); }
+    cartel(m, turna(m, 'guardia', ['«Bueno, bueno. Pasá, que me vas a secar el oído.»', '«Pasá, pasá. Después me contás cómo termina.»']));
   }
   pasar(m);
   actualizarPortones(m);
@@ -128,7 +129,7 @@ function colarse(m: Mundo, entra: boolean): void {
   const falta = m.buscado >= GUARDIA.reconoce || (!papeleta(m) && m.ciudad.negado === hoy(m));
   m.ciudad.negado = hoy(m);
   echados.set(m, m.minuto);
-  cartel(m, falta && prender(m, 'sinPapeles') ? '«¡Alto ahí! Al calabozo, por colarte.»' : '«¡Quién vive! Por las piedras no, paisano. Volvé por donde viniste.»');
+  cartel(m, falta && prender(m, 'sinPapeles') ? '«¡Alto ahí! Al calabozo, por colarte.»' : turna(m, 'guardia', ['«¡Quién vive! Por las piedras no, paisano. Volvé por donde viniste.»', '«¡Te estoy viendo! Bajate de las piedras, que te vas a matar y escribo yo.»']));
 }
 
 type Antes = { quien: Mundo['jugador']; x: number; y: number };

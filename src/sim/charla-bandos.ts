@@ -44,9 +44,9 @@ export function odiaDe(id: string, _minuto: number): readonly IdBando[] {
   }
 }
 const CONTRA: Record<IdBando, string> = {
-  artiguista: '«¿Con esos? Me carnearon hasta la última lechera y dejaron un papelito.»',
+  artiguista: '«¿Con esos? Me carnearon la última lechera y me dejaron un papel. El papel no da leche.»',
   realista: '«¿Con el Rey? El Rey nunca preguntó cómo andaba.»',
-  porteno: '«¿Con los porteños? Mandan de lejos y cobran de cerca.»',
+  porteno: '«¿Con los porteños? Mandan de lejos y cobran acá.»',
   portugues: '«¿Con esos? Los vi llegar. No me pidas que me quede mirando.»',
 };
 const CONTRA_DE: Partial<Record<Grupo, Partial<Record<IdBando, string>>>> = {
@@ -63,22 +63,22 @@ export function noTeSigue(m: Mundo, id: string): string | null {
 }
 export const gustoDicho = (g: Grupo | null): string =>
   g === 'charrua' || g === 'minuan' ? '«Con el hombre ese se puede hablar. Veremos si cumple.»'
-    : g === 'guarani' ? '«Dicen que ahí un guaraní puede mandar. Eso quiero verlo.»'
+    : g === 'guarani' ? '«Dicen que ahí un guaraní manda tropa. Vamos a verlo de cerca.»'
       : g === 'africano' ? '«Ahí hay morenos con lanza y sin amo. Algunos, al menos.»' : '';
 
 // ---------- Lo que opinan ----------
 const OPINION: Record<Grupo, Record<Era, readonly [string, string]>> = {
   charrua: {
-    rey: ['Rey, gobernador, blandengue: todos vienen a decir de quién es este campo.', 'Los de la villa hablan de ellos. Acá hablamos del agua y de las yeguas.'],
+    rey: ['Rey, gobernador, blandengue. Cada tanto viene uno distinto a explicarnos dónde nacimos.', 'Los de la villa hablan de ellos. Acá hablamos del agua y de las yeguas.'],
     grito: ['El de Artigas nos conoce de antes. Vino, comió y habló. Por eso lo escuchamos.', 'Nos quieren de lanceros. ¿Y después de la pelea, de qué nos quieren?'],
     artigas: ['Artigas dejó que pusiéramos los toldos cerca. Otros nunca. Eso pesa.', 'Prometer, prometen. Yo cuento los caballos que volvieron y los hombres que no.'],
     portugues: ['El de Artigas se fue lejos. Lo que dijo se fue con él.', 'Ahora los estancieros piden que nos saquen. Y hay quien los escucha.'],
     cruzada: ['Vuelven a buscarnos para la guerra. Para el reparto no nos buscan.', 'Fui por uno que peleaba. Cuando termine, ya veremos de qué lado nos deja.'],
   },
   minuan: {
-    rey: ['Antes del primer alambre y de la primera capilla, mi abuela ya pasaba por acá.', 'El Rey está lejos. El que viene a correrte está cerca.'],
+    rey: ['Mi abuela ya pasaba por acá antes del primer mojón. Y la capilla la vio hacer, sentada.', 'El Rey está lejos. El que viene a correrte está cerca.'],
     grito: ['No soy charrúa, aunque te lo digan. Y tampoco soy de nadie.', 'Si me piden rumbo, lo doy. Si me piden obedecer, lo pienso.'],
-    artigas: ['Con Artigas hubo trato. El trato es con él, no con todos sus capitanes.', 'Mi hijo anda en la montonera. Yo me quedo a ver qué le dan.'],
+    artigas: ['Con Artigas hubo trato. A los capitanes les hablo de a uno, y mirándoles las manos.', 'Mi hijo anda en la montonera. Yo me quedo a ver qué le dan.'],
     portugues: ['Cada vez queda menos campo sin dueño. Con bando o sin bando.', 'Los de antes nos usaron de vanguardia. Los de ahora, ni eso.'],
     cruzada: ['Que peleen. Lo que quiero saber es quién nos va a dejar cazar después.', 'A los que vienen con promesas les miro primero el sable.'],
   },
@@ -90,14 +90,14 @@ const OPINION: Record<Grupo, Record<Era, readonly [string, string]>> = {
     cruzada: ['Rivera entró a las Misiones y muchos se vinieron con él. A ver dónde nos ponen.', 'Cada gobierno nos hace un pueblo en el papel. Con uno de adobe me conformo.'],
   },
   africano: {
-    rey: ['El barco que me trajo tenía bandera del Rey. No hay mucho más que hablar.', 'En mi cofradía se habla bajo: el que junta plata compra a otro. Ese es mi bando.'],
+    rey: ['El barco que me trajo tenía bandera del Rey. No hay mucho más que hablar.', 'En mi cofradía se habla bajo: el que junta plata compra a otro. De esa bandera soy.'],
     grito: ['Los porteños dan libertad al que se enrola. Libertad con fusil y en primera fila.', 'Los de Artigas reciben al que se escapa del amo enemigo. Del amo amigo, no tanto.'],
     artigas: ['Los libertos tienen batallón. Peleé ahí. La libertad entera me la siguen debiendo.', 'La tierra del reglamento nombra a los negros libres. Libres: ahí está el asunto.'],
-    portugues: ['Con el Imperio la cadena no se discute. Junto reales, que es lo único que no discute.', 'A mi hermano lo embarcaron para el norte. Con la bandera que fuera, se lo llevaron.'],
+    portugues: ['Con el Imperio nos devuelven al amo. Junto reales, y los junto callado.', 'A mi hermano lo embarcaron para el norte. Con la bandera que fuera, se lo llevaron.'],
     cruzada: ['La Florida declaró libres los vientres. Mis hijos ya nacidos quedaron afuera.', 'Me piden el brazo otra vez. Esta vez quiero el papel firmado antes, no después.'],
   },
   mujer: {
-    rey: ['El Rey, el Cabildo, el cura: a ninguno se le ocurrió preguntarme.', 'Mientras paguen los cueros y no se lleven a mi hijo, que gobierne quien quiera.'],
+    rey: ['El Rey, el Cabildo, el cura: a ninguno se le ocurrió preguntarme.', 'Mientras paguen los cueros y no se lleven a mi hijo, que gobierne quien quiera. Mi hijo cumple dieciséis.'],
     grito: ['Se fueron con las carretas. Las que quedamos arriamos, esquilamos y cobramos.', 'Mi marido eligió bando. Yo elegí quedarme con el campo, que alguien tiene que estar.'],
     artigas: ['El reglamento habla de viudas con hijos. Fui a reclamar. Todavía estoy yendo.', 'Cosí divisas para unos y después para otros. Cobro por adelantado, a los dos.'],
     portugues: ['Con los de ahora volvió el comercio. El que volvió entero de la guerra, no.', 'Llevo cartas en el ruedo de la pollera. No me preguntes para quién.'],
@@ -114,9 +114,9 @@ export function opinaDe(g: Forastero, minuto: number): string | null {
 // ---------- Lo que dicen los que hablan por un bando ----------
 const CAUSA: Record<IdBando, readonly [string, string]> = {
   artiguista: ['«Federación, tierra para el que la trabaje y que no mande uno de afuera. Así de largo.»', '«Acá no hay sueldo. Hay carne, cuando hay, y la causa.»'],
-  realista: ['«El Rey es el Rey. Lo demás es desorden con discurso.»', '«Orden, papeles y misa. El que anda derecho no tiene de qué cuidarse.»'],
+  realista: ['«El Rey es el Rey. Lo demás es desorden con discurso.»', '«Orden, papeles y misa. Al que anda derecho ni lo miramos. Bueno, lo miramos igual.»'],
   porteno: ['«Con Buenos Aires hay pólvora, paga y gobierno. Con los otros, entusiasmo.»', '«Una sola patria, desde el Plata. Las provincias después se arreglan.»'],
-  portugues: ['«Venimos a poner orden. El comercio ya lo agradece.»', '«Paga en fecha y paz en los caminos. Preguntá si antes había.»'],
+  portugues: ['«Venimos a poner orden. Los comerciantes ya nos saludan primero.»', '«Paga en fecha y paz en los caminos. Preguntá si antes había.»'],
 };
 export function causaDe(cual: IdBando, g: Forastero, minuto: number): string {
   if (cual === 'realista' && eraDe(minuto) === 'rey') return '«Acá no hay bandos, paisano: está el Rey. Y los que andan por la suya.»';

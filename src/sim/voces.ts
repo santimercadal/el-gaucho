@@ -41,21 +41,21 @@ export const deudaSabida = (m: Mundo, donde: Punto): Deuda | undefined => m.deud
 // ---------- Lo que dicen ----------
 type Quien = { id: string; pos: Punto; amigo: boolean; /** Ya te conocen de vista. */ vecino: boolean; ciudad: boolean };
 const GRITOS = {
-  siempre: ['¡Pagá la deuda, amarrete!', '¡Miren quién anda sin pagar!', '¡Para pedir, al galope! ¡Para pagar, al paso!', '¡Escondan la libreta, que ahí viene!', '¡Pagale {a}, che!'],
-  juego: ['¡El que pierde, paga!', '¡Para jugar te sobraban ganas! ¡Para pagar te faltan!', '¡Con plata ajena no se juega!'],
-  niega: ['¡Ahí va quien dijo que no paga!', '¡Hay que tener cara! ¡Pagale {a}!', '¡Ni vergüenza te queda!'],
-  ciudad: ['¡Pague lo que debe!', '¡Acá adentro también se sabe lo que debe!', '¡Mucho paseo y poca paga!'],
-  amigo: ['¡{n}! Andan diciendo que debés. Arreglalo.', '{n}, pagale {a}, que ya hablan hasta los perros.'],
-  acreedor: ['¡Acá estoy, eh! ¡Cuando quieras pagar!', '¡{r}! ¡No me olvido!'],
+  siempre: ['¡Pagá la deuda, amarrete!', '¡Lindo poncho! ¿También lo debés?', '¡Miren quién anda sin pagar!', '¡Para pedir, al galope! ¡Para pagar, al paso!', '¡Escondan la libreta, que ahí viene!', '¡Pagale {a}, che!', '¡Se te cayó algo! ¡Ah, no, era la vergüenza!'],
+  juego: ['¡El que pierde, paga!', '¡Para jugar te sobraban ganas! ¡Para pagar te faltan!', '¡Con plata ajena no se juega!', '¡Ahí va uno que canta flor y no paga!'],
+  niega: ['¡Ahí va quien dijo que no paga!', '¡Escondan la bolsa, que pasa el que no debe nada!', '¡Hay que tener cara! ¡Pagale {a}!', '¡Ni vergüenza te queda!'],
+  ciudad: ['¡Pague lo que debe!', '¡Esa deuda ya tiene canas!', '¡Acá adentro también se sabe lo que debe!', '¡Mucho paseo y poca paga!', '¡Cruce, cruce, que de esa vereda le cobran!'],
+  amigo: ['¡{n}! Andan diciendo que debés. Arreglalo.', '{n}, pagale {a}, que ya hablan hasta los perros.', '¡{n}! Arreglá lo de la deuda, que ya me cansé de defenderte.'],
+  acreedor: ['¡Acá estoy, eh! ¡Cuando quieras pagar!', '¡Mirá que sé contar hasta {r}!', '¡{r}! ¡No me olvido!'],
 } as const;
 const DICHOS = {
-  siempre: ['¿Así que le debés {r} {a}? Conmigo, al contado.', 'Me contaron que debés {r}. Las deudas ajenas se cuentan gratis.'],
-  camino: ['Vos sos {n}, ¿no? Llegó antes el cuento de tu deuda que vos.'],
-  niega: ['Dicen que {a} le dijiste que no pagabas, y en la cara. Eso corre más que un parejero.'],
-  ciudad: ['Me dicen que debe {r}. Acá las paredes oyen, y después conversan.'],
-  amigo: ['Andan diciendo que le debés {r} {a}. Yo digo que vas a pagar. No me hagas quedar mal.'],
-  acreedor: ['Son {r}. Lo digo por si se te pasó.', 'Buenas. Traés lo mío, me imagino. O una buena historia.'],
-  cura: ['«Perdónanos nuestras deudas» es del Padrenuestro, no de la pulpería. Son {r}. Andá y pagá.'],
+  siempre: ['¿Así que le debés {r} {a}? Conmigo, al contado.', 'Hablábamos de vos. Bueno, de los {r} que le debés {a}.', 'Me contaron que debés {r}. El que me lo contó debe más, pero de eso no habló.', 'Cada vez que te nombran sube la deuda. Hoy debés {r}, dicen. ¿Es eso o falta?'],
+  camino: ['Vos sos {n}, ¿no? Llegó antes el cuento de tu deuda que vos.', 'Por acá no te conocemos, {n}. A tu deuda sí: durmió en la posta.'],
+  niega: ['Dicen que {a} le dijiste que no pagabas, y en la cara. Eso corre más que un parejero.', '¿Es cierto que {a} le dijiste que no en la cara? Deber debe cualquiera. Eso no.'],
+  ciudad: ['Me dicen que debe {r}. Acá las paredes oyen, y después conversan.', 'Lo de su deuda se comentó a la salida de misa. Antes que el sermón.', 'Debe {r}, ¿verdad? No se sonroje, que en esta cuadra debemos todos. Menos, eso sí.'],
+  amigo: ['Andan diciendo que le debés {r} {a}. Yo digo que vas a pagar. No me hagas quedar mal.', '{n}, lo de tu deuda ya me lo contaron tres. A los tres les dije que se metieran en lo suyo.'],
+  acreedor: ['Son {r}. Lo digo por si se te pasó.', 'Te vi venir y pensé: ahí vienen mis {r}. ¿Vienen?', 'Buenas. Traés lo mío, me imagino. O una buena historia.', 'No te voy a hablar de la deuda. Te miro, nomás.'],
+  cura: ['«Perdónanos nuestras deudas» es del Padrenuestro, no de la pulpería. Son {r}. Andá y pagá.', 'Recé por su deuda de {r}. El cielo me contestó que pague usted.', 'Le debe {r} {a}, me dicen. De penitencia, páguele. Y dos avemarías, por la cara.'],
 } as const;
 /** «a Mosquera», «al Zurdo Funes». */
 export const aQuien = (con: string): string => { const n = nombreCon(con); return n.startsWith('El ') ? `al ${n.slice(3)}` : `a ${n}`; };
@@ -64,7 +64,8 @@ const cuenta = (s: string): number => [...s].reduce((h, c) => (h * 31 + c.charCo
 const hoy = (m: Mundo): number => Math.floor(m.minuto / MINUTOS_DIA);
 /** Cada cual, cada día, tiene una de tres: te lo grita, te lo dice si le hablás, o se lo calla. */
 const boca = (m: Mundo, id: string): number => deCelda(hoy(m), cuenta(id), 831);
-const elegir = (m: Mundo, id: string, l: readonly string[]): string => l[Math.floor(deCelda(hoy(m), cuenta(id), 832) * l.length)]!;
+/** Cada día la que sigue: la misma persona no repite la de ayer. */
+const elegir = (m: Mundo, id: string, l: readonly string[]): string => l[(hoy(m) + cuenta(id)) % l.length]!;
 const grito = (m: Mundo, q: Quien, d: Deuda): string =>
   poner(m, d, elegir(m, q.id, d.con === q.id ? GRITOS.acreedor : q.amigo ? GRITOS.amigo : q.ciudad ? GRITOS.ciudad : d.niega ? GRITOS.niega : d.clase === 'juego' ? GRITOS.juego : GRITOS.siempre));
 

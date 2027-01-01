@@ -1,6 +1,7 @@
 /** El dueño de la tierra: cae con un papel cuando ya hay rancho. */
 import { cartel } from './avisos.ts';
 import { cuelaPapel, papelDe } from './cabildo-papeles.ts';
+import { turna } from './charla-oficios.ts';
 import { PARTIDA } from './numeros-cabildo.ts';
 import { andarHacia, rutaVacia, type Ruta } from './camino.ts';
 import { rancho } from './casas.ts';
@@ -118,16 +119,16 @@ export function responder(m: Mundo, que: 'pagar' | 'hablar' | 'negarse'): boolea
   if (que === 'pagar') {
     if (m.jugador.plata < v.pide) { cartel(m, 'No te alcanza la plata.'); return false; }
     m.jugador.plata -= v.pide;
-    return arreglar('«Con esto, yo acá no vi ningún rancho.»');
+    return arreglar(turna(m, 'papel', ['«Con esto, yo acá no vi ningún rancho.»', '«¿Rancho? Yo lo único que vi fue pasto. Buenas tardes.»']));
   }
   if (que === 'hablar') {
     const trato = QUIENES.reduce((s, q) => s + m.trato[q], 0) / QUIENES.length;
-    if (azar(m) < Math.max(0.1, Math.min(0.9, 0.45 + m.fama / 200 + trato / 100 + labia(m)))) return arreglar('«Me hablaron bien de usted. Quédese, nomás.»');
-    negar(m, '«Las palabras no pagan la tierra. Ya volveré.»');
+    if (azar(m) < Math.max(0.1, Math.min(0.9, 0.45 + m.fama / 200 + trato / 100 + labia(m)))) return arreglar(turna(m, 'papel', ['«Me hablaron bien de usted. Quédese, nomás.»', '«Tengo tres que dicen que es buena gente. A mí nadie me defiende así. Quédese.»']));
+    negar(m, turna(m, 'papel', ['«Las palabras no pagan la tierra. Ya volveré.»', '«Habla bien. El juez también habla bien, y cobra. Hasta pronto.»']));
     return true;
   }
   if (que !== 'negarse') return false;
-  negar(m, '«Como quiera. Vuelvo, y no vuelvo solo.»');
+  negar(m, turna(m, 'papel', ['«Como quiera. Vuelvo, y no vuelvo solo.»', '«Mire bien el techo. Lo digo para que se acuerde.»']));
   return true;
 }
 

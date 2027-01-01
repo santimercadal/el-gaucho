@@ -183,7 +183,7 @@ export function noticia(f: Fecha): string {
   if (desde(1807, 8)) return 'Los ingleses se fueron de Montevideo. Dejaron trapos, cacharros y cuentas.';
   if (desde(1807, 1)) return 'Los ingleses tomaron Montevideo. Hasta un diario sacan.';
   if (desde(1806)) return 'Andan barcos ingleses por el Plata, y no vienen a saludar.';
-  if (desde(1805, 6)) return 'Llegó a Montevideo la vacuna contra la viruela. La trajeron en el cuerpo personas esclavizadas.';
+  if (desde(1805, 6)) return 'Llegó a Montevideo la vacuna contra la viruela. La trajeron viva, en el brazo de unos esclavos.';
   if (desde(1801)) return 'Hubo guerra: Portugal se quedó con las Misiones Orientales.';
   if (desde(1798)) return 'Los blandengues recorren la campaña y miran los cueros uno por uno.';
   return 'Están armando un cuerpo de blandengues para cuidar la campaña. Cuidarla de quién, habrá que ver.';
@@ -202,10 +202,10 @@ export function saludoDe(m: Mundo, quien: string): string {
   const delBando = saludoBandos(m, g);
   if (delBando) return delBando;
   const decir = (l: readonly string[]): string => sinRepetir(m, quien, l, c.f.dia + c.f.hora + semillaDe(quien)).replace('{n}', () => m.nombre);
-  if (g.oficio === 'soldado' && c.buscado) return decir(['A vos te tengo visto en algún papel. Quedate quieto.', '¡Alto! Esa cara la andan preguntando.']);
-  if (c.ren <= RENOMBRE.niega && g.oficio !== 'soldado') return decir(['Con vos no hablo ni del tiempo.', 'Mandate mudar.', 'Acá no hay nada para vos. Ni el saludo.']);
-  if (c.buscado && g.oficio === 'alcalde') return decir(['Su nombre lo tengo escrito, y no en la lista de invitados. Si quiere arreglarlo, pida audiencia.', 'Hay que tener cara para venir acá con lo que se dice de usted.']);
-  if (c.buscado && !c.frio) return decir(['Te andan buscando. Yo no te vi, y menos si me preguntan fuerte.', 'Hablá bajo, que tenés la partida pisando el rastro.']);
+  if (g.oficio === 'soldado' && c.buscado) return decir(['A vos te vi en un papel. El dibujo es malo, pero sos vos.', '¡Alto! Por esa cara dan recompensa. Poca, no te agrandes.', 'Quieto. Si te mirás tanto las espaldas, es por algo.']);
+  if (c.ren <= RENOMBRE.niega && g.oficio !== 'soldado') return decir(['Con vos no hablo ni del tiempo.', '¿Todavía tenés cara para saludar?', 'Mandate mudar.', 'Acá no hay nada para vos. Ni el saludo.', 'Date vuelta y salí por donde entraste.']);
+  if (c.buscado && g.oficio === 'alcalde') return decir(['Su nombre lo tengo escrito, y no en la lista de invitados. Si quiere arreglarlo, pida audiencia.', 'Viene usted solo al lugar donde lo buscan. Me ahorra la partida.']);
+  if (c.buscado && !c.frio) return decir(['Te andan buscando. Yo no te vi, y menos si me preguntan fuerte.', 'Pasaron por vos a la mañana. Dejaron bosta y una amenaza.', 'Hablá bajo, que tenés la partida pisando el rastro.']);
   const deuda = dichoSitio(m, g);
   if (deuda) return deuda;
   const ropa = Object.values(m.jugador.ropa).filter((r) => r.donde === 'puesta');
@@ -223,46 +223,46 @@ export function temasDe(m: Mundo, quien: string): { id: string; pregunta: string
   if (!q) return [];
   const { g, s } = q;
   const ren = renombreDe(m, g.sitio);
-  if (g.oficio === 'soldado') return [...(s?.id === 'montevideo' && !sinMuros() ? [{ id: 'entrar', pregunta: '¿Se puede pasar?' }] : []), { id: 'noticias', pregunta: '¿Qué novedades hay?' }, { id: 'rumbos', pregunta: '¿Qué hay por acá?' }];
+  if (g.oficio === 'soldado') return [...(s?.id === 'montevideo' && !sinMuros() ? [{ id: 'entrar', pregunta: '¿Se puede pasar?' }] : []), { id: 'noticias', pregunta: '¿Qué novedades hay?' }, { id: 'rumbos', pregunta: '¿Qué queda cerca de acá?' }];
   const paces = ren <= RENOMBRE.frio ? [{ id: 'paces', pregunta: 'Vengo a hacer las paces.' }] : [];
   if (ren <= RENOMBRE.niega) return paces;
   return [
     { id: 'rumbos', pregunta: g.oficio === 'baqueana' ? '¿Me enseña el campo?' : '¿Qué hay por acá?' },
     { id: 'noticias', pregunta: '¿Qué se dice?' },
     { id: 'paso', pregunta: '¿Cómo están los pasos?' },
-    { id: 'vida', pregunta: '¿Y cómo va lo suyo?' },
+    { id: 'vida', pregunta: '¿Y lo suyo, cómo anda?' },
     ...(COMERCIA.includes(g.oficio) ? [{ id: 'trato', pregunta: '¿Qué se puede tratar?' }] : []),
     ...(m.buscado >= 15 ? [{ id: 'partida', pregunta: '¿Preguntó alguien por mí?' }] : []),
     ...paces,
   ];
 }
 
-/** Lo que cuenta cada uno de lo suyo: dos maneras, según el día. */
+/** Lo que cuenta cada uno de lo suyo: varias maneras, según el día. */
 const VIDA: Record<OficioSitio, string[]> = {
-  posta: ['Cambio caballos, doy agua y escucho mentiras. Las mentiras no las cobro.', 'El chasque llega apurado, se lleva el mejor caballo y deja las gracias.'],
-  pulpero: ['Vendo al contado. Lo fiado me lo pagan en disculpas.', 'La reja no es por desconfiado. Es por la experiencia.'],
-  puestero: ['Cuidar vacas ajenas: ellas engordan y yo no.', 'Conté el rodeo tres veces y me dio tres cosas distintas.'],
-  estanciera: ['Desde que falta mi marido manejo yo, y las cuentas cierran mejor.', 'Los peones vienen, comen y se van. Las vacas, por lo menos, se quedan.'],
-  cacique: ['Los de las partidas hablan de paz y llegan armados.', 'Cambiamos caballos y cueros con quien viene de frente. Al que viene a escondidas lo miramos de cerca.'],
-  baqueana: ['Conozco cada paso y cada mentira de cada paso.', 'Me guío por el pasto, el viento y los pájaros. Los hombres preguntan y después no hacen caso.'],
-  cura: ['Bautizo, caso y entierro. Lo del medio lo arreglan ustedes.', 'La limosna da para velas. Para techo, hay que rezar aparte.'],
-  soldado: ['El sueldo viene atrasado. La disciplina, puntual.'],
-  vecina: ['Lavo, amaso, coso y crío. Después dicen que una está en la casa sin hacer nada.', 'Hago pasteles y los vendo. Mi compadre los prueba todos y no paga ninguno.'],
-  vecino: ['Changa hoy, changa mañana. Lo seguro es el hambre.', 'Junto para una tropilla. Tengo el freno, me faltan los caballos.'],
-  herrero: ['Hierro caro, carbón caro y el cliente quiere todo para ayer.', 'Arreglo frenos, facones y estribos. Las ideas torcidas no.'],
-  alcalde: ['Acá se discute todo el día y se decide a la hora de comer.', 'Tengo tres pleitos por un mismo alambique. Los tres tienen razón, según los tres.'],
-  escribano: ['Lo que no está escrito no pasó. Lo que está escrito, a veces tampoco.', 'Doy fe. Es lo único que doy gratis, y no siempre.'],
-  letrado: ['Estudié en Charcas ocho años para que me pregunten si va a llover.', 'La ley es clara. Los que la leen, no.'],
-  barraquero: ['Cueros entran, cueros salen. Yo me quedo con el olor y con la diferencia.', 'Miro marca por marca. Después miro la cara del que los trae.'],
-  patrona: ['Cuarto limpio, puerta con tranca y pago adelantado. Lo demás es poesía.', 'Tuve un inquilino poeta. Todavía me debe dos versos y cuatro meses.'],
-  capataz: ['Compré mi libertad cargando bultos. Ahora los cargan otros y yo cuento.', 'El barco no espera. El que espera es uno, y sin cobrar.'],
-  aguatero: ['El agua buena está afuera, en los pozos de la costa. Acá adentro es toda salada, como los precios.', 'Subo la calle lleno y la bajo cansado.'],
-  lavandera: ['Lavo para la mitad de esta ciudad. Sé quién se cambia y quién no.', 'Junto real por real. Hay cosas que no deberían tener precio, y lo tienen.'],
-  marinero: ['Mi barco sale mañana. Hace dos meses que sale mañana.', '¿Cómo se dice «rum»? Ah, caña. No es lo mismo, pero se aprende.'],
-  comica: ['Hago de reina los domingos. Los lunes remiendo la corona.', 'El público aplaude poco y come mucho. Prefiero al revés.'],
-  tendera: ['Género de Cádiz, botones de Inglaterra y paciencia de acá.', 'La ropa no hace al hombre, pero le abre la puerta.'],
-  farolero: ['Prendo la ciudad todas las noches y nadie me la agradece hasta que me olvido.', 'Con viento sur, prendo el mismo farol tres veces.'],
-  oficial: ['Orden, papeles y silencio. Con dos de los tres me arreglo.', 'De acá a la Aguada mando yo. Más allá manda el que tenga caballo.'],
+  posta: ['Cambio caballos, doy agua y escucho mentiras. Las mentiras no las cobro.', 'Una vez llegó un caballo sin chasque. Mandé el pliego con mi hijo y volvió hombre.', 'El chasque llega apurado, se lleva el mejor caballo y deja las gracias.'],
+  pulpero: ['Vendo al contado. Lo fiado me lo pagan en disculpas.', 'Aprendí a leer con la libreta. El abecedario de los que deben tiene todas las letras.', 'La reja la puse después del segundo tajo. Con el primero todavía creía en la gente.'],
+  puestero: ['Le engordo las vacas al patrón. Yo sigo entrando en el mismo chaleco.', 'Le puse nombre a cada vaca. Cuando se llevan una, no pregunto adónde.', 'Conté el rodeo tres veces y me dio tres cosas distintas. Mandé la del medio.'],
+  estanciera: ['Desde que falta mi marido manejo yo, y las cuentas cierran mejor. Lo extraño igual.', 'Me ofrecieron casamiento dos veces. Las dos miraban el campo cuando me lo decían.', 'Los peones vienen, comen y se van. Las vacas, por lo menos, se quedan.'],
+  cacique: ['Los de las partidas hablan de paz y llegan armados. Yo también hablo de paz, y cuento cuántos son.', 'Mi abuelo cruzaba de un río al otro sin ver un rancho. Mis nietos van a preguntar qué era cruzar.', 'Cambiamos caballos y cueros con quien viene de frente. Una vez nos quisieron pagar con espejos. Todavía nos reímos.'],
+  baqueana: ['Mi padre quería un hijo baqueano. Le salí yo, y nunca se perdió conmigo.', 'Guié a un capitán dos días. En el parte puso que el camino lo encontró él.', 'Me guío por el pasto, el viento y los pájaros. Los hombres preguntan y después no hacen caso.'],
+  cura: ['Bautizo, caso y entierro. Lo del medio lo arreglan ustedes.', 'Se me durmió un juez en el sermón. Hablé más fuerte y soñó conmigo.', 'La limosna da para velas. El techo lo estoy rezando aparte.'],
+  soldado: ['El sueldo viene atrasado. La disciplina, puntual.', 'Me enganché por el rancho y el poncho. El poncho lo están por mandar.', 'Extraño a mi vieja y a las papas de mi vieja. Más a las papas, no se lo digan.'],
+  vecina: ['Lavo, amaso, coso y crío. Después preguntan en qué se me va el día.', 'Estoy juntando para un horno propio. Con horno propio, al compadre le cobro.', 'Hago pasteles y los vendo. Mi compadre los prueba todos y no paga ninguno.'],
+  vecino: ['Changa hoy, changa mañana. Lo seguro es el hambre.', 'Hice un pozo para un abogado. Cuando salió agua, me dijo que había quedado muy hondo.', 'Junto para una tropilla. Tengo el freno, me faltan los caballos.'],
+  herrero: ['Hierro caro, carbón caro y el cliente lo quiere para ayer.', 'Mi hijo quiere ser músico. El oído se lo arruiné yo, pobre.', 'Arreglo frenos, facones y estribos. Un marido torcido me trajeron una vez, y no hubo caso.'],
+  alcalde: ['Acá se discute todo el día y se decide a la hora de comer.', 'Me dieron la vara por un año. Mis vecinos me dejaron de hablar el primer mes.', 'Tengo tres pleitos por un mismo alambique. El alambique lo tengo yo, en custodia, y anda muy bien.'],
+  escribano: ['Un hombre me pagó por borrar un apellido. Otro, por ponerlo. Era el mismo apellido.', 'Doy fe. Es lo único que doy, y con arancel.', 'Escribo cartas de amor para los que no saben. Las respuestas también.'],
+  letrado: ['Estudié en Charcas ocho años para que me pregunten si va a llover.', 'Gané un pleito de doce años. Para entonces el campo era de los nietos del otro.', 'Defendí a un hombre y al que lo acuchilló. Los dos quedaron conformes, que es rarísimo.'],
+  barraquero: ['Cueros entran, cueros salen. Yo me quedo con el olor y con la diferencia.', 'En Cádiz con estos cueros hacen botas, y me las venden. Camino arriba de mi propia pérdida.', 'Miro marca por marca. Después miro la cara del que los trae.'],
+  patrona: ['Alquilo cuartos desde que enviudé. Mi marido ocupaba más y pagaba menos.', 'Por la pared se oye todo. Lo de la dos se casa, y ella todavía no sabe.', 'Tuve un inquilino poeta. Todavía me debe dos versos y cuatro meses.'],
+  capataz: ['Compré mi libertad cargando bultos. Ocho años, real por real. El papel lo llevo cosido acá.', 'Veo bajar gente encadenada por esta misma tabla. Ese día no como.', 'El barco no espera. El que espera es uno, y sin cobrar.'],
+  aguatero: ['El agua buena está afuera, en los pozos de la costa. Acá adentro es toda salada, como los precios.', 'Al buey le puse Gobernador. Cuando lo reto en la calle, se dan vuelta varios.', 'Subo la calle lleno y la bajo cansado. Todavía no vi que nadie la hiciera al revés.'],
+  lavandera: ['Lavo para la mitad de esta ciudad. Sé quién se cambia y quién no.', 'Cantamos para no sentir el frío. Después dicen que estamos contentas.', 'Junto real por real. Hay cosas que no deberían tener precio, y lo tienen.'],
+  marinero: ['Mi barco sale mañana. Hace dos meses que sale mañana.', 'No soy inglés. Soy irlandés. Cuando entendés la diferencia, invitás otra.', '¿Cómo dicen ustedes «rum»? Ah, caña. No es lo mismo, pero insisto hasta que se parezca.'],
+  comica: ['Hago de reina los domingos. Los lunes remiendo la corona.', 'En misa no me saludan. El domingo a la noche lloran todas conmigo.', 'Anoche me silbó uno y lo callaron los otros. Lloré de orgullo, y eso no estaba en el papel.'],
+  tendera: ['Género de Cádiz, botones de Inglaterra y paciencia de acá.', 'Una señora me devuelve cada vestido después del baile. Le cobro el planchado.', 'Vestí de caballero a un tropero por ocho pesos. Le dijeron don toda la tarde. Después habló.'],
+  farolero: ['Prendo la ciudad todas las noches. Se acuerdan de mí la noche que me enfermo.', 'Mi gente es de las Misiones. Allá mi abuelo tocaba en la iglesia. Yo silbo, y a deshora.', 'Con viento sur, prendo el mismo farol tres veces. A la cuarta lo insulto y queda.'],
+  oficial: ['Pedí doscientos caballos y mandaron un inspector. Vino a pie.', 'Mi madre cree que estoy en la guerra. Le escribo que sí, porque esto de los papeles le daría más miedo.', 'De acá a la Aguada mando yo. Más allá manda el que tenga caballo.'],
 };
 
 const CON_FALTAS: readonly OficioSitio[] = ['pulpero', 'puestero', 'estanciera', 'vecina', 'vecino', 'herrero', 'posta'];
@@ -276,18 +276,18 @@ export function respuestaDe(m: Mundo, quien: string, tema: string): string[] {
   switch (tema) {
     case 'rumbos': {
       const lista = losRumbos(m, de, radioDe(g.oficio), s?.id);
-      if (g.oficio === 'soldado') return ['Se lo digo una vez, y no soy guía.', lista];
-      if (c.frio) return ['Campo para todos lados. Elegí uno y andate.', `Bueno: ${lista}`];
-      const extra = c.noche ? 'Pero de noche no salgas sin conocer: el campo de noche es todo igual.' : c.creciente ? 'Ojo, que el agua está alta.' : c.buscado ? 'Y por los pueblos, yo que vos no pasaba.' : 'Si te perdés, el caballo sabe volver. A su casa, no a la tuya.';
-      return [g.oficio === 'baqueana' ? 'Mirá, que lo dibujo en la tierra.' : c.elegir(['Te digo lo que hay.', 'Anotá, si sabés.']), lista, extra];
+      if (g.oficio === 'soldado') return [c.elegir(['Se lo digo una vez, y no soy guía.', 'Apunte, que de esto no doy copia.']), lista];
+      if (c.frio) return [c.elegir(['Campo para todos lados. Elegí uno y andate.', 'Cualquier rumbo te sirve, mientras no sea de vuelta para acá.']), `Bueno: ${lista}`];
+      const extra = c.noche ? 'De noche no salgas sin conocer. El que se pierde da vueltas al mismo rancho hasta que aclara.' : c.creciente ? 'Ojo, que el agua está alta.' : c.buscado ? 'Y por los pueblos, yo que vos no pasaba.' : 'Si te perdés, aflojale al caballo, que sabe volver. A su casa, no a la tuya.';
+      return [g.oficio === 'baqueana' ? c.elegir(['Mirá, que lo dibujo en la tierra. No lo pises hasta que te lo aprendas.', 'Cerrá los ojos y escuchá. Después vas a verlo solo.']) : c.elegir(['Te digo lo que hay.', 'Buscar, hay para todos lados. Llegar es otra cosa.', 'Lo digo una vez despacio y otra rápido. Vos sabrás cuál te sirve.']), lista, extra];
     }
-    case 'noticias': return [...noticiasEn(m.minuto, de).map((q) => contarComo(q.dicho, semillaDe(quien))), ...(s?.clase === 'toldos' ? [] : [cuentoDeuda(m, de) ?? []].flat()), c.elegir(['Eso es lo que llega. Lo que pasa de veras, vaya uno a saber.', 'Me lo contó un chasque, que se lo contó otro. Restale la mitad.', c.lluvia ? 'Con esta agua las noticias vienen atrasadas.' : 'Las noticias andan a caballo, y el caballo se cansa.'])];
+    case 'noticias': return [...noticiasEn(m.minuto, de).map((q) => contarComo(q.dicho, semillaDe(quien))), ...(s?.clase === 'toldos' ? [] : [cuentoDeuda(m, de) ?? []].flat()), c.elegir(['Eso es lo que llega. Lo que pasa de veras se sabe cuando vuelven los heridos.', 'Me lo contó un chasque, que se lo contó otro. Restale la mitad.', 'Y si oís lo contrario en otro lado, avisame, que yo lo repito igual.', c.lluvia ? c.elegir(['Con esta agua las noticias vienen atrasadas.', 'Lo nuevo quedó del otro lado del arroyo crecido.']) : 'Eso es de hace días. Para hoy ya habrá pasado otra cosa.'])];
     case 'paso': {
       const p = PASOS_RIO.reduce((a, b) => (dist(b.pos, de) < dist(a.pos, de) ? b : a));
       const donde = `El más cercano que conozco es ${p.nombre}, para el ${haciaDonde(de, p.pos)}, ${cuanto(de, p.pos)}.`;
-      const como = m.crecida.grande >= RIO.cierra ? 'El río grande está crecido: va a tardar días en bajar. Ni lo intentes.'
-        : m.crecida.chica >= RIO.cierra ? 'Los arroyos vienen crecidos. Esperá unas horas y bajan solos.'
-          : c.lluvia ? 'Todavía dan paso, pero si sigue lloviendo se cierran los chicos primero.' : 'Están dando paso. Aprovechá, que no dura para siempre.';
+      const como = m.crecida.grande >= RIO.cierra ? c.elegir(['El río grande está crecido: va a tardar días en bajar. Ni lo intentes.', 'El grande se salió de madre. Hay que esperarlo días, y no se apura por nadie.'])
+        : m.crecida.chica >= RIO.cierra ? c.elegir(['Los arroyos vienen crecidos. Esperá unas horas y bajan solos.', 'Están altos los chicos. Hacé noche, o siesta por lo menos: en unas horas se cruza.'])
+          : c.lluvia ? c.elegir(['Todavía dan paso, pero si sigue lloviendo se cierran los chicos primero.', 'Por ahora se cruza. Yo apuraría, que los chicos se cierran antes que los grandes.']) : c.elegir(['Están dando paso.', 'Se cruza bien. Mirá dónde entra la hacienda y entrá por ahí.']);
       return [como, donde];
     }
     case 'vida': {
@@ -296,10 +296,10 @@ export function respuestaDe(m: Mundo, quien: string, tema: string): string[] {
       const lugar = elSitio(sitio!);
       const suyo = lugar && n !== undefined && !vidaDespues(g.oficio) ? DE_DONDE[habitante(lugar, Number(n)).origen]?.[g.oficio] : undefined;
       if (suyo) lineas.push(suyo);
-      if (c.amigo) lineas.push(c.elegir(['A vos te lo cuento porque te conozco.', 'Vení cuando quieras, que siempre hay algo para hacer.']));
-      else if (c.f.anio >= 1811 && c.f.anio <= 1820) lineas.push('Y con la guerra, uno no sabe quién va a venir a cobrar mañana.');
-      else if (c.noche) lineas.push('Y ahora, con su permiso, que es tarde.');
-      if (hayGuerra(m.minuto) && CON_FALTAS.includes(g.oficio)) lineas.push(c.elegir(['Faltan hombres en todas las casas, y sobra lo que hay que hacer.', 'Todo sube, menos la paga. Hay taperas donde había gente.', 'El de enfrente volvió de la guerra con un brazo menos, y no habla de eso.']));
+      if (c.amigo) lineas.push(c.elegir(['A vos te lo cuento. A los otros les digo que todo bien.', 'Mirá todo lo que te estoy diciendo. Ni a mi familia.', 'Vení cuando quieras, que siempre hay algo para hacer.']));
+      else if (c.f.anio >= 1811 && c.f.anio <= 1820) lineas.push(c.elegir(['Y con la guerra, uno nunca sabe quién va a venir a cobrar mañana.', 'Cada ejército que pasa dice que es el último. Y se lleva la última gallina.']));
+      else if (c.noche) lineas.push(c.elegir(['Y ahora, con su permiso, que es tarde.', 'Siga mañana, que se me cierran los ojos.']));
+      if (hayGuerra(m.minuto) && CON_FALTAS.includes(g.oficio)) lineas.push(c.elegir(['En cada casa falta uno, y las mujeres ya aprendimos a arar y a domar.', 'Todo sube, menos la paga. Hay taperas donde había gente.', 'El de enfrente volvió de la guerra con un brazo menos, y no habla de eso.']));
       return lineas;
     }
     case 'trato': {
@@ -308,20 +308,20 @@ export function respuestaDe(m: Mundo, quien: string, tema: string): string[] {
         herrero: 'De mi fragua salen facones y hachas. Comprar, compro poco: alguna alhaja, un fierro viejo.',
         posta: `Te cambio el caballo cansado por uno fresco, ${reales(CABALLO.cambio)}. También vendo caballos, recado, alforjas y galleta.`,
         puestero: 'Vendo un caballo y compro otro, si no tiene historia.',
-        estanciera: 'Vendo caballos mansos y compro los buenos. El precio lo pongo yo, que para eso es mi estancia.',
+        estanciera: 'Vendo caballos mansos y compro los buenos. El precio lo pongo yo. Regatee si le hace ilusión.',
         cacique: 'Plata poca nos sirve. Por una damajuana te cambiamos el caballo cansado. Caballos, lazos y recados, se conversa.',
       };
-      return [dicen[g.oficio]!, c.frio ? 'A vos, más caro. Vos sabrás por qué.' : c.amigo ? 'Y a vos te hago precio.' : s && dist(s.pos, elPueblo('montevideo').pos) < TRATOS.lejos / 2 ? 'Acá cerca del puerto el cuero se paga bien.' : 'Lejos del puerto el cuero vale menos. No es cosa mía, es la distancia.'];
+      return [dicen[g.oficio]!, c.frio ? c.elegir(['A vos, más caro. Vos sabrás por qué.', 'El precio es ese y un poco más. El poco más es por lo que hiciste.']) : c.amigo ? c.elegir(['Y a vos te hago precio.', 'A vos te cobro menos. No me lo discutas, que me arrepiento.']) : s && dist(s.pos, elPueblo('montevideo').pos) < TRATOS.lejos / 2 ? 'Acá cerca del puerto el cuero se paga bien.' : 'Lejos del puerto el cuero vale menos. Yo no moví el puerto.'];
     }
     case 'partida':
-      return m.buscado >= PAISANOS.reconoce ? ['Preguntaron, y con nombre. Cambiá de rumbo y no vayas a los pueblos.', 'Si te cruzás una partida, o tenés con qué pagar o tenés caballo descansado.']
-        : m.buscado >= 40 ? ['Algo preguntaron. Si llevás cuero con marca, deshacete antes de cruzarlos.'] : ['Poca cosa. Si te portás unos días, se olvidan.'];
+      return m.buscado >= PAISANOS.reconoce ? ['Preguntaron, y con nombre. Cambiá de rumbo y no vayas a los pueblos.', 'Si te cruzás una partida, plata para pagar o caballo descansado. Las dos cosas, mejor.']
+        : m.buscado >= 40 ? ['Algo preguntaron. Si llevás cuero con marca, deshacete antes de cruzarlos.'] : ['Poca cosa. Portate bien unos días y se olvidan.'];
     case 'paces':
-      if (m.sabidos.includes(clavePaces(m, g.sitio))) return ['Ya te escuché hoy. Las paces no se hacen a los gritos ni de una sentada.'];
-      return [c.ren <= RENOMBRE.niega ? 'Mucho rato te tomó.' : 'Las paces se hacen con la conducta.', 'Está bien. Empezamos de nuevo, de a poco.'];
+      if (m.sabidos.includes(clavePaces(m, g.sitio))) return ['Ya te escuché hoy. Volvé otro día, y que de vos me hablen los otros.'];
+      return [c.ren <= RENOMBRE.niega ? 'Mucho rato te tomó.' : 'Te oigo. Falta ver qué hacés.', c.elegir(['Está bien. Empezamos de nuevo, de a poco.', 'Te creo la mitad. La otra mitad la traés con el tiempo.'])];
     case 'entrar':
       return ['¿Papeles?', c.f.anio === 1807 && c.f.mes >= 1 && c.f.mes < 8 ? 'Ahora mandan los ingleses, y piden papeles en dos idiomas. No tenés en ninguno.'
-        : c.lluvia ? 'Sin papeles no se entra. Mojado, tampoco: me ensucia la plaza.' : 'Sin papeles no se entra. Con esa pinta, con papeles habría que pensarlo.', 'Volvé cuando tengas uno firmado por alguien que sepa firmar.'];
+        : c.lluvia ? 'Sin papeles no se entra. Mojado, tampoco: me ensucia la plaza.' : 'Sin papeles no se entra. Y con esa pinta, aunque los tuvieras, los leería dos veces.', 'Volvé cuando tengas uno firmado por alguien que sepa firmar.'];
     default: return [];
   }
 }
@@ -466,11 +466,11 @@ export function vistaCruce(m: Mundo): Vista | null {
   if (q.estado === 'persigue') return { titulo: `¡Alto! ${q.nombre}`, parrafos: [`Te corren los ${cuerpoDe(anio)}. Galopá, metete en el monte o cruzá un arroyo.`], opciones: [] };
   switch (q.clase) {
     case 'tropero':
-      return vista(`${q.nombre}, tropero`, [tiempo, c.creciente ? '«Tengo la tropa parada por la creciente y la paciencia también.»' : '«Llevo la tropa y me faltan brazos. Si ayudás a juntar las que se abren, hay paga.»', ...(d.hablado ? ['«El camino, según lo vengo andando:»', losRumbos(m, q.pos, CARTA.cuenta)] : [])], [
+      return vista(`${q.nombre}, tropero`, [tiempo, c.creciente ? '«Tengo la tropa parada por la creciente, y a los peones contándome chistes viejos.»' : '«Me faltan brazos y me sobran vacas. Si ayudás a juntar las que se abren, hay paga.»', ...(d.hablado ? ['«Yo de caminos sé lo que pisan mis vacas. Oí:»', losRumbos(m, q.pos, CARTA.cuenta)] : [])], [
         ...a(!d.hablado, { que: 'hablar', rotulo: 'Preguntar por el camino' }),
         { que: 'pagar', rotulo: `Dar una mano (paga ${reales(caballo ? q.pide : Math.ceil(q.pide / 2))})` }, seguir]);
     case 'chasque':
-      return vista(`${q.nombre}, chasque`, [tiempo, '«Hablá rápido, que llevo un pliego y el que lo espera no tiene paciencia.»', ...(d.hablado ? [`«${noticiasEn(m.minuto, q.pos)[0]!.dicho}»`, c.creciente ? '«Y los pasos están cerrados: voy a tener que dar la vuelta.»' : '«Con eso te arreglás. Me voy.»'] : [])],
+      return vista(`${q.nombre}, chasque`, [tiempo, c.elegir(['«Hablá rápido, que llevo un pliego y el que lo espera no tiene paciencia.»', '«Diga. El caballo ya va corriendo, aunque no parezca.»']), ...(d.hablado ? [`«${noticiasEn(m.minuto, q.pos)[0]!.dicho}»`, c.creciente ? '«Y los pasos están cerrados: voy a tener que dar la vuelta.»' : '«No me pregunte más, que el pliego lo llevo cerrado y yo no leo.»'] : [])],
         [...a(!d.hablado, { que: 'hablar', rotulo: 'Pedirle noticias' }), seguir]);
     case 'mercachifle': {
       const vende = (Object.keys(BOLICHE) as Articulo[]).map((articulo): Opcion => ({ que: 'comprar', articulo, rotulo: `Comprar ${NOMBRE_ARTICULO[articulo]!} (${reales(precioMercachifle(m, articulo))})` }));
@@ -478,31 +478,31 @@ export function vistaCruce(m: Mundo): Vista | null {
         const b = m.jugador.bolsa.find((v) => v.articulo === articulo);
         return b ? [{ que: 'comprar', articulo, rotulo: `Venderle ${NOMBRE_ARTICULO[articulo]!} (${reales(precioBoliche(articulo, b.calidad, regateo(m).cobra))})` }] : [];
       });
-      return vista(`${q.nombre}, mercachifle`, [tiempo, c.lluvia ? '«Traigo de todo, y todo un poco mojado.»' : '«Traigo de todo un poco. Poco, sobre todo. Más caro que en la pulpería, pero la pulpería no camina.»'], [...vende, ...compra, seguir]);
+      return vista(`${q.nombre}, mercachifle`, [tiempo, c.lluvia ? '«Traigo de todo, y todo un poco mojado. La galleta se la regalo si me compra un facón. Mentira.»' : '«Traigo de todo un poco. Poco, sobre todo. Más caro que en la pulpería, pero la pulpería no camina.»'], [...vende, ...compra, seguir]);
     }
     case 'familia': {
       const quienes = d.variante && otraGente() ? (anio >= 1872 ? 'Una familia con todo en la carreta. Donde vivían pasó el alambre, y quedaron del lado de afuera.' : 'Una familia con todo en la carreta. La guerra les pasó por el rancho, dos veces.') : d.variante ? 'Una familia guaraní que baja de las misiones, con lo que pudo cargar.' : 'Una familia canaria, con la carreta hasta arriba y un gurí arriba de todo.';
-      if (q.pide > 0) return vista(`${q.nombre} y los suyos`, [quienes, tiempo, `«Se nos terminó todo. Con ${reales(q.pide)} o algo de comer llegamos al pueblo.»`], [
+      if (q.pide > 0) return vista(`${q.nombre} y los suyos`, [quienes, tiempo, `«Se nos terminó todo. Con ${reales(q.pide)} o algo de comer llegamos al pueblo. Pedir no es lo que hacemos siempre.»`], [
         { que: 'pagar', rotulo: `Darles ${reales(q.pide)}` },
         ...a(m.jugador.bolsa.some((b) => b.articulo === 'galleta'), { que: 'comprar', articulo: 'galleta', rotulo: 'Convidarles galleta' }),
         { que: 'negarse', rotulo: 'No tengo para darles' }]);
-      return vista(`${q.nombre} y los suyos`, [quienes, '«Arrimate, que donde comen cinco comen seis, si el sexto come poco.»', ...(d.hablado ? ['«Tomá galleta para el camino. Y mirá lo que vimos viniendo:»', losRumbos(m, q.pos, CARTA.cuenta)] : [])],
+      return vista(`${q.nombre} y los suyos`, [quienes, '«Arrimate. Donde comen cinco comen seis, si el sexto come poco.»', ...(d.hablado ? ['«Llevate galleta para el camino. Y mirá lo que vimos viniendo:»', losRumbos(m, q.pos, CARTA.cuenta)] : [])],
         [...a(!d.hablado, { que: 'hablar', rotulo: 'Sentarte un rato' }), seguir]);
     }
     case 'matrero':
-      return vista(`${q.nombre}, matrero`, [tiempo, `«Buenas. La bolsa o el disgusto: ${reales(q.pide)} y cada cual sigue entero.»`, ...(d.avisado ? ['«Se me está acabando la educación.»'] : [])], [
+      return vista(`${q.nombre}, matrero`, [tiempo, `«Buenas. Lindo día para no morirse. ${reales(q.pide)} y cada cual sigue entero.»`, ...(d.avisado ? ['«Se lo pedí bien. Eso ya se terminó.»'] : [])], [
         { que: 'pagar', rotulo: `Pagar (${reales(q.pide)})` }, { que: 'negarse', rotulo: 'Negarte y aguantar la pelea' },
         ...a(!!caballo, { que: 'seguir', rotulo: `Picar ${caballo ? nombreCaballo(caballo) : ''} y rajar` })]);
     case 'charruas': {
       // Después de Salsipuedes ya no hay toldos: quedan pocos, sueltos, y con cuidado de decir quiénes son.
       if (anio >= 1832) return vista(q.nombre, [tiempo, anio < 1850 ? '«En Salsipuedes nos llamaron para hablar. Los que quedamos ya no vamos cuando llaman.»' : '«Mi abuela era de los toldos. No lo ando diciendo. A vos te lo digo porque no preguntaste.»',
-        ...(d.hablado ? [c.buscado ? '«Hay gente armada preguntando por vos. No vayas por el camino.»' : '«A campo traviesa se ve menos la gente y más el campo.»', losRumbos(m, q.pos, CARTA.cuenta)] : [])], [
+        ...(d.hablado ? [c.buscado ? '«Hay gente armada preguntando por vos. No vayas por el camino.»' : '«Por el camino andan ellos. Nosotros, por donde no hay camino.»', losRumbos(m, q.pos, CARTA.cuenta)] : [])], [
         ...a(!d.hablado, { que: 'hablar', rotulo: 'Preguntar cómo está el campo' }),
         ...a(m.jugador.bolsa.some((b) => b.articulo === 'damajuana'), { que: 'comprar', articulo: 'damajuana', rotulo: 'Cambiar una damajuana por yuyos y un lazo' }),
         ...a(m.jugador.plata >= TRATOS.toldos.venta.lazo, { que: 'comprar', articulo: 'lazo', rotulo: `Comprar un lazo (${TRATOS.toldos.venta.lazo})` }), seguir]);
-      if (m.sabidos.includes(DATO)) return vista(`${q.nombre}, charrúa`, ['Te miran sin bajar del caballo.', '«Vos andás con las partidas. Con vos no se cambia nada.»'], [seguir]);
-      return vista(`${q.nombre}, charrúa`, [tiempo, anio >= 1811 ? '«Todos vienen a pedir lanzas y ninguno a devolver el campo.»' : '«Venimos a cambiar, no a pelear. Si vos venís a lo mismo, sobra campo.»',
-        ...(d.hablado ? [c.buscado ? '«Hay gente armada preguntando por vos. No vayas por el camino.»' : `«Los ${cuerpoDe(anio)} andan por los caminos. A campo traviesa se ven menos.»`, losRumbos(m, q.pos, CARTA.cuenta)] : [])], [
+      if (m.sabidos.includes(DATO)) return vista(`${q.nombre}, charrúa`, ['Te miran sin bajar del caballo.', '«Vos andás con las partidas. Mi hermana durmió en el monte por gente como vos. No cambiamos nada.»'], [seguir]);
+      return vista(`${q.nombre}, charrúa`, [tiempo, anio >= 1811 ? '«Todos vienen a pedirnos lanzas. Después, cuando se reparte, no se acuerdan de quién las llevó.»' : '«Venimos a cambiar. Yo miro tus cueros y vos mirás mi lazo. Si el precio es malo, nos reímos y listo.»',
+        ...(d.hablado ? [c.buscado ? '«Hay gente armada preguntando por vos. Ese camino hoy no te conviene.»' : `«Los ${cuerpoDe(anio)} andan por los caminos. A campo traviesa se ven menos.»`, losRumbos(m, q.pos, CARTA.cuenta)] : [])], [
         ...a(!d.hablado, { que: 'hablar', rotulo: 'Preguntar cómo está el campo' }),
         ...a(m.jugador.bolsa.some((b) => b.articulo === 'damajuana'), { que: 'comprar', articulo: 'damajuana', rotulo: 'Cambiar una damajuana por yuyos y un lazo' }),
         ...a(m.jugador.plata >= TRATOS.toldos.venta.lazo, { que: 'comprar', articulo: 'lazo', rotulo: `Comprar un lazo (${TRATOS.toldos.venta.lazo})` }),
@@ -518,11 +518,11 @@ export function vistaCruce(m: Mundo): Vista | null {
       const titulo = `${q.nombre}, partida de ${cuerpoDe(anio)}`;
       const debe = loQueCobra(m, d.factor);
       const p = porPapeles(m, k);
-      if (!debe) return vista(titulo, [tiempo, laPartidaEs(m) === 'tuya' ? '«¡Alto! ...Ah, sos vos, compañero. Pasá, pasá.»' : papeleta(m) ? '«Alto. Papeles.» Miran la papeleta y te la devuelven. «En regla. Siga.»' : c.amigo ? '«Adelante.»' : '«Alto. A ver esa bolsa... Cueros limpios, caballo en regla. Qué raro.»', ...(d.hablado ? [`«${noticiasEn(m.minuto, q.pos)[0]!.dicho}»`, losRumbos(m, q.pos, CARTA.cuenta)] : [])], [
+      if (!debe) return vista(titulo, [tiempo, laPartidaEs(m) === 'tuya' ? '«¡Alto! ...Ah, sos vos, compañero. Pasá, pasá.»' : papeleta(m) ? '«Alto. Papeles.» Miran la papeleta y te la devuelven. «En regla. Siga.»' : c.amigo ? '«Adelante.»' : '«Alto. A ver esa bolsa... Cueros limpios, caballo en regla. Qué raro. Sigan buscando... No, nada.»', ...(d.hablado ? [`«${noticiasEn(m.minuto, q.pos)[0]!.dicho}»`, losRumbos(m, q.pos, CARTA.cuenta)] : [])], [
         ...a(!d.hablado, { que: 'hablar', rotulo: 'Preguntar novedades' }),
         ...a(!m.sabidos.includes(DATO) && anio < 1832, { que: 'pagar', rotulo: 'Contarles dónde viste toldos (5 reales)' }), seguir]);
-      const porque = [...(laPartidaEs(m) === 'enemiga' ? ['«Miren quién viene. Este anda con los otros.»'] : []), ...(p.vago ? ['«¿Y la papeleta? No hay. Eso es andar de vago.»'] : []), ...(p.pendiente ? ['«Y acá figura una multa sin pagar.»'] : []), ...(k.buscado && !p.perdonado ? ['«Vos sos el que andan buscando.»'] : []), ...(k.cueros ? ['«Esos cueros tienen marca, y la marca no es tuya.»'] : []), ...(k.caballo ? ['«Ese caballo lo conocemos.»'] : [])];
-      return vista(titulo, [d.alcanzado ? '«Lindo galope. Ahora se paga doble.»' : d.factor > 1 ? '«¿Encima charlatán? Ahora es doble.»' : d.factor < 1 ? '«Bueno. Por ser vos, la mitad.»' : '«Alto ahí, en nombre de la autoridad.»', ...porque,
+      const porque = [...(laPartidaEs(m) === 'enemiga' ? ['«Miren quién viene. Este anda con los otros.»'] : []), ...(p.vago ? ['«¿Y la papeleta? No hay. Eso es andar de vago.»'] : []), ...(p.pendiente ? ['«Y acá figura una multa sin pagar.»'] : []), ...(k.buscado && !p.perdonado ? ['«Esa cara la tengo en un papel. Vos sos el que andan buscando.»'] : []), ...(k.cueros ? ['«Esos cueros tienen marca, y la marca no es tuya.»'] : []), ...(k.caballo ? ['«Ese caballo lo conocemos. A vos te vamos a conocer ahora.»'] : [])];
+      return vista(titulo, [d.alcanzado ? '«Lindo galope. Ahora se paga doble.»' : d.factor > 1 ? '«¿Encima charlatán? Ahora es doble.»' : d.factor < 1 ? '«Bueno. Por ser vos, la mitad. Y no lo cuentes.»' : '«Alto ahí, en nombre de la autoridad.»', ...porque,
         `La multa es de ${reales(debe)}${k.cueros || k.caballo ? ', y lo ajeno se queda con ellos' : ''}. Si no te alcanza, se llevan lo que tengas.`], [
         { que: 'pagar', rotulo: `Pagar (${reales(Math.min(debe, m.jugador.plata))})` },
         ...a(!d.hablado && !d.alcanzado, { que: 'hablar', rotulo: 'Tratar de arreglarlo conversando' }),

@@ -1,6 +1,7 @@
 /** Dar la palabra, cumplirla, faltar a ella e irse. */
 import { cartel } from './avisos.ts';
 import { agregar, lugaresBolsa, tiene, dar } from './bolsa.ts';
+import { turna } from './charla-oficios.ts';
 import { dejarEn } from './montones.ts';
 import { enemigosDe, losDe, seFia, vigente } from './bandos-base.ts';
 import { tratarBando } from './bandos.ts';
@@ -22,9 +23,9 @@ export const deLicencia = (m: Mundo): boolean => (m.tropa.enganche?.licencia ?? 
 export function porQueNoEnganchar(m: Mundo, bando: IdBando): string | null {
   if (!vigente(bando, m.minuto)) return 'Eso ya no existe.';
   if (m.tropa.enganche) return 'Ya diste tu palabra.';
-  if (desertorDe(m, bando)) return '«Vos ya te fuiste una vez. Acá no se olvida.»';
+  if (desertorDe(m, bando)) return turna(m, bando, ['«Vos ya te fuiste una vez. Acá no se olvida.»', '«Tu nombre lo tengo en otra lista. Andate antes que la lea.»']);
   const mio = m.bandos.mio?.cual;
-  if (m.bandos.trato[bando] <= BANDO.enemigo || (mio && mio !== 'propio' && mio !== bando && enemigosDe(bando, m.minuto).includes(mio) && seFia(m))) return '«Con vos no. Sabemos con quién andás.»';
+  if (m.bandos.trato[bando] <= BANDO.enemigo || (mio && mio !== 'propio' && mio !== bando && enemigosDe(bando, m.minuto).includes(mio) && seFia(m))) return turna(m, bando, ['«Con vos no. Sabemos con quién andás.»', '«¿Para que cuentes cuántos somos? No.»']);
   return null;
 }
 
@@ -100,9 +101,9 @@ export function licenciar(m: Mundo, texto: string): void {
 export const porQueNoLicencia = (m: Mundo): string | null => {
   const e = m.tropa.enganche;
   if (!e) return '«¿Licencia de qué? Vos no sos de acá.»';
-  if (deLicencia(m)) return '«Ya tenés permiso. Andá nomás.»';
-  if (e.faltas >= LICENCIA.faltas) return '«Con esas faltas, ni hasta la esquina.»';
-  if (e.merito < LICENCIA.merito) return '«Primero ganátela. Cumplí unas órdenes.»';
+  if (deLicencia(m)) return turna(m, e.bando, ['«Ya tenés permiso. Andá nomás.»', '«¿Qué hacés todavía acá? Te di los meses.»']);
+  if (e.faltas >= LICENCIA.faltas) return turna(m, e.bando, ['«Con esas faltas, ni hasta la esquina.»', '«Cuando te busqué no estabas. Ahora no te encuentro el permiso.»']);
+  if (e.merito < LICENCIA.merito) return turna(m, e.bando, ['«Primero ganátela. Cumplí unas órdenes.»', '«Permiso piden todos. Traeme hecho algo y vemos.»']);
   return null;
 };
 export function darLicencia(m: Mundo): boolean {
@@ -112,7 +113,7 @@ export function darLicencia(m: Mundo): boolean {
   e.merito -= LICENCIA.merito;
   e.licencia = Math.floor(m.minuto) + LICENCIA.dias * MINUTOS_DIA;
   e.orden = null;
-  cartel(m, `«Cuatro meses. Ni uno más. Y el que no vuelve, ya se sabe.»`);
+  cartel(m, turna(m, 'licencia', ['«Cuatro meses. Ni uno más. Y el que no vuelve, ya se sabe.»', '«Cuatro meses. Besá a los tuyos y volvé.»']));
   return true;
 }
 export const pagaDelMes = (m: Mundo, bando: IdBando): number => ENGANCHE.paga + ENGANCHE.porGrado * gradoDe(m, bando);

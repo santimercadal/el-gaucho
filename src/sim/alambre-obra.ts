@@ -3,6 +3,7 @@ import { FRENTE, cuadrillasCerca, tramoDe, type Cuadrilla } from './alambre-traz
 import { avisar, cartel, reales } from './avisos.ts';
 import { montado } from './caballos.ts';
 import { DE_OBRA, caras } from './charla-alambre.ts';
+import { turna } from './charla-oficios.ts';
 import { danar } from './cuerpo.ts';
 import { aprendeVos } from './destrezas.ts';
 import { dist } from './lugares.ts';
@@ -69,7 +70,7 @@ export function porQueNoContratar(m: Mundo): string | null {
   const c = capatazCerca(m);
   if (!c) return 'A esta hora no hay nadie trabajando.';
   if (m.alambre.debe) return '«Usted es el de las porteras. Primero pague.»';
-  if (m.alambre.dia === hoy(m) && m.alambre.hoy >= OBRA.porDia) return '«Por hoy está. Las manos también se gastan.»';
+  if (m.alambre.dia === hoy(m) && m.alambre.hoy >= OBRA.porDia) return turna(m, 'obra', ['«Por hoy está. Las manos también se gastan.»', '«Basta por hoy. Muestre las manos. ¿Ve? Basta.»']);
   return proximo(m, c) < 0 ? '«Este tramo ya está. Busque a los otros, más allá.»' : null;
 }
 export function contratar(m: Mundo): boolean {
@@ -77,7 +78,7 @@ export function contratar(m: Mundo): boolean {
   const no = porQueNoContratar(m);
   if (!c || no) { if (no) cartel(m, no); return false; }
   trabajos.set(m, { c, hechos: 0, paso: 'pozo', t: 0, tramo: proximo(m, c) });
-  cartel(m, '«Empiece por el pozo. Hondo, que el poste no es de adorno.»');
+  cartel(m, turna(m, 'obra', ['«Empiece por el pozo. Hondo, que el poste no es de adorno.»', '«El pozo, hasta el codo. Después hablamos del poste.»']));
   return true;
 }
 /** Dónde hay que pararse. */
@@ -89,7 +90,7 @@ export function soltarObra(m: Mundo): void {
   const lejos = dist(m.jugador.pos, tramoDe(w.c, w.tramo)) > 260;
   if (!lejos && seTrabaja(m) && !m.muerte) return;
   trabajos.delete(m);
-  if (!m.muerte) cartel(m, lejos ? 'Dejaste la cuadra a medio hacer. No se paga.' : '«Hasta acá llegamos. Mañana se sigue.»');
+  if (!m.muerte) cartel(m, lejos ? 'Dejaste la cuadra a medio hacer. No se paga.' : turna(m, 'obra', ['«Hasta acá llegamos. Mañana se sigue.»', '«No se ve el hilo. Mañana.»']));
 }
 export function rotuloObra(m: Mundo): { rotulo: string; avance: number | null } | null {
   const w = trabajos.get(m);

@@ -12,7 +12,7 @@ export const GRITOS = {
   carga: { artiguista: ['¡A ese!', '¡Vamos!'], realista: ['¡A ese!', '¡A la carga!'], porteno: ['¡A la carga!', '¡A ese!'], portugues: ['Em frente!', 'Esse aí!'], ingles: ['Charge!'] } satisfies Record<Lado, readonly string[]>,
   bala: '¡Al suelo!',
   rendite: { artiguista: '¡Rendite!', realista: '¡Ríndase!', porteno: '¡Rendite!', portugues: 'Renda-se!', ingles: 'Surrender!' } satisfies Record<Lado, string>,
-  bajen: '¡Bajenlo!', baja: '¡Bajenla!',
+  bajen: '¡Bájenlo!', baja: '¡Bájenla!',
   manada: '¡La caballada!',
 };
 
@@ -23,7 +23,7 @@ export const BANDO_PELEA = (l: Lado, k: number): string =>
 const NOMBRES: Record<Voz, readonly string[]> = {
   oficial: [], mozo: ['Lorenzo Báez', 'Fermín Olmos', 'Justo Cardozo', 'Nicanor Paz', 'Isidro Luna'], veterano: ['Ciriaco Benítez', 'Rufino Suárez', 'Gregorio Maciel', 'Tadeo Ferreira'],
   liberto: ['Manuel Antonio', 'Joaquín Congo', 'José Mozambique', 'Mateo Cabinda', 'Pedro Benguela'], lancera: ['Juana Bautista', 'María Abiaré', 'Felipa Ríos'],
-  charrua: ['Avelino', 'Ventura', 'Perico'], guarani: ['Ignacio Guaracy', 'Pascual Arapí'], recluta: [], caballerizo: ['Baltasar', 'Crispín', 'Zoilo', 'Hermenegildo'], enfermera: ['Ña Paula', 'Encarnación', 'Doña Simona', 'La Negra Rosario'],
+  charrua: ['Avelino', 'Ventura', 'Perico'], guarani: ['Ignacio Guaracy', 'Pascual Arapí'], recluta: [], caballerizo: ['Baltasar', 'Crispín', 'Zoilo', 'Hermenegildo'], enfermera: ['Ña Paula', 'Encarnación', 'Doña Simona', 'Rosario la partera'],
 };
 const DE_LADO: Record<Lado, Partial<Record<Voz, readonly string[]>>> = {
   artiguista: { oficial: ['Alférez Medina', 'Teniente Silveira', 'Capitán Cuadra'], recluta: ['Venancio'] },
@@ -88,7 +88,7 @@ const DICE: Record<Exclude<Voz, 'oficial'>, Dice> = {
       '«Vamos aparte, y nos vamos cuando queremos. Así quedó hablado.»', '«Los de enfrente nos corren de la tierra. Los de acá, todavía no. Hoy alcanza.»',
       '«Nos piden que carguemos primero. Después, para el reparto, nos piden que esperemos.»',
     ],
-    gano: '«Nos llevamos los caballos que son nuestros. Y alguno más.»', perdio: '«Conozco el monte. Ellos, no. Vení por acá.»',
+    gano: '«Nos llevamos los caballos que son nuestros. Y alguno más.»', perdio: '«Por el monte no entran a caballo. Vení, y pisá donde piso.»',
   },
   guarani: {
     antes: ['«Mi pueblo ardió. No quedó campana ni techo. De ahí vengo.»', '«Andresito nos enseñó a formar, y a leer la orden antes de cumplirla.»', '«Somos los de a pie, los del frío. Somos los que más venimos cayendo.»'],

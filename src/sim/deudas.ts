@@ -4,6 +4,7 @@ import { avisar, cartel, reales } from './avisos.ts';
 import { dar, gastar } from './bolsa.ts';
 import { andarHacia, rutaVacia, type Ruta } from './camino.ts';
 import { montado, nombreCaballo, tirarAlforjas } from './caballos.ts';
+import { turna } from './charla-oficios.ts';
 import { persona, renombreDe, semillaDe } from './charla-pais.ts';
 import { coordenada, entero, lista, mirada, num, propio, uno } from './guardado.ts';
 import { aprendeVos, labia as conLabia, puede } from './destrezas.ts';
@@ -109,7 +110,7 @@ function negarse(m: Mundo, d: Deuda): boolean {
   fama(m, FIADO.niega.fama);
   if (elParroquiano(d.con)) quererMas(m, d.con, FIADO.niega.trato); else quererPulpero(m, d.con, FIADO.niega.trato);
   if (m.cobrador?.con === d.con) irse(m);
-  cartel(m, '«Está bien. Pero esto se va a saber.»');
+  cartel(m, turna(m, d.con, ['«Está bien. Pero esto se va a saber.»', '«Repetímelo mirándome. Bueno. Ya vas a ver quién se entera.»']));
   return true;
 }
 function pagar(m: Mundo, con: string, que: 'plata' | 'mitad' | 'trabajo' | 'nada' | number): boolean {
@@ -124,13 +125,13 @@ function pagar(m: Mundo, con: string, que: 'plata' | 'mitad' | 'trabajo' | 'nada
     m.jugador.plata -= vale;
     embolsa(m, con, vale);
   } else if (que === 'trabajo') {
-    if (elParroquiano(con)) return no(m, '«¿Trabajo? Yo quiero la plata.»');
-    if (m.jugador.cuerpo.sueno < 25 || m.jugador.cuerpo.salud < 25) return no(m, '«Así como estás no me servís ni de estorbo.»');
+    if (elParroquiano(con)) return no(m, turna(m, con, ['«¿Trabajo? Yo quiero la plata.»', '«Trabajar, trabajo yo. Vos pagá.»']));
+    if (m.jugador.cuerpo.sueno < 25 || m.jugador.cuerpo.salud < 25) return no(m, turna(m, con, ['«Así como estás no me servís ni de estorbo.»', '«Andá a dormir. Te me caés arriba de la mercadería.»']));
     vale = Math.min(FIADO.trabajo, d.cuanto);
   } else {
     const b = m.jugador.bolsa[que];
     const por = b ? valeEnPago(b.articulo, b.calidad) : 0;
-    if (!b || !por) return no(m, '«Eso no me sirve.»');
+    if (!b || !por) return no(m, turna(m, con, ['«Por eso no te tacho ni un real.»', '«Con eso no cobro yo ni cobra nadie.»']));
     vale = Math.min(por, d.cuanto);
     gastar(m, que);
   }
@@ -280,7 +281,7 @@ function conCobrador(m: Mundo, que: 'plazo' | 'mentir' | 'pelear'): boolean {
   const c = m.cobrador;
   const d = c && deudaCon(m, c.con);
   if (!c || !d || c.estado === 'seVa' || !cobradorAlLado(m)) return false;
-  if (montado(m)) return no(m, '«Bajate del caballo, que no te voy a hablar desde abajo.»');
+  if (montado(m)) return no(m, turna(m, 'cobrador', ['«Bajate del caballo, que no te voy a hablar desde abajo.»', '«Pie a tierra. Las cuentas se hacen parado.»']));
   const pelear = (): boolean => {
     // A quien está por parir no se le pega: se lleva lo que hay.
     if (embarazoAvanzado(m)) { cobrarseCon(m, d.con); cartel(m, 'Te miró la panza, bajó la mano y se cobró con lo que tenías.'); return true; }
@@ -289,12 +290,12 @@ function conCobrador(m: Mundo, que: 'plazo' | 'mentir' | 'pelear'): boolean {
   };
   if (que === 'pelear') return pelear();
   if (que === 'plazo') {
-    if (d.plazo) { faltar(m, d); cartel(m, '«Plazo ya tuviste. Se terminó la libreta.»'); return pelear(); }
-    if (azar(m) >= labia(m, 'palabra') + 0.25 - d.faltas * 0.2) { cartel(m, '«No vine a escuchar.»'); return pelear(); }
+    if (d.plazo) { faltar(m, d); cartel(m, turna(m, 'cobrador', ['«Plazo ya tuviste. Se terminó la libreta.»', '«¿Otro plazo? El primero todavía lo estoy esperando.»'])); return pelear(); }
+    if (azar(m) >= labia(m, 'palabra') + 0.25 - d.faltas * 0.2) { cartel(m, turna(m, 'cobrador', ['«No vine a escuchar.»', '«Hablás lindo. Yo cobro feo.»'])); return pelear(); }
     d.plazo = m.minuto + FIADO.plazo;
     aprendeVos(m, 'palabra', 1.5);
     irse(m);
-    cartel(m, '«Dos días. Al tercero no hablo.»');
+    cartel(m, turna(m, 'cobrador', ['«Dos días. Al tercero no hablo.»', '«Dos días te doy, y porque hoy me duele la mano.»']));
     return true;
   }
   if (que !== 'mentir') return false;
@@ -302,11 +303,11 @@ function conCobrador(m: Mundo, que: 'plazo' | 'mentir' | 'pelear'): boolean {
     darAire(m, d, FIADO.atrasa);
     aprendeVos(m, 'mañas', 2);
     irse(m);
-    cartel(m, '«¿Que ya pagaste? Voy a preguntar.» Y se fue a preguntar.');
+    cartel(m, turna(m, 'cobrador', ['«¿Que ya pagaste? Voy a preguntar.» Y se fue a preguntar.', '«A mí nadie me avisó que pagaste.» Montó y se fue a averiguar.']));
     return true;
   }
   faltar(m, d);
-  cartel(m, '«Mentís mal. Y encima, a mí.»');
+  cartel(m, turna(m, 'cobrador', ['«Mentís mal. Y encima, a mí.»', '«Ese cuento lo oí tres veces esta semana. Mejor contado.»']));
   return pelear();
 }
 /** Cómo terminó la pelea con quien cobraba. */
@@ -352,7 +353,7 @@ function conDeudor(m: Mundo, quien: string, que: 'cobrar' | 'perdonar' | 'pelear
   }
   if (que === 'cobrar') {
     const van = cobrarDe(m, quien, q.cuanto);
-    if (!van) return no(m, '«Hoy no traje. Mañana, sin falta.»');
+    if (!van) return no(m, turna(m, p.id, ['«Hoy no traje. Mañana, sin falta.»', '«Justo hoy salí sin nada. ¡Qué cosa!»', '«Me acordé de vos toda la semana. De la plata, hoy.»']));
     cartel(m, m.deben.includes(q) ? `Te dio ${reales(van)}. Quedan ${q.cuanto}.` : `Te pagó ${reales(van)}.`);
     return true;
   }
@@ -377,11 +378,11 @@ function fiar(m: Mundo, articulo: Articulo): boolean {
   const p = pulperoCerca(m);
   const precio = (PRECIOS.venta as Partial<Record<Articulo, number>>)[articulo];
   if (!p || !precio || !seVende(articulo, fechaDe(m.minuto).anio)) return false;
-  if (credito(m, p.con) < precio) return no(m, malaPaga(m, p.con) ? '«Primero lo que debe.»' : '«Hasta ahí no llega mi confianza.»');
+  if (credito(m, p.con) < precio) return no(m, malaPaga(m, p.con) ? turna(m, p.con, ['«Primero lo que debe.»', '«Mire la libreta. ¿Ve su nombre? Eso va primero.»']) : turna(m, p.con, ['«Hasta ahí no llega mi confianza.»', '«Fiado, hasta ahí. De ahí para arriba, contado.»']));
   if (!dar(m, articulo, 1)) return no(m, 'No entra más en la bolsa.');
   deber(m, p.con, precio, 'fiado');
   avisar(m, { tipo: 'consiguio', articulo, cantidad: 1 });
-  cartel(m, '«Va a la libreta.»');
+  cartel(m, turna(m, p.con, ['«Va a la libreta.»', '«Lo anoto. Con tinta, no con tiza.»', '«Anotado. Yo no me olvido, y la libreta menos.»']));
   return true;
 }
 export function pedidoDeudas(m: Mundo, p: Pedido): boolean | null {

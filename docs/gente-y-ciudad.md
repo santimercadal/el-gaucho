@@ -111,3 +111,5 @@ Lo que falta confirmar: reñideros de gallos, plaza de toros, serenos, cafés y 
 - Imprenta, Cabildo y prensa: [politica-y-letrados.md](politica-y-letrados.md)
 
 **[a verificar]** Lo que cuentan de su oficio y de su origen algunos vecinos al charlar (`src/sim/charla-oficios.ts`): bordado de ornamentos y fabricación de violines aprendidos en las Misiones Orientales, las salas de nación de los domingos en Montevideo y las promesas de tierra a las familias canarias. Son de color, no cambian ninguna regla.
+
+**[a verificar]** Lo que se nombra al pasar en `src/sim/charla-oficios.ts`, `charla-pais.ts` y `ciudad-despues.ts`, también de color: el quillapí entre los charrúas, marineros irlandeses en el puerto, los muertos que aparecían votando y el paso del sebo al aceite y al gas en los faroles de Montevideo.

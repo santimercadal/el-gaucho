@@ -1,6 +1,7 @@
 /** Montevideo adentro de los muros: la guardia de los portones, el cuarto, el trabajo, la barraca, la tienda, la Casa de Comedias y los tambores. */
 import { cartel } from './avisos.ts';
 import { montado } from './caballos.ts';
+import { turna } from './charla-oficios.ts';
 import { correrJoao, FONDO_BARRACA, llamarJoao, moverJoao, escuchar, pagarLibertad, pleitear, ponerPlata, proponerFuga } from './ciudad-joao.ts';
 import { actualizarPortones, cruzarMuro, pedirPaso, puertaCerrada, tienePaso } from './ciudad-porton.ts';
 import { PUERTA_CASA, PUERTA_CUARTO } from './ciudad-techo.ts';
@@ -105,7 +106,7 @@ export function pedidoCiudad(m: Mundo, p: Pedido): boolean | null {
   if (!Object.hasOwn(CON, p.que)) return false;
   const g = enfrente(m, CON[p.que]!);
   if (!g) return no('No está. Arrimate donde anda.');
-  if (p.que === 'colocar' && g.sitio === 'intramuros') return no('«Acá adentro, con el resguardo al lado, ni loco.»');
+  if (p.que === 'colocar' && g.sitio === 'intramuros') return no(turna(m, g.quien, ['«Acá adentro, con el resguardo al lado, ni loco.»', '«Guardá eso. Del otro lado de la muralla, hablamos.»']));
   switch (p.que) {
     case 'changa': return tomarChanga(m, CLASE_DE[g.oficio] ?? 'bultos');
     case 'alquilar': return alquilar(m, Number(d));

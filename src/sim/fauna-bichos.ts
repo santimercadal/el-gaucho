@@ -41,7 +41,7 @@ function embestir(m: Mundo, b: Bicho, a: Animo, d: number, dt: number, libre: (x
   const pasa = (humor: Bicho['humor'], t: number): void => { b.humor = humor; b.corre = humor === 'embiste'; a.t = t; };
   if (!b.humor) {
     if (d > (j.agachado ? CHANCHO.veAgachado * sigilo(m) : CHANCHO.ve)) return false;
-    if (!b.golpes) cartel(m, 'El chancho bufa y se te planta. Corréte de costado cuando embista.');
+    if (!b.golpes) cartel(m, 'El chancho bufa y se te planta. Correte de costado cuando embista.');
     pasa('bufa', CHANCHO.bufa);
   }
   if (b.humor === 'bufa') {

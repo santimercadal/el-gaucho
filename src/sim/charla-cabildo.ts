@@ -30,7 +30,7 @@ const EN_CELDA_DESPUES: Partial<Record<Celda, DeLaCelda>> = {
   },
   portugues: {
     nombre: 'Joaquim', quien: 'un contrabandista de Río Grande',
-    llega: '«Boa noite. Cama dura, caldo ralo, e você com cara de novo.» Cruza mercadería y lo dice riéndose.',
+    llega: '«Boa noite. Cama dura, caldo ralo, e você com cara de novo.» Cruza mercadería y lo cuenta riéndose.',
     charla: ['«Yerba, tabaco y ganado. Todo el mundo compra y después me mete preso el mismo que compró.»', '«El sargento cambia la guardia cuando canta el gallo. El gallo a veces se equivoca.»', '«La frontera la corrieron tantas veces que mi casa fue de tres países. La casa no se movió.»'],
     saber: 'mañas', leccion: 'Te cose un dobladillo falso donde entran dos reales y una carta.',
   },
@@ -57,12 +57,12 @@ export const EN_CELDA: Record<Celda, DeLaCelda> = {
   charrua: {
     nombre: 'Guidaí', quien: 'un charrúa agarrado en una partida',
     llega: 'El otro preso no saluda: mira la claraboya. Al rato dice su nombre, una vez.',
-    charla: ['«Nos corrieron de noche. A las mujeres y a los chicos los repartieron en las casas de acá.»', '«Ustedes preguntan de quién es la vaca. Nosotros, de quién es el campo. Nadie contesta.»', '«El viento entra por esa pared. Mañana llueve. Vas a ver.»'],
+    charla: ['«Nos corrieron de noche. A las mujeres y a los chicos los repartieron en las casas de acá.»', '«Ustedes preguntan de quién es la vaca. Yo pregunté de quién era el campo y me trajeron acá.»', '«Me preguntaron el nombre cuatro veces y escribieron cuatro distintos. A ver cuál sueltan.»'],
     saber: 'monte', leccion: 'Te enseña a oír quién pasa por la calle sin verlo: el paso, el peso, el apuro.',
   },
   portugues: {
     nombre: 'Joaquim', quien: 'un contrabandista portugués',
-    llega: '«Bom dia. Aqui la comida es ruim y la compañía depende.» Es un contrabandista y no lo esconde.',
+    llega: '«Bom dia. La comida, ruim. La compañía, según. Yo, contrabando, ¿y vos?» Lo dice como quien da la hora.',
     charla: ['«Yerba, tabaco y paños. Todo el mundo compra y después me mete preso el mismo que compró.»', '«El guardia de la noche duerme sentado. El de la madrugada, parado. Los dos duermen.»', '«Mi mujer está en Río Grande. Le mando cartas que escribe otro y lee otro.»'],
     saber: 'mañas', leccion: 'Te muestra cómo se esconde una moneda, un papel y una intención.',
   },
@@ -75,7 +75,7 @@ export const EN_CELDA: Record<Celda, DeLaCelda> = {
   bachiller: {
     nombre: 'El bachiller Ledesma', quien: 'un letrado que escribió de más',
     llega: 'Un hombre de levita gastada ordena papeles que no tiene. «Escribí una verdad con nombre y apellido. Error de principiante.»',
-    charla: ['«La ley dice que nadie va preso sin causa. Causa siempre aparece.»', '«El que no sabe leer firma con una cruz lo que le pongan adelante. Acordate.»', '«Cuando salga voy a escribir lo mismo, pero sin firmarlo. Se aprende.»'],
+    charla: ['«La ley dice que nadie va preso sin causa. Causa siempre aparece.»', '«El que no sabe leer firma con una cruz lo que le pongan adelante. Vi firmar así una casa.»', '«Cuando salga voy a escribir lo mismo, pero sin firmarlo. Se aprende.»'],
     saber: 'palabra', leccion: 'Te dibuja las letras con un carbón en la pared. Borran, y empieza de nuevo.',
   },
 };

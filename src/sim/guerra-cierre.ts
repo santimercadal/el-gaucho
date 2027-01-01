@@ -7,6 +7,7 @@ import { dar, tiene } from './bolsa.ts';
 import { ladoDe, type Batalla0 } from './campanas.ts';
 import { montado } from './caballos.ts';
 import { BANDO_PELEA, NOMBRE_PAPEL, YA_FORMADO, vistoEn } from './charla-guerra.ts';
+import { turna } from './charla-oficios.ts';
 import { papelesDe, type Momento } from './guerra-campo.ts';
 import { batallaNueva } from './guerra-estado.ts';
 import { sumarMerito } from './guerra-grado.ts';
@@ -34,7 +35,7 @@ export function porQueNoEntrar(m: Mundo, { q, fase }: Momento, lado: 0 | 1): str
   const b = m.guerra.batalla;
   const con = q.lados[lado];
   if (fase === 'desbande' || fase === 'despues') return '«Llegás tarde. O temprano, para la próxima.»';
-  if (b?.cerrada) return '«Ya te vi correr una vez hoy.»';
+  if (b?.cerrada) return turna(m, 'fila', ['«Ya te vi correr una vez hoy.»', '«Te fuiste cuando quemaba. Ahora mirá de lejos.»']);
   if (b?.lado === 1 - lado) return '«Vos sos de los de enfrente. Volvé, que te van a extrañar.»';
   if (con === 'ingles') return null;
   const palabra = enganchado(m);
@@ -52,7 +53,7 @@ export function porQueNoPapel(m: Mundo, papel: Papel): string | null {
 /** Te presentás, o cambiás de lugar mientras se pueda. Devuelve lo que se contesta. */
 export function presentarse(m: Mundo, k: Momento, lado: 0 | 1, papel: Papel): { ok: boolean; dicho: string } {
   const b = m.guerra.batalla ?? (m.guerra.batalla = batallaNueva(k.q));
-  const no = porQueNoEntrar(m, k, lado) ?? (papelesDe(k.q.lados[lado]).includes(papel) ? porQueNoPapel(m, papel) : 'No guns for you.');
+  const no = porQueNoEntrar(m, k, lado) ?? (papelesDe(k.q.lados[lado]).includes(papel) ? porQueNoPapel(m, papel) : '«No guns for you.» Y la mano abierta, por si no sabés inglés.');
   if (no) return { ok: false, dicho: no };
   if (b.papel === papel) return { ok: false, dicho: '«Ya sé. Quedate donde estás.»' };
   const presta = (papel === 'lanza' || (papel === 'pie' && !hojaPara(m, false))) && !tiene(m, 'lanza');

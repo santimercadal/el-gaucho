@@ -29,14 +29,14 @@ const DE_ANTES: readonly Parroquiano[] = [
 ];
 /** Después de 1850 los bancos son los mismos y los que se sientan, no: heredaron la manera de jugar, que es lo que se hereda siempre. */
 const DE_DESPUES: Record<string, { nombre: string; dicen: string }> = {
-  cosme: { nombre: 'Don Fermín', dicen: 'Juega de memoria. De memoria de otro.' },
+  cosme: { nombre: 'Don Fermín', dicen: 'Canta lo que tiene. Cuando no tiene, carraspea.' },
   zurdo: { nombre: 'El Zurdo Arrúa', dicen: 'Es derecho. Lo de zurdo también es mentira.' },
-  gervasia: { nombre: 'Ña Ramona', dicen: 'No quiere nunca. Cuando quiere, andate.' },
+  gervasia: { nombre: 'Ña Ramona', dicen: 'Se va al mazo nueve veces. A la décima te quedás sin poncho.' },
   benito: { nombre: 'Julián Mina', dicen: 'Volvió del Paraguay sin dos dedos. Con los que quedan, orejea mejor que vos.' },
   pancho: { nombre: 'Lucho Luna', dicen: 'Quiere todo. Es de familia.' },
-  ignacio: { nombre: 'Crisanto Cuyá', dicen: 'Carpintero, como el padre. Cuenta las cartas como cuenta los clavos.' },
-  rosario: { nombre: 'Delia Techera', dicen: 'Doma potros y sonríe igual con todo y con nada.' },
-  fagundes: { nombre: 'Moreira', dicen: 'Gana mucho. La taba es de él, los porotos los cuenta él.' },
+  ignacio: { nombre: 'Crisanto Cuyá', dicen: 'Carpintero, como el padre. Mide dos veces y canta una.' },
+  rosario: { nombre: 'Delia Techera', dicen: 'Cuida parejeros. A las cartas también las ve venir de lejos.' },
+  fagundes: { nombre: 'Moreira', dicen: 'Presta plata para que le sigan jugando. Fijate en la taba.' },
 };
 export const PARROQUIANOS: readonly Parroquiano[] = DE_ANTES.map((p) => ({
   ...p,

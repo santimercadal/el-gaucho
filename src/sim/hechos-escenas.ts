@@ -61,7 +61,7 @@ export function vistaIngleses(m: Mundo): Vista {
 export function comprarGenero(m: Mundo, que: string): boolean {
   if (!hayIngleses(m.minuto) || !Object.hasOwn(GENEROS, que) || dist(PUESTOS_INGLESES.generos, m.jugador.pos) > 80) return false;
   const a = que as keyof typeof GENEROS;
-  if (m.jugador.plata < GENEROS[a]) return no(m, '«No money, no goods.»');
+  if (m.jugador.plata < GENEROS[a]) return no(m, '«No money, no goods.» Eso se entiende en cualquier idioma.');
   if (!dar(m, a, 1)) return no(m, 'No entra más en la bolsa.');
   m.jugador.plata -= GENEROS[a];
   avisar(m, { tipo: 'consiguio', articulo: a, cantidad: 1 });

@@ -2,6 +2,7 @@
 import { empunar } from './armas.ts';
 import { avisar, cartel } from './avisos.ts';
 import { dar, esCarne, gastar, pasada, tiene } from './bolsa.ts';
+import { turna } from './charla-oficios.ts';
 import { ponerMal } from './cuerpo.ts';
 import { pedidoSaberes, regateo } from './destrezas.ts';
 import { cercaDeFogon, dist, perchaEn } from './lugares.ts';
@@ -145,13 +146,13 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
     case 'vender': {
       const b = j.bolsa[p.bulto];
       if (!junto(m, 'pulpero', RADIO.trato)) return no('El pulpero no está.');
-      if (!atiende(m, 'pulpero')) return no('«Con usted no hay trato.»');
+      if (!atiende(m, 'pulpero')) return no(turna(m, 'pulpero', ['«Con usted no hay trato.»', '«El mostrador es para la gente que yo quiera. Usted no.»']));
       const base = b && precios(m).compra[b.articulo];
       if (!b || !base) return false;
       const paga = Math.max(1, Math.round(base * b.calidad));
       if (b.articulo === 'cueroMarcado' || b.articulo === 'cueroSecoMarcado') {
         m.buscado = Math.min(100, m.buscado + BUSCADO.venta);
-        cartel(m, '«Con esa marca, te doy la mitad. Y yo no vi nada.»');
+        cartel(m, turna(m, 'pulpero', ['«Por el cuero con esa marca, la mitad. La otra mitad es mi silencio.»', '«¿Marca ajena? Va por la mitad, y abajo de los otros.»']));
       }
       j.plata = Math.min(TOPES.plata, j.plata + paga);
       gastar(m, p.bulto);
@@ -160,10 +161,10 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
     case 'comprar': {
       const a = p.articulo;
       if (!junto(m, 'pulpero', RADIO.trato)) return no('El pulpero no está.');
-      if (!atiende(m, 'pulpero')) return no('«Con usted no hay trato.»');
+      if (!atiende(m, 'pulpero')) return no(turna(m, 'pulpero', ['«A usted no le vendo.»', '«Ni con la plata en la mano. Siga camino.»']));
       if (!Object.hasOwn(PRECIOS.venta, a)) return false;
       const precio = precios(m).venta[a];
-      if (precio === undefined) return no('«De eso no tengo.»');
+      if (precio === undefined) return no(turna(m, 'pulpero', ['«No me queda. Pregunte cuando pase la carreta.»', '«Eso acá no lo pide nadie. Hasta hoy.»']));
       if (j.plata < precio) return no('No te alcanza la plata.');
       if (!dar(m, a, 1)) return no('No entra más en la bolsa.');
       j.plata -= precio;
@@ -181,9 +182,9 @@ export function hacerPedido(m: Mundo, p: Pedido): boolean {
       delete j.males.empacho;
       delete j.males.enfriado;
       const hondo = atenderSabina(m);
-      if (!hayVeneno) { if (!hondo) cartel(m, '«Listo. Cuidate un poco.»'); }
-      else if (azar(m) < CURA) { delete j.males.veneno; cartel(m, '«El veneno salió. Tuviste suerte.»'); }
-      else { j.males.veneno = MALES.frenado; cartel(m, '«No salió todo, pero lo frené. Quedate quieto.»'); }
+      if (!hayVeneno) { if (!hondo) cartel(m, turna(m, 'curandera', ['«Listo. Cuidate un poco.»', '«Ya está. Quejate en tu casa, que acá hay otros.»', '«Andá. Y comé algo caliente, que estás de dar lástima.»'])); }
+      else if (azar(m) < CURA) { delete j.males.veneno; cartel(m, turna(m, 'curandera', ['«El veneno salió. Tuviste suerte.»', '«Salió. Feo, pero salió. Mirá dónde pisás.»'])); }
+      else { j.males.veneno = MALES.frenado; cartel(m, turna(m, 'curandera', ['«No salió todo, pero lo frené. Quedate quieto.»', '«Algo quedó adentro. Si no te movés, no camina.»'])); }
       return true;
     }
     case 'preguntar': {

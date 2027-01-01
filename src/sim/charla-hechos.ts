@@ -17,7 +17,7 @@ const n = (id: string, anio: number, m: number, pos: Punto, dicho: string, apunt
 const SUCESOS: readonly Noticia[] = [
   n('blandengues', 1797, 1, MVD, 'Están armando un cuerpo de blandengues para cuidar la campaña. Cuidarla de quién, habrá que ver.', 'Arman el cuerpo de blandengues.'),
   n('misiones1801', 1801, 6, enMapa(-55, -30), 'Hubo guerra: Portugal se quedó con las Misiones Orientales.', 'Portugal se quedó con las Misiones.'),
-  n('vacuna', 1805, 7, MVD, 'Llegó a Montevideo la vacuna contra la viruela. La trajeron en el cuerpo personas esclavizadas.', 'Llegó la vacuna a Montevideo.'),
+  n('vacuna', 1805, 7, MVD, 'Llegó a Montevideo la vacuna contra la viruela. La trajeron viva, en el brazo de unos esclavos.', 'Llegó la vacuna a Montevideo.'),
   n('barcos', 1806, 7, MVD, 'Andan barcos ingleses por el Plata, y no vienen a saludar.', 'Barcos ingleses en el Plata.'),
   n('ingleses', 1807, 2, MVD, 'Los ingleses tomaron Montevideo. Hasta un diario sacan.', 'Los ingleses tomaron Montevideo.'),
   n('seFueron', 1807, 9, MVD, 'Los ingleses se fueron de Montevideo. Dejaron trapos, cacharros y cuentas.', 'Los ingleses se fueron.'),
@@ -44,7 +44,7 @@ const SUCESOS: readonly Noticia[] = [
   n('guerraGrande', 1839, 3, MVD, 'Hay guerra con Rosas. Dicen que va a ser corta.', 'Guerra con Rosas.'),
   n('abolicion', 1842, 12, MVD, 'Salió la ley: se terminó la esclavitud. A los hombres los pasan derecho a la tropa.', 'La ley terminó con la esclavitud.'),
   n('sitioGrande', 1843, 2, MVD, 'Oribe le puso sitio a Montevideo. Hay dos gobiernos y un solo ganado.', 'Otra vez sitio a Montevideo.'),
-  n('abolicionCerrito', 1846, 10, MVD, 'En el campo de Oribe también soltaron a los esclavizados. Cuatro años más tarde.', 'La abolición, también en el Cerrito.'),
+  n('abolicionCerrito', 1846, 10, MVD, 'En el campo de Oribe también soltaron a los esclavos. Cuatro años más tarde.', 'La abolición, también en el Cerrito.'),
   n('pazOctubre', 1851, 10, MVD, 'Se terminó la guerra: ni vencidos ni vencedores. Las taperas las cuenta otro.', 'Paz: ni vencidos ni vencedores.'),
   n('paysandu', 1865, 1, enMapa(-58.1, -32.3), 'Cayó Paysandú, después de un mes de cañón. Al que mandaba lo fusilaron ya rendido.', 'Cayó Paysandú.'),
   n('tripleAlianza', 1865, 5, MVD, 'Hay guerra con el Paraguay, del brazo del Brasil y de Buenos Aires. Andan juntando muchachos.', 'Guerra del Paraguay.'),
@@ -89,6 +89,8 @@ const COMO: readonly ((s: string) => string)[] = [
   (s) => `Me lo contó un tropero: ${s}`,
   (s) => `${s} O eso dicen en la posta.`,
   (s) => `Según mi compadre, que no estuvo: ${s}`,
+  (s) => `Lo cantaron en rueda, con rima. Sin rima es así: ${s}`,
+  (s) => `${s} Lo sé porque uno vino y no quiso hablar de otra cosa.`,
 ];
 /** Cómo lo cuenta ese: cada cual a su manera, pero siempre la misma. */
 export const contarComo = (dicho: string, semilla: number): string => COMO[Math.abs(Math.floor(semilla)) % COMO.length]!(dicho);

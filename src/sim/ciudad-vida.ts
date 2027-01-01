@@ -1,6 +1,7 @@
 /** Vivir adentro: el cuarto de doña Encarnación, la casa, el arcón, la ropa de ciudad, la Casa de Comedias y los tambores. */
 import { cartel } from './avisos.ts';
 import { lugaresBolsa, traspasar } from './bolsa.ts';
+import { turna } from './charla-oficios.ts';
 import { aprendeVos } from './destrezas.ts';
 import { llamaCiudad } from './ciudad-despues.ts';
 import { otraGente } from './epoca.ts';
@@ -25,11 +26,11 @@ export function alquilar(m: Mundo, meses: number): boolean {
   if (!Number.isInteger(meses) || meses < 1 || meses > CUARTO.maximo) return false;
   if (mesesPagos(m) + meses > CUARTO.maximo) return no(m, '«Más de un año adelantado no agarro. Trae mala suerte.»');
   const precio = precioCuarto(m, meses);
-  if (m.jugador.plata < precio) return no(m, '«El cuarto se paga antes, no después.»');
+  if (m.jugador.plata < precio) return no(m, turna(m, 'patrona', ['«El cuarto se paga antes, no después.»', '«Primero la plata, después la llave. Me lo enseñó un marido.»']));
   m.jugador.plata -= precio;
   const desde = cuartoPago(m) ? m.ciudad.cuarto!.hasta : m.minuto;
   m.ciudad.cuarto = { hasta: desde + meses * MINUTOS_DIA };
-  cartel(m, '«Es suyo. Puerta con tranca y silencio después de las diez.»');
+  cartel(m, turna(m, 'patrona', ['«Es suyo. Puerta con tranca y silencio después de las diez.»', '«Tome la llave. El balde es de todos, el cuarto es suyo.»']));
   return true;
 }
 
@@ -97,7 +98,7 @@ export const vestidoDeCiudad = (m: Mundo): boolean => !!m.ciudad.deCampo && m.ju
 
 export function comprarTraje(m: Mundo): boolean {
   if (m.ciudad.traje) return false;
-  if (m.jugador.plata < TRAJE.precio) return no(m, '«Fiado no doy, que la tela no crece.»');
+  if (m.jugador.plata < TRAJE.precio) return no(m, turna(m, 'tendera', ['«Fiado no doy, que la tela no crece.»', '«Mirar es gratis. El traje, no.»']));
   m.jugador.plata -= TRAJE.precio;
   m.ciudad.traje = true;
   return mudarse(m);

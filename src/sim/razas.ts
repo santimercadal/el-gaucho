@@ -5,6 +5,7 @@
  */
 import { azar as deCelda } from '../arte/lienzo.ts';
 import { cartel } from './avisos.ts';
+import { turna } from './charla-oficios.ts';
 import { DESCORNADA, NOMBRE_RAZA, rumorHeredado, rumorPropio } from './charla-razas.ts';
 import { DE_LEJOS } from './ganado.ts';
 import { coordenada, entero, limpiarNombre, lista, num, propio } from './guardado.ts';
@@ -67,10 +68,10 @@ export function vendedor(m: Mundo, quien: string): { g: Forastero; toros: Fina[]
 export function porQueNo(m: Mundo, quien: string, que: 'servicio' | 'torito'): string {
   const v = vendedor(m, quien);
   if (!v) return 'Acá no hay toros de esos.';
-  if ((m.renombre[v.g.sitio] ?? 0) <= RENOMBRE.niega) return '«Con vos no hay trato.»';
-  if (!m.marca) return '«Primero póngale marca a lo suyo.»';
+  if ((m.renombre[v.g.sitio] ?? 0) <= RENOMBRE.niega) return turna(m, v.g.quien, ['«A usted no le vendo ni la sombra del toro.»', '«Mis animales no van a cualquier campo. Al suyo, no.»']);
+  if (!m.marca) return turna(m, v.g.quien, ['«Primero póngale marca a lo suyo.»', '«¿Sin marca? Mañana me discuten de quién es la cría.»']);
   if (que === 'servicio' && !servibles(m).length) return '«¿Y la vaca? Con su marca, grande y sin preñar.»';
-  if (que === 'torito' && m.razas.torito !== null) return '«Ya se llevó uno. Con un toro le sobra.»';
+  if (que === 'torito' && m.razas.torito !== null) return turna(m, v.g.quien, ['«Ya se llevó uno. Con un toro le sobra.»', '«Dos toros en un campo son un toro y un problema.»']);
   if (!hayLugarParaCriar(m)) return '«Más hacienda no le entra en el campo.»';
   if (m.jugador.plata < (que === 'servicio' ? PRECIO_SERVICIO : PRECIO_TORITO)) return 'No te alcanza la plata.';
   return '';

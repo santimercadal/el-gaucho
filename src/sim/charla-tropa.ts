@@ -43,13 +43,13 @@ export function loQueDice(m: Mundo, rol: Rol, jefe: string): string[] {
         : [`${jefe} tiene la mesa llena de papeles y poco tiempo.`, '«Lo que tenga que decir, dígaselo al sargento.»'];
     case 'cantor': return de([['«Canto lo que pasó. Si pasó mal, le cambio el final.»'], ['«Hay una del que se fue a la guerra por tres meses. Ya lleva seis coplas.»'], ['«Me pagan con charque. Por eso las canciones son duras.»']]);
     case 'jugador': return de([['«Truco, taba o lo que sea. Fío no, que mañana capaz no estás.»'], ['«El ojo lo perdí mirando cartas ajenas. Con el otro me alcanza.»'], ['«Acá se juega la paga antes de cobrarla. Por eso nadie pierde nada.»']]);
-    case 'curandera': return ['«Yuyos, trapo limpio y paciencia. De lo último queda poco.»'];
-    case 'volvedor': return de([['«Tengo el trigo sin juntar y una mujer que no sabe si vivo.»', '«Esta noche, capaz. O la otra.»'], ['«Vine por tres meses. Ya van dos cosechas.»']]);
-    case 'liberto': return ['«Me anotaron con la palabra libertad al lado. Todavía no vi que la cumplan.»', de(['«Mientras tanto pongo el pecho adelante, que es donde nos ponen.»', '«Si la cumplen, me voy a buscar a mi madre.»'])];
-    case 'lancera': return [f ? '«¿Venís a quedarte? Traé tu lanza, que acá nadie te la carga.»' : '«¿Que si las mujeres pelean? Preguntale al que me quiso sacar el caballo.»', '«Curo, cocino y cargo. En ese orden no.»'];
+    case 'curandera': return [de(['«Yuyos, trapo limpio y paciencia. De lo último queda poco.»', '«El que grita, aguanta. Yo miro primero al que se quedó callado.»', '«Me traen heridos y me piden milagros. Agua les pido yo, y no traen.»'])];
+    case 'volvedor': return de([['«Tengo el trigo sin juntar y una mujer que no sabe si vivo.»', '«Esta noche, capaz. O la otra. No me mires así, que no dije nada.»'], ['«Vine por tres meses. Ya van dos cosechas.»']]);
+    case 'liberto': return [de(['«Me anotaron con la palabra libertad al lado. Todavía no vi que la cumplan.»', '«Aprendí a leer para leer mi papel. Le falta una firma.»']), de(['«Mientras tanto pongo el pecho adelante, que es donde nos ponen.»', '«Si la cumplen, me voy a buscar a mi madre.»'])];
+    case 'lancera': return [f ? '«¿Venís a quedarte? Traé tu lanza, que acá nadie te la carga.»' : '«¿Que si las mujeres pelean? Preguntale al que me quiso sacar el caballo.»', '«Curo, cocino y cargo. El orden lo pone el enemigo.»'];
     case 'cocinera': return de([['«Charque y galleta. El que quiera otra cosa, que la cace.»'], ['«Seguí a mi hombre hasta acá. Él siguió de largo y yo me quedé.»'], ['«Hay guiso. No preguntes de qué.»']]);
-    case 'pagador': return k < mes(1815, 1) ? ['«La paga viene en camino. Hace rato que camina.»'] : ['«Yo anoto todo. Lo que no tengo es con qué.»'];
-    case 'sargento': return ['«Acá se come poco, se duerme menos y no se pregunta cuánto falta.»'];
+    case 'pagador': return k < mes(1815, 1) ? [de(['«La paga viene en camino. Hace rato que camina.»', '«Traje el cofre, el libro y la llave. Plata, no me dieron.»'])] : [de(['«Yo anoto todo. Lo que no tengo es con qué.»', '«Los muertos me firman más rápido que los vivos. Esos no vuelven a preguntar.»'])];
+    case 'sargento': return [de(['«Acá se come poco, se duerme menos y no se pregunta cuánto falta.»', '«Al que llora de noche lo pongo de guardia. Que por lo menos mire.»', '«No me digas señor. Decime qué se rompió.»'])];
   }
 }
 

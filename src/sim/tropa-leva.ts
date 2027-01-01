@@ -2,6 +2,7 @@
 import { cartel } from './avisos.ts';
 import { laPartidaEs, losDe, mandaEn } from './bandos-base.ts';
 import { montado } from './caballos.ts';
+import { turna } from './charla-oficios.ts';
 import { detalleDe } from './charla-pais.ts';
 import { desertorDe } from './charla-tropa.ts';
 import { papeleta } from './cabildo-papeles.ts';
@@ -65,15 +66,15 @@ export function pedidoLeva(m: Mundo, c: Cruce, que: string, perseguir: (c: Cruce
     return true;
   };
   switch (que) {
-    case 'papeleta': return !desertorDe(m, bando) && !!papeleta(m) && soltar('«En regla. Tenés patrón que te reclame. Seguí.»');
+    case 'papeleta': return !desertorDe(m, bando) && !!papeleta(m) && soltar(turna(m, c.nombre, ['«En regla. Tenés patrón que te reclame. Seguí.»', '«Este tiene quien lo extrañe. Lárguenlo.»']));
     case 'pagar':
       if (m.jugador.plata < LEVA.precio) return false;
       m.jugador.plata -= LEVA.precio;
-      return soltar('«No te vi. Y vos tampoco me viste.»');
+      return soltar(turna(m, c.nombre, ['«No te vi. Y vos tampoco me viste.»', '«Hoy conté uno de menos. Yo cuento mal.»']));
     case 'hablar':
       d.hablado = true;
-      if (azar(m) < LEVA.hablar + labia(m) + Math.max(0, m.fama) / 250) return soltar('«Con esa tos no servís ni para juntar leña. Andá.»');
-      cartel(m, '«Servís lo más bien. Los rengos corren menos.»');
+      if (azar(m) < LEVA.hablar + labia(m) + Math.max(0, m.fama) / 250) return soltar(turna(m, c.nombre, ['«Con esa tos no servís ni para juntar leña. Andá.»', '«Bueno, callate. Tanto hablás que me despertás a la tropa. Andá.»']));
+      cartel(m, turna(m, c.nombre, ['«Servís lo más bien. Los rengos corren menos.»', '«Todos tienen la madre enferma. A la fila.»']));
       return true;
     case 'monte':
       perseguir(c);
