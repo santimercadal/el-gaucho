@@ -317,6 +317,34 @@ const PRENDAS_HECHAS: Record<string, () => Lienzo> = {
     '...lMMm..lMMm...', '...lMMMm.lMMMm..', '...lMMMMmlMMMMm.', '...MMMMmmMMMMmm.', '...tttttttttttt.', '................', '................', '................',
   ], COL),
 };
+// ───────────────────────── La plata y la deuda de la pantalla ─────────────────────────
+
+/** Un montoncito de monedas: cada pila es [moneda, x, y de la de abajo, cuántas]. Las de atrás se escriben primero. */
+const pila = (pilas: [string, number, number, number][]): () => Lienzo => lienzo(21, 18, (l) => {
+  for (const [cual, x, y, n] of pilas) {
+    const m = MONEDAS[cual]!();
+    for (let i = 0; i < n; i++) l.pegar(m, x, y - i * 2);
+  }
+});
+/** El montón según la plata: nada, unos reales, pesos fuertes, muchos pesos, una onza y onzas apiladas. */
+const MONTONES: Record<string, () => Lienzo> = {
+  // La bolsita de cuero, aplastada y con el tiento flojo.
+  'plata-0': patron([
+    '.....................', '.....................', '.....................', '.....................', '.....................',
+    '........l.MM.........', '.........lMm.........', '........TTTTT........', '.........lMm.........', '......lllMMMMm.......', '....llMMMMMMMMMMm....', '...lMMMMMmmMMMMMMm...', '...mMMMMMMMMMMMMMm...',
+    '....mmmmmmmmmmmmm....', '.....................', '.....................', '.....................', '.....................',
+  ], COL),
+  'plata-1': pila([['moneda-real', 2, 8, 2], ['moneda-real', 10, 11, 1]]),
+  'plata-2': pila([['moneda-peso', 1, 8, 2], ['moneda-real', 11, 11, 1]]),
+  'plata-3': pila([['moneda-peso', 0, 8, 4], ['moneda-peso', 8, 9, 2]]),
+  'plata-4': pila([['moneda-onza', 0, 8, 3], ['moneda-peso', 8, 9, 3]]),
+  'plata-5': pila([['moneda-onza', 0, 8, 5], ['moneda-onza', 8, 7, 4], ['moneda-peso', 4, 9, 1]]),
+};
+/** La libreta del pulpero: tapa de cuero, hoja con palitos y la cinta colorada. */
+const DEUDA = patron([
+  '.............', '..mMMMMMMMm..', '..mWWWWWWWm..', '..mOWOWOWRm..', '..mOWOWORWm..', '..mOWORROWm..', '..mORRWOWOm..', '..mRWOWOWOm..',
+  '..mWWWWWWWm..', '..mWOOOOwWm..', '..mmmRRmmmm..', '......Rr.....', '.............',
+], COL);
 const MONEDAS: Record<string, () => Lienzo> = {
   'moneda-onza': moneda('i', 'Y', 'J', 'j'), 'moneda-peso': moneda('W', 'P', 'p', 'q'),
   'moneda-real': patron(['.........', '..WWPPP..', '.WPPpPPp.', '.PPppPpp.', '.qPPPppq.', '..qqqqq..', '.........'], COL),
@@ -328,7 +356,7 @@ const MONEDAS: Record<string, () => Lienzo> = {
 };
 
 export const EXTRAS: Extra[] = [
-  ...Object.entries({ ...MONEDAS, ...PRENDAS_HECHAS }).map(([nombre, dibujar]) => ({ nombre, dibujar })),
+  ...Object.entries({ ...MONEDAS, ...PRENDAS_HECHAS, ...MONTONES, 'icono-deuda': DEUDA }).map(([nombre, dibujar]) => ({ nombre, dibujar })),
   ...DEL_PAIS,
   ...ETAPA5,
   ...COSAS,
