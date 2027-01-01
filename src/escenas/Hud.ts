@@ -1,5 +1,6 @@
 /** Barras, reloj, carteles, cartel de acción y botones. Se redibuja solo lo que cambia. */
 import { P } from '../arte/paleta.ts';
+import { ajustes, duraAviso, renglon, teclaDe } from '../plataforma/ajustes.ts';
 import { cuantasTira, siguienteArma } from '../sim/armas.ts';
 import { armaEnMano, esDeTiro } from '../sim/armas-mano.ts';
 import { montado } from '../sim/caballos.ts';
@@ -10,7 +11,7 @@ import { debeEnTotal } from '../sim/deudas.ts';
 import type { Caballo, Mal, Mundo } from '../sim/tipos.ts';
 import { destino } from '../sim/carta.ts';
 import { OBJETOS_ATLAS } from './Carga.ts';
-import { caja, centradoVarios, centradoY, medidor, rgb, texto } from './dibujo.ts';
+import { caja, centradoVarios, centradoY, fuenteActual, medidor, rgb, texto, tonoTexto } from './dibujo.ts';
 import { enPantalla, rumboHacia } from './iso.ts';
 import { BOTONES, adentro, colaNueva, correrCola, disponer, encolar, enLeguas, envolver, envolverParejo, type Boton, type Disposicion, type Medir, type Rect } from './logica.ts';
 
@@ -41,7 +42,7 @@ const MALES: Record<Mal, string> = { veneno: 'Veneno', sangrado: 'Sangrás', emp
   infeccion: 'Infección', descompostura: 'Descompostura', pulmonia: 'Pulmonía', viruela: 'Viruela', coral: 'Ves doble' };
 
 /** obra: lo que abre la tecla F, o nada. */
-export type Pie = { rotulo: string; obra: string; activa: boolean; agachado: boolean };
+export type Pie = { rotulo: string; obra: string; activa: boolean; agachado: boolean; /** La acción quedó enganchada con un toque. */ fija?: boolean };
 /** Lo que muestra cada botón del teléfono; null: ahora no hace falta. */
 function iconoDe(m: Mundo, b: Boton): string | null {
   switch (b) {
@@ -119,7 +120,14 @@ export class Hud {
 
   acomodar(css: number, tactil: boolean): void {
     this.tactil = tactil;
-    this.disposicion = disponer(this.escena.scale.width, this.escena.scale.height, css, tactil);
+    const { lado, botones } = ajustes();
+    // La palanca a la derecha deja los botones a la izquierda.
+    this.disposicion = disponer(this.escena.scale.width, this.escena.scale.height, css, tactil, { izquierda: lado === 'derecha', grandes: botones === 'grandes' });
+    this.cola.dura = duraAviso();
+    // Lo que se escribió una vez cambia de letra y de tono con los ajustes.
+    for (const t of [this.hora, this.cielo, this.deAguante[1] as Phaser.GameObjects.BitmapText]) t.setFont(fuenteActual());
+    this.hora.setTint(rgb(tonoTexto(P.hueso)));
+    this.cielo.setTint(rgb(tonoTexto(P.aguaLuz)));
     this.claves = { barras: '', flete: '-', reloj: '', accion: '-', botones: '', males: '-', plata: '', rumbo: '', arma: '-', aguante: '' };
     this.sucio = true;
   }
@@ -131,7 +139,7 @@ export class Hud {
   /** Dos carteles largos juntos llegarían al medio de la pantalla: el segundo espera a que se vaya el primero. */
   private readonly entran = (textos: string[]): boolean => {
     const { an, al } = this.disposicion.carteles;
-    return textos.reduce((s, q) => s + envolver(q, an - 12, this.medir).length * 11 + 11, 0) <= al;
+    return textos.reduce((s, q) => s + envolver(q, an - 12, this.medir).length * renglon() + 11, 0) <= al;
   };
 
   /** Lo que alguien dice en el mundo, abajo, mientras el juego sigue. */
@@ -215,7 +223,7 @@ export class Hud {
   private pintarArma(m: Mundo, y: number): boolean {
     const arma = armaEnMano(m);
     const queda = !arma || !esDeTiro(arma) ? '' : arma === 'trabuco' ? `${m.armas.cargado ? 'cargado' : 'sin cargar'} · ${cuantasTira(m, arma)}` : `×${cuantasTira(m, arma)}`;
-    const clave = `${arma}|${queda}|${y}`;
+    const clave = `${arma}|${queda}|${y}|${this.tactil}`;
     if (clave === this.claves.arma) return !!arma;
     this.claves.arma = clave;
     for (const o of this.arma) o.destroy();
@@ -224,13 +232,15 @@ export class Hud {
     const g = this.fijo(this.escena.add.graphics());
     const an = Math.ceil(this.medir(queda));
     const x = 3 + 20 + (an ? an + 4 : 0);
-    caja(g, 3, y, x + (this.tactil ? 0 : 16) - 3, 20, P.maderaHonda, P.linea);
+    const tecla = this.tactil || ajustes().ayudas === 'no' ? '' : teclaDe('arma');
+    const anTecla = tecla ? Math.max(13, Math.ceil(this.medir(tecla)) + 7) : 0;
+    caja(g, 3, y, x + (anTecla ? anTecla + 3 : 0) - 3, 20, P.maderaHonda, P.linea);
     this.arma = [g, this.fijo(this.escena.add.image(5, y + 2, OBJETOS_ATLAS, `item-${arma}`).setOrigin(0), 1)];
     const seca = esDeTiro(arma) && (arma === 'trabuco' ? !m.armas.cargado : !cuantasTira(m, arma));
     if (queda) this.arma.push(this.fijo(texto(this.escena, 24, centradoY(y, 20), queda, seca ? P.rosado : P.hueso), 1));
-    if (!this.tactil) {
-      caja(g, x, y + 3, 13, 13, P.cal, P.linea);
-      this.arma.push(this.fijo(texto(this.escena, x + 4, centradoY(y + 3, 13), 'R', P.linea), 1));
+    if (tecla) {
+      caja(g, x, y + 3, anTecla, 13, P.cal, P.linea);
+      this.arma.push(this.fijo(texto(this.escena, x + Math.ceil((anTecla - this.medir(tecla)) / 2), centradoY(y + 3, 13), tecla, P.linea), 1));
     }
     return true;
   }
@@ -274,7 +284,8 @@ export class Hud {
     const mal = aire < AGUANTE.minimo;
     this.corrio ||= m.jugador.corre;
     // Mientras hay un cartel, la tecla se corre: ahí no entran los dos.
-    const conTecla = !this.tactil && !this.corrio && (!this.cola.visibles.length || this.disposicion.carteles.x > x + 98);
+    const nombre = teclaDe('correr');
+    const conTecla = !this.tactil && ajustes().ayudas === 'si' && !this.corrio && (!this.cola.visibles.length || this.disposicion.carteles.x > x + 98);
     const clave = `${Math.ceil(aire / 2)}${mal}${conTecla}`;
     if (clave === this.claves.aguante) return;
     this.claves.aguante = clave;
@@ -288,7 +299,8 @@ export class Hud {
     g.fillStyle(rgb(mal ? P.rojo : P.pastoLuz)).fillRect(x + 13, y + 2, Math.max(aire > 0 ? 1 : 0, Math.round(((an - 2) * aire) / 100)), 5);
     tecla.setVisible(conTecla);
     if (!conTecla) return;
-    caja(g, x + 62, y - 2, Math.ceil(this.medir('Shift')) + 6, 13, P.cal, P.linea);
+    (tecla as Phaser.GameObjects.BitmapText).setText(nombre);
+    caja(g, x + 62, y - 2, Math.ceil(this.medir(nombre)) + 6, 13, P.cal, P.linea);
     tecla.setPosition(x + 65, centradoY(y - 2, 13));
   }
 
@@ -371,10 +383,11 @@ export class Hud {
     const zona = this.disposicion.accion;
     this.pisoHabla = zona.y + zona.al;
     if (!pie.rotulo) { this.pintarObra(pie.obra); return; }
-    const prefijo = 22;
+    const tecla = teclaDe('confirmar'), anTecla = Math.max(13, Math.ceil(this.medir(tecla)) + 7);
+    const prefijo = this.tactil ? 22 : ajustes().ayudas === 'no' ? 4 : anTecla + 9;
     const renglones = envolver(pie.rotulo, zona.an - prefijo - 10, this.medir);
     const an = Math.min(zona.an, Math.ceil(Math.max(...renglones.map(this.medir))) + prefijo + 10);
-    const al = Math.max(22, renglones.length * 11 + 8);
+    const al = Math.max(22, renglones.length * renglon() + 8);
     const x = zona.x + Math.floor((zona.an - an) / 2);
     const y = zona.y + zona.al - al;
     this.cartelAccion = { x, y, an, al };
@@ -384,11 +397,11 @@ export class Hud {
     this.accion.push(g);
     const medio = y + Math.floor(al / 2);
     if (this.tactil) this.accion.push(this.fijo(this.escena.add.image(x + 5, medio - 8, OBJETOS_ATLAS, 'icono-mano').setOrigin(0), 1));
-    else {
-      caja(g, x + 6, medio - 7, 13, 13, P.cal, P.linea);
-      this.accion.push(this.fijo(texto(this.escena, x + 10, centradoY(medio - 7, 13), 'E', P.linea), 1));
+    else if (ajustes().ayudas === 'si') {
+      caja(g, x + 6, medio - 7, anTecla, 13, P.cal, P.linea);
+      this.accion.push(this.fijo(texto(this.escena, x + 6 + Math.ceil((anTecla - this.medir(tecla)) / 2), centradoY(medio - 7, 13), tecla, P.linea), 1));
     }
-    renglones.forEach((r, i) => this.accion.push(this.fijo(texto(this.escena, x + prefijo + 4, centradoVarios(y, al, renglones.length) + i * 11, r, P.hueso), 1)));
+    renglones.forEach((r, i) => this.accion.push(this.fijo(texto(this.escena, x + prefijo + 4, centradoVarios(y, al, renglones.length, renglon()) + i * renglon(), r, P.hueso), 1)));
     this.pintarObra(pie.obra);
   }
 
@@ -397,42 +410,64 @@ export class Hud {
     if (!rotulo) return;
     const zona = this.disposicion.accion;
     // Con el dedo va sin la letra y más alto, para acertarle.
-    const conTecla = !this.tactil;
-    const an = Math.min(zona.an, Math.ceil(this.medir(rotulo)) + (conTecla ? 28 : 16));
-    const al = conTecla ? 17 : Math.max(22, this.disposicion.boton - 6);
+    const conTecla = !this.tactil && ajustes().ayudas === 'si';
+    const tecla = teclaDe('obra'), anTecla = Math.max(13, Math.ceil(this.medir(tecla)) + 7);
+    const an = Math.min(zona.an, Math.ceil(this.medir(rotulo)) + (conTecla ? anTecla + 15 : 16));
+    const al = this.tactil ? Math.max(22, this.disposicion.boton - 6) : 17;
     const x = zona.x + Math.floor((zona.an - an) / 2);
     const y = this.pisoHabla - al - 2;
     const g = this.fijo(this.escena.add.graphics());
     caja(g, x, y, an, al, P.maderaHonda, P.linea);
-    this.accion.push(g, this.fijo(texto(this.escena, x + (conTecla ? 22 : 8), centradoY(y, al), rotulo, P.hueso), 1));
-    if (conTecla) { caja(g, x + 4, y + 2, 13, 13, P.cal, P.linea); this.accion.push(this.fijo(texto(this.escena, x + 8, centradoY(y + 2, 13), 'F', P.linea), 1)); }
+    this.accion.push(g, this.fijo(texto(this.escena, x + (conTecla ? anTecla + 9 : 8), centradoY(y, al), rotulo, P.hueso), 1));
+    if (conTecla) { caja(g, x + 4, y + 2, anTecla, 13, P.cal, P.linea); this.accion.push(this.fijo(texto(this.escena, x + 4 + Math.ceil((anTecla - this.medir(tecla)) / 2), centradoY(y + 2, 13), tecla, P.linea), 1)); }
     this.cartelObra = { x, y, an, al };
     this.pisoHabla = y;
   }
 
   /** Qué botón hay ahí. Con teclado y mouse no hay ninguno. */
-  botonEn(x: number, y: number): Boton | null {
+  botonEn(x: number, y: number): Boton | 'pausa' | null {
+    if (this.tactil && adentro(this.disposicion.pausa, x, y)) return 'pausa';
     return this.aLaVista.find((b) => adentro(this.disposicion.botones[b], x, y)) ?? null;
   }
 
   private pintarBotones(m: Mundo, pie: Pie): void {
     const iconos = this.tactil ? BOTONES.map((b) => iconoDe(m, b)) : [];
     const prendido: Partial<Record<Boton, boolean>> = { accion: pie.activa, agacharse: pie.agachado, arma: !!armaEnMano(m), montar: !!montado(m) };
-    const clave = iconos.map((i, n) => `${i}${prendido[BOTONES[n]!] ? '+' : ''}`).join() + this.tactil;
+    const clave = iconos.map((i, n) => `${i}${prendido[BOTONES[n]!] ? '+' : ''}`).join() + this.tactil + !!pie.fija;
     if (clave === this.claves.botones) return;
     this.claves.botones = clave;
     for (const o of this.botones) o.destroy();
     this.botones = [];
     this.aLaVista = BOTONES.filter((_, n) => iconos[n]);
-    if (!this.aLaVista.length) return;
+    if (!this.tactil) return;
     const g = this.fijo(this.escena.add.graphics());
     this.botones.push(g);
+    this.pintarBotonPausa(g);
     for (const b of this.aLaVista) {
-      const r = this.disposicion.botones[b], si = !!prendido[b];
-      g.fillStyle(rgb(P.linea), 0.85).fillRect(r.x + 1, r.y, r.an - 2, r.al).fillRect(r.x, r.y + 1, r.an, r.al - 2);
-      g.fillStyle(rgb(si ? P.pajaSombra : P.madera)).fillRect(r.x + 2, r.y + 2, r.an - 4, r.al - 4);
-      g.fillStyle(rgb(si ? P.pajaLuz : P.maderaLuz)).fillRect(r.x + 2, r.y + 2, r.an - 4, 1);
-      this.botones.push(this.fijo(this.escena.add.image(r.x + Math.floor((r.an - 16) / 2), r.y + Math.floor((r.al - 16) / 2), OBJETOS_ATLAS, iconos[BOTONES.indexOf(b)]!).setOrigin(0), 1));
+      const r = this.disposicion.botones[b];
+      // Enganchada con un toque: el botón queda hundido, distinto del que solo está prendido.
+      const hundido = b === 'accion' && !!pie.fija, baja = hundido ? 1 : 0;
+      this.marcoBoton(g, r, !!prendido[b], hundido);
+      this.botones.push(this.fijo(this.escena.add.image(r.x + Math.floor((r.an - 16) / 2), r.y + Math.floor((r.al - 16) / 2) + baja, OBJETOS_ATLAS, iconos[BOTONES.indexOf(b)]!).setOrigin(0), 1));
+    }
+  }
+
+  private marcoBoton(g: Phaser.GameObjects.Graphics, r: Rect, prendido: boolean, hundido: boolean): void {
+    const y = r.y + (hundido ? 1 : 0), al = r.al - (hundido ? 1 : 0);
+    g.fillStyle(rgb(P.linea), 0.85).fillRect(r.x + 1, y, r.an - 2, al).fillRect(r.x, y + 1, r.an, al - 2);
+    g.fillStyle(rgb(hundido ? P.maderaHonda : prendido ? P.pajaSombra : P.madera)).fillRect(r.x + 2, y + 2, r.an - 4, al - 4);
+    g.fillStyle(rgb(hundido ? P.pajaHonda : prendido ? P.pajaLuz : P.maderaLuz)).fillRect(r.x + 2, y + 2, r.an - 4, 1);
+  }
+
+  /** Dos rayas, arriba en la punta. */
+  private pintarBotonPausa(g: Phaser.GameObjects.Graphics): void {
+    const r = this.disposicion.pausa;
+    this.marcoBoton(g, r, false, false);
+    const x = r.x + Math.floor(r.an / 2), y = r.y + Math.floor((r.al - 12) / 2);
+    for (const dx of [-5, 1]) {
+      g.fillStyle(rgb(P.linea)).fillRect(x + dx - 1, y - 1, 6, 14);
+      g.fillStyle(rgb(P.hueso)).fillRect(x + dx, y, 4, 12);
+      g.fillStyle(rgb(P.calSombra)).fillRect(x + dx, y + 10, 4, 2);
     }
   }
 
@@ -444,13 +479,13 @@ export class Hud {
     const globo = (dicho: string, x: number, an: number, y: (al: number) => number, borde: number, color: number): number => {
       const renglones = envolverParejo(dicho, an - 12, this.medir);
       const ancho = Math.ceil(Math.max(...renglones.map(this.medir))) + 12;
-      const al = renglones.length * 11 + 8;
+      const al = renglones.length * renglon() + 8;
       const gx = x + Math.floor((an - ancho) / 2);
       const gy = y(al);
       const g = this.fijo(this.escena.add.graphics(), 2);
       caja(g, gx, gy, ancho, al, P.maderaHonda, borde);
       this.carteles.push(g);
-      renglones.forEach((r, i) => this.carteles.push(this.fijo(texto(this.escena, gx + Math.floor((ancho - this.medir(r)) / 2), gy + 3 + i * 11, r, color), 3)));
+      renglones.forEach((r, i) => this.carteles.push(this.fijo(texto(this.escena, gx + Math.floor((ancho - this.medir(r)) / 2), gy + 3 + i * renglon(), r, color), 3)));
       return al;
     };
     // En pantallas angostas van debajo de toda la columna; en las demás, al lado.

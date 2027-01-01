@@ -1,11 +1,24 @@
 /** Ayudas de dibujo comunes a las escenas. */
 import type { Lienzo } from '../arte/lienzo.ts';
+import { P } from '../arte/paleta.ts';
+import { ajustes } from '../plataforma/ajustes.ts';
 import type { Punto } from '../sim/pais.ts';
 import { enPantalla, hondo } from './iso.ts';
 import type { Medir } from './logica.ts';
 
 export const FUENTE = 'fuente';
+export const FUENTE_GRANDE = 'fuente-grande';
+export const fuenteActual = (): string => (ajustes().letra === 'grande' ? FUENTE_GRANDE : FUENTE);
 export const rgb = (color: number): number => color & 0xffffff;
+
+/** Con más contraste, las letras apagadas se aclaran y las maderas se oscurecen. */
+const CLARAS: [number, number][] = [[P.calHonda, P.cal], [P.calSombra, P.hueso], [P.rosado, P.cal], [P.piedraSombra, P.calSombra]];
+const HONDAS: [number, number][] = [[P.maderaHonda, P.linea], [P.maderaSombra, P.maderaHonda], [P.madera, P.maderaSombra], [P.maderaLuz, P.madera]];
+const segun = (tabla: [number, number][], color: number): number => (ajustes().contraste === 'alto' ? tabla.find(([de]) => de === color)?.[1] ?? color : color);
+export const tonoTexto = (color: number): number => segun(CLARAS, color);
+export const tonoFondo = (color: number): number => segun(HONDAS, color);
+/** Lo oscuro que queda el juego detrás de un panel. */
+export const velo = (): number => (ajustes().contraste === 'alto' ? 0.82 : 0.6);
 
 /** Crea la textura la primera vez y después la repinta en el mismo canvas. */
 export function textura(escena: Phaser.Scene, clave: string, l: Lienzo): Phaser.Textures.CanvasTexture {
@@ -31,7 +44,7 @@ export function apoyar(img: Phaser.GameObjects.Image, p: Punto, alto = 0, sobre 
 }
 
 export const texto = (escena: Phaser.Scene, x: number, y: number, s: string, color: number): Phaser.GameObjects.BitmapText =>
-  escena.add.bitmapText(Math.floor(x), Math.floor(y), FUENTE, s).setTint(rgb(color));
+  escena.add.bitmapText(Math.floor(x), Math.floor(y), fuenteActual(), s).setTint(rgb(tonoTexto(color)));
 
 /** Ancho en píxeles de un texto con la fuente del juego. */
 export function medidor(escena: Phaser.Scene): Medir {
@@ -51,6 +64,8 @@ export const centradoVarios = (y: number, al: number, cuantos: number, paso = 11
 
 /** Rectángulo con borde de 1 px. */
 export function caja(g: Phaser.GameObjects.Graphics, x: number, y: number, an: number, al: number, fondo: number, borde: number): void {
-  g.fillStyle(rgb(borde)).fillRect(x, y, an, al);
-  g.fillStyle(rgb(fondo)).fillRect(x + 1, y + 1, an - 2, al - 2);
+  // Con más contraste, ningún marco se pierde contra su fondo.
+  const marco = ajustes().contraste === 'alto' && borde === P.linea && HONDAS.some(([de]) => de === fondo) ? P.calHonda : borde;
+  g.fillStyle(rgb(marco)).fillRect(x, y, an, al);
+  g.fillStyle(rgb(tonoFondo(fondo))).fillRect(x + 1, y + 1, an - 2, al - 2);
 }

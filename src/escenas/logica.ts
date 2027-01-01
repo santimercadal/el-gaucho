@@ -61,8 +61,8 @@ export function moverFoco(cosas: readonly Enfocable[], actual: string, rumbo: Ru
 // ───────── Carteles ─────────
 
 export type Cartel = { texto: string; resto: number };
-export type Cola = { visibles: Cartel[]; espera: string[] };
-export const colaNueva = (): Cola => ({ visibles: [], espera: [] });
+export type Cola = { visibles: Cartel[]; espera: string[]; /** Por cuánto se estira lo que dura cada uno. */ dura: number };
+export const colaNueva = (): Cola => ({ visibles: [], espera: [], dura: 1 });
 export const VISIBLES = 2;
 const duracion = (texto: string): number => Math.min(7000, 2200 + texto.length * 50);
 
@@ -74,7 +74,7 @@ export function encolar(c: Cola, texto: string, solo = false): void {
   }
   // Lo que ya está a la vista se renueva; lo que ya espera no se repite.
   const v = c.visibles.find((q) => q.texto === texto);
-  if (v) { v.resto = duracion(texto); return; }
+  if (v) { v.resto = duracion(texto) * c.dura; return; }
   if (c.espera.includes(texto)) return;
   c.espera.push(texto);
   if (c.espera.length > 6) c.espera.shift();
@@ -89,7 +89,7 @@ export function correrCola(c: Cola, ms: number, entran: (textos: string[]) => bo
   c.visibles = quedan;
   while (c.visibles.length < VISIBLES && c.espera.length && (!c.visibles.length || entran([...c.visibles.map((q) => q.texto), c.espera[0]!]))) {
     const texto = c.espera.shift()!;
-    c.visibles.push({ texto, resto: duracion(texto) });
+    c.visibles.push({ texto, resto: duracion(texto) * c.dura });
     cambio = true;
   }
   return cambio;
@@ -149,31 +149,51 @@ export type Boton = (typeof BOTONES)[number];
 export type Disposicion = {
   barras: Rect; reloj: Rect; carteles: Rect; accion: Rect; boton: number;
   /** Solo se ven y se tocan jugando con el dedo. */ botones: Record<Boton, Rect>;
+  /** El chico de arriba, que abre la pausa. Solo con el dedo. */ pausa: Rect;
 };
+/** izquierda: los botones de ese lado, y la palanca del otro. grandes: para dedos grandes. */
+export type Mano = { izquierda?: boolean; grandes?: boolean };
+
+/** Columna (desde la orilla) y piso (desde abajo) de cada botón: de a dos columnas, o de a tres si no entra a lo alto. */
+const EN_DOS: Record<Boton, [number, number]> = { accion: [1, 1], agacharse: [1, 2], bolsa: [1, 3], mapa: [1, 4], arma: [2, 1], montar: [2, 2] };
+const EN_TRES: Record<Boton, [number, number]> = { accion: [1, 1], agacharse: [1, 2], arma: [2, 1], montar: [2, 2], bolsa: [3, 1], mapa: [3, 2] };
 
 /**
  * Dónde va cada cosa. `css` es cuántos píxeles CSS mide un píxel del juego: con el dedo los botones
  * no bajan de 44 px CSS. `accion` es la franja de abajo donde va el cartel de la acción.
  */
-export function disponer(an: number, al: number, css: number, tactil: boolean): Disposicion {
+export function disponer(an: number, al: number, css: number, tactil: boolean, { izquierda = false, grandes = false }: Mano = {}): Disposicion {
   // Par, para que el ícono de 16 quede justo al medio.
-  const t = Math.max(22, Math.ceil((tactil ? 48 : 30) / css / 2) * 2);
-  const boton = (n: number, columna = 1): Rect => ({ x: an - (t + 6) * columna, y: al - (t + 6) * n, an: t, al: t });
+  const lado = (px: number): number => Math.max(22, Math.ceil(px / css / 2) * 2);
+  const t = lado(tactil ? (grandes ? 62 : 48) : 30);
+  // Del lado izquierdo tienen las barras encima, y del derecho, el reloj.
+  const apretado = al - 4 * (t + 6) < (izquierda ? 115 : 70);
+  const columnas = apretado ? 3 : 2;
+  const lugares = apretado ? EN_TRES : EN_DOS;
+  const boton = (b: Boton): Rect => {
+    const [columna, piso] = lugares[b];
+    return { x: izquierda ? 6 + (t + 6) * (columna - 1) : an - (t + 6) * columna, y: al - (t + 6) * piso, an: t, al: t };
+  };
+  const chico = lado(44);
+  const pausa: Rect = { x: an - chico - 3, y: 3, an: chico, al: chico };
+  // Con el dedo el reloj le hace lugar al botón de pausa, que va en la punta.
+  const corre = tactil ? chico + 3 : 0;
   const barras: Rect = { x: 3, y: 3, an: 68, al: 69 };
-  const reloj: Rect = { x: an - 119, y: 3, an: 116, al: 16 };
+  const reloj: Rect = { x: an - 119 - corre, y: 3, an: 116, al: 16 };
   // Arriba: centrados si entran; si no, en el hueco entre las barras y el reloj. Nunca tapan el medio.
-  const libre = an - 2 * 122;
-  const hueco = an - 124 - 76;
+  const libre = an - 2 * (122 + corre);
+  const hueco = an - 124 - 76 - corre;
   const carteles: Rect = libre >= 200
     ? { x: Math.floor((an - Math.min(libre, 300)) / 2), y: 3, an: Math.min(libre, 300), al: 80 }
     : hueco >= 120 ? { x: 76, y: 3, an: Math.min(hueco, 300), al: 80 }
       // Pantalla angosta: debajo de las barras; si hay más cosas ahí, el Hud lo baja.
       : { x: 6, y: 128, an: an - 12, al: 80 };
   const accionAl = 30;
+  const ocupan = (t + 6) * columnas + 6;
   return {
-    barras, reloj, carteles, boton: t,
-    accion: { x: 4, y: al - accionAl - 4, an: tactil ? an - (t + 6) * 2 - 10 : an - 8, al: accionAl },
-    botones: { accion: boton(1), agacharse: boton(2), bolsa: boton(3), mapa: boton(4), arma: boton(1, 2), montar: boton(2, 2) },
+    barras, reloj, carteles, boton: t, pausa,
+    accion: { x: tactil && izquierda ? ocupan : 4, y: al - accionAl - 4, an: tactil ? an - ocupan - 4 : an - 8, al: accionAl },
+    botones: Object.fromEntries(BOTONES.map((b) => [b, boton(b)])) as Record<Boton, Rect>,
   };
 }
 

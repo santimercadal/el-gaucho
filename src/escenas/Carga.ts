@@ -3,7 +3,7 @@ import { P } from '../arte/paleta.ts';
 import { ASPECTO_INICIAL } from '../arte/personaje.ts';
 import { cargar } from '../sim/guardado.ts';
 import { crearMundo } from '../sim/mundo.ts';
-import { FUENTE, caja, rgb } from './dibujo.ts';
+import { FUENTE, FUENTE_GRANDE, caja, rgb } from './dibujo.ts';
 
 export const OBJETOS_ATLAS = 'objetos';
 
@@ -30,6 +30,7 @@ export class Carga extends motor.Scene {
     this.load.setPath('arte/');
     this.load.atlas(OBJETOS_ATLAS, 'objetos.png', 'objetos.json');
     this.load.bitmapFont(FUENTE, 'fuente.png', 'fuente.xml');
+    this.load.bitmapFont(FUENTE_GRANDE, 'fuente-grande.png', 'fuente-grande.xml');
   }
 
   create(): void {

@@ -37,7 +37,8 @@ import { bautizar, construir, fabricar, marca, monton, obra, pelea, perro, recet
 export { NOMBRE_ARTICULO, esComida, esCuero };
 
 export type Opcion = { id: string; rotulo: string; detalle?: string; /** De 0 a 1: se dibuja al costado del detalle. */ barra?: number; icono?: string; tenue?: boolean; activo?: boolean; destacado?: boolean;
-  /** Lo que va en la esquina del casillero. */ esquina?: string; /** Del pie, pero de la cosa elegida: va en su ficha. */ enFicha?: boolean };
+  /** Lo que va en la esquina del casillero. */ esquina?: string; /** Del pie, pero de la cosa elegida: va en su ficha. */ enFicha?: boolean;
+  /** Del pie, y sola en su fila. */ solo?: boolean };
 export type Parrafo = { texto: string; tono?: 'tenue' | 'alerta' | 'titulo' };
 /** De quién es el retrato, si no es de quien juega. chico: todavía no es grande. */
 export type Cara = { aspecto: Aspecto; chico?: 'guri' | 'grande' };
@@ -45,6 +46,7 @@ export type Cara = { aspecto: Aspecto; chico?: 'guri' | 'grande' };
 export type Panel = { titulo: string; parrafos: Parrafo[]; lista: Opcion[]; pie: Opcion[]; cerrar: boolean; retrato?: boolean; cara?: Cara; elegida?: string; grilla?: number[]; campo?: string;
   /** Con ficha, la lista se muestra en casilleros. casillas: cuántos se dibujan, con los vacíos. carga: parte y marca, de 0 a 1. */
   /** No se ensancha aunque la pantalla sea baja. */ angosto?: boolean;
+  /** Se apoya abajo, dejando ver lo de arriba. */ abajo?: boolean;
   ficha?: Ficha; casillas?: number; carga?: { parte: number; marca: number; texto: string } };
 /** Lo que se cuenta de la cosa elegida. pide: los ingredientes, uno por renglón. */
 export type Ficha = { icono?: string; titulo: string; textos: Parrafo[]; pide?: { icono: string; texto: string; falta: boolean }[] };
