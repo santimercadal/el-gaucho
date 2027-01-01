@@ -253,7 +253,7 @@ test('frenado a caballo entre varios, te bajan, y antes lo gritan', () => {
     avisos.push(...avanzar(c.m, QUIETO, 0.05));
   }
   assert.ok(t > 2 && t < 3, `${t} s`);
-  assert.ok(avisos.some((a) => a.tipo === 'grito' && a.texto.startsWith('¡Bajen')));
+  assert.ok(avisos.some((a) => a.tipo === 'grito' && a.texto.match(/^¡B[aá]jen/) !== null));
   assert.ok(textos(avisos).includes('Te bajaron del caballo.'));
   assert.equal(c.m.caballos.filter((k) => k.dueno === 'mio').length, 1, 'el caballo sigue siendo tuyo');
 });

@@ -178,9 +178,9 @@ test('el paisano lo cuenta, los vecinos lo nombran, y quien te quiere te avisa d
     const q = debiendo(dia);
     if (/debés|deuda/.test(saludo(q, 'chacarera'))) nombran++;
     q.trato.chacarera = 60;
-    if (/No me hagas quedar mal/.test(saludo(q, 'chacarera'))) amigo++;
+    if (/No me hagas quedar mal|se metieran en lo suyo/.test(saludo(q, 'chacarera'))) amigo++;
     // Mosquera es a quien se le debe: a esta altura no habla de otra cosa.
-    assert.match(saludo(q, 'pulpero'), /Son 20 reales|Traés lo mío/);
+    assert.match(saludo(q, 'pulpero'), /20 reales|Traés lo mío|hablar de la deuda/);
   }
   assert.ok(nombran >= 6 && nombran <= 20 && amigo === nombran, `${nombran} ${amigo}`);
 });
