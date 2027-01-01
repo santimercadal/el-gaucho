@@ -6,7 +6,7 @@
 import { reales } from './avisos.ts';
 import { montado } from './caballos.ts';
 import { sinRepetir } from './charla-oficios.ts';
-import { GENTE_DESPUES, TRATO_DESPUES, deLosDe } from './charla-despues.ts';
+import { AJENO_DESPUES, GENTE_DESPUES, TRATO_DESPUES, deLosDe } from './charla-despues.ts';
 import { ARROYO, CARNEADA, CASAS, distancia, OBJETOS, PASO, PUESTOS, type Punto } from './mapa.ts';
 import { DUENO, TRATO, VENDIMIA } from './numeros.ts';
 import { otraGente } from './epoca.ts';
@@ -33,16 +33,20 @@ type Contexto = {
 type Tema = { id: string; pregunta: string; dice: (c: Contexto) => string[] };
 
 /** Saludos a quien ya conoce. {n} es su nombre y {d} el de quien murió. */
+/** Una frase, o varias que se van turnando. */
+type Frases = string | readonly string[];
+const varias = (f: Frases): readonly string[] => (typeof f === 'string' ? [f] : f);
+
 type Conocido = {
   normal: readonly string[];
   /** Si ayudó en una carneada. */
-  carneada: string;
-  veneno: string; herida: string; mojado: string; desvestido: string;
-  noche: string; lluvia: string; famaBuena: string;
+  carneada: Frases;
+  veneno: Frases; herida: Frases; mojado: Frases; desvestido: Frases;
+  noche: Frases; lluvia: Frases; famaBuena: Frases;
   /** Los fríos. */
-  famaMala: string; buscado: string;
+  famaMala: Frases; buscado: Frases;
   /** La vida anterior, dos años atrás: con cruz, o sin que se sepa qué pasó. */
-  difunto: string; perdido: string;
+  difunto: Frases; perdido: Frases;
 };
 
 export type Persona = {
@@ -54,7 +58,7 @@ export type Persona = {
   repetido: readonly string[];
   desconocido: string;
   /** Lo que nota al saludar y, a veces, al final de una respuesta. */
-  nota: Record<Estado, string>;
+  nota: Record<Estado, Frases>;
   temas: readonly Tema[];
 };
 
@@ -98,31 +102,31 @@ const SABINA: Persona = {
       'Mirá quién volvió: {n}. Y con los dos brazos.',
       '{n}, alcanzame el mortero. Después contás.',
     ],
-    carneada: '{n}, supe que diste una mano en la carneada. Algo de provecho aprendiste.',
+    carneada: ['{n}, supe que diste una mano en la carneada. Algo de provecho aprendiste.', '{n}, me contaron de la carneada. Traéme un poco de grasa la próxima, que se me acaba la pomada.'],
     veneno: '¡{n}, te picó! No des un paso más de la cuenta y dejame mirar.',
-    herida: '{n}, venís perdiendo color. Sentate y apretá ahí, que ya miro.',
-    mojado: 'Mirá cómo venís, {n}. Esa ropa al fogón, y vos también.',
-    desvestido: '{n}, andás con poca ropa. Después no me vengas con la tos.',
-    noche: '{n}, a estas horas. O te duele algo o no tenés sueño.',
-    lluvia: 'Entrá, {n}, que con esta agua no se queda afuera ni el perro.',
-    famaBuena: '{n}, se habla bien de vos. No te acostumbres, que dura poco.',
-    famaMala: '¿Vos, {n}? Qué lo parió. Pasá, pero las macanas quedan en la puerta.',
-    buscado: '¡La gran siete, {n}! Me vas a traer la partida hasta el catre.',
-    difunto: '{n}, dos años van de {d}. Paso por la cruz cuando salgo a juntar yuyos.',
-    perdido: 'Dos años que le guardo el mate a {d}, {n}: no se supo más. Lavado lo tengo.',
+    herida: ['{n}, venís perdiendo color. Sentate y apretá ahí, que ya miro.', 'Otra vez, {n}. Ya sé dónde va cada trapo tuyo. Vení, apretá acá.'],
+    mojado: ['Mirá cómo venís, {n}. Esa ropa al fogón, y vos también.', '{n}, parecés un pollo en tormenta. Al fogón, y no me gotees los yuyos.'],
+    desvestido: ['{n}, andás con poca ropa. Después no me vengas con la tos.', '{n}, tomá una manta. Me la devolvés limpia, no como la otra.'],
+    noche: ['{n}, a estas horas. O te duele algo o no tenés sueño.', 'Ya dormía, {n}. Mentira: a mi edad se cierran los ojos y nada más.'],
+    lluvia: ['Entrá, {n}, que con esta agua no se queda afuera ni el perro.', 'Llueve sobre la marcela, {n}. Yo la quería seca y el cielo no me preguntó.'],
+    famaBuena: ['{n}, se habla bien de vos. No te acostumbres, que dura poco.', '{n}, vino una mujer a darte las gracias y te erró de rancho. Me dejó un queso.'],
+    famaMala: ['¿Vos, {n}? Qué lo parió. Pasá, pero las macanas quedan en la puerta.', '{n}, tengo oídos. Lo que hiciste me lo contaron con la voz baja. Sentate lejos.'],
+    buscado: ['¡La gran siete, {n}! Me vas a traer la partida hasta el catre.', '{n}, los que te buscan pasaron por acá. Les di un té que los va a tener ocupados.'],
+    difunto: ['{n}, dos años van de {d}. Paso por la cruz cuando salgo a juntar yuyos.', '{n}, dos años de la cruz de {d}. El pasto de encima ya dio flor.'],
+    perdido: ['Dos años que le guardo el mate a {d}, {n}: no se supo más. Lavado lo tengo.', 'A {d} lo busqué por el arroyo, {n}. Yuyos encontré. Dos años, y no se supo más.'],
   },
   repetido: ['Eso ya te lo dije. Va de nuevo, y esta vez prestá atención.', 'Otra vez. Bueno, los yuyos no se apuran.'],
   desconocido: 'De eso no sé, criatura. Preguntame por lo que se cura.',
   nota: {
     veneno: '¡Te picó! Quieto el cuerpo. No camines más de lo que haga falta y dejame mirar.',
-    herida: 'Estás perdiendo color. Atate un pañuelo ahí y apretá, que después miramos.',
-    mojado: 'Estás chorreando. Sacate eso y colgalo cerca del fuego, antes de que te agarre el frío.',
-    buscado: 'Andan preguntando por vos. Yo no vi a nadie, pero no dejes el rastro hasta mi puerta.',
-    desvestido: 'Andás con poca ropa. A mí no me asusta, pero al sereno sí le interesa.',
-    noche: 'Es de noche. Hablá bajo, que los bichos también escuchan.',
-    lluvia: 'Con esta agua no salgas si no hace falta.',
-    famaBuena: 'Me dijeron que diste una mano por ahí. Eso se sabe rápido.',
-    famaMala: 'Se cuentan cosas de vos. No me las cuentes, pero cuidalas.',
+    herida: ['Estás perdiendo color. Atate un pañuelo ahí y apretá, que después miramos.', 'Esa mano no es para saludar. Apretala contra el tajo y vení.'],
+    mojado: ['Estás chorreando. Sacate eso y colgalo cerca del fuego, antes de que te agarre el frío.', 'Te castañetean los dientes y así no entiendo lo que decís. Al fuego.'],
+    buscado: ['Andan preguntando por vos. Yo no vi a nadie, pero no dejes el rastro hasta mi puerta.', 'Si vienen, yo estoy sorda desde el invierno. Vos, mudo.'],
+    desvestido: ['Andás con poca ropa. A mí no me asusta, pero al sereno sí le interesa.', 'Con ese cuero al aire, el frío entra sin golpear.'],
+    noche: ['Es de noche. Hablá bajo, que los bichos también escuchan.', 'El candil me come el sebo. Decilo corto.'],
+    lluvia: ['Con esta agua no salgas si no hace falta.', 'Escuchá cómo pega en la paja. Mientras suene así, el techo aguanta.'],
+    famaBuena: ['Me dijeron que diste una mano por ahí. Eso se sabe rápido.', 'Una comadre te nombró mientras la sangraba. Y no te insultó.'],
+    famaMala: ['Se cuentan cosas de vos. No me las cuentes, pero cuidalas.', 'A los que son como dicen que sos, igual los curo. Después me lavo.'],
   },
   temas: [
     {
@@ -150,7 +154,7 @@ const SABINA: Persona = {
         'Si cambió de color, si tiene olor o se le paran las moscas, es de los perros.',
         c.f.estacion === 'verano' ? 'En verano no te llega ni a la noche del otro día. Asala enseguida.'
           : 'Ahora aguanta un poco más, pero no la guardes por guardar.',
-        'El hambre aconseja mal. La barriga cobra después.',
+        'Uno me juró que apenas olía. Lo cuidé cuatro días y todavía no quiere ver una vaca.',
       ],
     },
     {
@@ -296,31 +300,31 @@ const PULPERO: Persona = {
       '{n}. Pase, mire, y esta vez lleve algo.',
       '{n}, justo abrí una barrica. No diga que no avisé.',
     ],
-    carneada: '{n}, dicen que estuvo de carneada. Si hay cuero, ya sabe dónde queda la reja.',
+    carneada: ['{n}, dicen que estuvo de carneada. Si hay cuero, ya sabe dónde queda la reja.', '{n}, anduvo usted entre vacas. Se huele. Si quedó cuero, se conversa.'],
     veneno: '¡{n}, eso es mordedura! Con Sabina, y sin correr. Muerto no me compra nadie.',
-    herida: '{n}, me va a manchar el mostrador. Primero átese, después regateamos.',
-    mojado: '{n}, gotea usted como queso fresco. Un paso atrás, haga el favor.',
-    desvestido: '{n}, vístase. Si falta ropa, se conversa; si falta plata, no.',
-    noche: 'Tarde llega, {n}. La vela se la anoto en la libreta.',
-    lluvia: 'Con esta agua y usted acá, {n}. Eso es cariño o es deuda.',
-    famaBuena: '{n}, me hablan bien de usted. Me preocupa: ahora va a pedir fiado.',
-    famaMala: 'Ah, {n}. La pucha. Ponga la plata donde yo la vea y después hablamos.',
-    buscado: '¡Qué lo parió, {n}! Preguntan por usted y usted viene a mi reja. Rápido.',
-    difunto: '{n}, la cruz de {d} ya junta pasto. Dos años. Taché la cuenta, mire usted.',
-    perdido: '{n}, de {d} no se supo más. Dos años y la cuenta abierta. No la tacho.',
+    herida: ['{n}, me va a manchar el mostrador. Primero átese, después regateamos.', '{n}, vendas tengo. Dos reales. Con esa cara, uno y medio.'],
+    mojado: ['{n}, gotea usted como queso fresco. Un paso atrás, haga el favor.', '{n}, póngase bajo el alero. De la gotera, no: del lado que no es mercadería.'],
+    desvestido: ['{n}, vístase. Si falta ropa, se conversa; si falta plata, no.', '{n}, tengo un chiripá de medio uso. El otro medio lo puso un finado.'],
+    noche: ['Tarde llega, {n}. La vela se la anoto en la libreta.', '{n}, a estas horas solo me golpean los ladrones y los amigos. Págueme y sé cuál es.'],
+    lluvia: ['Con esta agua y usted acá, {n}. Eso es cariño o es deuda.', 'Pase, {n}. La lluvia me trae un cliente por gotera, y tengo tres.'],
+    famaBuena: ['{n}, me hablan bien de usted. Me preocupa: ahora va a pedir fiado.', '{n}, un vecino dijo que usted es honrado. Le pregunté cuánto le debía. Nada, dijo.'],
+    famaMala: ['Ah, {n}. La pucha. Ponga la plata donde yo la vea y después hablamos.', '{n}, subí los frascos al estante alto. Nada personal. Bueno, un poco.'],
+    buscado: ['¡Qué lo parió, {n}! Preguntan por usted y usted viene a mi reja. Rápido.', '{n}, vino la partida y compró tabaco. Pagaron, así que les di charla. De usted, no.'],
+    difunto: ['{n}, la cruz de {d} ya junta pasto. Dos años. Taché la cuenta, mire usted.', '{n}, le fié los clavos de la cruz a {d}, que en paz descanse. Esa no la cobro.'],
+    perdido: ['{n}, de {d} no se supo más. Dos años y la cuenta abierta. No la tacho.', 'Cada vez que ladra el perro miro si es {d}, {n}. Pero no se supo más. Y la cuenta, ahí.'],
   },
   repetido: ['Eso ya se lo conté, y gratis. Vaya de nuevo, por ser usted.', 'La memoria no se la fío. Escuche esta vez.'],
   desconocido: 'De eso no llevo cuenta. Pregúnteme por algo que se venda o se deba.',
   nota: {
     veneno: '¡Eso es una mordedura! No se me muera en la puerta. Vaya a lo de Sabina, pero despacio.',
-    herida: 'Me está manchando el suelo. Átese eso y vaya a que lo vean.',
-    mojado: 'Gotea usted sobre mi mercadería. Un paso atrás, haga el favor.',
-    buscado: 'Los de la estancia preguntaron. No dije nada. El silencio también lleva precio.',
-    desvestido: 'A esta reja se viene con más ropa. Es un consejo, no se lo cobro.',
-    noche: 'Es tarde. La vela la pago yo, así que abrevie.',
-    lluvia: 'Con este tiempo no viene nadie a deberme. Algo bueno tenía que tener.',
-    famaBuena: 'Me hablan bien de usted. Todavía no le fío, pero ya lo estoy pensando.',
-    famaMala: 'Con las cosas que oigo de usted, hoy se paga antes de mirar.',
+    herida: ['Me está manchando el suelo. Átese eso y vaya a que lo vean.', 'Sangre en el mostrador trae moscas, y las moscas no compran. Átese.'],
+    mojado: ['Gotea usted sobre mi mercadería. Un paso atrás, haga el favor.', 'El agua la vendo en chifle. Usted me la trae en el poncho. Afuera, escúrrase.'],
+    buscado: ['Los de la estancia preguntaron. No dije nada. El silencio también lleva precio.', 'Hay un soldado que pregunta por usted y toma de lo caro. Por mí, que siga buscando.'],
+    desvestido: ['A esta reja se viene con más ropa. Es un consejo, no se lo cobro.', 'Camisas tengo. Vergüenza, no sé si le alcanza.'],
+    noche: ['Es tarde. La vela la pago yo, así que abrevie.', 'Cerré la caja. La abro si es mucho lo que trae.'],
+    lluvia: ['Con este tiempo no viene nadie a deberme. Algo bueno tenía que tener.', 'Con el camino así, la yerba que tengo es la que hay. Y sube de a poco.'],
+    famaBuena: ['Me hablan bien de usted. Todavía no le fío, pero ya lo estoy pensando.', 'Pregunté por usted y nadie se quejó. Voy a seguir preguntando.'],
+    famaMala: ['Con las cosas que oigo de usted, hoy se paga antes de mirar.', 'De usted me hablaron dos. El tercero se tocó el cuchillo, nada más.'],
   },
   temas: [
     {
@@ -347,7 +351,7 @@ const PULPERO: Persona = {
       dice: (c) => [
         'Montevideo: murallas, barro y barcos. Salen cueros y sebo; entran yerba, caña y género.',
         c.t < 1812 ? 'También entran barcos con gente encadenada de África. Hay quien le llama comercio. Yo fío, no vendo gente.'
-          : 'Mucha gente de África entró encadenada por ese muelle. Y no vino a que hablen por ella.',
+          : 'Mucha gente de África entró encadenada por ese muelle. Uno me compra yerba. De eso no habla.',
         'Los domingos, los congos y los benguelas se juntan extramuros. Tocan, y juntan para comprar libertades.',
       ],
     },
@@ -390,31 +394,31 @@ const PAISANO: Persona = {
       'Buenas, {n}. Seguís andando, por lo que veo.',
       '{n}, sentate en la cabeza de vaca, que es la silla buena.',
     ],
-    carneada: '{n}, me contaron que anduviste de carneada. Y que no estorbaste.',
+    carneada: ['{n}, me contaron que anduviste de carneada. Y que no estorbaste.', '{n}, me guardaron un hueso de tu carneada. Lo estoy pensando todavía.'],
     veneno: '{n}, qué color que traés. ¿Víbora? A lo de Sabina, y no corras.',
-    herida: '{n}, venís sangrando. Atate eso, que la charla espera.',
-    mojado: '{n}, ¿venís de nadar o te agarró el cielo? Prendé un fuego.',
-    desvestido: 'Andás a lo fresco, {n}. Los mosquitos, agradecidos.',
-    noche: 'De noche y por acá, {n}. Menos mal que te reconocí la voz.',
-    lluvia: 'Linda agua, {n}. Para mirarla desde un techo que no tengo.',
-    famaBuena: '{n}, se habla de vos, y bien. Raro en estos pagos.',
-    famaMala: 'Mirá quién viene: {n}. La gran siete. Yo te saludo, pero cortito.',
-    buscado: '¡Pucha, {n}! Te andan buscando y vos de paseo. Hablá bajo.',
-    difunto: '{n}, pasé por la cruz de {d}. Dos años, y todavía me saco el sombrero.',
-    perdido: 'Salió {d} una mañana, dijo que volvía a comer, y no se supo más. Dos años, {n}.',
+    herida: ['{n}, venís sangrando. Atate eso, que la charla espera.', '{n}, dejaste un hilo colorado en el pasto. Atate, que te siguen los caranchos.'],
+    mojado: ['{n}, ¿venís de nadar o te agarró el cielo? Prendé un fuego.', '{n}, el agua se toma, no se usa de poncho. Vení, que armo fuego.'],
+    desvestido: ['Andás a lo fresco, {n}. Los mosquitos, agradecidos.', 'Te reconocí por las canillas, {n}. Las tenías menos a la vista.'],
+    noche: ['De noche y por acá, {n}. Menos mal que te reconocí la voz.', '{n}, sentate. De noche se miente mejor y nadie te ve la cara.'],
+    lluvia: ['Linda agua, {n}. Para mirarla desde un techo que no tengo.', 'El caballo se puso de ancas al agua, {n}. Yo hago lo que hace él.'],
+    famaBuena: ['{n}, se habla de vos, y bien. Raro en estos pagos.', '{n}, hablaron de vos en la ronda y nadie escupió al fuego. Te felicito.'],
+    famaMala: ['Mirá quién viene: {n}. La gran siete. Yo te saludo, pero cortito.', '{n}, a la mitad de lo que oí le saqué la mitad. Igual me quedó bastante.'],
+    buscado: ['¡Pucha, {n}! Te andan buscando y vos de paseo. Hablá bajo.', '{n}, los de la partida me preguntaron para dónde agarraste. Les dije que para todos lados.'],
+    difunto: ['{n}, pasé por la cruz de {d}. Dos años, y todavía me saco el sombrero.', 'Le arreglé la cruz a {d}, {n}, que la había torcido una vaca. Dos años ya.'],
+    perdido: ['Salió {d} una mañana, dijo que volvía a comer, y no se supo más. Dos años, {n}.', '{n}, una vez seguí un rastro creyendo que era {d}. Era de otro. No se supo más.'],
   },
   repetido: ['Me parece que eso ya lo hablamos. Bueno, tiempo sobra.', 'Otra vuelta, entonces. Como quien repasa el lazo.'],
   desconocido: 'Mirá, de eso no sé nada. Y el que sabe poco, habla poco.',
   nota: {
     veneno: '¡Esa pierna no me gusta! Andá despacito a lo de Sabina. Sin correr, ¿eh?',
-    herida: 'Estás sangrando feo. Primero atate, después charlamos.',
-    mojado: 'Venís como si hubieras dormido en el arroyo. Prendé un fuego y colgá esa ropa.',
-    buscado: 'Andan dos de la estancia preguntando por tu pinta. Yo no tengo buena memoria.',
-    desvestido: 'Andás a lo fresco. Cuidá que la ropa no quede donde la encuentre otro.',
-    noche: 'De noche se oye todo. Los perros cimarrones también.',
-    lluvia: 'Que llueva. El pasto lo agradece más que yo.',
-    famaBuena: 'Algo bueno oí de vos. No mucho, no te agrandes.',
-    famaMala: 'Se dicen cosas de vos. Yo escucho a todos y creo la mitad.',
+    herida: ['Estás sangrando feo. Primero atate, después charlamos.', 'Eso mancha el recado, y el recado sale caro. Apretate con el pañuelo.'],
+    mojado: ['Venís como si hubieras dormido en el arroyo. Prendé un fuego y colgá esa ropa.', '¿Trajiste el arroyo para acá? Quedaba más cómodo allá.'],
+    buscado: ['Andan dos de la estancia preguntando por tu pinta. Yo no tengo buena memoria.', 'Me ofrecieron tabaco por decir si te vi. Ya no me queda tabaco, así que apurate.'],
+    desvestido: ['Andás a lo fresco. Cuidá que la ropa no quede donde la encuentre otro.', 'El que anda en cueros asusta a las vacas. Y a mí un poco.'],
+    noche: ['De noche se oye todo. Los perros cimarrones también.', 'Mirá las estrellas. No sirven para nada, pero mirá.'],
+    lluvia: ['Que llueva. El pasto lo agradece más que yo.', 'Me mojo despacio. Apurarse moja igual.'],
+    famaBuena: ['Algo bueno oí de vos. No mucho, no te agrandes.', 'Uno que sabe de gente te nombró. Yo sé de caballos, así que espero.'],
+    famaMala: ['Se dicen cosas de vos. Yo escucho a todos y creo la mitad.', 'Yo no te juzgo. El caballo, mirá, ya se corrió dos pasos.'],
   },
   temas: [
     {
@@ -444,7 +448,7 @@ const PAISANO: Persona = {
     {
       id: 'paisano-yerra', pregunta: '¿Qué es la yerra?',
       dice: () => [
-        'Juntan los terneros, los enlazan, los voltean y les arriman la marca al rojo.',
+        'Se enlaza el ternero, se lo voltea y se le arrima el hierro al rojo. El ternero no agradece.',
         'Van los vecinos, hay asado y guitarra. El que enlaza bien queda dicho por todo un año.',
       ],
     },
@@ -453,11 +457,11 @@ const PAISANO: Persona = {
       dice: (c) => c.t >= 1831.33 ? [
         'Los llamaron a Salsipuedes, a una junta con el gobierno. Fueron, y era para matarlos.',
         'A las mujeres y a los hijos los trajeron a pie hasta Montevideo y los repartieron por las casas.',
-        'Rivera los conocía por el nombre. Preguntá por qué fueron confiados y ahí tenés.',
+        'Rivera los conocía por el nombre. Por eso fueron.',
       ] : [
         'Gente de acá, de antes que las vacas y que nosotros. Andan para el norte, con sus tolderías.',
         'Cambian caballos, tratan cuando les conviene y pelean cuando les cierran el campo. ¿Vos qué harías?',
-        'Les prometen paz y les corren los límites. Si vas, andá con respeto. Son gente, no un cuento de fogón.',
+        'Les prometen paz y les corren los límites. Yo les cambié un caballo una vez. Salí perdiendo, y bien hecho.',
       ],
     },
     {
@@ -539,31 +543,31 @@ const CARNEADOR: Persona = {
       '{n}, llegás justo. Siempre justo después de lo pesado.',
       'Eh, {n}. El cuchillo tiene filo y yo, ganas de charla.',
     ],
-    carneada: '¡{n}! Desde aquella carneada que no veo sujetar así. Ni tan mal.',
+    carneada: ['¡{n}! Desde aquella carneada que no veo sujetar así. Ni tan mal.', '{n}, la vaca de aquella vez todavía se acuerda. Yo también: pateó para tu lado.'],
     veneno: '¡{n}, largá todo! Eso es picadura. A lo de Sabina, caminando.',
-    herida: '{n}, con ese tajo no me tocás la carne. Vendate.',
-    mojado: '{n}, chorreando no me servís. Arrimate al fuego.',
-    desvestido: '{n}, venís con poca ropa. Menos para lavar.',
-    noche: '{n}, ya se carneó y ya es de noche. Comé y callate.',
-    lluvia: 'Con esta agua, {n}, cuidado los dedos. Los míos, sobre todo.',
-    famaBuena: '{n}, me dicen que andás cumpliendo. Te guardé un cuchillo afilado.',
-    famaMala: 'Vos, {n}. Caradura. Comé si querés, pero el cuchillo no te lo presto.',
-    buscado: '¡La pucha, {n}! Con la partida atrás y venís a mi fogón.',
-    difunto: '{n}, dos años sin {d}. Por lo menos tiene cruz. Acá se sujetaba bien.',
-    perdido: 'Que cruzó al lado portugués, que anda de tropa... De {d} no se supo más, {n}.',
+    herida: ['{n}, con ese tajo no me tocás la carne. Vendate.', '{n}, a la vaca se le abre el cuero después, no antes. Vendate.'],
+    mojado: ['{n}, chorreando no me servís. Arrimate al fuego.', '{n}, con las manos así de frías me cortás un dedo. Al fuego.'],
+    desvestido: ['{n}, venís con poca ropa. Menos para lavar.', '{n}, tengo un cuero que te tapa. Todavía está caliente, aprovechá.'],
+    noche: ['{n}, ya se carneó y ya es de noche. Comé y callate.', '{n}, de noche afilo. Es lo único que se hace bien de oído.'],
+    lluvia: ['Con esta agua, {n}, cuidado los dedos. Los míos, sobre todo.', 'Agarrá esa punta del cuero, {n}, y tapamos la carne. A nosotros que nos llueva.'],
+    famaBuena: ['{n}, me dicen que andás cumpliendo. Te guardé un cuchillo afilado.', '{n}, me preguntaron si te conocía. Dije que sí antes de saber para qué. Mirá vos.'],
+    famaMala: ['Vos, {n}. Caradura. Comé si querés, pero el cuchillo no te lo presto.', '{n}, me vas a ayudar del lado del rabo. Del lado del cuchillo estoy yo.'],
+    buscado: ['¡La pucha, {n}! Con la partida atrás y venís a mi fogón.', '{n}, si caen, estás desde la mañana carneando conmigo. Ensuciate un poco, así me creen.'],
+    difunto: ['{n}, dos años sin {d}. Por lo menos tiene cruz. Acá se sujetaba bien.', '{n}, en la cruz de {d} dejé un cuchillo viejo. Gastado, pero era el que le gustaba.'],
+    perdido: ['Que cruzó al lado portugués, que anda de tropa... De {d} no se supo más, {n}.', 'Le tengo guardado el delantal a {d}, {n}. Dos años, y no se supo más.'],
   },
   repetido: ['Ya te lo dije, pero tenés las manos ocupadas y la oreja libre. Ahí va.', '¿Otra vez? Bueno, mientras afilo.'],
   desconocido: 'Eso preguntáselo a otro. Yo de acá, del cuchillo, no me muevo.',
   nota: {
     veneno: '¡Largá todo! Eso es picadura. A lo de Sabina, y caminando, no corriendo.',
-    herida: 'Con ese tajo no me tocás la carne. Vendate primero.',
-    mojado: 'Estás chorreando. Arrimate al fuego, que temblando de chucho no me servís.',
-    buscado: 'Si te andan buscando, comé de espaldas al camino. O mejor, de frente.',
-    desvestido: 'Venís con poca ropa. Para mancharse menos, no es mala idea.',
-    noche: 'De noche no se carnea. Se come lo que se carneó.',
-    lluvia: 'Con agua se resbala el cuchillo. Ojo con los dedos.',
-    famaBuena: 'Dicen que sos de dar una mano. Acá siempre falta una.',
-    famaMala: 'Dicen cosas de vos. Acá el cuchillo lo tengo yo.',
+    herida: ['Con ese tajo no me tocás la carne. Vendate primero.', 'Apretá con la mano sana. Con la otra no me saludes.'],
+    mojado: ['Estás chorreando. Arrimate al fuego, que temblando de chucho no me servís.', 'Mojado resbalás igual que la grasa. Secate.'],
+    buscado: ['Si te andan buscando, comé de espaldas al camino. O mejor, de frente.', 'Anduvieron los de la partida. Miraron los cueros, miraron la vaca y se quedaron a comer.'],
+    desvestido: ['Venís con poca ropa. Para mancharse menos, no es mala idea.', 'Con el cuero de uno no se juega. Tapalo.'],
+    noche: ['De noche no se carnea. Se come lo que se carneó.', 'Con esta luz no distingo la carne del dedo. Mañana.'],
+    lluvia: ['Con agua se resbala el cuchillo. Ojo con los dedos.', 'La lluvia me lava la sangre del piso. Hoy trabaja ella.'],
+    famaBuena: ['Dicen que sos de dar una mano. Acá siempre falta una.', 'Me hablaron bien de tus manos. Del resto no dijeron.'],
+    famaMala: ['Dicen cosas de vos. Acá el cuchillo lo tengo yo.', 'Parate donde te vea. Estoy trabajando con filo y me distraigo fácil.'],
   },
   temas: [
     {
@@ -577,7 +581,7 @@ const CARNEADOR: Persona = {
       id: 'carneador-cuero', pregunta: '¿Cómo cuido el cuero?',
       dice: () => [
         'La hoja casi acostada, rozando. Si la clavás, sale con ventanas.',
-        'Después se estaquea, bien tirante, y a secar. Cuero arrugado, plata arrugada.',
+        'Después se estaquea, bien tirante, y a secar. Si queda arrugado, Mosquera te lo paga llorando.',
       ],
     },
     {
@@ -636,31 +640,31 @@ const CARNEADORA: Persona = {
       'Volvió {n}. Escondan las achuras.',
       '{n}, soplá ese fuego mientras me contás.',
     ],
-    carneada: '{n}, desde que nos diste una mano tenés lugar en este fogón.',
+    carneada: ['{n}, desde que nos diste una mano tenés lugar en este fogón.', '{n}, los de la carneada preguntaron cuándo volvías. Yo les dije que hay que lavar.'],
     veneno: '¡{n}, sentate ya! Eso es picadura. Que te lleven a lo de Sabina.',
-    herida: '{n}, así no. Atate esa herida antes de arrimarte a la carne.',
-    mojado: '{n}, colgá esa ropa junto al fuego antes de que críe sapos.',
-    desvestido: '{n}, ¿y el resto de la ropa? Bueno, lejos de la grasa.',
-    noche: '{n}, a esta hora. Hay brasa y un hueso, arreglate.',
-    lluvia: 'Arrimate, {n}. Con esta lluvia el fuego se comparte.',
-    famaBuena: '{n}, me dijeron que cumplís. Para vos, el pedazo bueno.',
-    famaMala: '¡Andá a la porra, {n}! Con lo que me contaron, comés último.',
-    buscado: '¡Qué lo parió, {n}! Preguntaron por vos. Comé rápido y por atrás.',
-    difunto: '{n}, a la cruz de {d} le llevé flores del campo. Dos años, mirá.',
-    perdido: '{n}, a veces oigo el paso de {d}. Pero no: no se supo más.',
+    herida: ['{n}, así no. Atate esa herida antes de arrimarte a la carne.', '{n}, dame ese brazo. He cosido tres hijos, no me pongas cara.'],
+    mojado: ['{n}, colgá esa ropa junto al fuego antes de que críe sapos.', '¿Te caíste entero, {n}? Ponete este poncho, que es del que ronca.'],
+    desvestido: ['{n}, ¿y el resto de la ropa? Bueno, lejos de la grasa.', '{n}, tapate, que están los gurises. Y las vecinas, que son peores.'],
+    noche: ['{n}, a esta hora. Hay brasa y un hueso, arreglate.', 'Shh, {n}. Recién se durmieron todos. Comé parado y no hagas ruido con el jarro.'],
+    lluvia: ['Arrimate, {n}. Con esta lluvia el fuego se comparte.', '{n}, tené ese cuero arriba del fuego mientras revuelvo. Más alto. Ahí.'],
+    famaBuena: ['{n}, me dijeron que cumplís. Para vos, el pedazo bueno.', '{n}, le hiciste un favor a mi comadre. Ahora también sos problema mío. Sentate.'],
+    famaMala: ['¡Andá a la porra, {n}! Con lo que me contaron, comés último.', '{n}, lo que me contaron de vos no lo repito con los gurises delante. Después hablamos.'],
+    buscado: ['¡Qué lo parió, {n}! Preguntaron por vos. Comé rápido y por atrás.', '{n}, la partida pasó y les di el guiso de ayer. No vuelven hasta mañana. Comé.'],
+    difunto: ['{n}, a la cruz de {d} le llevé flores del campo. Dos años, mirá.', '{n}, los gurises juegan al lado de la cruz de {d}. Los dejo. Se reía con ellos.'],
+    perdido: ['{n}, a veces oigo el paso de {d}. Pero no: no se supo más.', 'Le guardé el plato a {d} hasta que se rajó, {n}. No se supo más.'],
   },
   repetido: ['Te lo repito, pero a la segunda se escucha revolviendo la olla.', 'Ya lo hablamos. No importa, escuchá.'],
   desconocido: 'Mirá, de eso no te sabría decir. De sal y de fuego, preguntá lo que quieras.',
   nota: {
     veneno: '¡Sentate ahí! Te picó algo. Que te lleven a lo de Sabina, no vayas corriendo.',
-    herida: 'Te lastimaste el cuero, y no el de la vaca. Atate eso ya.',
-    mojado: 'Colgá esa ropa junto al fuego. Puesta te va a secar recién para Pascua.',
-    buscado: 'Hubo preguntas por vos. Acá no se entrega a nadie con la boca llena.',
-    desvestido: 'Acá ya vimos de todo. Igual, no te arrimes mucho a la grasa caliente.',
-    noche: 'Es de noche. Quedate cerca del fuego, que lo demás no se ve.',
-    lluvia: 'Con esta lluvia el fuego pide paciencia y leña seca.',
-    famaBuena: 'Me dijeron que cumplís. Hoy te toca un pedazo mejor.',
-    famaMala: 'Tengo oídas cosas. Comé, que después miro si cuento los cubiertos.',
+    herida: ['Te lastimaste el cuero, y no el de la vaca. Atate eso ya.', 'Primero eso, después el plato. Y no me discutas, que tengo la aguja a mano.'],
+    mojado: ['Colgá esa ropa junto al fuego. Puesta te va a secar recién para Pascua.', 'Te acercás así a la olla y me la aguás. Del otro lado del fuego.'],
+    buscado: ['Hubo preguntas por vos. Acá no se entrega a nadie con la boca llena.', 'Si caen por vos, agarrá un gurí en brazos. Nadie mira al que tiene un gurí.'],
+    desvestido: ['Acá ya vimos de todo. Igual, no te arrimes mucho a la grasa caliente.', 'Ahí hay una camisa. Le falta una manga, pero a vos te falta todo.'],
+    noche: ['Es de noche. Quedate cerca del fuego, que lo demás no se ve.', 'Hablá bajo, que si se despierta uno se despiertan cinco.'],
+    lluvia: ['Con esta lluvia el fuego pide paciencia y leña seca.', 'Traé esa leña antes de que se moje. Después preguntá.'],
+    famaBuena: ['Me dijeron que cumplís. Hoy te toca un pedazo mejor.', 'Una que te conoce dijo que lavás tu plato. No le creí. Mostrame.'],
+    famaMala: ['Tengo oídas cosas. Comé, que después miro si cuento los cubiertos.', 'De vos me dijeron de todo. Mientras masticás no hablás, así que comé.'],
   },
   temas: [
     {
@@ -696,14 +700,14 @@ const CARNEADORA: Persona = {
       id: 'carneadora-gente', pregunta: '¿Quién viene a las carneadas?',
       dice: () => [
         'Vecinos, peones, algún guaraní de las Misiones que trabaja mejor que todos estos juntos.',
-        'Morenos libres, criollos, algún portugués perdido. Con un cuchillo en la mano se habla igual.',
+        'Morenos libres, criollos, algún portugués perdido. Con la boca llena se entienden todos.',
       ],
     },
     {
       id: 'carneadora-vida', pregunta: '¿Y vos cómo aprendiste?',
       dice: () => [
         'Mirando a mi madre. Cuando los hombres se van, el campo no se carnea solo.',
-        'El rancho, los gurises y la marca los sostengo yo. Que no te cuenten que las mujeres ceban y nada más.',
+        'El rancho, los gurises y la marca los sostengo yo. Al padre le guardo el puchero. A veces viene.',
       ],
     },
   ],
@@ -724,31 +728,31 @@ const CHACARERA: Persona = {
       'Volvió {n}. Escondo las pasas y te atiendo.',
       '¡{n}! Probá este arrope y decime si le falta.',
     ],
-    carneada: '{n}, me dicen que estuviste de carneada. Acá la sangre es de uva.',
+    carneada: ['{n}, me dicen que estuviste de carneada. Acá la sangre es de uva.', '{n}, todavía tenés grasa de carneada en las uñas. Las parras, ni me las toques.'],
     veneno: '¡Dios mío, {n}, te picó! Andá con Sabina, al tranco. Yo le rezo a alguien.',
-    herida: '{n}, no sangres arriba de la uva. Vendate.',
-    mojado: '{n}, chorreando no entrás al lagar. Secate.',
-    desvestido: '{n}, con menos ropa no se cosecha más rápido.',
-    noche: '{n}, a estas horas la uva duerme. Yo quería.',
-    lluvia: 'Con esta agua, {n}, la uva se hincha y el vino sale flojo.',
-    famaBuena: '{n}, se habla bien de vos. Veremos cuando toque cargar.',
-    famaMala: 'Ah, {n}. Las manos donde yo las vea.',
-    buscado: '¡{n}! Preguntaron por vos. En mi viña no quiero tiros.',
-    difunto: '{n}, a la cruz de {d} le llevé una hoja de parra.',
-    perdido: '{n}, de {d} no se supo más. Guardé una damajuana, por las dudas.',
+    herida: ['{n}, no sangres arriba de la uva. Vendate.', '{n}, para tinto ya tengo la uva. Vendate eso.'],
+    mojado: ['{n}, chorreando no entrás al lagar. Secate.', '{n}, colgate ahí, entre la ropa. Tres horas de sol y estás como nuevo.'],
+    desvestido: ['{n}, con menos ropa no se cosecha más rápido.', '{n}, en la isla de mi madre se andaba así por pobreza. Tomá un lienzo.'],
+    noche: ['{n}, a estas horas la uva duerme. Yo quería.', '{n}, de noche saco cuentas. Sentate y no me hagas perder el número.'],
+    lluvia: ['Con esta agua, {n}, la uva se hincha y el vino sale flojo.', 'Contá las gotas, {n}. Cada una es un racimo que se raja.'],
+    famaBuena: ['{n}, se habla bien de vos. Veremos cuando toque cargar.', '{n}, me hablaron bien de vos. Anoté el nombre del que lo dijo, por si es mentira.'],
+    famaMala: ['Ah, {n}. Las manos donde yo las vea.', '{n}, hoy faltan dos canastos. No te digo nada. Te digo que son dos.'],
+    buscado: ['¡{n}! Preguntaron por vos. En mi viña no quiero tiros.', '{n}, te busca gente a caballo. Que me rodeen la viña, porque por el medio no pasan.'],
+    difunto: ['{n}, a la cruz de {d} le llevé una hoja de parra.', '{n}, planté un sarmiento al lado de la cruz de {d}. Prendió enseguida, mirá qué cosa.'],
+    perdido: ['{n}, de {d} no se supo más. Guardé una damajuana, por las dudas.', 'Le tengo pagada media vendimia a {d}, {n}. Está en el arcón. No se supo más.'],
   },
   repetido: ['Ya lo dije. La uva no repite, pero yo sí.', 'Otra vez. Menos mal que el vino tiene paciencia.'],
   desconocido: 'De eso no sé. De parras y de cuentas, preguntá.',
   nota: {
     veneno: '¡Te picó algo! Quieto. A lo de Sabina, y sin correr.',
-    herida: 'Estás lastimado. Atate eso antes de tocar nada.',
-    mojado: 'Venís hecho sopa. El fogón está para algo.',
-    buscado: 'Te andan buscando. Lo que quieras decir, decilo corto.',
-    desvestido: 'Andás con poca ropa. El sol de la viña no perdona.',
-    noche: 'Es de noche. A esta hora se descansa, no se visita.',
-    lluvia: 'Con lluvia no se corta: la uva mojada se echa a perder.',
-    famaBuena: 'Me contaron que sos de cumplir. Acá se cumple cargando.',
-    famaMala: 'Se cuentan cosas de vos. Las pasas están contadas.',
+    herida: ['Estás lastimado. Atate eso antes de tocar nada.', 'Hay agua limpia en la tinaja. La de la derecha, que la otra es vinagre.'],
+    mojado: ['Venís hecho sopa. El fogón está para algo.', 'Escurrite en el surco seco, que algo se aprovecha.'],
+    buscado: ['Te andan buscando. Lo que quieras decir, decilo corto.', 'Preguntaron por vos y les vendí dos damajuanas. Que se queden buscando.'],
+    desvestido: ['Andás con poca ropa. El sol de la viña no perdona.', 'Te va a cocinar el sol. Los canarios lo aprendimos antes que a caminar.'],
+    noche: ['Es de noche. A esta hora se descansa, no se visita.', 'Si es por uva, mañana. Si es por otra cosa, mañana también.'],
+    lluvia: ['Con lluvia no se corta: la uva mojada se echa a perder.', 'Trece damajuanas llené el año pasado. Con esta lluvia, sacá la cuenta vos.'],
+    famaBuena: ['Me contaron que sos de cumplir. Acá se cumple cargando.', 'Me dieron buenas señas de vos. Mañana hay canastos, veremos.'],
+    famaMala: ['Se cuentan cosas de vos. Las pasas están contadas.', 'Yo anoto todo. De vos ya tengo media hoja, y no compraste nada.'],
   },
   temas: [
     {
@@ -777,7 +781,7 @@ const CHACARERA: Persona = {
       id: 'chacarera-tiempo', pregunta: '¿Por qué demora el vino?',
       dice: () => [
         'Porque hierve solo, sin fuego, y hasta que no se calma no es vino.',
-        'El que lo apura toma vinagre. Tres días acá, y todavía es vino joven y mal educado.',
+        'El que lo apura toma vinagre. Son tres días acá, y todavía es vino joven y mal educado.',
       ],
     },
     {
@@ -812,31 +816,31 @@ const CHACARERO: Persona = {
       'Buenas, {n}. El lagar preguntó por usted. Poco.',
       '{n}. Hum. Bueno. Me alegra. Agarre un racimo.',
     ],
-    carneada: '{n}, anduvo de carneada. Acá por lo menos la uva no patea.',
+    carneada: ['{n}, anduvo de carneada. Acá por lo menos la uva no patea.', '{n}. Carneada. Hum. Se le nota en la camisa.'],
     veneno: '¡{n}, picadura! A lo de Sabina, despacito.',
-    herida: '{n}, está lastimado. Siéntese lejos del mosto.',
-    mojado: '{n}, se me va a aguar el vino. Séquese.',
-    desvestido: '{n}, para pisar uva alcanza con las patas. El resto, vestido.',
-    noche: '{n}, de noche. El vino trabaja; yo, no.',
-    lluvia: 'Llueve, {n}. Yo había dicho que no iba a llover.',
-    famaBuena: '{n}, me hablan bien de usted. Raro, pero me alegra.',
-    famaMala: '{n}. Hum. Deje la puerta como la encontró.',
-    buscado: '{n}, lo buscan. Yo estoy mirando para otro lado.',
-    difunto: '{n}, pasé por la cruz de {d}. Pisaba parejo.',
-    perdido: '{d} me quedó debiendo una mano de truco, {n}. Ni eso: no se supo más.',
+    herida: ['{n}, está lastimado. Siéntese lejos del mosto.', '{n}, vendas tiene Candelaria. Yo me mareo con la sangre. No lo cuente.'],
+    mojado: ['{n}, se me va a aguar el vino. Séquese.', '{n}. Empapado. El perro viene igual y a él no lo reto.'],
+    desvestido: ['{n}, para pisar uva alcanza con las patas. El resto, vestido.', '{n}, le presto una bolsa. Con dos agujeros es camisa.'],
+    noche: ['{n}, de noche. El vino trabaja; yo, no.', '{n}, acérquese al lagar. De noche se lo oye hervir.'],
+    lluvia: ['Llueve, {n}. Yo había dicho que no iba a llover.', '{n}, esta la vi venir. Nadie me creyó. Tampoco lo dije.'],
+    famaBuena: ['{n}, me hablan bien de usted. Raro, pero me alegra.', '{n}. Lo nombraron bien. Candelaria ya le buscó trabajo.'],
+    famaMala: ['{n}. Hum. Deje la puerta como la encontró.', 'Ah. {n}. El perro hoy está atado. Lo puedo soltar.'],
+    buscado: ['{n}, lo buscan. Yo estoy mirando para otro lado.', '{n}, vinieron tres. Me preguntaron. Los miré hasta que se fueron.'],
+    difunto: ['{n}, pasé por la cruz de {d}. Pisaba parejo.', '{n}. Le llevé vino a la cruz de {d}. Tomé yo la mitad, como antes.'],
+    perdido: ['{d} me quedó debiendo una mano de truco, {n}. Ni eso: no se supo más.', '{n}, todavía reparto para tres en el truco. {d} no viene. No se supo más.'],
   },
   repetido: ['Ya se lo dije. Bueno, hablo poco, algo se repite.', 'Otra vez lo mismo. Como la poda.'],
   desconocido: 'De eso no sé. Y lo que no sé, no lo piso.',
   nota: {
     veneno: '¡Picadura! Quieto y a lo de Sabina.',
-    herida: 'Sangra. Atese eso, haga el favor.',
-    mojado: 'Está empapado. Junto al fuego, ande.',
-    buscado: 'Preguntan por usted. No me cuente por qué.',
-    desvestido: 'Poca ropa. Allá usted y los mosquitos.',
-    noche: 'Es de noche. Hable bajo, que el perro tiene el sueño liviano.',
-    lluvia: 'Con lluvia no se corta. Se toma mate y se protesta.',
-    famaBuena: 'Dicen que da una mano. Acá se aceptan dos.',
-    famaMala: 'Dicen cosas. Yo cuento las damajuanas.',
+    herida: ['Sangra. Atese eso, haga el favor.', 'Hum. Eso es hondo. Candelaria, vení.'],
+    mojado: ['Está empapado. Junto al fuego, ande.', 'Gotea. El mosto se agua con menos.'],
+    buscado: ['Preguntan por usted. No me cuente por qué.', 'Lo buscan. Atrás del lagar no mira nadie. Huele fuerte.'],
+    desvestido: ['Poca ropa. Allá usted y los mosquitos.', 'Le falta ropa. A mí me sobra calor. No se cambia.'],
+    noche: ['Es de noche. Hable bajo, que el perro tiene el sueño liviano.', 'A esta hora ya dije todo lo que tenía para decir hoy.'],
+    lluvia: ['Con lluvia no se corta. Se toma mate y se protesta.', 'Agua en la uva. Hoy no me hable de vino.'],
+    famaBuena: ['Dicen que da una mano. Acá se aceptan dos.', 'Me dijeron que usted carga sin preguntar dónde. Ahí.'],
+    famaMala: ['Dicen cosas. Yo cuento las damajuanas.', 'Hum. De usted se habla largo. A mí me gusta lo corto.'],
   },
   temas: [
     {
@@ -899,31 +903,31 @@ const PUESTERO: Persona = {
       'Buenas, {n}. Ya te había contado dos veces las vacas.',
       'Ladró contento el perro. Eras vos, {n}.',
     ],
-    carneada: '{n}, supe de la carneada. A mí no me invitan: queda lejos, dicen.',
+    carneada: ['{n}, supe de la carneada. A mí no me invitan: queda lejos, dicen.', '{n}, desde acá se vio el humo de la carneada. Comí mirando el humo.'],
     veneno: 'Eso es yarará, {n}. Queda lejos Sabina. Salí ahora, sin apurar el paso.',
-    herida: '{n}, venís herido. Atate, que acá no hay quien te cargue.',
-    mojado: '{n}, empapado. Arrimate al fuego, que la leña es mía y sobra.',
-    desvestido: '{n}, te falta ropa. Acá no pasa nadie, pero igual.',
-    noche: '{n}, de noche y por acá. Casi te tiro con la caldera.',
-    lluvia: 'Linda agua, {n}. El techo aguanta. Casi todo el techo.',
-    famaBuena: '{n}, hasta acá llegó que sos buena gente. Tarde, como todo.',
-    famaMala: '{n}. Me contaron. Lo que mires, miralo desde ahí.',
-    buscado: '{n}, pasaron preguntando. Les convidé mate y nada más.',
-    difunto: '{n}, a la cruz de {d} le cebo un mate cuando paso.',
-    perdido: 'Campié por {d} hasta que se me cansó el caballo, {n}: no se supo más.',
+    herida: ['{n}, venís herido. Atate, que acá no hay quien te cargue.', '{n}, tengo caña y un pañuelo casi limpio. El perro te mira raro por la sangre, no por vos.'],
+    mojado: ['{n}, empapado. Arrimate al fuego, que la leña es mía y sobra.', 'Así volví yo el invierno pasado, {n}, y hablé solo tres días. Secate.'],
+    desvestido: ['{n}, te falta ropa. Acá no pasa nadie, pero igual.', '{n}, tomá ese cuero de oveja. Picar, pica. Abrigar, también.'],
+    noche: ['{n}, de noche y por acá. Casi te tiro con la caldera.', '{n}. Oí el caballo y me peiné. Hacía un mes que no me peinaba.'],
+    lluvia: ['Linda agua, {n}. El techo aguanta. Casi todo el techo.', 'Con lluvia el techo me habla, {n}. Hoy tiene visita, a ver si se calla.'],
+    famaBuena: ['{n}, hasta acá llegó que sos buena gente. Tarde, como todo.', '{n}, pasó un tropero y habló bien de vos. Le di de comer para que siguiera hablando.'],
+    famaMala: ['{n}. Me contaron. Lo que mires, miralo desde ahí.', '{n}, el que trajo el cuento tuyo no tenía por qué mentir. Queda lejos, para mentir.'],
+    buscado: ['{n}, pasaron preguntando. Les convidé mate y nada más.', '{n}, a los que te buscan los mandé a mirar un hueco que hay al norte. Es un hueco grande.'],
+    difunto: ['{n}, a la cruz de {d} le cebo un mate cuando paso.', 'Paso por la cruz de {d}, {n}, y le cuento las novedades. Es de los que más me escuchan.'],
+    perdido: ['Campié por {d} hasta que se me cansó el caballo, {n}: no se supo más.', '{n}, a la noche dejaba el candil afuera por {d}. Lo entré este invierno. No se supo más.'],
   },
   repetido: ['Eso ya lo hablamos. No importa, así gasto la voz.', 'Otra vez. Bueno, al perro se lo repito más.'],
   desconocido: 'De eso acá no llega noticia. Preguntame por el campo.',
   nota: {
     veneno: '¡Picadura! A lo de Sabina, caminando. Es lejos, no pierdas tiempo.',
-    herida: 'Estás sangrando. Apretá ahí.',
-    mojado: 'Chorreás. Secate antes de que te agarre el chucho.',
-    buscado: 'Andan atrás tuyo. Yo cuido tierra, no gente. Igual, ojo.',
-    desvestido: 'Poca ropa para el viento de acá.',
-    noche: 'De noche se ven luces en el campo. No todas son de cristiano.',
-    lluvia: 'Con agua las vacas se arriman. Yo también.',
-    famaBuena: 'Algo bueno oí. Acá las noticias llegan cansadas.',
-    famaMala: 'Algo feo oí. Acá el perro es mío.',
+    herida: ['Estás sangrando. Apretá ahí.', 'Sentate en el cuero. El más viejo, que ya está manchado.'],
+    mojado: ['Chorreás. Secate antes de que te agarre el chucho.', 'Hay fuego y un solo banco. Te lo dejo, yo paso el día sentado.'],
+    buscado: ['Andan atrás tuyo. Yo cuido tierra, no gente. Igual, ojo.', 'Si vienen por vos, desde la loma se los ve dos horas antes. Fijate de vez en cuando.'],
+    desvestido: ['Poca ropa para el viento de acá.', 'El último que vi con esa facha venía corriendo. ¿De quién corrés vos?'],
+    noche: ['De noche se ven luces en el campo. No todas son de cristiano.', 'De noche hablo con el perro. Hoy le toca descansar.'],
+    lluvia: ['Con agua las vacas se arriman. Yo también.', 'Llueve. Mirá qué novedad te cuento. Es la única que tengo.'],
+    famaBuena: ['Algo bueno oí. Acá las noticias llegan cansadas.', 'Me hablaron de vos dos personas distintas. Acá eso es una multitud.'],
+    famaMala: ['Algo feo oí. Acá el perro es mío.', 'Lo que hiciste lo sé. Lo que traés en las manos lo quiero ver.'],
   },
   temas: [
     {
@@ -986,77 +990,76 @@ export const nombreCorto = (quien: QuienVecino): string => { const n = nombreDe(
 
 // --- Lo que se acuerdan de vos ---
 
-export type Trato = { amigo: string; regalo: string; putea: string; niega: string; robo: string; baile: string };
+export type Trato = { amigo: Frases; regalo: string; putea: Frases; niega: Frases; robo: string; baile: string };
 
 const TRATOS_ANTES: Record<QuienVecino, Trato> = {
   curandera: {
-    amigo: '{n}, sentate. Para vos siempre hay agua caliente.',
+    amigo: ['{n}, sentate. Para vos siempre hay agua caliente.', 'Vení, {n}, dejame verte. Flaco. El mate lleva azúcar hoy, y no preguntes de dónde salió.'],
     regalo: 'Tomá estos yuyos, {n}. Usalos antes de necesitarme.',
-    putea: 'Vos. Qué lo parió. Pedí lo que sea y andate.',
-    niega: 'Curar, curo a cualquiera. Hablar, no hablo con vos.',
+    putea: ['Vos. Qué lo parió. Pedí lo que sea y andate.', 'Ya te curé una vez. Me arrepentí a la semana.'],
+    niega: ['Curar, curo a cualquiera. Hablar, no hablo con vos.', 'Te miro la sangre y nada más. El resto de vos no me interesa.'],
     robo: 'El que roba al vecino después pide yuyos. Acordate.',
     baile: 'Bailar no bailo, {n}. Miro quién se va a torcer el tobillo.',
   },
   pulpero: {
-    amigo: '{n}, mi cliente preferido. No se lo diga a los otros.',
+    amigo: ['{n}, mi cliente preferido. No se lo diga a los otros.', '{n}, para usted la balanza la miro de este lado.'],
     regalo: 'Galleta por la casa, {n}. No la anoto. Me duele, pero no la anoto.',
-    putea: 'Usted tiene una cara... Plata primero y después respira.',
-    niega: 'Con usted no hay trato. Ni fiado, ni contado, ni nada.',
+    putea: ['Usted tiene una cara... Plata primero y después respira.', '¿Usted? Espere que saque el trabuco de abajo de la yerba. Ahora sí, diga.'],
+    niega: ['Con usted no hay trato. Ni fiado, ni contado, ni nada.', 'La reja está cerrada. Para los demás se abre en cuanto se vaya.'],
     robo: 'Se cuentan las manos que andan en arcones ajenos. Las suyas, dos.',
     baile: 'Vine por la carne, {n}. El vino ajeno sabe mejor.',
   },
   paisano: {
-    amigo: '¡{n}, hermano! El caballo y yo te estábamos esperando.',
+    amigo: ['¡{n}, hermano! El caballo y yo te estábamos esperando.', '{n}, te guardé la mitad de la sombra. Arrimate antes de que se corra.'],
     regalo: 'Llevate galleta, {n}. A caballo regalado, galleta regalada.',
-    putea: 'Mirá quién. Andá a la porra, que me espantás el caballo.',
-    niega: 'No te conozco. Y el caballo tampoco.',
+    putea: ['Mirá quién. Andá a la porra, que me espantás el caballo.', 'Ya se me fue el buen día. Lo tenía recién.'],
+    niega: ['No te conozco. Y el caballo tampoco.', 'Si me querés hablar, hablá con las ancas del caballo.'],
     robo: 'Dicen que visitás casas sin que te inviten. Feo, che.',
     baile: '¡Lindo baile, {n}! Yo bailo sentado, que se cansa menos.',
   },
   carneador: {
-    amigo: '¡{n}! El mejor pedazo es tuyo. Después del mío.',
+    amigo: ['¡{n}! El mejor pedazo es tuyo. Después del mío.', '{n}, el costillar chico está envuelto ahí. Que no lo vea Rosa.'],
     regalo: 'Llevate esta carne, {n}. Fresca de hoy, o de ayer a lo sumo.',
-    putea: 'Vos, caradura. Lejos del cuchillo.',
-    niega: 'Seguí de largo. Tengo las manos ocupadas y las ganas no.',
+    putea: ['Vos, caradura. Lejos del cuchillo.', 'Mirá, estoy con las manos en la grasa. Si no, te las ponía en otro lado.'],
+    niega: ['Seguí de largo. Tengo las manos ocupadas y las ganas no.', 'Para vos no hay ni hueso.'],
     robo: 'El que roba un arcón roba cualquier cosa. Yo cuento los cuchillos.',
     baile: '¡Qué asado, {n}! Lo hubiera hecho mejor, pero qué asado.',
   },
   carneadora: {
-    amigo: '{n}, vení, que te guardé del bueno.',
+    amigo: ['{n}, vení, que te guardé del bueno.', '{n}, los gurises ya te dicen tío. Yo no les dije nada.'],
     regalo: 'Tomá esta carne asada, {n}. Y no digas que no te cuido.',
-    putea: 'Mirá quién tiene hambre ahora. Qué descaro.',
-    niega: 'En mi fogón no. Andá a comer a otra parte.',
+    putea: ['Mirá quién tiene hambre ahora. Qué descaro.', '¿Volviste? Tenés la cara más dura que la galleta de Mosquera.'],
+    niega: ['En mi fogón no. Andá a comer a otra parte.', 'Le doy de comer al perro antes que a vos. Y el perro me mordió.'],
     robo: 'En este pago todo se sabe. Lo del arcón también.',
     baile: 'Bailá, {n}, que para juntar los platos estoy yo. Mentira: vos.',
   },
   puestero: {
-    amigo: '{n}. Me alegra que vengas. No lo repito.',
+    amigo: ['{n}. Me alegra que vengas. No lo repito.', '{n}, me compré otro banco. No es por nadie. Sentate.'],
     regalo: 'Llevate leña, {n}. Acá sobra y me hace compañía poco.',
-    putea: 'Rajá de acá. Solo estaba mejor.',
-    niega: 'Ni mate ni palabra. Seguí.',
+    putea: ['Rajá de acá. Solo estaba mejor.', 'El perro no te ladra. Está esperando que le diga.'],
+    niega: ['Ni mate ni palabra. Seguí.', 'Hace días que no hablo con nadie, y mirá: aguanto un día más.'],
     robo: '¡Vos me abriste el arcón! Con lo poco que hay, la gran siete.',
     baile: 'Tanta gente junta, {n}. Me va a durar el susto un mes.',
   },
   chacarera: {
-    amigo: '¡{n}! Entrá, que sos de la casa. De la viña, al menos.',
+    amigo: ['¡{n}! Entrá, que sos de la casa. De la viña, al menos.', '{n}, pasá por el medio de la viña. Los demás dan la vuelta.'],
     regalo: 'Una damajuana para vos, {n}. De la buena. Traé el envase.',
-    putea: '¡Fuera de mis parras, sinvergüenza!',
-    niega: 'Con vos no hay viña, ni vino, ni buen día.',
+    putea: ['¡Fuera de mis parras, sinvergüenza!', '¡Ahí no! Ni ahí. Del cerco para allá todo es tuyo.'],
+    niega: ['Con vos no hay viña, ni vino, ni buen día.', 'Te saqué de la libreta. Ni para deberme servís.'],
     robo: 'Metiste la mano en mi arcón. Las cuentas las llevo yo, y esa está anotada.',
     baile: 'El vino está flojo, {n}. Menos mal que no es mío. ¿O sí?',
   },
   chacarero: {
-    amigo: '{n}, mi amigo. Ya está, lo dije.',
+    amigo: ['{n}, mi amigo. Ya está, lo dije.', '{n}. Traje dos vasos. Uno es suyo.'],
     regalo: 'Unos sarmientos, {n}. Plántelos y no los ahogue.',
-    putea: 'Usted. Hum. Mal bicho.',
-    niega: 'No. A usted, no.',
+    putea: ['Usted. Hum. Mal bicho.', 'Hum. Venía bien el día.'],
+    niega: ['No. A usted, no.', 'No. Y si pregunta mañana, tampoco.'],
     robo: 'Me revolvió la casa. Candelaria no habla de otra cosa. Yo tampoco.',
     baile: 'Yo no bailo, {n}. Esto es que se me durmió una pierna.',
   },
 };
 
-const TRATOS_DESPUES = TRATO_DESPUES(TRATOS_ANTES);
-const tratosDe = (quien: QuienVecino): Trato => (otraGente() ? TRATOS_DESPUES : TRATOS_ANTES)[quien];
+const tratosDe = (quien: QuienVecino): Trato => (otraGente() ? TRATO_DESPUES : TRATOS_ANTES)[quien];
 
 /** Cuánto duran frescos un obsequio y un agravio. */
 const RECIEN = 60;
@@ -1065,15 +1068,18 @@ const QUEJA = 3 * MINUTOS_DIA;
 const robado = (m: Mundo, quien: QuienVecino): boolean => m.hechos.some((h) => h.quien === quien && h.que === 'robo' && m.minuto - h.minuto < QUEJA);
 
 /** Lo que sale del trato que te tienen: no te atiende, recién te dio algo, te putea o te trata de amigo. null: como siempre. */
-export function saludoTrato(m: Mundo, quien: QuienVecino): string | null {
+function fraseTrato(m: Mundo, quien: QuienVecino): Frases | null {
   const t = tratosDe(quien), trato = m.trato[quien];
   const regalo = m.regalos[quien];
-  const frase = trato <= TRATO.niega ? t.niega
+  return trato <= TRATO.niega ? t.niega
     : robado(m, quien) ? t.robo
       : trato < TRATO.putea ? t.putea
         : regalo !== undefined && m.minuto - regalo < RECIEN ? t.regalo
           : trato >= TRATO.amigo ? t.amigo : null;
-  return frase?.replace('{n}', () => m.nombre) ?? null;
+}
+export function saludoTrato(m: Mundo, quien: QuienVecino): string | null {
+  const frase = fraseTrato(m, quien);
+  return frase && variar(m, quien, contexto(m), varias(frase)).replace('{n}', () => m.nombre);
 }
 
 const RUMORES: Record<Mundo['hechos'][number]['que'], string> = {
@@ -1177,25 +1183,26 @@ function fraseConocido(m: Mundo, quien: QuienVecino, p: Persona, c: Contexto, di
   const k = p.conocido;
   const hay = (e: Estado): boolean => c.estados.includes(e);
   const primero = (['veneno', 'herida', 'buscado', 'famaMala', 'mojado'] as const).find(hay);
-  if (primero) return k[primero];
-  if (difunto) return difunto.enterrada ? k.difunto : k.perdido;
-  if (hay('desvestido')) return k.desvestido;
+  const decir = (f: Frases): string => variar(m, quien, c, varias(f));
+  if (primero) return decir(k[primero]);
+  if (difunto) return decir(difunto.enterrada ? k.difunto : k.perdido);
+  if (hay('desvestido')) return decir(k.desvestido);
   const lista = [...k.normal];
-  if (m.vida.ayudas > 0) lista.push(k.carneada);
-  for (const e of ['noche', 'lluvia', 'famaBuena'] as const) if (hay(e)) lista.push(k[e]);
-  return variar(m, quien, c, lista);
+  if (m.vida.ayudas > 0) lista.push(...varias(k.carneada));
+  for (const e of ['noche', 'lluvia', 'famaBuena'] as const) if (hay(e)) lista.push(...varias(k[e]));
+  return decir(lista);
 }
 
 /** Lo que dice cada uno si llegás en un caballo con marca ajena. */
-const AJENO: Record<QuienVecino, string> = {
-  curandera: 'Ese caballo no es tuyo. A mí no me cuentes nada.',
-  pulpero: 'Buen flete. Átelo atrás, donde no lo vea la partida.',
-  paisano: '¿Y ese pingo? Le conozco la marca, y no es la tuya.',
-  carneador: 'Lindo bicho. Marca ajena, eh. Yo de cueros entiendo.',
-  carneadora: 'Ese animal tiene dueño, y come en otro fogón.',
-  puestero: 'Vi esa marca en un rodeo. No me hagas acordar cuál.',
-  chacarera: 'A ese caballo lo andan buscando. Sacalo de mis parras.',
-  chacarero: 'Hum. Caballo ajeno. No lo ate a mi poste.',
+const AJENO: Record<QuienVecino, readonly string[]> = {
+  curandera: ['Ese caballo no es tuyo. A mí no me cuentes nada.', 'A ese animal le curé una pata. El que lo trajo no eras vos.'],
+  pulpero: ['Buen flete. Átelo atrás, donde no lo vea la partida.', 'Lindo pingo. Yo marcas no leo, y menos cuando pagan.'],
+  paisano: ['¿Y ese pingo? Le conozco la marca, y no es la tuya.', 'El caballo te mira como a un forastero. Él sabe.'],
+  carneador: ['Lindo bicho. Marca ajena, eh. Yo de cueros entiendo.', 'Por el cuero del anca te digo de quién es. ¿Te digo?'],
+  carneadora: ['Ese animal tiene dueño, y come en otro fogón.', 'Mirá que los dueños también vienen a comer acá. Atalo del otro lado.'],
+  puestero: ['Vi esa marca en un rodeo. No me hagas acordar cuál.', 'Mi perro lo saludó al caballo, no a vos. Se conocen de otro campo.'],
+  chacarera: ['A ese caballo lo andan buscando. Sacalo de mis parras.', 'No me lo ates cerca del camino, que el dueño pasa por vino los jueves.'],
+  chacarero: ['Hum. Caballo ajeno. No lo ate a mi poste.', 'Ese zaino no es suyo. El perro tampoco me preguntó.'],
 };
 
 /** Una distinta de la última que dijo, sin cambiar dentro de la misma hora. */
@@ -1205,19 +1212,19 @@ const variar = (m: Mundo, quien: QuienVecino, c: Contexto, lista: readonly strin
 export function saludo(m: Mundo, quien: QuienVecino): string {
   const p = quienEsta(quien), c = contexto(m);
   if (m.baile?.invitados.includes(quien)) return tratosDe(quien).baile.replace('{n}', () => m.nombre);
-  const porTrato = saludoTrato(m, quien);
+  const porTrato = fraseTrato(m, quien);
   // Lo urgente le gana al cariño, no al enojo.
   const apurado = c.estados.some((e) => URGENTES.includes(e));
-  if (porTrato && m.trato[quien] < 0) return porTrato;
+  if (porTrato && m.trato[quien] < 0) return saludoTrato(m, quien)!;
   const agradece = m.minuto - (m.regalos[quien] ?? -RECIEN) < RECIEN;
   const deuda = apurado || agradece ? null : dichoVecino(m, quien);
   if (deuda) return deuda;
   // De confianza no repite siempre el mismo: alterna con lo de cualquier día.
   if (porTrato && !apurado) {
-    const amigo = porTrato === tratosDe(quien).amigo.replace('{n}', () => m.nombre) && conoce(m, quien);
-    return amigo ? variar(m, quien, c, [porTrato, ...p.conocido.normal.map((s) => s.replace('{n}', () => m.nombre))]) : porTrato;
+    const alterna = porTrato === tratosDe(quien).amigo && conoce(m, quien);
+    return variar(m, quien, c, [...varias(porTrato), ...(alterna ? p.conocido.normal : [])]).replace('{n}', () => m.nombre);
   }
-  if (!apurado && montado(m)?.robado && m.trato[quien] >= 0) return AJENO[quien];
+  if (!apurado && montado(m)?.robado && m.trato[quien] >= 0) return variar(m, quien, c, (otraGente() ? AJENO_DESPUES : AJENO)[quien]);
   if (conoce(m, quien)) {
     const ultima = m.minuto - m.vida.nacio < DUELO ? m.tumbas.at(-1) : undefined;
     // Después de dejar correr los años, la última cruz ya es vieja: de esa nadie da el pésame.
@@ -1229,7 +1236,7 @@ export function saludo(m: Mundo, quien: QuienVecino): string {
   const apellido = urgente ? null : deLosDe(m, quien);
   if (apellido) return apellido;
   // Lo que no es urgente alterna con el saludo de siempre.
-  if (e && (urgente || (c.f.dia + c.f.hora) % 2 === 0)) return p.nota[e];
+  if (e && (urgente || (c.f.dia + c.f.hora) % 2 === 0)) return variar(m, quien, c, varias(p.nota[e]));
   return variar(m, quien, c, p.saludos);
 }
 
@@ -1241,7 +1248,7 @@ export function respuesta(m: Mundo, quien: QuienVecino, id: string): string[] {
   const lista = temasDe(m, quien);
   const i = lista.findIndex((t) => t.id === id);
   const tema = lista[i];
-  if (m.trato[quien] <= TRATO.niega) return [tratosDe(quien).niega];
+  if (m.trato[quien] <= TRATO.niega) return [saludoTrato(m, quien)!];
   if (!tema) return [p.desconocido];
   const c = contexto(m);
   const sabido = m.sabidos.includes(id);
@@ -1251,7 +1258,10 @@ export function respuesta(m: Mundo, quien: QuienVecino, id: string): string[] {
   const urgente = c.estados.find((e) => URGENTES.includes(e));
   const otro = sabido || !c.estados.length ? undefined : c.estados[i % c.estados.length];
   const nota = urgente ?? otro;
-  return nota ? [...paginas, p.nota[nota]] : paginas;
+  if (!nota) return paginas;
+  // Cada tema trae otra: preguntando seguido no se oye siempre la misma.
+  const l = varias(p.nota[nota]);
+  return [...paginas, l[(i + c.f.dia) % l.length]!];
 }
 
 /** El alto de los peones. */

@@ -204,8 +204,9 @@ test('con fama mala o búsqueda el saludo es frío, y la carneada se recuerda', 
     const base: Opciones = { sabidos: [ID[q]] };
     for (const e of [{ fama: -80 }, { buscado: 90 }] as Opciones[]) {
       const frio = saludos(q, { ...base, ...e });
-      assert.equal(frio.length, 1, q);
-      assert.ok(!saludos(q, base).includes(frio[0]!), q);
+      assert.ok(frio.length >= 1 && frio.length <= 2, q);
+      const tibio = saludos(q, base);
+      for (const s of frio) assert.ok(!tibio.includes(s), q);
     }
     assert.ok(saludos(q, { ...base, ayudas: 1 }).some((s) => /carne|sujetar|una mano/.test(s)), q);
   }
