@@ -12,8 +12,8 @@ const BASE: Record<Clima, number> = { despejado: 0.28, nublado: 0.45, lluvia: 0.
 
 export function viento(minuto: number, clima: Clima): Viento {
   const fuerza = Math.max(0, Math.min(1, BASE[clima] + (ruido(minuto, 0, 190, 641) - 0.5) * 0.35));
-  // Casi siempre entra del sudoeste (el pampero) o del sudeste, y va rolando despacio [a verificar].
-  const a = -Math.PI / 5 + (ruido(minuto, 7, 900, 642) - 0.5) * 1.6;
+  // Casi siempre entra del sudoeste (el pampero) o del sudeste, y va rolando despacio, de a poco [a verificar].
+  const a = -Math.PI / 5 + (ruido(minuto, 7, 900, 642) - 0.5) * 4.6;
   return { fuerza, x: Math.cos(a), y: Math.sin(a) };
 }
 

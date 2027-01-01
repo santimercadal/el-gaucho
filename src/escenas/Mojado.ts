@@ -5,7 +5,7 @@ import { TROZO } from '../sim/mapa.ts';
 import { AGUA_S, AL_CHARCO, AN_CHARCO, CHARCOS, PASTO_S, PIEDRA_S, TAMANOS_CHARCO, TIERRA_S, charco, escarcha } from './clima-arte.ts';
 import { aNumero, mezclar, type Color } from './cielo.ts';
 import { textura } from './dibujo.ts';
-import { BAJO_TODO } from './Zonas.ts';
+import { BAJO_TODO, tandaDeSuelo } from './Zonas.ts';
 
 const COLORES: [number, number[]][] = [
   [AGUA_S, [P.agua, P.aguaLuz, P.aguaHonda, P.espuma, P.marHondo]],
@@ -26,7 +26,7 @@ export class Mojado {
   private charcos: Charco[] = [];
   private claveCharcos = '';
   private claveOscuro = '';
-  private anio = 1797;
+  private tanda = '';
 
   constructor(escena: Phaser.Scene) {
     this.escena = escena;
@@ -49,7 +49,7 @@ export class Mojado {
   }
 
   private leer(cx: number, cy: number): Uint8Array | null {
-    const clave = `suelo-${this.anio}-${cx}-${cy}`;
+    const clave = `${this.tanda}-${cx}-${cy}`;
     if (!this.escena.textures.exists(clave)) return null;
     const t = this.escena.textures.get(clave) as Phaser.Textures.CanvasTexture;
     const datos = new Uint32Array(t.context.getImageData(0, 0, TROZO, TROZO).data.buffer);
@@ -73,8 +73,9 @@ export class Mojado {
 
   /** mojado y agua: de 0 a 1. cielo: el color que reflejan los charcos. blanco: cuánta helada. */
   actualizar(anio: number, mojado: number, agua: number, cielo: Color, blanco: number): void {
-    // En otra época el suelo es otro: se vuelve a leer.
-    if (anio !== this.anio) { this.anio = anio; this.soltar(); }
+    // En otra época o estación el suelo es otro: se vuelve a leer.
+    const tanda = tandaDeSuelo(anio);
+    if (tanda !== this.tanda) { this.tanda = tanda; this.soltar(); }
     const { width: an, height: al } = this.escena.scale;
     const { scrollX, scrollY } = this.escena.cameras.main;
 
@@ -92,7 +93,7 @@ export class Mojado {
   private encharcar(agua: number, cielo: number, sx: number, sy: number, an: number, al: number): void {
     const nivel = Math.round(agua * 24) / 24;
     const i0 = Math.floor(sx / CELDA_X) - 1, j0 = Math.floor(sy / CELDA_Y) - 1, i1 = Math.floor((sx + an) / CELDA_X) + 1, j1 = Math.floor((sy + al) / CELDA_Y) + 1;
-    const clave = nivel ? `${nivel},${cielo},${i0},${j0},${i1},${j1},${this.anio}` : '';
+    const clave = nivel ? `${nivel},${cielo},${i0},${j0},${i1},${j1},${this.tanda}` : '';
     if (clave === this.claveCharcos) return;
     this.claveCharcos = clave;
     const hoja = this.hoja!;

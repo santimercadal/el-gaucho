@@ -206,7 +206,7 @@ export class Brisa {
   }
 
   private mecer(v: Viento, reloj: number): void {
-    const empuje = 2.2 + v.fuerza * 2;
+    const empuje = 2.2 + v.fuerza * 2, izquierda = v.x < v.y;
     for (const c of this.celdas.values()) {
       const p = c.planta;
       if (p) {
@@ -216,7 +216,7 @@ export class Brisa {
         if (f >= 2 && Math.sin(reloj / 120 + p.x * 0.7 + p.y * 0.3) > 0.35) f--;
         // Al pasar la ráfaga, la mata rebota apenas para el otro lado.
         if (f === 0 && p.fuerza > 0) f = p.fuerza > 1 ? 1 : -1;
-        if (f !== p.fuerza) { p.fuerza = f; p.img.setFrame(`${p.cuadro}-${f}`, false, false); }
+        if (f !== p.fuerza) { p.fuerza = f; p.img.setFrame(`${p.cuadro}-${f}`, false, false).setFlipX(izquierda); }
       }
       const a = c.agua;
       if (a) {
@@ -241,7 +241,7 @@ export class Brisa {
       let copa = this.copas.get(p.id);
       if (!copa) this.copas.set(p.id, (copa = this.escena.add.image(0, 0, img.texture.key, p.cuadro)));
       copa.setTexture(img.texture.key, p.cuadro).setOrigin(img.originX, img.originY).setCrop(0, 0, img.frame.width, Math.floor(img.frame.height * 0.5))
-        .setPosition(p.u + (g > 0.8 && v.fuerza > 0.6 ? 2 : 1), img.y).setDepth(img.depth + 0.01);
+        .setPosition(p.u + (g > 0.8 && v.fuerza > 0.6 ? 2 : 1) * (v.x < v.y ? -1 : 1), img.y).setDepth(img.depth + 0.01);
     }
     for (const [id, copa] of this.copas) if (!vistos.has(id)) { copa.destroy(); this.copas.delete(id); }
   }

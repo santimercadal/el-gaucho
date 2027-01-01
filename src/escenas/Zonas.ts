@@ -17,6 +17,8 @@ export const BAJO_TODO = -1e6;
 export type Pieza = { id: number; objeto: Objeto; img: Phaser.GameObjects.Image; x: number; y: number; u: number; cuadro: string; sin: boolean; ancha: boolean; centro: Punto };
 
 const VARIADOS = new Set<Tipo>(['tala', 'coronilla', 'espinillo', 'ceibo', 'sauce', 'palmera', 'rancho']);
+/** El suelo que corresponde a ese año y a la estación del mes: cambia el dibujo, cambia la tanda. */
+export const tandaDeSuelo = (hoy: number): string => `suelo-${epocaDe(hoy)}-${estacionDeMes(mesActual())}`;
 /** Lo que se adelanta el suelo a la pantalla: al galope son más de dos segundos. */
 const ANTES = 500;
 /** Trozos de suelo que se guardan (un mega cada uno). */
@@ -46,14 +48,14 @@ export class Suelo {
 
   actualizar(v: Vista, hoy: number): void {
     const anio = epocaDe(hoy), estacion = estacionDeMes(mesActual());
-    const dibujos = dibujosDe(this.escena);
+    const dibujos = dibujosDe(this.escena), tanda = tandaDeSuelo(hoy);
     const cerca = rango(v, ANTES);
     const quiere: { clave: string; x: number; y: number; d: number; seVe: boolean }[] = [];
     for (let cy = cerca.y0; cy <= cerca.y1; cy++) for (let cx = cerca.x0; cx <= cerca.x1; cx++) {
       const x = cx * TROZO;
       const y = cy * TROZO;
       quiere.push({
-        clave: `suelo-${anio}-${estacion}-${cx}-${cy}`, x, y, d: Math.hypot(x + TROZO / 2 - v.x - v.an / 2, y + TROZO / 2 - v.y - v.al / 2),
+        clave: `${tanda}-${cx}-${cy}`, x, y, d: Math.hypot(x + TROZO / 2 - v.x - v.an / 2, y + TROZO / 2 - v.y - v.al / 2),
         seVe: x < v.x + v.an && x + TROZO > v.x && y < v.y + v.al && y + TROZO > v.y,
       });
     }
