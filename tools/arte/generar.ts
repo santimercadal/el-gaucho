@@ -50,5 +50,8 @@ escribir('objetos.json', JSON.stringify({ frames, meta: { image: 'objetos.png', 
 const { hoja, xml } = hacerFuente();
 escribir('fuente.png', aPNG(hoja));
 escribir('fuente.xml', xml);
+const grande = hacerFuente(true);
+escribir('fuente-grande.png', aPNG(grande.hoja));
+escribir('fuente-grande.xml', grande.xml);
 
 for (const t of TAMANOS) escribir(`icono-${t}.png`, aPNG(dibujarIcono(t)));

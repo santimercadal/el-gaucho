@@ -2,9 +2,10 @@
  * El panel de casilleros: las cosas en cuadritos a la izquierda y, a la derecha, la ficha de la elegida con sus botones.
  * Puro. Si no entra en la pantalla devuelve null, y el mismo panel se muestra como lista (ver enLista).
  */
+import { renglon } from '../plataforma/ajustes.ts';
 import { envolver, moverFoco, type Medir, type Rect, type Rumbo } from './logica.ts';
 import type { Opcion, Panel, Parrafo } from './paneles.ts';
-import { RENGLON, enfocables, type Boton, type Medidas } from './ventana-medidas.ts';
+import { enfocables, type Boton, type Medidas } from './ventana-medidas.ts';
 
 export type MedidasFicha = {
   caja: Rect; icono: { x: number; y: number; /** 2, o 1 si la pantalla es chica. */ por: number } | null;
@@ -65,9 +66,9 @@ function conTalle(p: Panel, an: number, al: number, fila: number, medir: Medir, 
   // La ficha: ícono con el nombre al lado, para qué sirve, lo que pide y los botones.
   const textos: { texto: string; tono?: Parrafo['tono']; y: number }[] = [];
   const titulo = envolver(f.titulo, anFicha - 10 - (f.icono ? ICONO + 6 : 0), medir);
-  let fy = Math.max(f.icono ? ICONO + 4 : 0, titulo.length * RENGLON) + 5;
+  let fy = Math.max(f.icono ? ICONO + 4 : 0, titulo.length * renglon()) + 5;
   for (const q of f.textos) {
-    for (const texto of envolver(q.texto, anFicha - 10, medir)) { textos.push({ texto, tono: q.tono, y: fy }); fy += RENGLON; }
+    for (const texto of envolver(q.texto, anFicha - 10, medir)) { textos.push({ texto, tono: q.tono, y: fy }); fy += renglon(); }
     fy += 3;
   }
   const altoPide = f.pide?.length ? f.pide.length * PEDIDO + 2 : 0;
@@ -76,7 +77,7 @@ function conTalle(p: Panel, an: number, al: number, fila: number, medir: Medir, 
   // Los casilleros, con lo que se avisa abajo.
   const altoCarga = p.carga ? 14 : 0;
   const avisos = p.parrafos.flatMap((q) => envolver(q.texto, anGrilla, medir).map((texto) => ({ texto, tono: q.tono })));
-  const altoAvisos = Math.max(1, avisos.length) * RENGLON + 4;
+  const altoAvisos = Math.max(1, avisos.length) * renglon() + 4;
   const libre = hMax - cabeza - altoPie - PAD - altoCarga - altoAvisos;
   let filas = Math.ceil(total / columnas);
   let porPagina = filas * columnas;
@@ -111,15 +112,15 @@ function conTalle(p: Panel, an: number, al: number, fila: number, medir: Medir, 
     };
     gx += fila + 3;
   }
-  const renglones: Medidas['renglones'] = avisos.map((q, i) => ({ x: x + PAD, y: gx + 2 + i * RENGLON, ...q }));
+  const renglones: Medidas['renglones'] = avisos.map((q, i) => ({ x: x + PAD, y: gx + 2 + i * renglon(), ...q }));
 
   // La ficha llega hasta donde llegan los casilleros, y sus botones van siempre abajo.
   const caja: Rect = { x: fx, y: cy, an: anFicha, al: cuerpo - 2 };
   for (const t of textos) renglones.push({ x: fx + 5, y: cy + t.y, texto: t.texto, tono: t.tono });
   const pide = (f.pide ?? []).map((q, i) => ({ x: fx + 5, y: cy + fy + i * PEDIDO, an: anFicha - 10, ...q }));
   // El nombre, al medio del ícono que tiene al lado.
-  const arribaTitulo = !f.icono ? cy + 5 : Math.max(cy + 1, cy + 1 + Math.floor((ICONO - 7 - (titulo.length - 1) * RENGLON) / 2));
-  titulo.forEach((texto, i) => renglones.push({ x: fx + 5 + (f.icono ? ICONO + 6 : 0), y: arribaTitulo + i * RENGLON, texto, tono: 'titulo' }));
+  const arribaTitulo = !f.icono ? cy + 5 : Math.max(cy + 1, cy + 1 + Math.floor((ICONO - 7 - (titulo.length - 1) * renglon()) / 2));
+  titulo.forEach((texto, i) => renglones.push({ x: fx + 5 + (f.icono ? ICONO + 6 : 0), y: arribaTitulo + i * renglon(), texto, tono: 'titulo' }));
 
   const pie: Boton[] = [];
   const repartir = (grupos: Opcion[][], px0: number, py0: number, ancho: number): void => grupos.forEach((grupo, k) => {

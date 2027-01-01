@@ -44,12 +44,16 @@ export class Ambiente {
   private proximo = 6000;
   private claveVelo = '';
   private claveFlash = '';
-  private reducido = movimientoReducido();
 
   constructor(escena: Phaser.Scene) {
     this.escena = escena;
     this.velo = escena.add.graphics().setScrollFactor(0).setDepth(NOCHE);
     this.flash = escena.add.graphics().setScrollFactor(0).setDepth(NOCHE + 2);
+  }
+
+  /** Se pregunta cada vez: se puede cambiar desde la pausa. */
+  private get reducido(): boolean {
+    return movimientoReducido();
   }
 
   /** Corrimiento de cámara del temblor, en píxeles enteros. */

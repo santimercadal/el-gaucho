@@ -4,6 +4,7 @@
  */
 import { ESCALA_CARTA, dibujarCarta, marcoDeCarta, peso, rosaDeLosVientos } from '../arte/carta.ts';
 import { P } from '../arte/paleta.ts';
+import { teclaDe } from '../plataforma/ajustes.ts';
 import type { Accion } from '../plataforma/entrada.ts';
 import { conDedo } from '../plataforma/tacto.ts';
 import { anotaciones, conocido, destino, dondeEstoy, leguas, lugares } from '../sim/carta.ts';
@@ -186,7 +187,7 @@ export class Mapa {
     const q = va ?? (cercano && { nombre: nombreSitio(cercano, anio), pos: cercano.pos, leguas: leguas(cercano.pos, m.jugador.pos) });
     if (q) ocupado.push(cartel(`${va ? 'Vas a' : 'Lo más cerca'}: ${q.nombre}, ${enLeguas(q.leguas)} al ${enRumbo(q.pos.x - m.jugador.pos.x, q.pos.y - m.jugador.pos.y)}`, BORDE + 5, BORDE + 22));
     const dedo = conDedo();
-    const ayuda = dedo ? 'Tocá el lugar a donde querés ir' : `Clic o Tab: a dónde ir. E: ${this.zoom ? 'de lejos' : 'de cerca'}. M: cerrar`;
+    const ayuda = dedo ? 'Tocá el lugar a donde querés ir' : `Clic o Tab: a dónde ir. ${teclaDe('confirmar')}: ${this.zoom ? 'de lejos' : 'de cerca'}. ${teclaDe('mapa')}: cerrar`;
     const alto = dedo ? this.alto() : 0;
     const alLado = (w: number): number => (izquierda ? an - BORDE - 5 - w : BORDE + 5);
     ocupado.push(cartel(ayuda, alLado(Math.ceil(medir(ayuda)) + 10), al - BORDE - 20 - (dedo ? alto + 3 : 0)));

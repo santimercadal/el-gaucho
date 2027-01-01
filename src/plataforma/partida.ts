@@ -1,4 +1,5 @@
 /** Cuándo se guarda la partida en juego: lo pide la escena y también el navegador al irse. Y las copias en archivo. */
+import { ajustes } from './ajustes.ts';
 import { TOPE, aTexto, deTexto, guardar } from '../sim/guardado.ts';
 import { MESES, fechaDe } from '../sim/tiempo.ts';
 import type { Mundo } from '../sim/tipos.ts';
@@ -75,4 +76,5 @@ export function abrirCopia(conPuntero: boolean, alLeer: (m: Mundo | null) => voi
   else campo.click();
 }
 
-export const movimientoReducido = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Lo que se pidió en los ajustes, o en el aparato. */
+export const movimientoReducido = (): boolean => ajustes().movimiento === 'menos' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;

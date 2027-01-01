@@ -1,26 +1,32 @@
-/** La portada: seguir, empezar, y llevarse o abrir una copia. Lo que pisa una partida pide confirmación. */
+/** La portada: seguir, empezar, ajustar, y llevarse o abrir una copia. Lo que pisa una partida pide confirmación. */
 import motor from 'motor-phaser';
-import { conectarTeclado } from '../plataforma/entrada.ts';
+import { alCambiarAjustes } from '../plataforma/ajustes.ts';
+import { alVolverAtras } from '../plataforma/atras.ts';
+import { conectarTeclado, type Accion } from '../plataforma/entrada.ts';
 import { alCambiarManera, conDedo, recienCambio } from '../plataforma/tacto.ts';
 import { medirPantalla } from '../plataforma/pantalla.ts';
 import { abrirCopia, bajarCopia, guardarPartida } from '../plataforma/partida.ts';
-import { INICIO } from '../sim/mapa.ts';
+import { dondeEstoy } from '../sim/carta.ts';
 import { MESES, fechaDe } from '../sim/tiempo.ts';
 import type { Mundo } from '../sim/tipos.ts';
 import type { Panel } from './paneles.ts';
 import { medidor, texto } from './dibujo.ts';
 import { P } from '../arte/paleta.ts';
+import { Pausa } from './Pausa.ts';
+import { PortadaFondo } from './PortadaFondo.ts';
 import { Ventana } from './Ventana.ts';
-import { Suelo } from './Zonas.ts';
 
 export class Inicio extends motor.Scene {
   private ventana!: Ventana;
-  private suelo!: Suelo;
+  private fondo!: PortadaFondo;
+  private ajustar: Pausa | null = null;
   private confirma: 'nueva' | 'copia' | null = null;
   /** La partida del archivo recién abierto, todavía sin aceptar. */
   private copia: Mundo | null = null;
   private mensaje = '';
   private cartel: Phaser.GameObjects.BitmapText[] = [];
+  /** Deja de oír el botón de volver del teléfono: solo se atiende con algo abierto, para que en la portada salga. */
+  private sinAtras: (() => void) | null = null;
 
   constructor() {
     super('inicio');
@@ -28,63 +34,96 @@ export class Inicio extends motor.Scene {
 
   create(): void {
     this.confirma = this.copia = null;
+    this.ajustar = null;
+    this.sinAtras = null;
     this.mensaje = '';
     this.cartel = [];
     this.cameras.main.setRoundPixels(true);
-    this.suelo = new Suelo(this);
+    this.fondo = new PortadaFondo(this);
     const css = (): number => medirPantalla(this.game.canvas.parentElement!).zoom / (window.devicePixelRatio || 1);
-    this.ventana = new Ventana(this, () => (conDedo() ? Math.max(20, Math.ceil(40 / css())) : 20));
+    this.ventana = new Ventana(this, () => (conDedo() ? Math.max(20, Math.ceil(44 / css())) : 20));
+    this.ventana.sinVelo = true;
 
-    const enfocar = (): void => {
-      const { width: an, height: al } = this.scale;
-      const centro = this.actual()?.jugador.pos ?? INICIO;
-      this.cameras.main.setScroll(Math.round(centro.x - an / 2), Math.round(centro.y - al / 2));
+    const redibujar = (): void => {
+      if (this.ajustar) this.ajustar.dibujar();
+      else this.ventana.redibujar();
+      this.acomodar();
     };
-    const redibujar = (): void => { enfocar(); this.ventana.redibujar(); this.titular(); };
-    const teclado = conectarTeclado((a) => {
-      if (a === 'volver' && this.confirma) return this.elegir('no', false);
-      const id = this.ventana.tecla(a);
-      if (id) this.elegir(id, false);
-    });
+    const teclado = conectarTeclado((a) => this.tecla(a));
     const dejar = alCambiarManera(redibujar);
+    const sinAjustes = alCambiarAjustes(redibujar);
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (recienCambio()) return;
-      const id = this.ventana.pulsar(p.x, p.y);
-      if (id) this.elegir(id, true);
+      if (this.ajustar) return this.ajustar.apretar(p.x, p.y);
+      // El selector de archivos solo abre si se pide en el mismo toque: ese no espera a que se levante.
+      if (this.ventana.apretar(p.x, p.y) === 'abrir') this.elegir('abrir', true);
+    });
+    this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
+      if (this.ajustar) return this.ajustar.soltar(p.x, p.y);
+      const id = this.ventana.soltar(p.x, p.y);
+      if (id && id !== 'abrir') this.elegir(id, false);
     });
     this.scale.on('resize', redibujar);
     this.events.once('shutdown', () => {
       teclado.cerrar();
       dejar();
+      sinAjustes();
+      this.sinAtras?.();
+      this.sinAtras = null;
+      this.ajustar?.cerrar();
+      this.ajustar = null;
       this.scale.off('resize', redibujar);
       this.input.off('pointerdown');
+      this.input.off('pointerup');
       this.ventana.cerrar();
     });
-    enfocar();
     this.mostrar(true);
   }
 
-  private mostrar(nuevo: boolean): void {
-    this.ventana.mostrar({ ...this.panel(), angosto: true }, nuevo);
-    this.titular();
+  private tecla(a: Accion): void {
+    if (this.ajustar) return this.ajustar.tecla(a);
+    if (a === 'volver' && this.confirma) return this.elegir('no', false);
+    const id = this.ventana.tecla(a);
+    if (id) this.elegir(id, false);
   }
 
-  /** El nombre del juego, grande y al medio de lo que queda libre arriba del panel. */
-  private titular(): void {
+  private mostrar(nuevo: boolean): void {
+    this.ventana.mostrar({ ...this.panel(), angosto: true, abajo: true }, nuevo);
+    this.acomodar();
+  }
+
+  /** El campo y el nombre del juego, según lo que deje libre el panel. */
+  private acomodar(): void {
+    const libre = this.ajustar ? this.scale.height : this.ventana.lugar?.y ?? this.scale.height;
+    this.fondo.acomodar(libre, this.minuto());
+    this.titular(this.ajustar ? 0 : libre);
+    if (this.confirma || this.ajustar) this.sinAtras ??= alVolverAtras(() => this.tecla('volver'));
+    else { this.sinAtras?.(); this.sinAtras = null; }
+  }
+
+  /** El nombre del juego, grande, en lo alto de lo que queda libre arriba del panel. */
+  private titular(libre: number): void {
     for (const t of this.cartel) t.destroy();
     this.cartel = [];
-    const nombre = 'El Gaucho', libre = this.ventana.lugar?.y ?? 0, ancho = medidor(this)(nombre);
+    const nombre = 'El Gaucho', ancho = medidor(this)(nombre);
     // Las mayúsculas miden 7 de alto.
-    const k = Math.min(5, Math.floor((this.scale.width * 0.8) / ancho), Math.floor((libre - 10) / 9));
+    const k = Math.min(4, Math.floor((this.scale.width * 0.7) / ancho), Math.floor((libre - 10) / 12));
     if (k < 2) return;
-    const x = Math.floor((this.scale.width - ancho * k) / 2), y = Math.floor((libre - 7 * k) / 2) - 3 * k;
-    this.cartel = ([[k, P.linea], [0, P.pajaLuz]] as const).map(([d, color], i) => texto(this, x + d, y + d, nombre, color).setScale(k).setScrollFactor(0).setDepth(3e6 + i));
+    const x = Math.floor((this.scale.width - ancho * k) / 2), y = Math.floor((libre - 7 * k) * 0.3) - 3 * k;
+    // Con contorno entero: se lee igual sobre el pasto claro que sobre una copa oscura.
+    const o = Math.ceil(k / 2);
+    const capas: [number, number, number][] = [[-o, -o, P.linea], [0, -o, P.linea], [o, -o, P.linea], [-o, 0, P.linea], [o, 0, P.linea], [-o, o, P.linea], [0, o, P.linea], [o, o, P.linea], [0, 2 * o, P.linea], [o, 2 * o, P.linea], [0, 0, P.pajaLuz]];
+    this.cartel = capas.map(([dx, dy, color], i) => texto(this, x + dx, y + dy, nombre, color).setScale(k).setScrollFactor(0).setDepth(1e6 + i));
   }
 
-  update(): void {
-    const { scrollX, scrollY } = this.cameras.main;
-    const m = this.actual();
-    this.suelo.actualizar({ x: scrollX, y: scrollY, an: this.scale.width, al: this.scale.height }, m ? fechaDe(m.minuto).anio : 1797);
+  update(_: number, delta: number): void {
+    const minuto = this.minuto();
+    this.fondo.actualizar(Math.min(delta, 50), minuto, this.actual() ? fechaDe(minuto).anio : 1797);
+  }
+
+  /** La hora de la partida; sin partida, la del reloj de verdad. */
+  private minuto(): number {
+    return this.actual()?.minuto ?? new Date().getHours() * 60;
   }
 
   private actual(): Mundo | null {
@@ -93,7 +132,7 @@ export class Inicio extends motor.Scene {
 
   private panel(): Panel {
     const m = this.actual();
-    const cuando = (q: Mundo): string => { const f = fechaDe(q.minuto); return `${q.nombre}, ${MESES[f.mes]} de ${f.anio}`; };
+    const cuando = (q: Mundo): string => { const f = fechaDe(q.minuto); return `${MESES[f.mes]!.replace(/^./, (c) => c.toUpperCase())} de ${f.anio}`; };
     if (m && this.confirma === 'nueva') return {
       titulo: '¿Empezar de nuevo?',
       parrafos: [{ texto: `Cuando salgas al campo se borra la partida de ${m.nombre}. Si la querés conservar, guardá antes una copia.`, tono: 'alerta' }],
@@ -101,28 +140,42 @@ export class Inicio extends motor.Scene {
     };
     if (m && this.copia && this.confirma === 'copia') return {
       titulo: '¿Abrir la copia?',
-      parrafos: [{ texto: `La copia es de ${cuando(this.copia)}.` }, { texto: `Reemplaza a la partida de ahora: ${cuando(m)}.`, tono: 'alerta' }],
+      parrafos: [{ texto: `La copia es de ${this.copia.nombre}. ${cuando(this.copia)}.` }, { texto: `Reemplaza a la partida de ahora: ${m.nombre}. ${cuando(m)}.`, tono: 'alerta' }],
       lista: [], pie: [{ id: 'no', rotulo: 'No, volver' }, { id: 'aceptar', rotulo: 'Sí, abrirla', destacado: true }], cerrar: false,
     };
     const aviso = this.mensaje ? [{ texto: this.mensaje, tono: 'alerta' as const }] : [];
     if (!m) return {
       titulo: 'Banda Oriental, 1797',
       parrafos: [{ texto: 'No sos nadie todavía.' }, ...aviso],
-      lista: [], pie: [{ id: 'si', rotulo: 'Empezar', destacado: true }, { id: 'abrir', rotulo: 'Abrir una copia' }], cerrar: false,
+      lista: [], pie: [{ id: 'si', rotulo: 'Empezar', destacado: true, solo: true }, { id: 'ajustes', rotulo: 'Ajustes' }, { id: 'abrir', rotulo: 'Abrir una copia' }], cerrar: false,
     };
     return {
-      titulo: 'Hay una partida empezada',
-      parrafos: [{ texto: `${cuando(m)}.` }, ...aviso],
-      lista: [
-        { id: 'seguir', rotulo: 'Seguir' }, { id: 'nueva', rotulo: 'Empezar de nuevo' },
+      titulo: m.nombre,
+      parrafos: [{ texto: `${cuando(m)} · ${dondeEstoy(m)}` }, ...aviso],
+      lista: [], cerrar: false,
+      pie: [
+        { id: 'seguir', rotulo: 'Continuar', destacado: true, solo: true },
+        { id: 'nueva', rotulo: 'Empezar de nuevo' }, { id: 'ajustes', rotulo: 'Ajustes' },
         { id: 'bajar', rotulo: 'Guardar una copia' }, { id: 'abrir', rotulo: 'Abrir una copia' },
       ],
-      pie: [], cerrar: false,
     };
+  }
+
+  private abrirAjustes(): void {
+    this.ventana.cerrar();
+    this.ajustar = new Pausa(this, 'ajustes', {
+      seguir: () => {
+        this.ajustar?.cerrar();
+        this.ajustar = null;
+        this.mostrar(true);
+      },
+    });
+    this.acomodar();
   }
 
   private elegir(id: string, conPuntero: boolean): void {
     if (id === 'seguir') return void this.scene.start('campo');
+    if (id === 'ajustes') return this.abrirAjustes();
     if (id === 'si') {
       this.registry.set('modo', 'nueva');
       this.registry.remove('borrador');
@@ -135,14 +188,14 @@ export class Inicio extends motor.Scene {
     if (id === 'bajar') this.mensaje = bajarCopia(this.actual()!) ? 'Se bajó un archivo con tu partida. Guardalo bien.' : 'No se pudo armar la copia.';
     if (id === 'abrir') abrirCopia(conPuntero, (m) => {
       // El archivo puede llegar cuando ya no se está en la portada.
-      if (!this.scene.isActive()) return;
+      if (!this.scene.isActive() || this.ajustar) return;
       if (m && !this.actual()) return this.usar(m);
       this.copia = m;
       this.confirma = m ? 'copia' : null;
       this.mensaje = m ? '' : 'Ese archivo no es una partida de El Gaucho.';
       this.mostrar(true);
     });
-    this.mostrar(id !== 'bajar');
+    this.mostrar(id !== 'bajar' && id !== 'abrir');
   }
 
   private usar(m: Mundo): void {

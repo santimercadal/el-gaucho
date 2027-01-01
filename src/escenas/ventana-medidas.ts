@@ -1,9 +1,9 @@
 /** Dónde va cada cosa de un panel. Puro: la escena solo dibuja lo que sale de acá. */
+import { renglon as paso } from '../plataforma/ajustes.ts';
 import { envolver, type Medir, type Rect } from './logica.ts';
 import type { Opcion, Panel, Parrafo } from './paneles.ts';
 import { enLista, medirFicha, type MedidasFicha } from './ventana-ficha.ts';
 
-export const RENGLON = 11;
 export type Boton = Rect & { id: string; opcion: Opcion | null };
 export type Medidas = {
   caja: Rect; titulo: Rect; renglones: { x: number; y: number; texto: string; tono?: string }[]; retrato: (Rect & { escala: number }) | null;
@@ -24,12 +24,12 @@ function partir(parrafos: Parrafo[], alto: number, an: number, medir: Medir): Pa
   for (const q of parrafos) {
     let nuevo = true;
     for (const texto of envolver(q.texto, an, medir)) {
-      if (usado + RENGLON > alto && usado > 0) { hojas.push([]); usado = 0; nuevo = true; }
+      if (usado + paso() > alto && usado > 0) { hojas.push([]); usado = 0; nuevo = true; }
       const hoja = hojas[hojas.length - 1]!;
       if (nuevo) hoja.push({ ...q, texto });
       else hoja[hoja.length - 1]!.texto += ` ${texto}`;
       nuevo = false;
-      usado += RENGLON;
+      usado += paso();
     }
     usado += 4;
   }
@@ -59,7 +59,7 @@ export function medirPanel(p: Panel, an: number, al: number, fila: number, medir
   for (const q of p.parrafos) {
     for (const texto of envolver(q.texto, anTexto, medir)) {
       renglones.push({ x: x + pad, y: altoTexto, texto, tono: q.tono });
-      altoTexto += RENGLON;
+      altoTexto += paso();
     }
     altoTexto += 4;
   }
@@ -70,7 +70,7 @@ export function medirPanel(p: Panel, an: number, al: number, fila: number, medir
   let usado = 0;
   for (const o of p.pie) {
     const n = anBoton(o);
-    if (!filasPie.length || usado + n + 3 > w - pad * 2) { filasPie.push([]); usado = 0; }
+    if (!filasPie.length || usado + n + 3 > w - pad * 2 || o.solo || filasPie[filasPie.length - 1]![0]!.solo) { filasPie.push([]); usado = 0; }
     filasPie[filasPie.length - 1]!.push(o);
     usado += n + 3;
   }
@@ -103,7 +103,7 @@ export function medirPanel(p: Panel, an: number, al: number, fila: number, medir
 
   const altoCuerpo = retratoAlLado ? Math.max(altoTexto + altoLista, 36 * escala + 6) : altoRetrato + altoTexto + altoLista + altoGrilla + altoCampo;
   const h = Math.min(hMax, cabeza + altoCuerpo + altoPie + pad);
-  const y = Math.floor((al - h) / 2);
+  const y = p.abajo ? al - h - Math.max(4, Math.floor((al - h) / 12)) : Math.floor((al - h) / 2);
 
   let cy = y + cabeza;
   let retrato: Medidas['retrato'] = null;
